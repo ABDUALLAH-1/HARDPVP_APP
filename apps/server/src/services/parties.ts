@@ -1,0 +1,119 @@
+import type { PartyInvite, PlayerCard } from '@hardpvp/shared';
+import { UserError } from './errors.ts';
+
+export const PARTY_SIZE = 3;
+const INVITE_MS = 120_000;
+const AWAY_MS = 60_000;
+
+export interface Party {
+  id: string;
+  leaderId: string;
+  members: string[];
+  invites: Map<string, { from: string; at: number }>;
+}
+
+/** Parties live in memory: after a restart everyone is simply on their own again. */
+export class Parties {
+  readonly #parties = new Map<string, Party>();
+  readonly #away = new Map<string, number>();
+  readonly #deps: { now: () => number; newId: () => string; onChange: (playerIds: string[]) => void };
+
+  constructor(deps: { now: () => number; newId: () => string; onChange: (playerIds: string[]) => void }) {
+    this.#deps = deps;
+  }
+
+  of(playerId: string): Party | null {
+    for (const party of this.#parties.values()) if (party.members.includes(playerId)) return party;
+    return null;
+  }
+
+  invitesFor(playerId: string, card: (id: string) => PlayerCard | null): PartyInvite[] {
+    const list: PartyInvite[] = [];
+    for (const party of this.#parties.values()) {
+      const invite = party.invites.get(playerId);
+      const from = invite && card(invite.from);
+      if (invite && from) list.push({ partyId: party.id, from, at: invite.at });
+    }
+    return list;
+  }
+
+  invite(from: string, to: string): void {
+    if (from === to) throw new UserError('party_self', 'You cannot invite yourself.');
+    const party = this.of(from) ?? this.#create(from);
+    if (party.members.includes(to)) throw new UserError('party_member', 'They are already in your party.');
+    if (party.members.length + party.invites.size >= PARTY_SIZE) {
+      throw new UserError('party_full', `A party holds ${PARTY_SIZE} players.`);
+    }
+    party.invites.set(to, { from, at: this.#deps.now() });
+    this.#deps.onChange([...party.members, to]);
+  }
+
+  accept(playerId: string, partyId: string): void {
+    const party = this.#parties.get(partyId);
+    if (!party?.invites.has(playerId)) throw new UserError('party_gone', 'That invite is no longer open.');
+    if (party.members.length >= PARTY_SIZE) throw new UserError('party_full', 'That party is full now.');
+    this.leave(playerId);
+    party.invites.delete(playerId);
+    party.members.push(playerId);
+    this.#deps.onChange([...party.members]);
+  }
+
+  decline(playerId: string, partyId: string): void {
+    const party = this.#parties.get(partyId);
+    if (!party?.invites.delete(playerId)) return;
+    this.#deps.onChange([playerId, ...party.members]);
+    this.#dissolveIfAlone(party);
+  }
+
+  leave(playerId: string): void {
+    const party = this.of(playerId);
+    if (!party) return;
+    party.members = party.members.filter((id) => id !== playerId);
+    if (party.leaderId === playerId) party.leaderId = party.members[0] ?? '';
+    this.#deps.onChange([playerId, ...party.members]);
+    this.#dissolveIfAlone(party);
+  }
+
+  kick(leaderId: string, playerId: string): void {
+    const party = this.of(leaderId);
+    if (!party || party.leaderId !== leaderId) throw new UserError('party_leader', 'Only the party leader can do that.');
+    if (party.invites.delete(playerId)) {
+      this.#deps.onChange([playerId, ...party.members]);
+      this.#dissolveIfAlone(party);
+    } else if (party.members.includes(playerId) && playerId !== leaderId) this.leave(playerId);
+  }
+
+  setAway(playerId: string, away: boolean): void {
+    if (away) this.#away.set(playerId, this.#deps.now());
+    else this.#away.delete(playerId);
+  }
+
+  tick(): void {
+    const now = this.#deps.now();
+    for (const [playerId, since] of this.#away) {
+      if (now - since < AWAY_MS) continue;
+      this.#away.delete(playerId);
+      this.leave(playerId);
+    }
+    for (const party of [...this.#parties.values()]) {
+      for (const [playerId, invite] of party.invites) {
+        if (now - invite.at < INVITE_MS) continue;
+        party.invites.delete(playerId);
+        this.#deps.onChange([playerId, ...party.members]);
+        this.#dissolveIfAlone(party);
+      }
+    }
+  }
+
+  #create(leaderId: string): Party {
+    const party: Party = { id: this.#deps.newId(), leaderId, members: [leaderId], invites: new Map() };
+    this.#parties.set(party.id, party);
+    return party;
+  }
+
+  #dissolveIfAlone(party: Party): void {
+    if (party.members.length + party.invites.size > 1) return;
+    this.#parties.delete(party.id);
+    this.#deps.onChange([...party.members, ...party.invites.keys()]);
+  }
+}

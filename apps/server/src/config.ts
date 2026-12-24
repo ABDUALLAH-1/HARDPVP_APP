@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+const flag = z
+  .string()
+  .optional()
+  .transform((value) => value === 'true' || value === '1');
+
+const schema = z.object({
+  PORT: z.coerce.number().int().default(20049),
+  HOST: z.string().default('0.0.0.0'),
+  PUBLIC_URL: z.string().url().default('http://localhost:20049'),
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+  MONGODB_DB: z.string().default('hardpvp'),
+  DISCORD_CLIENT_ID: optional,
+  DISCORD_CLIENT_SECRET: optional,
+  ROBLOX_CLIENT_ID: optional,
+  ROBLOX_CLIENT_SECRET: optional,
+  ERLC_API_URL: z.string().url().default('https://api.erlc.gg'),
+  ERLC_SERVER_KEY: optional,
+  ERLC_APP_KEY: optional,
+  /** Only the simulator uses a shorter gap. */
+  ERLC_COMMAND_INTERVAL_MS: z.coerce.number().int().min(50).default(5_100),
+  LIVEKIT_URL: optional,
+  LIVEKIT_API_KEY: optional,
+  LIVEKIT_API_SECRET: optional,
+  /** Discord ids that are always owners, for the first setup before Roblox is linked. */
+  OWNER_DISCORD_IDS: z
+    .string()
+    .default('')
+    .transform((value) => value.split(',').map((id) => id.trim()).filter(Boolean)),
+  GITHUB_REPO: z.string().default('ABDUALLAH-1/HARDPVP_APP'),
+  /** Lets test players sign in without Discord. Never set this on the real server. */
+  DEV_LOGIN: flag,
+});
+export type Config = z.infer<typeof schema>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) throw new Error(`Settings are missing or wrong:\n${z.prettifyError(parsed.error)}`);
+  const config = parsed.data;
+  if (config.DEV_LOGIN && env.NODE_ENV === 'production') {
+    throw new Error('DEV_LOGIN cannot be used with NODE_ENV=production');
+  }
+  return config;
+}

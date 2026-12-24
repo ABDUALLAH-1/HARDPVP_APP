@@ -1,0 +1,312 @@
+import {
+  BOARDS,
+  HARD_SLOTS,
+  LADDERS,
+  PLACEMENT_MATCHES,
+  rankOf,
+  type Board,
+  type Ladder,
+  type LeaderboardPage,
+  type LeaderboardRow,
+  type MatchSummary,
+  type Me,
+  type PlayerCard,
+  type PlayerProfile,
+  type PresenceState,
+  type Rank,
+  type Role,
+} from '@hardpvp/shared';
+import type { Document, Filter, UpdateFilter } from 'mongodb';
+import type { PlayerDoc, StaffDoc, Store } from '../db/store.ts';
+import { UserError } from './errors.ts';
+
+const PAGE = 50;
+const BOARD_CACHE_MS = 15_000;
+
+/** Fields each board sorts by, and who qualifies for it. */
+const BOARD_QUERY: Record<Board, { value: Document; filter: Filter<PlayerDoc> }> = {
+  solo: { value: { $toDouble: '$ladders.solo.rating' }, filter: { 'ladders.solo.played': { $gte: PLACEMENT_MATCHES } } },
+  team: { value: { $toDouble: '$ladders.team.rating' }, filter: { 'ladders.team.played': { $gte: PLACEMENT_MATCHES } } },
+  wins: { value: { $toDouble: '$stats.wins' }, filter: { 'stats.wins': { $gt: 0 } } },
+  kills: { value: { $toDouble: '$stats.kills' }, filter: { 'stats.kills': { $gt: 0 } } },
+  // Twenty kills keep a lucky first match from topping the list.
+  kd: { value: { $divide: ['$stats.kills', { $max: ['$stats.deaths', 1] }] }, filter: { 'stats.kills': { $gte: 20 } } },
+  streak: { value: { $toDouble: '$stats.bestStreak' }, filter: { 'stats.bestStreak': { $gt: 1 } } },
+  street: { value: { $toDouble: '$stats.streetKills' }, filter: { 'stats.streetKills': { $gt: 0 } } },
+};
+
+/** Loads, caches and describes players. */
+export class People {
+  readonly #store: Store;
+  readonly #now: () => number;
+  readonly #ownerDiscordIds: ReadonlySet<string>;
+  /** Players who are connected or in a Match. Everyone else is read when needed. */
+  readonly #cache = new Map<string, PlayerDoc>();
+  readonly #boards = new Map<Board, { at: number; rows: LeaderboardRow[]; total: number }>();
+  #best: Record<Ladder, string[]> = { solo: [], team: [] };
+  staff: StaffDoc | null = null;
+
+  constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
+    this.#store = store;
+    this.#now = now;
+    this.#ownerDiscordIds = new Set(ownerDiscordIds);
+  }
+
+  async open(): Promise<void> {
+    this.staff = await this.#store.loadStaff();
+    await this.refreshBest();
+  }
+
+  // ------------------------------------------------------------ loading
+
+  cached(id: string): PlayerDoc | undefined {
+    return this.#cache.get(id);
+  }
+  cachedByRoblox(robloxId: string): PlayerDoc | undefined {
+    for (const doc of this.#cache.values()) if (doc.roblox?.id === robloxId) return doc;
+    return undefined;
+  }
+  async hold(id: string): Promise<PlayerDoc | null> {
+    const existing = this.#cache.get(id);
+    if (existing) return existing;
+    const doc = await this.#store.players.findOne({ _id: id });
+    if (doc) this.#cache.set(id, doc);
+    return doc;
+  }
+  release(id: string): void {
+    this.#cache.delete(id);
+  }
+  async get(id: string): Promise<PlayerDoc | null> {
+    return this.#cache.get(id) ?? (await this.#store.players.findOne({ _id: id }));
+  }
+  async must(id: string): Promise<PlayerDoc> {
+    const doc = await this.get(id);
+    if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
+    return doc;
+  }
+  async many(ids: readonly string[]): Promise<Map<string, PlayerDoc>> {
+    const found = new Map<string, PlayerDoc>();
+    const missing: string[] = [];
+    for (const id of new Set(ids)) {
+      const doc = this.#cache.get(id);
+      if (doc) found.set(id, doc);
+      else missing.push(id);
+    }
+    if (missing.length > 0) {
+      for (const doc of await this.#store.players.find({ _id: { $in: missing } }).toArray()) found.set(doc._id, doc);
+    }
+    return found;
+  }
+
+  async update(id: string, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc> {
+    const doc = await this.#store.players.findOneAndUpdate({ _id: id }, change, { returnDocument: 'after' });
+    if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
+    if (this.#cache.has(id)) this.#cache.set(id, doc);
+    return doc;
+  }
+
+  // ------------------------------------------------------------ describing
+
+  role(doc: PlayerDoc): Role {
+    if (this.#ownerDiscordIds.has(doc.discord.id)) return 'owner';
+    return doc.roblox ? this.roleOfRoblox(doc.roblox.id) : 'player';
+  }
+  /** Staff roles come from the Game Server itself. */
+  roleOfRoblox(robloxId: string): Role {
+    const { staff } = this;
+    if (!staff) return 'player';
+    if (staff.owner === robloxId || staff.coOwners.includes(robloxId)) return 'owner';
+    if (staff.admins.includes(robloxId)) return 'admin';
+    if (staff.mods.includes(robloxId)) return 'moderator';
+    return staff.helpers.includes(robloxId) ? 'helper' : 'player';
+  }
+
+  rank(doc: PlayerDoc, ladder: Ladder): Rank {
+    const { rating, played } = doc.ladders[ladder];
+    const place = this.#best[ladder].indexOf(doc._id);
+    return rankOf({ rating, played, place: place < 0 ? null : place + 1 });
+  }
+
+  card(doc: PlayerDoc): PlayerCard {
+    return {
+      id: doc._id,
+      number: doc.number,
+      name: doc.roblox?.username ?? doc.discord.username,
+      displayName: doc.roblox?.displayName ?? doc.discord.username,
+      avatarUrl: doc.roblox?.avatarUrl || doc.discord.avatarUrl,
+      ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
+    };
+  }
+
+  me(doc: PlayerDoc): Me {
+    const now = this.#now();
+    const { ban, roblox, penalty } = doc;
+    return {
+      id: doc._id,
+      number: doc.number,
+      role: this.role(doc),
+      discord: { username: doc.discord.username, avatarUrl: doc.discord.avatarUrl },
+      roblox: roblox
+        ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName, avatarUrl: roblox.avatarUrl }
+        : null,
+      bio: doc.bio,
+      banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
+      cooldownUntil: penalty.until > now ? penalty.until : null,
+      card: roblox ? this.card(doc) : null,
+    };
+  }
+
+  isBanned(doc: PlayerDoc): boolean {
+    return doc.ban !== null && (doc.ban.until === null || doc.ban.until > this.#now());
+  }
+
+  async profile(doc: PlayerDoc, viewerId: string, presence: PresenceState): Promise<PlayerProfile> {
+    const link =
+      viewerId === doc._id
+        ? null
+        : await this.#store.friends.findOne({ players: { $all: [viewerId, doc._id] } });
+    const relation =
+      viewerId === doc._id
+        ? 'self'
+        : !link
+          ? 'none'
+          : link.state === 'friends'
+            ? 'friends'
+            : link.from === viewerId
+              ? 'sent'
+              : 'received';
+    const places = await Promise.all(LADDERS.map((ladder) => this.#place(doc, ladder)));
+    return {
+      ...this.card(doc),
+      bio: doc.bio,
+      joinedAt: doc.createdAt,
+      role: this.role(doc),
+      presence,
+      ladders: {
+        solo: { ...doc.ladders.solo, place: places[0]!, rank: this.rank(doc, 'solo') },
+        team: { ...doc.ladders.team, place: places[1]!, rank: this.rank(doc, 'team') },
+      },
+      stats: doc.stats,
+      relation,
+      bannedUntil: this.isBanned(doc) ? (doc.ban!.until ?? Number.MAX_SAFE_INTEGER) : null,
+    };
+  }
+
+  async #place(doc: PlayerDoc, ladder: Ladder): Promise<number | null> {
+    const own = doc.ladders[ladder];
+    if (own.played < PLACEMENT_MATCHES) return null;
+    const ahead = await this.#store.players.countDocuments({
+      [`ladders.${ladder}.rating`]: { $gt: own.rating },
+      [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES },
+    } as Filter<PlayerDoc>);
+    return ahead + 1;
+  }
+
+  // ------------------------------------------------------------ boards
+
+  /** The ten best of each ladder decide who holds the HARD rank. */
+  async refreshBest(): Promise<void> {
+    const top = (ladder: Ladder) =>
+      this.#store.players
+        .find({ [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES } } as Filter<PlayerDoc>)
+        .sort({ [`ladders.${ladder}.rating`]: -1 })
+        .limit(HARD_SLOTS)
+        .project<{ _id: string }>({ _id: 1 })
+        .toArray();
+    const [solo, team] = await Promise.all([top('solo'), top('team')]);
+    this.#best = { solo: solo.map((d) => d._id), team: team.map((d) => d._id) };
+    this.#boards.clear();
+  }
+
+  async leaderboard(board: Board, viewerId: string): Promise<LeaderboardPage> {
+    if (!BOARDS.includes(board)) throw new UserError('bad_board', 'That leaderboard does not exist.', 404);
+    const { value, filter } = BOARD_QUERY[board];
+    let cached = this.#boards.get(board);
+    if (!cached || this.#now() - cached.at > BOARD_CACHE_MS) {
+      const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
+      const [docs, total] = await Promise.all([
+        this.#store.players
+          .aggregate<PlayerDoc & { value: number }>([
+            { $match: qualified },
+            { $addFields: { value } },
+            { $sort: { value: -1, number: 1 } },
+            { $limit: PAGE },
+          ])
+          .toArray(),
+        this.#store.players.countDocuments(qualified),
+      ]);
+      cached = { at: this.#now(), rows: docs.map((doc, i) => this.#row(doc, doc.value, i + 1)), total };
+      this.#boards.set(board, cached);
+    }
+    const you = cached.rows.find((row) => row.player.id === viewerId) ?? (await this.#ownRow(board, viewerId));
+    return { board, rows: cached.rows, total: cached.total, you };
+  }
+
+  #row(doc: PlayerDoc, value: number, place: number): LeaderboardRow {
+    const { wins, losses, kills, deaths } = doc.stats;
+    return { place, player: this.card(doc), value: Math.round(value * 100) / 100, wins, losses, kills, deaths };
+  }
+
+  async #ownRow(board: Board, viewerId: string): Promise<LeaderboardRow | null> {
+    const { value, filter } = BOARD_QUERY[board];
+    const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
+    const [own] = await this.#store.players
+      .aggregate<PlayerDoc & { value: number }>([
+        { $match: { $and: [{ _id: viewerId }, qualified] } },
+        { $addFields: { value } },
+      ])
+      .toArray();
+    if (!own) return null;
+    const [ahead] = await this.#store.players
+      .aggregate<{ n: number }>([
+        { $match: qualified },
+        { $addFields: { value } },
+        { $match: { value: { $gt: own.value } } },
+        { $count: 'n' },
+      ])
+      .toArray();
+    return this.#row(own, own.value, (ahead?.n ?? 0) + 1);
+  }
+
+  async search(text: string): Promise<PlayerCard[]> {
+    const query = text.trim().replace(/^#/, '');
+    if (query.length < 1) return [];
+    const starts = { $regex: `^${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, $options: 'i' };
+    const matches: Filter<PlayerDoc>[] = [{ 'roblox.username': starts }, { 'roblox.displayName': starts }];
+    if (/^\d{1,9}$/.test(query)) matches.push({ number: Number(query) });
+    const docs = await this.#store.players
+      .find({ roblox: { $ne: null }, $or: matches } as Filter<PlayerDoc>)
+      .limit(20)
+      .toArray();
+    return docs.map((doc) => this.card(doc));
+  }
+
+  async history(playerId: string, before: number | null): Promise<MatchSummary[]> {
+    const docs = await this.#store.matches
+      .find({ 'players.id': playerId, ...(before ? { endedAt: { $lt: before } } : {}) })
+      .sort({ endedAt: -1 })
+      .limit(20)
+      .toArray();
+    return docs.map((doc) => {
+      const own = doc.players.find((p) => p.id === playerId)!;
+      const other = own.team === 0 ? 1 : 0;
+      const brief = ({ id, name, avatarUrl }: (typeof doc.players)[number]) => ({ id, name, avatarUrl });
+      return {
+        id: doc._id,
+        mode: doc.mode,
+        ranked: doc.ranked,
+        arenaName: doc.arenaName,
+        endedAt: doc.endedAt,
+        durationMs: doc.endedAt - doc.startedAt,
+        won: doc.winner === null ? null : doc.winner === own.team && !own.forfeited,
+        reason: doc.reason,
+        score: [doc.score[own.team], doc.score[other]],
+        kills: own.kills,
+        deaths: own.deaths,
+        ratingChange: own.ratingBefore === null ? null : own.ratingAfter! - own.ratingBefore,
+        opponents: doc.players.filter((p) => p.team !== own.team).map(brief),
+        teammates: doc.players.filter((p) => p.team === own.team && p.id !== own.id).map(brief),
+      };
+    });
+  }
+}
