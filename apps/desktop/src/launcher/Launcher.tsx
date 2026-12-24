@@ -96,7 +96,12 @@ function Home() {
       <section className="hero">
         <Wordmark className="wordmark" />
         {session === 'out' && <SignIn />}
-        {session === 'in' && me && !me.roblox && <LinkRoblox />}
+        {session === 'in' && me && !me.roblox && (
+          <div className="stack" style={{ gap: '1rem' }}>
+            <LinkRoblox />
+            <p className="faint num">Your HARDPVP number is {playerNumber(me.number)}.</p>
+          </div>
+        )}
         {session === 'in' && me?.roblox && <JoinServer />}
         {session === 'in' && !me && (
           <p className="soft">{connected ? 'Loading your account' : 'Connecting to HARDPVP. This retries by itself.'}</p>

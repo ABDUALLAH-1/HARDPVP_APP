@@ -28,7 +28,7 @@ createServer(async (request, response) => {
     if (order.do === 'fall') world.fall(String(order.id));
     if (order.do === 'hurt') world.hurt(String(order.id), Number(order.amount));
     if (order.do === 'staff') Object.assign(world, order.staff);
-    result = { status: 200, headers: {}, body: { answer, players: [...world.players.values()], commands: world.commands.slice(-50) } };
+    result = { status: 200, headers: {}, body: { answer, players: [...world.players.values()], commands: world.commands.slice(-50), messages: Object.fromEntries(world.messages) } };
   } else result = world.handle(request.method ?? 'GET', path, body);
   response.writeHead(result.status, { 'content-type': 'application/json', ...result.headers });
   response.end(JSON.stringify(result.body));

@@ -92,7 +92,8 @@ function receive(message: ServerMessage): void {
 let noticeId = 0;
 export function notify(notice: Omit<Notice, 'id'> & { id?: string }): void {
   const id = notice.id ?? `local-${++noticeId}`;
-  set((s) => ({ notices: [...s.notices.slice(-3), { ...notice, id }] }));
+  // The same message twice says nothing new, so it replaces the one already on screen.
+  set((s) => ({ notices: [...s.notices.filter((n) => n.title !== notice.title).slice(-3), { ...notice, id }] }));
   setTimeout(() => set((s) => ({ notices: s.notices.filter((n) => n.id !== id) })), 6_000);
 }
 

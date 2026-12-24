@@ -55,6 +55,8 @@ export const adminActions = {
   saveEvent: { role: 'admin', input: z.object({ id: z.string().nullable(), event: eventInputSchema }) },
   deleteEvent: { role: 'admin', input: z.object({ id: z.string() }) },
   teleportCheck: { role: 'admin', input: z.object({ robloxIds: z.array(robloxId).min(1).max(2) }) },
+  /** For when a code cannot be delivered and staff know who the player is. */
+  linkRoblox: { role: 'admin', input: z.object({ robloxId, number: z.number().int().positive() }) },
   setRating: {
     role: 'owner',
     input: z.object({ playerId: z.string(), ladder: z.enum(['solo', 'team']), rating: z.number().int().min(0).max(5000) }),
@@ -233,6 +235,15 @@ export class Admin {
       await this.#b.people.refreshBest();
       this.#b.sendMe(playerId);
       return { detail: `${this.#name(doc)} ${ladder}: ${rating}` };
+    },
+    linkRoblox: async ({ robloxId: id, number }) => {
+      const player = this.#inGame(id);
+      const doc = await this.#b.store.players.findOne({ number });
+      if (!doc) throw new UserError('no_player', `There is no HARDPVP player with number ${number}.`, 404);
+      if (doc.roblox) throw new UserError('already_linked', `Number ${number} is already linked to ${doc.roblox.username}.`, 409);
+      await this.#b.auth.linkProven(doc._id, { id: player.id, username: player.name });
+      this.#b.sendMe(doc._id);
+      return { detail: `${player.name} to number ${number}` };
     },
     unlinkRoblox: async ({ playerId }) => {
       if (this.#b.director.busyWith(playerId)) throw new UserError('in_match', 'They are in a match.');

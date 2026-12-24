@@ -28,12 +28,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     if (url.pathname.endsWith('/token')) return answer({ access_token: 'access' });
     if (url.hostname === 'discord.com') return answer({ id: '777', username: 'raw', global_name: 'Nour', avatar: null });
     if (url.pathname === '/oauth/v1/userinfo') return answer({ sub: '9001', preferred_username: 'NourRblx', name: 'Nour' });
-    if (url.pathname === '/v1/usernames/users') return answer({ data: [{ id: 9002, name: 'BioPlayer' }] });
-    if (url.pathname === '/v1/users/9002') return answer({ displayName: 'Bio', description: bio });
+    if (url.pathname === '/v1/users/9002') return answer({ displayName: 'Coded', description: '' });
     if (url.hostname === 'thumbnails.roblox.com') return answer({ data: [{ imageUrl: 'https://tr.rbxcdn.com/a.png' }] });
     return new Response('', { status: 404 });
   };
-  let bio = '';
 
   const player = async (name: string, robloxId: string, inGame = true) => {
     const p = await new TestPlayer(base, name, robloxId).signIn();
@@ -127,20 +125,29 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect((await attempt.claim(randomBytes(32).toString('base64url'))).status).toBe(403);
   });
 
-  it('links Roblox through a phrase on the profile', async () => {
+  it('links Roblox with a code sent inside the game', async () => {
     await backend.store.players.updateOne({ 'discord.id': '777' }, { $set: { roblox: null } });
     const { body } = await (await signIn('discord')).claim();
-    const call = (path: string, data: unknown) =>
-      fetch(base + path, {
+    const call = async (path: string, data: unknown) => {
+      const response = await fetch(base + path, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${body.token}` },
         body: JSON.stringify(data),
       });
-    const { phrase } = (await (await call('/v1/auth/profile/begin', { username: 'bioplayer' })).json()) as any;
-    expect((await call('/v1/auth/profile/finish', {})).status).toBe(400);
-    bio = `hello\n${phrase.toUpperCase()}`;
-    const done = (await (await call('/v1/auth/profile/finish', {})).json()) as any;
-    expect(done.me.roblox).toMatchObject({ id: '9002', username: 'BioPlayer' });
+      return { status: response.status, body: (await response.json()) as any };
+    };
+    expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).body.code).toBe('not_in_server');
+    world.join('9002', 'CodePlayer');
+    // Spelled differently, and still the right player.
+    expect((await call('/v1/auth/code/begin', { username: 'codeplayer' })).body).toEqual({ username: 'CodePlayer' });
+    const message = world.messages.get('CodePlayer')!.at(-1)!;
+    const code = /^TRY HARD #([A-Z]+ [A-Z]+) /.exec(message)![1]!;
+    expect((await call('/v1/auth/code/finish', { code: 'WRONG WORDS' })).body.code).toBe('code_wrong');
+    expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).status).toBe(429);
+    const done = await call('/v1/auth/code/finish', { code: `try hard #${code.toLowerCase()}` });
+    expect(done.body.me.roblox).toMatchObject({ id: '9002', username: 'CodePlayer', displayName: 'Coded' });
+    expect((await call('/v1/auth/code/finish', { code })).status).toBe(400);
+    world.leave('9002');
   });
 
   it('takes staff roles from the game server and guards staff actions', async () => {

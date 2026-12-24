@@ -12,7 +12,7 @@ export function Players(props: StaffProps) {
   const { data, can, act } = props;
   const [text, setText] = useState('');
   const [query] = useDebouncedValue(text.trim(), 250);
-  const [asking, setAsking] = useState<{ kind: 'kick' | 'ban'; id: string; name: string } | null>(null);
+  const [asking, setAsking] = useState<{ kind: 'kick' | 'ban' | 'link'; id: string; name: string } | null>(null);
   const found = useLoad(query, async () =>
     query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
   );
@@ -25,7 +25,7 @@ export function Players(props: StaffProps) {
         <table className="data">
           <tbody>
             {data.players.map((p) => (
-              <Row key={p.robloxId} player={p} {...props} onKick={() => setAsking({ kind: 'kick', id: p.robloxId, name: p.robloxName })} />
+              <Row key={p.robloxId} player={p} {...props} onKick={() => setAsking({ kind: 'kick', id: p.robloxId, name: p.robloxName })} onLink={() => setAsking({ kind: 'link', id: p.robloxId, name: p.robloxName })} />
             ))}
           </tbody>
         </table>
@@ -49,12 +49,13 @@ export function Players(props: StaffProps) {
           {query && found.data?.length === 0 && <p className="soft">No player matches "{query}".</p>}
         </div>
       </section>
-      {asking && <Reason {...asking} onClose={() => setAsking(null)} act={act} />}
+      {asking?.kind === 'link' && <LinkByHand robloxId={asking.id} name={asking.name} onClose={() => setAsking(null)} act={act} />}
+      {asking && asking.kind !== 'link' && <Reason {...asking} kind={asking.kind} onClose={() => setAsking(null)} act={act} />}
     </div>
   );
 }
 
-function Row({ player: p, data, can, act, onKick }: { player: AdminPlayerRow; onKick: () => void } & StaffProps) {
+function Row({ player: p, data, can, act, onKick, onLink }: { player: AdminPlayerRow; onKick: () => void; onLink: () => void } & StaffProps) {
   const id = p.robloxId;
   const staff = { helper: 'Helper', moderator: 'Moderator', admin: 'Admin', owner: 'Owner', player: '' }[p.role];
   return (
@@ -74,6 +75,7 @@ function Row({ player: p, data, can, act, onKick }: { player: AdminPlayerRow; on
       <td className="right">
         {can('moderator') && (
           <span className="row" style={{ gap: '.35rem', justifyContent: 'end' }}>
+            {can('admin') && !p.playerId && <Quiet onClick={onLink}>Link</Quiet>}
             <Quiet onClick={() => void act('heal', { robloxId: id }, 'Heal is waiting in line')}>Heal</Quiet>
             {data.settings.hub && !p.inMatch && (
               <Quiet onClick={() => void act('teleport', { robloxId: id, to: { kind: 'hub' } }, 'Teleport is waiting in line')}>To the hub</Quiet>
@@ -104,6 +106,35 @@ function Account({ id, can, act, onBan }: { id: string; onBan: () => void } & St
         ))}
       {can('owner') && <Quiet onClick={() => void act('unlinkRoblox', { playerId: id }, 'Roblox unlinked').then(reload)}>Unlink Roblox</Quiet>}
     </span>
+  );
+}
+
+/** For when the code does not reach a player and staff know who they are. */
+function LinkByHand({ robloxId, name, onClose, act }: { robloxId: string; name: string; onClose: () => void } & Pick<StaffProps, 'act'>) {
+  const [number, setNumber] = useState('');
+  const value = Number(number.replace(/^#/, ''));
+  return (
+    <Modal opened onClose={onClose} title={`Link ${name}`}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act('linkRoblox', { robloxId, number: value }, `${name} is linked`).then((ok) => ok && onClose());
+        }}
+      >
+        <TextInput
+          label="Their HARDPVP number"
+          description="Shown in their app while they are not linked yet. Only do this if you are sure it is them."
+          placeholder="#0001"
+          value={number}
+          autoFocus
+          onChange={(e) => setNumber(e.currentTarget.value)}
+        />
+        <Quiet type="submit" disabled={!Number.isInteger(value) || value < 1}>
+          Link
+        </Quiet>
+      </form>
+    </Modal>
   );
 }
 

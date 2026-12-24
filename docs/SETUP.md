@@ -31,7 +31,7 @@
    https://hardpvp.awtadlabs.com/auth/roblox/callback
    ```
 4. الـ Entry Link هو `https://hardpvp.awtadlabs.com`، والخصوصية `https://hardpvp.awtadlabs.com/privacy`، والشروط `https://hardpvp.awtadlabs.com/terms`.
-5. قبل المراجعة الحد 10 لاعبين. لحد ما Roblox توافق، أي لاعب زيادة يقدر يربط حسابه بجملة يحطها في الـ About بتاع بروفايله، والاختيار ده موجود جوه التطبيق.
+5. قبل المراجعة الحد 10 لاعبين. مش محتاج تستنى: من غير Roblox OAuth اللاعب يدخل السيرفر، ويكتب اسمه في التطبيق، ويوصله جوه اللعبة كود يبدأ بـ `TRY HARD #` يكتبه في التطبيق. ولو الكود ماوصلش، الستاف يقدر يربطه من **Staff** ثم **Players** ثم **Link**.
 
 ## 4. ER:LC
 

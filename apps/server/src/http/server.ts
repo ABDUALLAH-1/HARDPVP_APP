@@ -104,14 +104,16 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     backend.sendMe(result.me.id);
     return result;
   });
-  app.post('/v1/auth/profile/begin', async (request) => {
+  app.post('/v1/auth/code/begin', async (request) => {
     const doc = await signedIn(request);
     if (doc.roblox) throw new UserError('already_linked', 'Your Roblox account is already linked.');
     const { username } = z.object({ username: z.string().trim().min(3).max(20) }).parse(request.body);
-    return backend.auth.beginProfileCheck(doc._id, username);
+    return backend.linkCodes.begin(doc._id, username);
   });
-  app.post('/v1/auth/profile/finish', async (request) => {
-    const me = await backend.auth.finishProfileCheck((await signedIn(request))._id);
+  app.post('/v1/auth/code/finish', async (request) => {
+    const doc = await signedIn(request);
+    const { code } = z.object({ code: z.string().max(80) }).parse(request.body);
+    const me = await backend.auth.linkProven(doc._id, backend.linkCodes.finish(doc._id, code));
     backend.sendMe(me.id);
     return { me };
   });

@@ -210,6 +210,7 @@ const ACTIONS: Record<string, string> = {
   deleteEvent: 'Deleted event',
   teleportCheck: 'Ran the teleport check',
   setRating: 'Changed the rating of',
+  linkRoblox: 'Linked',
   unlinkRoblox: 'Unlinked Roblox from',
 };
 

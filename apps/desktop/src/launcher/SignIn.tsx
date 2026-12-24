@@ -5,6 +5,7 @@ import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, session, useApp } from '../state.ts';
 import { Action, Quiet } from '../ui/bits.tsx';
+import { useLoad } from '../ui/useLoad.ts';
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -63,83 +64,100 @@ export function SignIn() {
   );
 }
 
+/**
+ * Two ways to prove which Roblox account is yours: a code sent to it inside the game,
+ * or signing in to Roblox, once that has been set up.
+ */
 export function LinkRoblox() {
   const roblox = useBrowserSignIn('roblox');
-  const [byProfile, setByProfile] = useState(false);
-  if (byProfile) return <LinkByProfile onBack={() => setByProfile(false)} />;
+  const { data } = useLoad('providers', () => api.get<{ providers: { roblox: boolean } }>('/v1/info'));
   return (
     <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start' }}>
-      <p style={{ fontSize: '1.15rem', maxWidth: '31rem' }}>
-        One step left. Link the Roblox account you play ER:LC with, so your kills and wins count for you.
-      </p>
-      {roblox.waiting ? (
-        <div className="row">
-          <span>Finish linking in your browser.</span>
-          <Quiet onClick={roblox.stop}>Cancel</Quiet>
-        </div>
-      ) : (
-        <Action size="big" onClick={roblox.start}>
-          Link Roblox
-        </Action>
-      )}
-      <button type="button" className="link" onClick={() => setByProfile(true)}>
-        Link with a phrase on my Roblox profile instead
-      </button>
+      <LinkWithCode />
+      {data?.providers.roblox &&
+        (roblox.waiting ? (
+          <div className="row">
+            <span>Finish linking in your browser.</span>
+            <Quiet onClick={roblox.stop}>Cancel</Quiet>
+          </div>
+        ) : (
+          <button type="button" className="link" onClick={roblox.start}>
+            Sign in to Roblox instead
+          </button>
+        ))}
     </div>
   );
 }
 
-function LinkByProfile({ onBack }: { onBack: () => void }) {
+function LinkWithCode() {
+  const { server } = useApp();
   const [username, setUsername] = useState('');
-  const [phrase, setPhrase] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     await attempt(work());
     setBusy(false);
   };
-  const ask = () =>
+  const send = () =>
     run(async () => {
-      const answer = await api.post<{ username: string; phrase: string }>('/v1/auth/profile/begin', { username });
-      setUsername(answer.username);
-      setPhrase(answer.phrase);
+      const answer = await api.post<{ username: string }>('/v1/auth/code/begin', { username });
+      setSentTo(answer.username);
+      setCode('');
     });
-  const check = () =>
+  const finish = () =>
     run(async () => {
-      const { me } = await api.post<{ me: Me }>('/v1/auth/profile/finish');
+      const { me } = await api.post<{ me: Me }>('/v1/auth/code/finish', { code });
       useApp.setState({ me });
     });
-  return (
-    <div className="stack" style={{ gap: '1rem', justifyItems: 'start', maxWidth: '32rem' }}>
-      {phrase === null ? (
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask();
-          }}
-          style={{ alignItems: 'end' }}
-        >
-          <TextInput label="Your Roblox username" value={username} maxLength={20} autoFocus onChange={(e) => setUsername(e.currentTarget.value)} />
-          <Action type="submit" disabled={busy || username.trim().length < 3}>
-            Continue
+
+  if (sentTo) {
+    return (
+      <form
+        className="stack"
+        style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void finish();
+        }}
+      >
+        <p style={{ fontSize: '1.15rem' }}>
+          Look at Roblox. {sentTo} got a message that starts with <strong>TRY HARD #</strong>. Type the two words after it.
+        </p>
+        <div className="row" style={{ alignItems: 'end' }}>
+          <TextInput label="TRY HARD #" value={code} maxLength={60} autoFocus onChange={(e) => setCode(e.currentTarget.value)} />
+          <Action type="submit" disabled={busy || code.trim().length < 5}>
+            Link account
           </Action>
-        </form>
-      ) : (
-        <>
-          <p>Put this phrase in the About section of {username}'s Roblox profile and save it. You can remove it afterwards.</p>
-          <p style={{ fontSize: '1.3rem', fontWeight: 700, userSelect: 'text' }}>{phrase}</p>
-          <div className="row">
-            <Action disabled={busy} onClick={() => void check()}>
-              {busy ? 'Checking' : 'Check my profile'}
-            </Action>
-            <Quiet onClick={() => void navigator.clipboard.writeText(phrase)}>Copy phrase</Quiet>
-          </div>
-        </>
-      )}
-      <button type="button" className="link" onClick={onBack}>
-        Back to linking with Roblox sign-in
-      </button>
-    </div>
+        </div>
+        <button type="button" className="link" onClick={() => setSentTo(null)}>
+          No message? Send it again
+        </button>
+      </form>
+    );
+  }
+  return (
+    <form
+      className="stack"
+      style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      <p style={{ fontSize: '1.15rem' }}>
+        One step left. Join our server with the Roblox account you want to link, then we send it a code inside the game.
+      </p>
+      <Quiet disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
+        Join server
+      </Quiet>
+      <div className="row" style={{ alignItems: 'end' }}>
+        <TextInput label="Your Roblox username" value={username} maxLength={20} onChange={(e) => setUsername(e.currentTarget.value)} />
+        <Action type="submit" disabled={busy || username.trim().length < 3}>
+          {busy ? 'Sending' : 'Send code'}
+        </Action>
+      </div>
+    </form>
   );
 }

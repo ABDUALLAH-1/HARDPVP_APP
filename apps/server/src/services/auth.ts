@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Me } from '@hardpvp/shared';
 import { z } from 'zod';
 import type { Config } from '../config.ts';
@@ -9,8 +9,6 @@ import type { People } from './people.ts';
 const ATTEMPT_MS = 10 * 60_000;
 const SESSION_MS = 60 * 86_400_000;
 const AVATAR_MS = 86_400_000;
-const CODE_WORDS =
-  'river castle orange tiger silver garden window mountain purple rocket yellow bridge coffee planet winter forest guitar island summer pencil market dragon cloud marble'.split(' ');
 
 type Provider = 'discord' | 'roblox';
 interface Attempt {
@@ -42,7 +40,6 @@ export class Auth {
   readonly #now: () => number;
   readonly #fetch: typeof fetch;
   readonly #attempts = new Map<string, Attempt>();
-  readonly #bioChecks = new Map<string, { roblox: { id: string; username: string }; phrase: string; at: number }>();
 
   constructor(config: Config, store: Store, people: People, now: () => number, fetcher: typeof fetch = fetch) {
     this.#config = config;
@@ -260,41 +257,14 @@ export class Auth {
     }
   }
 
-  // ------------------------------------------------------------ linking through the Roblox profile
-
-  /** For when Roblox sign-in is not available: the player puts a phrase on their Roblox profile. */
-  async beginProfileCheck(playerId: string, username: string): Promise<{ username: string; phrase: string }> {
-    const found = z
-      .object({ data: z.array(z.object({ id: z.number(), name: z.string() })) })
-      .parse(
-        await this.#json('https://users.roblox.com/v1/usernames/users', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ usernames: [username.trim()], excludeBannedUsers: true }),
-        }),
-      ).data[0];
-    if (!found) throw new UserError('roblox_missing', 'There is no Roblox account with that username.', 404);
-    // Plain words, because Roblox hides numbers and codes in profiles.
-    const phrase = Array.from({ length: 6 }, () => CODE_WORDS[randomInt(CODE_WORDS.length)]).join(' ');
-    this.#bioChecks.set(playerId, { roblox: { id: String(found.id), username: found.name }, phrase, at: this.#now() });
-    return { username: found.name, phrase };
-  }
-
-  async finishProfileCheck(playerId: string): Promise<Me> {
-    const check = this.#bioChecks.get(playerId);
-    if (!check || this.#now() - check.at > 3 * ATTEMPT_MS) {
-      throw new UserError('check_gone', 'That phrase has expired. Ask for a new one.');
-    }
+  /** Links an account that was proven in another way than signing in to Roblox. */
+  async linkProven(playerId: string, roblox: { id: string; username: string }): Promise<Me> {
+    // The name shown next to the username is a nicety, so linking works without it.
     const user = z
-      .object({ description: z.string().nullish(), displayName: z.string() })
-      .parse(await this.#json(`https://users.roblox.com/v1/users/${check.roblox.id}`));
-    const words = (text: string) => text.toLowerCase().replace(/\s+/g, ' ');
-    if (!words(user.description ?? '').includes(check.phrase)) {
-      throw new UserError('check_missing', `The phrase is not on ${check.roblox.username}'s profile yet. Save it there and try again.`);
-    }
-    this.#bioChecks.delete(playerId);
-    const avatarUrl = await this.#avatar(check.roblox.id);
-    return this.#people.me(await this.link(playerId, { ...check.roblox, displayName: user.displayName, avatarUrl }));
+      .object({ displayName: z.string().min(1) })
+      .safeParse(await this.#json(`https://users.roblox.com/v1/users/${roblox.id}`).catch(() => null));
+    const displayName = user.success ? user.data.displayName : roblox.username;
+    return this.#people.me(await this.link(playerId, { ...roblox, displayName, avatarUrl: await this.#avatar(roblox.id) }));
   }
 
   async #avatar(robloxId: string): Promise<string> {

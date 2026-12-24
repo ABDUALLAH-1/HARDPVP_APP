@@ -40,6 +40,8 @@ const SPAWN = { x: 0, z: 0 };
 export class SimWorld {
   readonly players = new Map<string, SimPlayer>();
   readonly commands: SimCommand[] = [];
+  /** Private messages, by the name of the player who got them. */
+  readonly messages = new Map<string, string[]>();
   readonly options: Required<SimOptions>;
   owner = { id: '1', name: 'HardOwner' };
   admins: Record<string, string> = {};
@@ -281,6 +283,10 @@ export class SimWorld {
   #run(command: string): void {
     const [verb, who = '', where = ''] = command.split(' ');
     const targets = this.#targets(who);
+    if (verb === ':pm') {
+      const text = command.slice(`${verb} ${who} `.length);
+      for (const p of targets) this.messages.set(p.name, [...(this.messages.get(p.name) ?? []), text]);
+    }
     if (verb === ':heal') for (const p of targets) if (p.deadUntil === null) p.health = 100;
     if (verb === ':kick') for (const p of targets) this.players.delete(p.id);
     if (verb === ':tpc') {
