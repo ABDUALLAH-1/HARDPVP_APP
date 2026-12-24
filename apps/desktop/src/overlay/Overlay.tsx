@@ -26,20 +26,17 @@ import { MatchLayer, useMatchSounds } from './MatchLayer.tsx';
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
 /** Whether the player needs the mouse for what is on screen, instead of the game. */
-function useNeedsMouse(loading: boolean): boolean {
-  return useApp((s) => {
-    if (loading) return false;
-    if (s.menuOpen) return true;
-    return s.match?.phase === 'vote' || s.match?.phase === 'finished';
-  });
+function useNeedsMouse(visible: boolean): boolean {
+  const wanted = useApp((s) => s.menuOpen || s.match?.phase === 'vote' || s.match?.phase === 'finished');
+  // An overlay that shows nothing must never hold on to the mouse.
+  return visible && wanted;
 }
 
 export function Overlay() {
   const { me, match, menuOpen, session } = useApp();
   const [loaded, setLoaded] = useState(false);
-  const inServer = me?.inServer ?? false;
-  const loading = inServer && !loaded;
-  const interactive = useNeedsMouse(loading);
+  const playing = session === 'in' && !!me?.roblox && me.inServer;
+  const interactive = useNeedsMouse(playing && loaded);
   useMatchSounds();
 
   useEffect(() => voice.start(), []);
@@ -66,8 +63,12 @@ export function Overlay() {
     if (phase && phase !== 'live' && phase !== 'waiting') useApp.setState({ menuOpen: false });
   }, [phase]);
 
-  if (session !== 'in' || !me?.roblox || !inServer) return null;
-  if (loading) return <Loading onReady={() => setLoaded(true)} />;
+  useEffect(() => {
+    if (!playing) useApp.setState({ menuOpen: false });
+  }, [playing]);
+
+  if (!playing) return null;
+  if (!loaded) return <Loading onReady={() => setLoaded(true)} />;
   return (
     <>
       {!match && <HubBar />}
