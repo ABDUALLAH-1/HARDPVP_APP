@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
-using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Text;
+using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Text; using Encoder = System.Drawing.Imaging.Encoder;
 public static class W {
   public struct RECT { public int L, T, R, B; }
   public struct POINT { public int X, Y; }
@@ -37,6 +37,13 @@ public static class W {
   public static void Shot(string path) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(0, 0, 0, 0, b.Size); m.Save(path, ImageFormat.Png); }
+  }
+  /// A small copy as text, so a picture can also be read from the log.
+  public static string Small(string path) {
+    using (var m = new Bitmap(path)) using (var s = new Bitmap(m, new Size(960, 960 * m.Height / m.Width))) using (var o = new System.IO.MemoryStream()) {
+      var q = new EncoderParameters(1); q.Param[0] = new EncoderParameter(Encoder.Quality, 60L);
+      s.Save(o, Array.Find(ImageCodecInfo.GetImageEncoders(), e => e.MimeType == "image/jpeg"), q); return Convert.ToBase64String(o.ToArray());
+    }
   }
 }
 '@
@@ -110,5 +117,9 @@ $before = (Get-Process -Id $all.ProcessId | Measure-Object CPU -Sum).Sum; Start-
 $after = (Get-Process -Id $all.ProcessId | Measure-Object CPU -Sum).Sum
 Write-Host ("INFO  processor while idle: {0:N1}% of one core" -f (($after - $before) / 5 * 100))
 Stop-Process $app
+foreach ($shot in Get-ChildItem "$Out\*.png") {
+  $text = [W]::Small($shot.FullName)
+  for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host "SHOT $($shot.BaseName) $($text.Substring($i, [Math]::Min(4000, $text.Length - $i)))" }
+}
 Write-Host "$script:failed checks failed"
 exit $script:failed
