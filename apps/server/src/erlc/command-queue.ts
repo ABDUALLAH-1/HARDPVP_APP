@@ -122,10 +122,6 @@ export class CommandQueue {
     }
   }
 
-  clear(reason: string): void {
-    for (const job of this.#waiting.splice(0)) this.#finish(job, 'dropped', reason);
-  }
-
   /** When a waiting job should have been sent. Past jobs return the time they were sent. */
   expectedAt(job: CommandJob): number {
     if (job.sentAt !== null) return job.sentAt;

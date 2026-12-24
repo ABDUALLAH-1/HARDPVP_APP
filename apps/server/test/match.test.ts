@@ -445,3 +445,56 @@ describe('matchmaking', () => {
     expect(match!.fighter('2')!.team).toBe(match!.fighter('3')!.team);
   });
 });
+
+describe('chaos', () => {
+  it.each([1, 2, 3, 4, 5, 6])('always finishes matches, whatever players do (seed %i)', async (seed) => {
+    let state = seed * 7_919;
+    const chance = () => ((state = (state * 16_807) % 2_147_483_647) / 2_147_483_647);
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(chance() * list.length)]!;
+    const multi = seed % 2 === 0;
+    const count = 8;
+    const g = game(count, { multiTarget: multi, positionLagMs: 1_000 + chance() * 3_000 }, { multiTarget: multi });
+    const ids = Array.from({ length: count }, (_, i) => String(i + 1));
+    const lastSeen = new Map<Match, { mark: string; at: number }>();
+    for (let step = 0; step < 3_000; step++) {
+      await g.run(500);
+      for (const id of ids) {
+        const free = !g.director.queue.of(id) && !g.director.busyWith(id) && g.world.players.has(id);
+        if (free && chance() < 0.2) g.join([id], pick([['1v1'], ['2v2'], ['1v1', '2v2']] as Mode[][]), true);
+        if (!g.world.players.has(id) && chance() < 0.05) g.world.join(id, `Player${id}`);
+      }
+      for (const m of g.director.liveMatches) {
+        const someone = pick(m.fighters);
+        if (m.phase === 'accept' && chance() < 0.9) m.accept(someone.playerId);
+        if (m.phase === 'vote' && chance() < 0.7) m.vote(someone.playerId, pick(m.options).id);
+        if (chance() < 0.004) g.world.leave(someone.robloxId);
+        if (chance() < 0.006) m.setConnected(someone.playerId, false);
+        if (chance() < 0.05) for (const f of m.fighters) m.setConnected(f.playerId, true);
+        if (chance() < 0.002) m.surrender(someone.playerId);
+        if (chance() < 0.002) m.requestReplay(someone.playerId);
+        if (m.phase === 'live' && chance() < 0.08) {
+          const foe = pick(m.fighters.filter((f) => f.team !== someone.team));
+          const roll = chance();
+          if (roll < 0.05) g.world.fall(someone.robloxId);
+          else if (roll < 0.1 && g.world.isAlive(foe.robloxId) && g.world.isAlive(someone.robloxId)) {
+            g.world.trade(someone.robloxId, foe.robloxId);
+          } else g.world.kill(someone.robloxId, foe.robloxId);
+        }
+        // No match may sit in one state for long. Players fight here, so a round never lasts ten minutes.
+        const mark = `${m.phase}:${m.round}:${m.score}:${m.fighters.filter((f) => f.alive).length}`;
+        const last = lastSeen.get(m);
+        if (last?.mark !== mark) lastSeen.set(m, { mark, at: g.clock.now() });
+        else if (g.clock.now() - last.at > 600_000) throw new Error(`Stuck in ${mark}`);
+        expect(Math.max(...m.score)).toBeLessThan(3);
+      }
+      const arenas = g.director.liveMatches.flatMap((m) => (m.arena ? [m.arena.id] : []));
+      expect(new Set(arenas).size).toBe(arenas.length);
+    }
+    expect(g.log.finished.length).toBeGreaterThan(4);
+    for (const { match, winner, reason } of g.log.finished) {
+      if (reason === 'score') expect(match.score[winner as 0 | 1]).toBe(3);
+      if (reason === 'forfeit') expect(match.team(winner === 0 ? 1 : 0).every((f) => f.forfeited)).toBe(true);
+    }
+    expect(g.world.commands.filter((c) => !c.ok)).toEqual([]);
+  });
+});
