@@ -17,7 +17,7 @@ import {
 } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandJob, type CommandQueue } from '../erlc/command-queue.ts';
-import { healPlan, teleportPlan } from '../erlc/commands.ts';
+import { heal, healPlan, teleportPlan } from '../erlc/commands.ts';
 
 export interface FighterInput {
   playerId: string;
@@ -527,6 +527,7 @@ export class Match {
         label: `Heal for round ${this.round}`,
         priority: PRIORITY.round,
         owner: this.id,
+        group: multi ? { kind: 'heal', names: toHeal.map((f) => f.robloxName), build: heal } : null,
       })),
     );
     this.#teleports = [];
@@ -576,9 +577,11 @@ export class Match {
     const { countdownSeconds, settleSeconds } = settings();
     const last = Math.max(...this.#jobs.map((job) => commands.expectedAt(job)));
     const liveAt = Math.max(last + settleSeconds * 1000, this.endsAt === null ? now + countdownSeconds * 1000 : 0);
-    const moved = this.endsAt === null || Math.abs(liveAt - this.endsAt) > 200;
-    // The countdown may be pushed back by a slow command but never jumps forward.
-    if (moved && (this.endsAt === null || liveAt > this.endsAt)) {
+    const later = this.endsAt !== null && liveAt > this.endsAt + 200;
+    // Other matches may need less than expected. Starting sooner is fine until the countdown is on screen.
+    const sooner =
+      this.endsAt !== null && liveAt < this.endsAt - 200 && liveAt - now > (countdownSeconds + 1) * 1000;
+    if (this.endsAt === null || later || sooner) {
       this.endsAt = liveAt;
       const firstMove = Math.min(...this.#teleports.map(({ job }) => commands.expectedAt(job)));
       const wanted = Math.min(firstMove - 400, liveAt - countdownSeconds * 1000);

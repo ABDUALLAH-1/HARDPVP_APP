@@ -24,8 +24,9 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 ## Working around ER:LC
 
 - One command every 5 seconds. A Round Transition needs a heal and a teleport per Team, so about 10 seconds. The countdown starts from the reserved slots.
+- Heals of different Matches go out as one command when group commands work. Two Matches always fit. More start only while the command line has room, up to the limit staff set, so rounds stay 12 to 20 seconds apart.
 - The kill log has no record of falling or drowning. A Player who was in the Arena and then turns up far outside it counts as dead.
-- Positions arrive seconds late and without height. Voice opens at one distance and closes at a larger one, and volume moves gradually.
+- Positions arrive seconds late and without height. The setup check measures how late, and nobody is judged by a position older than that. Voice opens at one distance and closes at a larger one, and volume moves gradually.
 - Whether `:tpc a,b X,Y` moves both players is unknown until it is tried. An admin runs a check once and the backend adapts to the answer.
 
 ## Order

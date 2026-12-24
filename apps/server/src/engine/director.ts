@@ -25,8 +25,13 @@ export interface DirectorDeps {
   onAlert: (text: string, match: Match | null) => void;
 }
 
-/** Share of the command allowance that may be in use before another Match has to wait. */
-const BUSY = 0.75;
+/**
+ * Two Matches always fit: rounds then start about 12 to 15 seconds apart. More only start while the command
+ * line would still have room, because every extra one makes all of them wait longer between rounds.
+ */
+const ALWAYS_FIT = 2;
+const FULL = 0.8;
+const LOAD_WINDOW_MS = 120_000;
 /** A new Match starts only if its first Round would not be stuck in line for longer than this. */
 const LONGEST_START_MS = 26_000;
 /** With no word from ER:LC for this long, kills are being missed and the result means nothing. */
@@ -76,13 +81,15 @@ export class Director {
     const active = this.liveMatches.length;
     if (!canPlay() || active >= settings().maxMatches || this.#freeArenas(mode).length === 0) return false;
     if (active === 0) return true;
-    const load = (commands.sentInLast(60_000) * commands.spacing) / 60_000;
+    const load = (commands.sentInLast(LOAD_WINDOW_MS) * commands.spacing) / LOAD_WINDOW_MS;
+    const loadWithOneMore = (load * (active + 1)) / active;
     // Matches still being accepted or voted on will want their commands soon too.
     const soon = this.liveMatches
       .filter((m) => m.phase === 'accept' || m.phase === 'vote')
       .reduce((sum, m) => sum + this.#startCost(m.mode), 0);
     const started = commands.estimate(PRIORITY.round, this.#startCost(mode)) + soon * commands.spacing;
-    return load < BUSY && started - this.#deps.now() <= LONGEST_START_MS;
+    if (started - this.#deps.now() > LONGEST_START_MS) return false;
+    return active < ALWAYS_FIT || loadWithOneMore <= FULL;
   }
 
   /** Commands a first Round needs: a heal and a move per Team, or per Player without group commands. */

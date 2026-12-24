@@ -76,3 +76,47 @@ jobs:
             shots
             *.log
             *.err
+
+  # A new version number in tauri.conf.json on the default branch publishes the installer and the backend.
+  release:
+    needs: [backend, windows]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: windows-latest
+    timeout-minutes: 45
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.new == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: steps.version.outputs.new == 'true'
+        uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - if: steps.version.outputs.new == 'true'
+        name: Build the installer and the backend
+        run: |
+          npm ci
+          npm run build:server
+          (cd apps/server/dist && sha256sum server.mjs | cut -d' ' -f1 > server.mjs.sha256)
+          npm run tauri -w @hardpvp/desktop -- build
+      - if: steps.version.outputs.new == 'true'
+        name: Publish
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" --target "$GITHUB_SHA" \
+            --title "HARDPVP ${{ steps.version.outputs.tag }}" \
+            --notes "Download the setup file below and run it. Windows may warn that the publisher is unknown: choose More info, then Run anyway." \
+            apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe \
+            apps/server/dist/server.mjs apps/server/dist/server.mjs.sha256

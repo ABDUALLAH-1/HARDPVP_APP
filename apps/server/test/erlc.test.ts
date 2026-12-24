@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ErlcClient, parsePlayer, type KillLog } from '../src/erlc/client.ts';
+import { ErlcClient, ErlcError, parsePlayer, type KillLog } from '../src/erlc/client.ts';
 import { CommandQueue, PRIORITY } from '../src/erlc/command-queue.ts';
-import { healPlan, kick, teleportPlan } from '../src/erlc/commands.ts';
+import { heal, healPlan, kick, teleportPlan } from '../src/erlc/commands.ts';
 import { Poller } from '../src/erlc/poller.ts';
 import { SimWorld, type SimOptions } from '../src/sim/world.ts';
 import { Clock } from './clock.ts';
@@ -70,6 +70,42 @@ describe('command queue', () => {
     const promised = queue.expectedAt(last!);
     await clock.run(20_000, () => queue.tick());
     expect(Math.abs(last!.sentAt! - promised)).toBeLessThanOrEqual(300);
+  });
+
+  it('joins heals of different matches into one command', async () => {
+    const { clock, world, queue } = setup();
+    for (const [i, name] of ['Alpha', 'Beta', 'Gamma'].entries()) world.join(String(i), name);
+    const heals = (names: string[], owner: string) => ({
+      ...cmd(healPlan(names, true)[0]!, PRIORITY.round, owner),
+      group: { kind: 'heal', names, build: heal },
+    });
+    const [, move, second] = queue.add(
+      heals(['Alpha'], 'm1'),
+      cmd(':tpc Alpha 0.1,0.1', PRIORITY.round, 'm1'),
+      heals(['Beta', 'Gamma'], 'm2'),
+    );
+    expect(queue.expectedAt(second!)).toBeLessThan(queue.expectedAt(move!));
+    await clock.run(20_000, () => queue.tick());
+    expect(world.commands.map((c) => c.command)).toEqual([':heal Alpha,Beta,Gamma', ':tpc Alpha 0.1,0.1']);
+    expect([move!.state, second!.state]).toEqual(['sent', 'sent']);
+  });
+
+  it('sends joined heals one by one when the joined one is refused', async () => {
+    const clock = new Clock();
+    const sent: string[] = [];
+    const queue = new CommandQueue({
+      now: clock.now,
+      send: async (c) => {
+        sent.push(c);
+        if (c.includes('Gone')) throw new ErlcError('refused', 'No such player');
+        return 'Success';
+      },
+    });
+    const group = (names: string[]) => ({ ...cmd(heal(names)), group: { kind: 'heal', names, build: heal } });
+    const [good, bad] = queue.add(group(['Alpha']), group(['Gone']));
+    await clock.run(20_000, () => queue.tick());
+    expect(sent).toEqual([':heal Alpha,Gone', ':heal Alpha', ':heal Gone']);
+    expect([good!.state, bad!.state]).toEqual(['sent', 'failed']);
   });
 
   it('waits as long as ER:LC asks and then sends the same command', async () => {
