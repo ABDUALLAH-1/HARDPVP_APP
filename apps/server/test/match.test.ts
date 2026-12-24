@@ -244,6 +244,19 @@ describe('a 1v1 match', () => {
     expect(match!.fighter('2')!.alive).toBe(true);
   });
 
+  it('does not wait forever for someone who accepted and then vanished', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    await g.run(200);
+    const [match] = g.director.liveMatches;
+    match!.accept('2');
+    match!.setConnected('2', false);
+    match!.accept('1');
+    await g.wait(() => match!.over, 100_000);
+    expect(g.log.finished).toMatchObject([{ winner: match!.fighter('1')!.team, reason: 'forfeit' }]);
+  });
+
   it('puts ready players back in the queue when someone does not accept', async () => {
     const g = game(3);
     g.join(['1']);

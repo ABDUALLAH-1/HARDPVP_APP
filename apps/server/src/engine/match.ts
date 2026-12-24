@@ -172,7 +172,11 @@ export class Match {
     const fighter = this.fighter(playerId);
     if (this.phase !== 'accept' || !fighter || fighter.accepted) return;
     fighter.accepted = true;
-    if (this.fighters.every((f) => f.accepted)) this.#startVote();
+    if (this.fighters.every((f) => f.accepted)) {
+      this.#startVote();
+      // Anyone who accepted and then vanished gets the usual time to come back, counted from here.
+      for (const f of this.fighters) this.#updateReturn(f);
+    }
     this.#changed();
   }
 
