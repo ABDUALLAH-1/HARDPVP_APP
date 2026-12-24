@@ -235,7 +235,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
           const doc = await backend.auth.session(message.token);
           if (!doc) return ws.close(4001, 'signed_out');
           if (ws.readyState !== ws.OPEN) return;
-          connection = { playerId: doc._id, surface: message.surface, send, close: () => ws.close(4001, 'signed_out') };
+          connection = { playerId: doc._id, surface: message.surface, send };
           await backend.connect(connection, doc);
         } catch (error) {
           fail(error);

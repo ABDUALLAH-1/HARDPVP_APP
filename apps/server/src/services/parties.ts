@@ -1,7 +1,7 @@
 import type { PartyInvite, PlayerCard } from '@hardpvp/shared';
 import { UserError } from './errors.ts';
 
-export const PARTY_SIZE = 3;
+const PARTY_SIZE = 3;
 const INVITE_MS = 120_000;
 const AWAY_MS = 60_000;
 

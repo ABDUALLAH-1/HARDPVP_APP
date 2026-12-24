@@ -76,9 +76,6 @@ export class Auth {
   async signOut(token: string): Promise<void> {
     await this.#store.sessions.deleteOne({ _id: hash(token) });
   }
-  async signOutEverywhere(playerId: string): Promise<void> {
-    await this.#store.sessions.deleteMany({ playerId });
-  }
 
   async #newSession(playerId: string): Promise<string> {
     const token = secret();

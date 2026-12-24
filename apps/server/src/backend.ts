@@ -21,7 +21,7 @@ import { Auth } from './services/auth.ts';
 import { UserError } from './services/errors.ts';
 import { Friends } from './services/friends.ts';
 import { Gate } from './services/gate.ts';
-import { Parties, PARTY_SIZE } from './services/parties.ts';
+import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { Results } from './services/results.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
@@ -525,10 +525,6 @@ export class Backend {
         : null,
       invites: this.parties.invitesFor(playerId, card),
     });
-  }
-
-  get partySize(): number {
-    return PARTY_SIZE;
   }
 
   #friendsChanged(playerIds: string[]): void {
