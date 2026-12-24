@@ -12,15 +12,16 @@ const layout = (title: string, body: string): string => `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,75..125,400..800;1,75..125,400..800&display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#fff;font:400 17px/1.6 Saira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;position:relative;background:#000;color:#fff;font:400 17px/1.6 Saira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:${BRAND.ice}}
 a:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-.hero{min-height:82vh;display:grid;align-content:center;gap:36px;position:relative;overflow:hidden}
+.hero{min-height:82vh;display:grid;align-content:center;gap:36px;padding:48px 0}
 .hero svg{width:min(760px,100%);height:auto;display:block}
-.hero:after{content:"";position:absolute;inset:auto -20% 0 45%;height:100%;z-index:-1;opacity:.22;background:linear-gradient(90deg,${BRAND.deep},${BRAND.ice});clip-path:polygon(58% 0,82% 0,40% 100%,16% 100%)}
+.scenery{position:absolute;z-index:-1;inset:0;overflow:hidden}
+.scenery svg{position:absolute;top:-8vh;left:max(36vw,300px);height:112vh;opacity:.2}
 .hero p{margin:0;font-size:clamp(19px,2.4vw,25px);max-width:32em;line-height:1.45}
-.go{display:inline-block;justify-self:start;padding:18px 58px;color:#000;background:#fff;font-weight:750;font-stretch:118%;font-size:19px;text-decoration:none;clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.go{display:inline-block;justify-self:start;padding:18px clamp(36px,8vw,58px);white-space:nowrap;color:#000;background:#fff;font-weight:750;font-stretch:118%;font-size:19px;text-decoration:none;clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
 .go:hover{background:${BRAND.ice}}
 .now{color:rgba(255,255,255,.7)}
 .now b{color:#fff;font-variant-numeric:tabular-nums}
@@ -45,7 +46,8 @@ export function page(status: GameServerStatus): string {
       : 'The server is empty right now.';
   return layout(
     'HARDPVP',
-    `<main class="wrap"><section class="hero">${wordmark}
+    `<div class="scenery" aria-hidden="true"><svg viewBox="${BRAND.mark.viewBox}"><linearGradient id="s"><stop stop-color="${BRAND.deep}"/><stop offset="1" stop-color="${BRAND.ice}"/></linearGradient><polygon points="${BRAND.mark.points}" fill="url(#s)"/></svg></div>
+<main class="wrap"><section class="hero">${wordmark}
 <p>Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. The app finds your opponent, takes you both to the map and keeps the score.</p>
 <a class="go" href="/download">Download for Windows</a><div class="now">${live}</div></section>
 <ol><li><h2>Install and sign in</h2><p>Sign in with Discord and link your Roblox account once.</p></li>
