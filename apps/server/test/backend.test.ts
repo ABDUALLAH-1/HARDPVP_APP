@@ -28,6 +28,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     if (url.pathname.endsWith('/token')) return answer({ access_token: 'access' });
     if (url.hostname === 'discord.com') return answer({ id: '777', username: 'raw', global_name: 'Nour', avatar: null });
     if (url.pathname === '/oauth/v1/userinfo') return answer({ sub: '9001', preferred_username: 'NourRblx', name: 'Nour' });
+    if (url.pathname === '/v1/usernames/users') {
+      const [name] = (JSON.parse(String(init?.body)) as { usernames: string[] }).usernames;
+      return answer({ data: name === 'FarAway' ? [{ id: 9003, name: 'FarAway' }] : [] });
+    }
     if (url.pathname === '/v1/users/9002') return answer({ displayName: 'Coded', description: '' });
     if (url.hostname === 'thumbnails.roblox.com') return answer({ data: [{ imageUrl: 'https://tr.rbxcdn.com/a.png' }] });
     return new Response('', { status: 404 });
@@ -175,6 +179,18 @@ describe.skipIf(!uri)('the whole backend', () => {
     await owner.until(() => backend.presence(guest.id) === 'ingame');
     expect((await owner.get('/v1/admin/overview')).players).toMatchObject([{ role: 'owner' }, { hasApp: true }]);
     expect((await owner.get('/v1/admin/audit')).rows[0].action).toBe('saveArena');
+  });
+
+  it('lets only owners link an account without a code', async () => {
+    const [owner, guest] = [people.get('HardOwner')!, people.get('Guesty')!];
+    const { body } = await (await signIn('discord')).claim();
+    await backend.store.players.updateOne({ _id: body.me.id }, { $set: { roblox: null } });
+    const { number } = body.me;
+    await expect(guest.do('linkByName', { username: 'FarAway', number })).rejects.toMatchObject({ status: 403 });
+    await expect(owner.do('linkByName', { username: 'NoSuchOne', number })).rejects.toMatchObject({ code: 'roblox_missing' });
+    await owner.do('linkByName', { username: 'FarAway', number });
+    expect(await backend.store.players.findOne({ number })).toMatchObject({ roblox: { id: '9003', username: 'FarAway' } });
+    await expect(owner.do('linkByName', { username: 'FarAway', number })).rejects.toMatchObject({ code: 'already_linked' });
   });
 
   it('finds out how teleports behave', async () => {

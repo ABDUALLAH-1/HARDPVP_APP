@@ -257,6 +257,20 @@ export class Auth {
     }
   }
 
+  async findRoblox(username: string): Promise<{ id: string; username: string }> {
+    const found = z
+      .object({ data: z.array(z.object({ id: z.number(), name: z.string() })) })
+      .parse(
+        await this.#json('https://users.roblox.com/v1/usernames/users', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ usernames: [username.trim()], excludeBannedUsers: true }),
+        }),
+      ).data[0];
+    if (!found) throw new UserError('roblox_missing', 'There is no Roblox account with that username.', 404);
+    return { id: String(found.id), username: found.name };
+  }
+
   /** Links an account that was proven in another way than signing in to Roblox. */
   async linkProven(playerId: string, roblox: { id: string; username: string }): Promise<Me> {
     // The name shown next to the username is a nicety, so linking works without it.

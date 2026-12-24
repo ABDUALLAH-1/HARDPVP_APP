@@ -57,6 +57,11 @@ export const adminActions = {
   teleportCheck: { role: 'admin', input: z.object({ robloxIds: z.array(robloxId).min(1).max(2) }) },
   /** For when a code cannot be delivered and staff know who the player is. */
   linkRoblox: { role: 'admin', input: z.object({ robloxId, number: z.number().int().positive() }) },
+  /** Links without any proof and without the player being in the server, so it is for owners alone. */
+  linkByName: {
+    role: 'owner',
+    input: z.object({ username: z.string().trim().min(3).max(20), number: z.number().int().positive() }),
+  },
   setRating: {
     role: 'owner',
     input: z.object({ playerId: z.string(), ladder: z.enum(['solo', 'team']), rating: z.number().int().min(0).max(5000) }),
@@ -238,13 +243,9 @@ export class Admin {
     },
     linkRoblox: async ({ robloxId: id, number }) => {
       const player = this.#inGame(id);
-      const doc = await this.#b.store.players.findOne({ number });
-      if (!doc) throw new UserError('no_player', `There is no HARDPVP player with number ${number}.`, 404);
-      if (doc.roblox) throw new UserError('already_linked', `Number ${number} is already linked to ${doc.roblox.username}.`, 409);
-      await this.#b.auth.linkProven(doc._id, { id: player.id, username: player.name });
-      this.#b.sendMe(doc._id);
-      return { detail: `${player.name} to number ${number}` };
+      return this.#link(number, { id: player.id, username: player.name });
     },
+    linkByName: async ({ username, number }) => this.#link(number, await this.#b.auth.findRoblox(username)),
     unlinkRoblox: async ({ playerId }) => {
       if (this.#b.director.busyWith(playerId)) throw new UserError('in_match', 'They are in a match.');
       const doc = await this.#b.people.must(playerId);
@@ -320,6 +321,14 @@ export class Admin {
     return rows.map(({ _id, at, ...rest }) => ({ id: _id, at: at.getTime(), ...rest }));
   }
 
+  async #link(number: number, roblox: { id: string; username: string }): Promise<Outcome> {
+    const doc = await this.#b.store.players.findOne({ number });
+    if (!doc) throw new UserError('no_player', `There is no HARDPVP player with number ${number}.`, 404);
+    if (doc.roblox) throw new UserError('already_linked', `Number ${number} is already linked to ${doc.roblox.username}.`, 409);
+    await this.#b.auth.linkProven(doc._id, roblox);
+    this.#b.sendMe(doc._id);
+    return { detail: `${roblox.username} to number ${number}` };
+  }
   #name(doc: PlayerDoc): string {
     return this.#b.people.card(doc).name;
   }

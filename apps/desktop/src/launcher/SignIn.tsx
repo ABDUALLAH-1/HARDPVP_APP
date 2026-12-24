@@ -90,7 +90,7 @@ export function LinkRoblox() {
 }
 
 function LinkWithCode() {
-  const { server } = useApp();
+  const { server, me } = useApp();
   const [username, setUsername] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -158,6 +158,16 @@ function LinkWithCode() {
           {busy ? 'Sending' : 'Send code'}
         </Action>
       </div>
+      {me?.role === 'owner' && (
+        <button
+          type="button"
+          className="link"
+          disabled={busy || username.trim().length < 3}
+          onClick={() => void run(async () => void (await api.staff('linkByName', { username, number: me.number })))}
+        >
+          Link without a code (owners only)
+        </button>
+      )}
     </form>
   );
 }

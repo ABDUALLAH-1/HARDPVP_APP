@@ -209,8 +209,11 @@ h2 {
   color: var(--ice);
   font-weight: 600;
 }
-.link:hover {
+.link:hover:not(:disabled) {
   text-decoration: underline;
+}
+.link:disabled {
+  opacity: 0.45;
 }
 
 .avatar {
