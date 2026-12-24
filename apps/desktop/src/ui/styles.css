@@ -16,7 +16,7 @@
 }
 html {
   /* Everything is in rem, so the whole interface follows the size of the game. */
-  font-size: calc(clamp(12.5px, 1.48vh, 27px) * var(--hud-scale, 1));
+  font-size: calc(clamp(12.5px, 1.48vh, 34px) * var(--hud-scale, 1));
 }
 html[data-surface='launcher'] {
   font-size: 16px;
