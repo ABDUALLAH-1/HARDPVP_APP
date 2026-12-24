@@ -27,7 +27,14 @@ applyPreferences();
 platform.onGame((game) => useApp.setState({ game }));
 void session.restore();
 
-if (platform.native) addEventListener('contextmenu', (event) => event.preventDefault());
+if (platform.native) {
+  // This is an app, not a web page: no context menu, reload, print or browser search.
+  addEventListener('contextmenu', (event) => event.preventDefault());
+  addEventListener('keydown', (event) => {
+    const page = /^F([1-9]|1[0-2])$/.test(event.key) || (event.ctrlKey && /^[fgjpru+\-0]$/i.test(event.key));
+    if (page) event.preventDefault();
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <MantineProvider theme={theme} forceColorScheme="dark">

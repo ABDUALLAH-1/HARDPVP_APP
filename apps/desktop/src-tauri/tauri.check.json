@@ -1,0 +1,1 @@
+{ "build": { "beforeBuildCommand": "npx vite build --mode check" } }

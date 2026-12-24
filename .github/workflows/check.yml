@@ -1,0 +1,73 @@
+name: Check
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck -w @hardpvp/shared -w @hardpvp/server -w @hardpvp/desktop
+      - run: npm test
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: npm ci
+      - run: npm run build:server
+      - name: Rust tests
+        working-directory: apps/desktop/src-tauri
+        run: |
+          mkdir -Force ../dist | Out-Null
+          cargo test --locked
+      - name: Build the app for the check
+        run: npm run tauri -w @hardpvp/desktop -- build --no-bundle --features check --config src-tauri/tauri.check.json
+        env:
+          VITE_API_URL: http://localhost:20049
+      - name: Start the simulated game server and the backend
+        shell: pwsh
+        run: |
+          Set-Service MongoDB -StartupType Manual; Start-Service MongoDB
+          $server = "apps/server/dist"
+          Start-Process node "$server/sim.mjs" -RedirectStandardOutput sim.log -RedirectStandardError sim.err
+          $env:MONGODB_URI = 'mongodb://127.0.0.1:27017'; $env:DEV_LOGIN = 'true'; $env:ERLC_SERVER_KEY = 'x'; $env:ERLC_API_URL = 'http://127.0.0.1:20100'
+          Start-Process node "$server/server.mjs" -RedirectStandardOutput server.log -RedirectStandardError server.err
+          Start-Sleep 6
+          Get-Content server.log, server.err
+          "HARDPVP_CHECK_SESSION=$(node tools/seed.mjs)" >> $env:GITHUB_ENV
+          "HARDPVP_CHECK_GAME=notepad.exe" >> $env:GITHUB_ENV
+      - name: Check the app on a real desktop
+        shell: pwsh
+        run: ./tools/check-windows.ps1 -App (Resolve-Path apps/desktop/src-tauri/target/release/hardpvp.exe) -Out shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-check
+          path: |
+            shots
+            *.log
+            *.err

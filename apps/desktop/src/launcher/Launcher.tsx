@@ -1,4 +1,5 @@
 import { roleAtLeast } from '@hardpvp/shared';
+import { Modal } from '@mantine/core';
 import { IconMinus, IconX } from '@tabler/icons-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
@@ -18,6 +19,7 @@ const Staff = lazy(() => import('../staff/Staff.tsx'));
 
 export function Launcher() {
   const { me, page, session } = useApp();
+  const [leaving, setLeaving] = useState(false);
   const ready = session === 'in' && !!me?.roblox;
   const pages: [Page, string][] = [
     ['home', 'Home'],
@@ -51,12 +53,23 @@ export function Launcher() {
             <Quiet bare aria-label="Minimise" onClick={() => platform.minimize()}>
               <IconMinus size="1.1rem" />
             </Quiet>
-            <Quiet bare aria-label="Close" onClick={() => platform.close()}>
+            <Quiet bare aria-label="Close" onClick={() => (me?.inServer ? setLeaving(true) : platform.close())}>
               <IconX size="1.1rem" />
             </Quiet>
           </span>
         )}
       </header>
+      <Modal opened={leaving} onClose={() => setLeaving(false)} title="Close HARDPVP?">
+        <div className="stack">
+          <p className="soft">The overlay closes too. In a match, you lose if you are not back within a minute.</p>
+          <div className="row">
+            <Quiet danger onClick={() => platform.close()}>
+              Close HARDPVP
+            </Quiet>
+            <Quiet onClick={() => setLeaving(false)}>Keep it open</Quiet>
+          </div>
+        </div>
+      </Modal>
       {shown === 'home' ? (
         <Home />
       ) : (

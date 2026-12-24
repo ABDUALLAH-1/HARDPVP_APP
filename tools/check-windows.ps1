@@ -1,0 +1,114 @@
+# Runs the real app on a real Windows desktop, with Notepad standing in for Roblox, and checks
+# that the overlay sits on top of it, lets clicks through, opens on F1 and gives the focus back.
+param([string]$App, [string]$Out)
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force $Out | Out-Null
+
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
+using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Text;
+public static class W {
+  public struct RECT { public int L, T, R, B; }
+  public struct POINT { public int X, Y; }
+  public delegate bool Each(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr p);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+  [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr Style(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool r);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint f);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  public static IntPtr Find(string title, uint pid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, p) => { uint o; GetWindowThreadProcessId(h, out o); var s = new StringBuilder(200); GetWindowText(h, s, 200);
+      if (IsWindowVisible(h) && (pid == 0 || o == pid) && (title == null ? s.Length > 0 : s.ToString() == title)) { found = h; return false; } return true; }, IntPtr.Zero);
+    return found;
+  }
+  public static void Press(byte k) { keybd_event(k, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); keybd_event(k, 0, 2, UIntPtr.Zero); }
+  /// Windows refuses to hand over the focus unless the caller just had input.
+  public static void Front(IntPtr h) { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
+  public static void Shot(string path) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    using (var m = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(m)) g.CopyFromScreen(0, 0, 0, 0, b.Size); m.Save(path, ImageFormat.Png); }
+  }
+}
+'@
+[void][W]::SetProcessDPIAware()
+
+$script:failed = 0
+function Check([string]$name, [bool]$ok, [string]$detail = '') {
+  if ($ok) { Write-Host "PASS  $name $detail" } else { Write-Host "FAIL  $name $detail"; $script:failed++ }
+}
+function Wait-For([scriptblock]$test, [int]$seconds = 15) {
+  $end = (Get-Date).AddSeconds($seconds)
+  while ((Get-Date) -lt $end) { if (& $test) { return $true }; Start-Sleep -Milliseconds 150 }
+  return [bool](& $test)
+}
+function Area($h) {
+  $r = New-Object W+RECT; $p = New-Object W+POINT
+  [void][W]::GetClientRect($h, [ref]$r); [void][W]::ClientToScreen($h, [ref]$p)
+  return "$($p.X),$($p.Y),$($r.R),$($r.B)"
+}
+function Place($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); return "$($r.L),$($r.T),$($r.R - $r.L),$($r.B - $r.T)" }
+$through = 0x20
+
+$game = Start-Process notepad.exe -PassThru
+[void](Wait-For { [W]::Find($null, $game.Id) -ne [IntPtr]::Zero })
+$gameWindow = [W]::Find($null, $game.Id)
+[void][W]::MoveWindow($gameWindow, 20, 10, 980, 700, $true)
+
+$app = Start-Process $App -PassThru
+Check 'the launcher opens' (Wait-For { [W]::Find('HARDPVP', $app.Id) -ne [IntPtr]::Zero } 30)
+$launcher = [W]::Find('HARDPVP', $app.Id)
+$overlay = [W]::Find('HARDPVP Overlay', $app.Id)
+Check 'the overlay exists' ($overlay -ne [IntPtr]::Zero)
+Start-Sleep 7
+[W]::Shot("$Out\1-launcher.png")
+Check 'the overlay is out of the way while the launcher is in front' ((Place $overlay).StartsWith('-32000')) (Place $overlay)
+
+[W]::Front($gameWindow)
+Check 'the overlay covers exactly the game' (Wait-For { (Place $overlay) -eq (Area $gameWindow) }) "$(Place $overlay) over $(Area $gameWindow)"
+Start-Sleep 6
+[W]::Shot("$Out\2-hub.png")
+Check 'clicks go through the overlay' (([W]::Style($overlay, -20).ToInt64() -band $through) -ne 0)
+$middle = New-Object W+POINT; $middle.X = 500; $middle.Y = 400
+Check 'the game is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $gameWindow)
+Check 'the game keeps the focus' ([W]::GetForegroundWindow() -eq $gameWindow)
+
+[W]::Press(0x70)
+Check 'F1 opens the menu' (Wait-For { ([W]::Style($overlay, -20).ToInt64() -band $through) -eq 0 } 5)
+Check 'the menu takes the focus' (Wait-For { [W]::GetForegroundWindow() -eq $overlay } 5)
+Start-Sleep 2
+[W]::Shot("$Out\3-menu.png")
+Check 'the menu is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $overlay)
+Check 'the menu stays over the game' ((Place $overlay) -eq (Area $gameWindow))
+
+[W]::Press(0x70)
+Check 'F1 closes the menu and the game gets the focus back' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
+Check 'clicks go through again' (Wait-For { ([W]::Style($overlay, -20).ToInt64() -band $through) -ne 0 } 5)
+
+[void][W]::MoveWindow($gameWindow, 60, 40, 900, 640, $true)
+Check 'the overlay follows the game when it moves' (Wait-For { (Place $overlay) -eq (Area $gameWindow) }) (Place $overlay)
+
+[W]::Front($launcher)
+Check 'the overlay leaves with the game' (Wait-For { (Place $overlay).StartsWith('-32000') })
+[W]::Front($gameWindow)
+Start-Sleep 1
+Stop-Process $game
+Check 'the overlay leaves when the game closes' (Wait-For { (Place $overlay).StartsWith('-32000') })
+
+$all = Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -eq $app.Id -or $_.CommandLine -match 'com.awtadlabs.hardpvp' }
+Write-Host ("INFO  memory: {0:N0} MB in {1} processes" -f (($all | Measure-Object WorkingSetSize -Sum).Sum / 1MB), @($all).Count)
+$before = (Get-Process -Id $all.ProcessId | Measure-Object CPU -Sum).Sum; Start-Sleep 5
+$after = (Get-Process -Id $all.ProcessId | Measure-Object CPU -Sum).Sum
+Write-Host ("INFO  processor while idle: {0:N1}% of one core" -f (($after - $before) / 5 * 100))
+Stop-Process $app
+Write-Host "$script:failed checks failed"
+exit $script:failed
