@@ -1,6 +1,6 @@
-# Runs the real app on a real Windows desktop, with Notepad standing in for Roblox, and checks
+# Runs the real app on a real Windows desktop, with a small window standing in for Roblox, and checks
 # that the overlay sits on top of it, lets clicks through, opens on F1 and gives the focus back.
-param([string]$App, [string]$Out)
+param([string]$Exe, [string]$Out)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
 
@@ -66,16 +66,28 @@ function Area($h) {
 function Place($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); return "$($r.L),$($r.T),$($r.R - $r.L),$($r.B - $r.T)" }
 $through = 0x20
 
-$game = Start-Process notepad.exe -PassThru
-[void](Wait-For { [W]::Find($null, $game.Id) -ne [IntPtr]::Zero })
-$gameWindow = [W]::Find($null, $game.Id)
+$standIn = Join-Path (Resolve-Path $Out) 'StandInGame.exe'
+Add-Type -OutputAssembly $standIn -OutputType WindowsApplication -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
+using System; using System.Drawing; using System.Drawing.Drawing2D; using System.Windows.Forms;
+public class Game : Form {
+  public Game() { Text = "Stand-in game"; StartPosition = FormStartPosition.Manual; ResizeRedraw = true; DoubleBuffered = true; }
+  protected override void OnPaint(PaintEventArgs e) {
+    using (var b = new LinearGradientBrush(ClientRectangle, Color.SteelBlue, Color.DarkOliveGreen, 60f)) e.Graphics.FillRectangle(b, ClientRectangle);
+  }
+  [STAThread] public static void Main() { Application.Run(new Game()); }
+}
+'@
+$game = Start-Process $standIn -PassThru
+[void](Wait-For { [W]::Find('Stand-in game', $game.Id) -ne [IntPtr]::Zero })
+$gameWindow = [W]::Find('Stand-in game', $game.Id)
+Check 'the stand-in game is open' ($gameWindow -ne [IntPtr]::Zero)
 [void][W]::MoveWindow($gameWindow, 20, 10, 980, 700, $true)
 
-$app = Start-Process $App -PassThru
+$app = Start-Process $Exe -PassThru
 Check 'the launcher opens' (Wait-For { [W]::Find('HARDPVP', $app.Id) -ne [IntPtr]::Zero } 30)
 $launcher = [W]::Find('HARDPVP', $app.Id)
+Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne [IntPtr]::Zero })
 $overlay = [W]::Find('HARDPVP Overlay', $app.Id)
-Check 'the overlay exists' ($overlay -ne [IntPtr]::Zero)
 Start-Sleep 7
 [W]::Shot("$Out\1-launcher.png")
 Check 'the overlay is out of the way while the launcher is in front' ((Place $overlay).StartsWith('-32000')) (Place $overlay)

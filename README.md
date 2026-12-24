@@ -43,7 +43,7 @@ npm run bots -w @hardpvp/server
 npm test
 ```
 
-Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` points at a `mongod` program. Every push also runs the packaged app on a real Windows desktop, with Notepad standing in for Roblox.
+Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` points at a `mongod` program. Every push also runs the packaged app on a real Windows desktop, with a small window standing in for Roblox.
 
 ## Releasing
 
