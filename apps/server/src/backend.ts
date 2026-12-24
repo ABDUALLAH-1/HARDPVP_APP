@@ -210,8 +210,9 @@ export class Backend {
     const players = this.poller?.latest?.currentPlayers ?? 0;
     if (this.director.liveMatches.some((m) => m.phase === 'live')) return 1_500;
     if (this.director.liveMatches.length > 0) return 2_000;
-    if (players === 0) return 15_000;
-    return this.sockets.players.length > 0 ? 2_500 : 6_000;
+    const watched = this.sockets.players.length > 0;
+    if (players === 0) return watched ? 5_000 : 15_000;
+    return watched ? 2_500 : 6_000;
   }
 
   #onSnapshot(snapshot: Snapshot, kills: KillLog[]): void {
@@ -221,6 +222,7 @@ export class Backend {
       admins: snapshot.admins,
       mods: snapshot.mods,
       helpers: snapshot.helpers,
+      joinKey: snapshot.joinKey,
     };
     if (JSON.stringify(staff) !== JSON.stringify(this.people.staff)) {
       this.people.staff = staff;
@@ -247,13 +249,16 @@ export class Backend {
     const latest = poller?.latest ?? null;
     const waiting = new Set(this.director.queue.entries.flatMap((e) => e.playerIds));
     const online = latest && poller!.silentFor(this.now()) < 60_000;
+    const joinKey = this.people.staff?.joinKey;
     return {
       state: !poller
         ? 'unconfigured'
         : !latest
-          ? poller.lastError
-            ? 'unreachable'
-            : 'connecting'
+          ? !poller.lastError
+            ? 'connecting'
+            : poller.lastError.kind === 'empty'
+              ? 'empty'
+              : 'unreachable'
           : !online
             ? 'unreachable'
             : latest.currentPlayers > 0
@@ -265,7 +270,7 @@ export class Backend {
       waiting: latest?.waiting ?? 0,
       joinUrl:
         this.settings.joinUrl ||
-        (latest?.joinKey ? `https://policeroleplay.community/join/${encodeURIComponent(latest.joinKey)}` : null),
+        (joinKey ? `https://policeroleplay.community/join/${encodeURIComponent(joinKey)}` : null),
       appPlayers: this.sockets.players.length,
       liveMatches: this.director.liveMatches.length,
       queued: waiting.size,

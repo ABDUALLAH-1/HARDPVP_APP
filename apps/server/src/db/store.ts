@@ -95,6 +95,8 @@ export interface StaffDoc {
   admins: string[];
   mods: string[];
   helpers: string[];
+  /** Kept so players can still join while the server is empty and says nothing about itself. */
+  joinKey: string;
 }
 
 const DAY = 86_400;

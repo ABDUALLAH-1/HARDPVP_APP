@@ -57,6 +57,12 @@ export class Poller {
         const failure = error instanceof ErlcError ? error : new ErlcError('network', String(error));
         this.lastError = failure;
         this.#backOff(failure);
+        // ER:LC shuts an empty server down and answers that it is offline. That is news, not a fault.
+        if (failure.kind === 'empty' && this.latest) {
+          const at = this.#options.now();
+          this.latest = { ...this.latest, requestedAt: at, receivedAt: at, players: [], kills: [], currentPlayers: 0, waiting: 0 };
+          this.#options.onSnapshot(this.latest, []);
+        }
         this.#options.onError?.(failure);
       },
     );
@@ -86,6 +92,10 @@ export class Poller {
   #backOff(error: ErlcError): void {
     const now = this.#options.now();
     if (error.kind === 'rate') this.#nextAt = now + error.retryAfterMs;
+    else if (error.kind === 'empty') {
+      this.#failures = 0;
+      this.#nextAt = Math.max(now + this.#options.wantedEvery(), this.#allowedAt());
+    }
     // A rejected key will not fix itself, and repeating it gets the server blocked.
     else if (error.kind === 'auth') this.#nextAt = now + 5 * 60_000;
     else this.#nextAt = now + Math.min(60_000, 2_000 * 2 ** Math.min(5, this.#failures - 1));

@@ -44,6 +44,7 @@ export class SimWorld {
   owner = { id: '1', name: 'HardOwner' };
   admins: Record<string, string> = {};
   mods: Record<string, string> = {};
+  /** An empty server that ER:LC has shut down. */
   offline = false;
   #kills: { Killed: string; Killer: string; Timestamp: number }[] = [];
   #positions: { at: number; places: Map<string, { x: number; z: number }> }[] = [];
@@ -192,6 +193,9 @@ export class SimWorld {
         };
       }
       this.#reads.push(now);
+      if (this.offline) {
+        return { status: 422, headers: rate(readsPerWindow - this.#reads.length), body: { code: 3002, message: 'The private server is currently offline.' } };
+      }
       return { status: 200, headers: rate(readsPerWindow - this.#reads.length), body: this.#describe(url) };
     }
     if (method === 'POST' && url.pathname === '/v2/server/command') {

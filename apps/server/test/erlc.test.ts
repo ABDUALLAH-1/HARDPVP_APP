@@ -189,6 +189,20 @@ describe('polling', () => {
     expect(kills.map((k) => k.killer.name)).toEqual(['Beta']);
   });
 
+  it('treats a server that shut down as empty and keeps looking for players', async () => {
+    const { clock, world, poller } = polling();
+    world.join('1', 'Alpha');
+    await clock.run(5_000, () => poller.tick());
+    world.leave('1');
+    world.offline = true;
+    await clock.run(60_000, () => poller.tick());
+    expect(poller.latest).toMatchObject({ players: [], currentPlayers: 0, joinKey: 'HARDPVP' });
+    world.offline = false;
+    world.join('1', 'Alpha');
+    await clock.run(3_000, () => poller.tick());
+    expect(poller.latest!.players).toHaveLength(1);
+  });
+
   it('slows down to fit a small allowance instead of getting blocked', async () => {
     const { clock, poller, client } = polling({ readsPerWindow: 3, readWindowMs: 10_000 }, 500);
     const errors: string[] = [];
