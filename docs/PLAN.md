@@ -1,0 +1,40 @@
+# Build plan
+
+What HARDPVP is made of, the rules it plays by, and the order it is built in. Vocabulary is in [CONTEXT.md](../CONTEXT.md); the reasons behind the big choices are in [adr/](./adr).
+
+## Parts
+
+| Part | Where | What it does |
+|---|---|---|
+| Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and Mantine for the interface. |
+| Backend | `apps/server` | One Node.js process on Awtad. Accounts, matchmaking, matches, ranks, voice access, admin. The only thing that talks to ER:LC. |
+| Shared | `packages/shared` | Message types, settings and rank maths used by both. |
+| Simulator | `apps/server/src/sim` | A stand-in ER:LC server with players that move, fight and die, and the same command limit. Every match rule is tested against it. |
+
+## Rules
+
+- **Modes:** 1v1, 2v2, 3v3. Two Teams, ranked or unranked.
+- **Match:** best of 5, so the first Team to win 3 Rounds. No time limit. One Arena for the whole Match.
+- **Arena vote:** three Arenas are offered, each Team picks one, and one of the two picks is drawn at random.
+- **Round:** ends when every member of a Team is dead. If both Teams die in the same second the Round is replayed.
+- **Leaving:** leaving the Game Server costs the current Round, and not returning within 60 seconds forfeits the Match. Queue bans go 5 minutes, 15 minutes, 1 hour. In 2v2 and 3v3 the rest of the Team plays on.
+- **Ranks:** one ladder for 1v1 and one for teams. Five placement Matches, then Bronze, Silver, Gold, Platinum, Diamond, Master. The ten best Master players hold HARD. No seasons.
+- **No app, no entry:** a player without the app open is kicked after two minutes. Staff are exempt, and Match commands always go first. This stays off until an admin turns it on.
+
+## Working around ER:LC
+
+- One command every 5 seconds. A Round Transition needs a heal and a teleport per Team, so about 10 seconds. The countdown starts from the reserved slots.
+- The kill log has no record of falling or drowning. A Player who was in the Arena and then turns up far outside it counts as dead.
+- Positions arrive seconds late and without height. Voice opens at one distance and closes at a larger one, and volume moves gradually.
+- Whether `:tpc a,b X,Y` moves both players is unknown until it is tried. An admin runs a check once and the backend adapts to the answer.
+
+## Order
+
+1. Foundation, ER:LC client, command queue, simulator
+2. Match engine
+3. Accounts, ranks, leaderboards, profiles, friends, parties, voice, admin
+4. Desktop interface
+5. Windows shell and installer
+6. Full run against the simulator, then deployment
+
+Events have their data, admin screen and tab in place. Brackets and prizes are designed later.

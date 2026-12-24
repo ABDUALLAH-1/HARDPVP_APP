@@ -1,0 +1,413 @@
+import { defaultSettings, toPoint, type Arena, type Mode, type PlayerCard, type Settings } from '@hardpvp/shared';
+import { rankOf } from '@hardpvp/shared';
+import { describe, expect, it } from 'vitest';
+import { Director } from '../src/engine/director.ts';
+import type { Match } from '../src/engine/match.ts';
+import { ErlcClient } from '../src/erlc/client.ts';
+import { CommandQueue } from '../src/erlc/command-queue.ts';
+import { Poller } from '../src/erlc/poller.ts';
+import { SimWorld, type SimOptions } from '../src/sim/world.ts';
+import { Clock } from './clock.ts';
+
+const arena = (id: string, x: number, y: number): Arena => ({
+  id,
+  name: `Arena ${id}`,
+  imageUrl: '',
+  modes: ['1v1', '2v2', '3v3'],
+  enabled: true,
+  radius: 150,
+  spawns: [
+    [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x - 0.01, y: y + i * 0.002 })),
+    [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x + 0.01, y: y + i * 0.002 })),
+  ],
+});
+const card = (id: string): PlayerCard => {
+  const rank = rankOf({ rating: 1000, played: 0 });
+  return { id, number: Number(id), name: `Player${id}`, displayName: `P${id}`, avatarUrl: '', ranks: { solo: rank, team: rank } };
+};
+
+function game(players: number, sim: SimOptions = {}, change: Partial<Settings> = {}) {
+  const clock = new Clock();
+  const world = new SimWorld({ now: clock.now, ...sim });
+  const settings: Settings = { ...defaultSettings(), multiTarget: true, hub: { kind: 'map', x: 0.5, y: 0.5 }, ...change };
+  const client = new ErlcClient({ baseUrl: 'http://sim', serverKey: 'k', fetch: world.fetch, now: clock.now });
+  const commands = new CommandQueue({ send: (c) => client.command(c), now: clock.now });
+  const log = {
+    finished: [] as { match: Match; winner: number | null; reason: string }[],
+    forfeits: [] as string[],
+    declined: [] as string[],
+    alerts: [] as string[],
+    street: 0,
+  };
+  let ids = 0;
+  const director = new Director({
+    now: clock.now,
+    random: () => 0.4,
+    newId: () => `m${++ids}`,
+    commands,
+    settings: () => settings,
+    arenas: () => [arena('a', 0.2, 0.2), arena('b', 0.8, 0.2), arena('c', 0.2, 0.8), arena('d', 0.8, 0.8)],
+    canPlay: () => true,
+    fighter: (playerId, team) => ({ playerId, robloxId: playerId, robloxName: `Player${playerId}`, card: card(playerId), team }),
+    onQueueChange: () => {},
+    onMatchChange: () => {},
+    onMatchGone: () => {},
+    onFinish: (match, winner, reason) => log.finished.push({ match, winner, reason }),
+    onDeclined: (list) => log.declined.push(...list),
+    onForfeit: (_, fighter) => log.forfeits.push(fighter.playerId),
+    onStreetKill: () => log.street++,
+    onMatchKill: () => {},
+    onAlert: (text) => log.alerts.push(text),
+  });
+  const poller = new Poller({ client, now: clock.now, wantedEvery: () => 2_000, onSnapshot: (s, k) => director.onSnapshot(s, k) });
+  const tick = () => {
+    world.advance();
+    poller.tick();
+    director.tick();
+    commands.tick();
+  };
+  const ids_ = Array.from({ length: players }, (_, i) => String(i + 1));
+  for (const id of ids_) world.join(id, `Player${id}`);
+  const join = (who: string[], modes: Mode[] = ['1v1'], ranked = true) =>
+    director.queue.join({ id: who.join('+'), playerIds: who, ratings: { solo: 1000, team: 1000 }, modes, ranked, since: clock.now(), holding: false });
+  const wait = (done: () => boolean, limit?: number) => clock.until(done, tick, limit);
+  const run = (ms: number) => clock.run(ms, tick);
+  /** Everyone accepts and votes for the first Arena on offer. */
+  const begin = async () => {
+    await run(200);
+    for (const m of director.liveMatches) for (const f of m.fighters) m.accept(f.playerId);
+    for (const m of director.liveMatches) for (const f of m.fighters) m.vote(f.playerId, m.options[0]!.id);
+    return [...director.matches.values()];
+  };
+  const live = (m: Match) => wait(() => m.phase === 'live' || m.over);
+  const insideArena = (m: Match, id: string) => {
+    const p = world.players.get(id)!;
+    const f = m.byRoblox(id)!;
+    const spot = toPoint(m.arena!.spawns[f.team][0]!, settings.mapSize);
+    return Math.hypot(p.x - spot.x, p.z - spot.z) < 30;
+  };
+  return { clock, world, settings, commands, director, log, tick, join, wait, run, begin, live, insideArena };
+}
+
+describe('a 1v1 match', () => {
+  it('goes from the queue to a best of 5 result', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    const gaps: number[] = [];
+    for (const [killer, victim] of [['1', '2'], ['2', '1'], ['1', '2'], ['1', '2']] as const) {
+      gaps.push(await g.live(match!));
+      expect(match!.phase).toBe('live');
+      expect(g.insideArena(match!, '1') && g.insideArena(match!, '2')).toBe(true);
+      expect(g.world.players.get('1')!.health).toBe(100);
+      g.world.hurt(killer, 60);
+      await g.run(4_000);
+      g.world.kill(killer, victim);
+      const before = match!.rounds.length;
+      await g.wait(() => match!.rounds.length > before);
+    }
+    expect(match!.score).toEqual([3, 1]);
+    expect(g.log.finished).toMatchObject([{ winner: 0, reason: 'score' }]);
+    expect(match!.fighter('1')).toMatchObject({ kills: 3, deaths: 1 });
+    // A heal and two teleports, five seconds apart, plus the landing time.
+    for (const gap of gaps.slice(1)) expect(gap).toBeLessThan(13_500);
+    expect(g.world.commands.every((c) => c.ok)).toBe(true);
+    await g.run(8_000);
+    const { x, z } = g.world.players.get('1')!;
+    expect(Math.hypot(x, z)).toBeLessThan(5);
+  });
+
+  it('costs the same three commands when group commands do not work', async () => {
+    const g = game(2, { multiTarget: false }, { multiTarget: false });
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    const used = g.world.commands.length;
+    await g.run(3_000);
+    g.world.kill('1', '2');
+    await g.wait(() => match!.rounds.length === 1);
+    await g.live(match!);
+    expect(g.world.commands.length - used).toBe(3);
+    expect(g.insideArena(match!, '2')).toBe(true);
+  });
+
+  it('keeps the countdown honest: it ends when the fight starts', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.wait(() => match!.phase === 'transition');
+    const promised = match!.endsAt!;
+    expect(match!.blackoutAt!).toBeLessThanOrEqual(promised - 6_000);
+    await g.live(match!);
+    expect(match!.liveSince! - promised).toBeLessThan(700);
+    const firstMove = g.world.commands.find((c) => c.command.startsWith(':tpc'))!;
+    expect(firstMove.at).toBeGreaterThanOrEqual(match!.startedAt);
+  });
+
+  it('replays the round when both die in the same second', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    await g.run(3_000);
+    g.world.trade('1', '2');
+    await g.wait(() => match!.phase === 'transition');
+    expect(match!.score).toEqual([0, 0]);
+    expect(match!.round).toBe(1);
+    await g.live(match!);
+    expect(match!.fighters.every((f) => f.alive)).toBe(true);
+  });
+
+  it('notices a death that ER:LC never logs', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    await g.run(8_000);
+    g.world.fall('2');
+    await g.wait(() => match!.rounds.length === 1, 30_000);
+    expect(match!.rounds[0]!.winner).toBe(match!.fighter('1')!.team);
+  });
+
+  it('does not punish someone whose teleport failed, and tries again', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.wait(() => match!.phase === 'transition');
+    // Dead for the whole transition, so the first teleport does nothing.
+    g.world.players.get('2')!.deadUntil = g.clock.now() + 14_000;
+    await g.live(match!);
+    expect(g.insideArena(match!, '2')).toBe(false);
+    await g.run(25_000);
+    expect(match!.phase).toBe('live');
+    expect(match!.fighter('2')!.alive).toBe(true);
+    expect(g.insideArena(match!, '2')).toBe(true);
+  });
+
+  it('gives a player who left 60 seconds, then ends the match', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    g.world.leave('2');
+    await g.wait(() => match!.phase === 'waiting');
+    expect(match!.score[0]).toBe(1);
+    await g.run(40_000);
+    expect(match!.over).toBe(false);
+    g.world.join('2', 'Player2');
+    await g.wait(() => match!.phase === 'live');
+    expect(match!.round).toBe(2);
+    g.world.leave('2');
+    await g.wait(() => match!.over, 80_000);
+    expect(g.log.finished).toMatchObject([{ winner: 0, reason: 'forfeit' }]);
+    expect(g.log.forfeits).toEqual(['2']);
+  });
+
+  it('forgives a short app disconnect without costing the round', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    match!.setConnected('2', false);
+    await g.run(20_000);
+    match!.setConnected('2', true);
+    await g.run(60_000);
+    expect(match!.phase).toBe('live');
+    expect(match!.fighter('2')!.alive).toBe(true);
+  });
+
+  it('puts ready players back in the queue when someone does not accept', async () => {
+    const g = game(3);
+    g.join(['1']);
+    g.join(['2']);
+    await g.run(200);
+    const [match] = g.director.liveMatches;
+    match!.accept('1');
+    await g.run(16_000);
+    expect(match!.phase).toBe('cancelled');
+    expect(g.log.declined).toEqual(['2']);
+    expect(g.director.queue.of('1')).not.toBeNull();
+    expect(g.director.queue.of('2')).toBeNull();
+    g.join(['3']);
+    await g.run(300);
+    expect(g.director.liveMatches).toHaveLength(1);
+  });
+
+  it('cancels without a winner when ER:LC goes silent', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    const real = g.world.handle.bind(g.world);
+    g.world.handle = (m, p, b) => (m === 'GET' ? { status: 500, headers: {}, body: { code: 1001 } } : real(m, p, b));
+    await g.run(100_000);
+    expect(g.log.finished).toMatchObject([{ winner: null, reason: 'void' }]);
+  });
+
+  it('replays the round only when both players ask', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    match!.requestReplay('1');
+    expect(match!.phase).toBe('live');
+    match!.requestReplay('2');
+    expect(match!.phase).toBe('transition');
+    expect(match!.score).toEqual([0, 0]);
+  });
+});
+
+describe('team matches', () => {
+  it('ends the round only when the whole team is dead', async () => {
+    const g = game(4);
+    g.join(['1', '2'], ['2v2']);
+    g.join(['3'], ['2v2']);
+    g.join(['4'], ['2v2']);
+    const [match] = await g.begin();
+    expect(match!.fighter('1')!.team).toBe(match!.fighter('2')!.team);
+    await g.live(match!);
+    await g.run(3_000);
+    g.world.kill('1', '3');
+    await g.run(4_000);
+    expect(match!.phase).toBe('live');
+    g.world.kill('4', '1');
+    await g.run(4_000);
+    g.world.kill('2', '4');
+    await g.wait(() => match!.rounds.length === 1);
+    expect(match!.rounds[0]!.winner).toBe(match!.fighter('1')!.team);
+    expect(match!.rounds[0]!.kills).toHaveLength(3);
+  });
+
+  it('plays on short-handed after someone leaves', async () => {
+    const g = game(4);
+    g.join(['1', '2'], ['2v2']);
+    g.join(['3', '4'], ['2v2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    g.world.leave('4');
+    await g.wait(() => match!.fighter('4')!.forfeited, 90_000);
+    expect(match!.over).toBe(false);
+    g.world.kill('1', '3');
+    await g.wait(() => match!.rounds.length === 1);
+    await g.live(match!);
+    expect(match!.round).toBe(2);
+    expect(g.log.forfeits).toEqual(['4']);
+  });
+
+  it('counts a team kill as a death but not as a kill', async () => {
+    const g = game(4);
+    g.join(['1', '2'], ['2v2']);
+    g.join(['3', '4'], ['2v2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    await g.run(3_000);
+    g.world.kill('1', '2');
+    await g.run(4_000);
+    expect(match!.fighter('1')!.kills).toBe(0);
+    expect(match!.fighter('2')!.alive).toBe(false);
+  });
+
+  it('needs three commands for a 3v3 round when group commands work', async () => {
+    const g = game(6);
+    g.join(['1', '2', '3'], ['3v3']);
+    g.join(['4', '5', '6'], ['3v3']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    expect(g.world.commands).toHaveLength(3);
+  });
+
+  it('moves everyone in a 3v3 one by one when they do not', async () => {
+    const g = game(6, { multiTarget: false }, { multiTarget: false });
+    g.join(['1', '2', '3'], ['3v3']);
+    g.join(['4', '5', '6'], ['3v3']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    expect(g.world.commands).toHaveLength(12);
+    expect(['1', '2', '3', '4', '5', '6'].every((id) => g.insideArena(match!, id))).toBe(true);
+  });
+});
+
+describe('several matches at once', () => {
+  it('gives every match its own arena and never overruns the command limit', async () => {
+    const g = game(8);
+    for (let i = 1; i <= 8; i++) g.join([String(i)]);
+    let peak = 0;
+    const seen = new Set<Match>();
+    for (let second = 0; second < 1_200 && g.log.finished.length < 4; second++) {
+      await g.run(1_000);
+      for (const m of g.director.liveMatches) {
+        seen.add(m);
+        if (m.phase === 'accept') for (const f of m.fighters) m.accept(f.playerId);
+        if (m.phase === 'vote') for (const f of m.fighters) m.vote(f.playerId, m.options[0]!.id);
+        if (m.phase === 'live' && g.clock.now() - m.liveSince! > 15_000) {
+          const [a, b] = m.fighters;
+          if (g.world.isAlive(a!.robloxId) && g.world.isAlive(b!.robloxId)) g.world.kill(a!.robloxId, b!.robloxId);
+        }
+      }
+      const arenas = g.director.liveMatches.filter((m) => m.arena).map((m) => m.arena!.id);
+      expect(new Set(arenas).size).toBe(arenas.length);
+      peak = Math.max(peak, g.director.liveMatches.length);
+    }
+    expect(g.log.finished).toHaveLength(4);
+    expect(g.log.finished.every((f) => f.reason === 'score')).toBe(true);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(g.world.commands.every((c) => c.ok)).toBe(true);
+    expect(g.log.alerts).toEqual([]);
+  });
+
+  it('keeps street kills away from matches', async () => {
+    const g = game(4);
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    await g.live(match!);
+    g.world.kill('3', '4');
+    await g.run(4_000);
+    expect(g.log.street).toBe(1);
+    expect(match!.phase).toBe('live');
+  });
+});
+
+describe('matchmaking', () => {
+  it('never mixes ranked and unranked players', async () => {
+    const g = game(2);
+    g.join(['1'], ['1v1'], true);
+    g.join(['2'], ['1v1'], false);
+    await g.run(90_000);
+    expect(g.director.liveMatches).toHaveLength(0);
+  });
+
+  it('waits for a close opponent but not forever', async () => {
+    const g = game(2);
+    g.join(['1']);
+    g.join(['2']);
+    g.director.queue.entries[1]!.ratings.solo = 1_600;
+    await g.run(20_000);
+    expect(g.director.liveMatches).toHaveLength(0);
+    await g.run(21_000);
+    expect(g.director.liveMatches).toHaveLength(1);
+  });
+
+  it('splits solo players into the fairest teams', async () => {
+    const g = game(4);
+    for (const [id, rating] of [['1', 1100], ['2', 1080], ['3', 1000], ['4', 980]] as const) {
+      g.join([id], ['2v2']);
+      g.director.queue.entries.at(-1)!.ratings.team = rating;
+    }
+    await g.run(200);
+    const [match] = g.director.liveMatches;
+    expect(match!.fighter('1')!.team).toBe(match!.fighter('4')!.team);
+    expect(match!.fighter('2')!.team).toBe(match!.fighter('3')!.team);
+  });
+});

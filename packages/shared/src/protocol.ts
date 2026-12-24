@@ -1,0 +1,363 @@
+import { z } from 'zod';
+import type { Ladder, Mode, TeamIndex } from './modes.ts';
+import { MODES } from './modes.ts';
+import type { Rank } from './ranks.ts';
+import type { Arena, CommunityEvent, Settings } from './settings.ts';
+
+// ---------------------------------------------------------------- people
+
+export const ROLES = ['player', 'helper', 'moderator', 'admin', 'owner'] as const;
+export type Role = (typeof ROLES)[number];
+export const roleAtLeast = (role: Role, needed: Role): boolean =>
+  ROLES.indexOf(role) >= ROLES.indexOf(needed);
+
+export type PresenceState = 'offline' | 'app' | 'ingame' | 'queue' | 'match';
+
+/** The little that everyone may see about a player next to their name. */
+export interface PlayerCard {
+  id: string;
+  /** Permanent HARDPVP number, shown as #0042. */
+  number: number;
+  name: string;
+  displayName: string;
+  avatarUrl: string;
+  ranks: Record<Ladder, Rank>;
+}
+
+export interface LadderStats {
+  rating: number;
+  peak: number;
+  played: number;
+  wins: number;
+  losses: number;
+  place: number | null;
+  rank: Rank;
+}
+
+export interface PlayerProfile extends PlayerCard {
+  bio: string;
+  joinedAt: number;
+  role: Role;
+  presence: PresenceState;
+  ladders: Record<Ladder, LadderStats>;
+  stats: PlayerStats;
+  /** How the viewer relates to this player. */
+  relation: 'self' | 'none' | 'friends' | 'sent' | 'received';
+  bannedUntil: number | null;
+}
+
+export interface PlayerStats {
+  kills: number;
+  deaths: number;
+  wins: number;
+  losses: number;
+  roundsWon: number;
+  roundsLost: number;
+  streak: number;
+  bestStreak: number;
+  streetKills: number;
+  streetDeaths: number;
+}
+
+export interface Me {
+  id: string;
+  number: number;
+  role: Role;
+  discord: { username: string; avatarUrl: string };
+  roblox: { id: string; username: string; displayName: string; avatarUrl: string } | null;
+  bio: string;
+  banned: { until: number | null; reason: string } | null;
+  cooldownUntil: number | null;
+  card: PlayerCard | null;
+}
+
+// ---------------------------------------------------------------- live state
+
+export interface GameServerStatus {
+  state: 'unconfigured' | 'connecting' | 'online' | 'empty' | 'unreachable';
+  name: string;
+  players: number;
+  maxPlayers: number;
+  waiting: number;
+  joinUrl: string | null;
+  appPlayers: number;
+  liveMatches: number;
+  queued: number;
+  queueOpen: boolean;
+  updatedAt: number;
+}
+
+export interface QueueView {
+  modes: Mode[];
+  ranked: boolean;
+  since: number;
+  /** Set when a match is ready but every arena or command slot is busy. */
+  holding: boolean;
+}
+
+export interface PartyView {
+  id: string;
+  leaderId: string;
+  members: (PlayerCard & { presence: PresenceState })[];
+  invited: PlayerCard[];
+}
+
+export interface FriendView extends PlayerCard {
+  presence: PresenceState;
+}
+export interface FriendsView {
+  friends: FriendView[];
+  received: PlayerCard[];
+  sent: PlayerCard[];
+}
+
+export type MatchPhase =
+  | 'accept'
+  | 'vote'
+  /** Heals and teleports are on their way. Ends when the fight goes live. */
+  | 'transition'
+  /** A player left and still has time to come back. */
+  | 'waiting'
+  | 'live'
+  | 'finished'
+  | 'cancelled';
+
+export interface MatchPlayerView extends PlayerCard {
+  team: TeamIndex;
+  accepted: boolean;
+  alive: boolean;
+  /** False while the player is gone but may still return. */
+  present: boolean;
+  forfeited: boolean;
+  /** Seen outside the Arena. Staying out counts as a death. */
+  outside: boolean;
+  kills: number;
+  deaths: number;
+  returnBy: number | null;
+}
+
+export interface RoundView {
+  number: number;
+  winner: TeamIndex | null;
+  durationMs: number;
+  kills: { killerId: string; victimId: string }[];
+}
+
+export type ArenaCard = Pick<Arena, 'id' | 'name' | 'imageUrl'>;
+
+export interface VoteView {
+  options: ArenaCard[];
+  /** What each player picked, by player id. */
+  picks: Record<string, string>;
+  /** The pick that stands for each team, once voting is over. */
+  teamPicks: [string | null, string | null];
+}
+
+export interface MatchResultView {
+  winner: TeamIndex | null;
+  reason: 'score' | 'forfeit' | 'admin' | 'void';
+  mvpId: string | null;
+  ratings: Record<string, { before: number; after: number; rankBefore: Rank; rankAfter: Rank }>;
+}
+
+export interface MatchView {
+  id: string;
+  mode: Mode;
+  ranked: boolean;
+  phase: MatchPhase;
+  yourTeam: TeamIndex;
+  roundsToWin: number;
+  round: number;
+  score: [number, number];
+  players: MatchPlayerView[];
+  rounds: RoundView[];
+  arena: ArenaCard | null;
+  vote: VoteView | null;
+  /** When the current phase ends, in server time. null when it has no fixed end. */
+  endsAt: number | null;
+  /** When the screen goes black, in server time. Only during a transition. */
+  blackoutAt: number | null;
+  liveSince: number | null;
+  countdownSeconds: number;
+  /** Players who asked to replay this round. */
+  replayVotes: string[];
+  result: MatchResultView | null;
+}
+
+export interface KillFeedItem {
+  id: string;
+  at: number;
+  killer: string;
+  victim: string;
+  matchId: string | null;
+}
+
+export interface VoicePeer {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  /** Target volume from 0 to 1. The client moves towards it gradually. */
+  volume: number;
+}
+export interface VoicePlan {
+  /** null means the player should not be connected. */
+  room: string | null;
+  kind: 'proximity' | 'team' | 'off';
+  peers: VoicePeer[];
+}
+
+export interface Notice {
+  id: string;
+  tone: 'info' | 'good' | 'bad';
+  title: string;
+  body?: string;
+}
+
+// ---------------------------------------------------------------- sockets
+
+export type ServerMessage =
+  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean }
+  | { t: 'pong'; id: number; now: number }
+  | { t: 'me'; me: Me }
+  | { t: 'server'; status: GameServerStatus }
+  | { t: 'queue'; queue: QueueView | null }
+  | { t: 'party'; party: PartyView | null; invites: PartyInvite[] }
+  | { t: 'friends'; friends: FriendsView }
+  | { t: 'match'; match: MatchView | null }
+  | { t: 'feed'; item: KillFeedItem }
+  | { t: 'voice'; plan: VoicePlan }
+  | { t: 'notice'; notice: Notice }
+  | { t: 'ok'; id: number }
+  | { t: 'fail'; id: number; code: string; message: string };
+
+export interface PartyInvite {
+  partyId: string;
+  from: PlayerCard;
+  at: number;
+}
+
+const id = z.string().min(1).max(64);
+export const clientMessageSchema = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('auth'), token: z.string().min(20).max(200), surface: z.enum(['launcher', 'overlay']) }),
+  z.object({ t: z.literal('ping'), id: z.number() }),
+  z.object({ t: z.literal('queue.join'), id: z.number(), modes: z.array(z.enum(MODES)).min(1).max(3), ranked: z.boolean() }),
+  z.object({ t: z.literal('queue.leave'), id: z.number() }),
+  z.object({ t: z.literal('match.accept'), id: z.number() }),
+  z.object({ t: z.literal('match.decline'), id: z.number() }),
+  z.object({ t: z.literal('match.vote'), id: z.number(), arenaId: id }),
+  z.object({ t: z.literal('match.replay'), id: z.number() }),
+  z.object({ t: z.literal('match.forfeit'), id: z.number() }),
+  z.object({ t: z.literal('match.close'), id: z.number() }),
+  z.object({ t: z.literal('party.invite'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('party.accept'), id: z.number(), partyId: id }),
+  z.object({ t: z.literal('party.decline'), id: z.number(), partyId: id }),
+  z.object({ t: z.literal('party.leave'), id: z.number() }),
+  z.object({ t: z.literal('party.kick'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('friend.add'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('friend.accept'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('friend.remove'), id: z.number(), playerId: id }),
+]);
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+// ---------------------------------------------------------------- pages
+
+export const BOARDS = ['solo', 'team', 'wins', 'kills', 'kd', 'streak', 'street'] as const;
+export type Board = (typeof BOARDS)[number];
+
+export interface LeaderboardRow {
+  place: number;
+  player: PlayerCard;
+  value: number;
+  wins: number;
+  losses: number;
+  kills: number;
+  deaths: number;
+}
+export interface LeaderboardPage {
+  board: Board;
+  rows: LeaderboardRow[];
+  total: number;
+  you: LeaderboardRow | null;
+}
+
+export interface MatchSummary {
+  id: string;
+  mode: Mode;
+  ranked: boolean;
+  arenaName: string;
+  endedAt: number;
+  durationMs: number;
+  won: boolean | null;
+  reason: MatchResultView['reason'];
+  score: [number, number];
+  kills: number;
+  deaths: number;
+  ratingChange: number | null;
+  opponents: { id: string; name: string; avatarUrl: string }[];
+  teammates: { id: string; name: string; avatarUrl: string }[];
+}
+
+// ---------------------------------------------------------------- admin
+
+export interface AdminPlayerRow {
+  robloxId: string;
+  robloxName: string;
+  playerId: string | null;
+  number: number | null;
+  avatarUrl: string;
+  role: Role;
+  team: string;
+  hasApp: boolean;
+  inMatch: string | null;
+  location: { x: number; z: number; label: string } | null;
+  /** When this player will be kicked for not having the app. */
+  kickAt: number | null;
+}
+
+export interface AdminCommandRow {
+  id: string;
+  command: string;
+  label: string;
+  state: 'waiting' | 'sending' | 'sent' | 'failed' | 'dropped';
+  at: number;
+  detail: string;
+}
+
+export interface AdminOverview {
+  status: GameServerStatus;
+  api: {
+    healthy: boolean;
+    lastPollAt: number;
+    pollMs: number;
+    remaining: number | null;
+    limit: number | null;
+    lastError: string | null;
+  };
+  commands: { waiting: number; perMinute: number; recent: AdminCommandRow[] };
+  players: AdminPlayerRow[];
+  matches: MatchView[];
+  queues: { mode: Mode; ranked: boolean; players: number }[];
+  alerts: { id: string; at: number; text: string; matchId: string | null }[];
+  settings: Settings;
+}
+
+export interface AuditRow {
+  id: string;
+  at: number;
+  actor: string;
+  action: string;
+  detail: string;
+}
+
+export interface TeleportCheckResult {
+  ranAt: number;
+  coordinates: 'works' | 'failed';
+  /** Distance between where the player was sent and where ER:LC says they are. */
+  offBy: number | null;
+  multiTarget: 'works' | 'failed' | 'skipped';
+  notes: string[];
+}
+
+export interface EventsPage {
+  events: CommunityEvent[];
+}

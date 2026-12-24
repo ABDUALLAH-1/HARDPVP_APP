@@ -1,0 +1,17 @@
+{
+  "name": "hardpvp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:server": "npm run dev -w @hardpvp/server",
+    "dev:sim": "npm run sim -w @hardpvp/server",
+    "dev:desktop": "npm run dev -w @hardpvp/desktop",
+    "build:server": "npm run build -w @hardpvp/server",
+    "build:desktop": "npm run build -w @hardpvp/desktop",
+    "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/server",
+    "typecheck": "tsc -b packages/shared apps/server apps/desktop"
+  },
+  "engines": { "node": ">=20" }
+}

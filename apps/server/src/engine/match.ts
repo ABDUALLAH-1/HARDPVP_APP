@@ -1,0 +1,680 @@
+import {
+  centre,
+  distance,
+  otherTeam,
+  toPoint,
+  type Arena,
+  type ArenaCard,
+  type MatchPhase,
+  type MatchResultView,
+  type MatchView,
+  type Mode,
+  type PlayerCard,
+  type Point,
+  type RoundView,
+  type Settings,
+  type TeamIndex,
+} from '@hardpvp/shared';
+import type { KillLog, Snapshot } from '../erlc/client.ts';
+import { PRIORITY, type CommandJob, type CommandQueue } from '../erlc/command-queue.ts';
+import { healPlan, teleportPlan } from '../erlc/commands.ts';
+
+export interface FighterInput {
+  playerId: string;
+  robloxId: string;
+  robloxName: string;
+  card: PlayerCard;
+  team: TeamIndex;
+}
+
+export interface Fighter extends FighterInput {
+  slot: number;
+  accepted: boolean;
+  alive: boolean;
+  /** In the Game Server, going by the last two snapshots. */
+  inGame: boolean;
+  /** The overlay is connected. */
+  connected: boolean;
+  returnBy: number | null;
+  forfeited: boolean;
+  kills: number;
+  deaths: number;
+  /** Epoch seconds of the death in this Round. */
+  diedAt: number | null;
+  missedSnapshots: number;
+  teleportedAt: number | null;
+  arrived: boolean;
+  outsideSince: number | null;
+  rescues: number;
+}
+
+export type FinishReason = MatchResultView['reason'];
+
+export interface MatchDeps {
+  now: () => number;
+  random: () => number;
+  commands: CommandQueue;
+  settings: () => Settings;
+  onChange: (match: Match) => void;
+  /** Works out rank changes. Called once, before players see the result. */
+  onFinish: (match: Match, winner: TeamIndex | null, reason: FinishReason) => void;
+  /** The Match never started because these players did not accept. */
+  onDeclined: (match: Match, playerIds: string[]) => void;
+  onForfeit: (match: Match, fighter: Fighter) => void;
+  onAlert: (text: string, match: Match) => void;
+}
+
+/** ER:LC's clock and ours may differ by a moment. */
+const CLOCK_SLACK_MS = 2_000;
+/** Positions are late, so ones requested right after a teleport may still show the old place. */
+const POSITION_LAG_MS = 3_000;
+const OUTSIDE_LIMIT_MS = 4_000;
+const RESCUE_AFTER_MS = 6_000;
+const MAX_RESCUES = 2;
+const STALL_MS = 8 * 60_000;
+const RESULT_MS = 30_000;
+
+export class Match {
+  readonly id: string;
+  readonly mode: Mode;
+  readonly ranked: boolean;
+  readonly fighters: Fighter[];
+  readonly options: Arena[];
+  readonly startedAt: number;
+  readonly rounds: RoundView[] = [];
+  readonly score: [number, number] = [0, 0];
+  phase: MatchPhase = 'accept';
+  arena: Arena | null = null;
+  round = 1;
+  endsAt: number | null;
+  blackoutAt: number | null = null;
+  liveSince: number | null = null;
+  finishedAt: number | null = null;
+  winner: TeamIndex | null = null;
+  result: MatchResultView | null = null;
+  readonly closedBy = new Set<string>();
+  readonly #deps: MatchDeps;
+  readonly #picks = new Map<string, string>();
+  readonly #replayVotes = new Set<string>();
+  #teamPicks: [string | null, string | null] = [null, null];
+  #jobs: CommandJob[] = [];
+  #teleports: { job: CommandJob; fighters: Fighter[] }[] = [];
+  #kills: RoundView['kills'] = [];
+  #lastEventAt = 0;
+  #stallReported = false;
+  #middle: Point = { x: 0, z: 0 };
+  #lastWinner: TeamIndex = 0;
+
+  constructor(
+    input: { id: string; mode: Mode; ranked: boolean; fighters: FighterInput[]; arenas: Arena[] },
+    deps: MatchDeps,
+  ) {
+    this.id = input.id;
+    this.mode = input.mode;
+    this.ranked = input.ranked;
+    this.options = input.arenas;
+    this.#deps = deps;
+    this.startedAt = deps.now();
+    this.endsAt = this.startedAt + deps.settings().acceptSeconds * 1000;
+    const slots: [number, number] = [0, 0];
+    this.fighters = input.fighters.map((fighter) => ({
+      ...fighter,
+      slot: slots[fighter.team]++,
+      accepted: false,
+      alive: true,
+      inGame: true,
+      connected: true,
+      returnBy: null,
+      forfeited: false,
+      kills: 0,
+      deaths: 0,
+      diedAt: null,
+      missedSnapshots: 0,
+      teleportedAt: null,
+      arrived: false,
+      outsideSince: null,
+      rescues: 0,
+    }));
+  }
+
+  get over(): boolean {
+    return this.phase === 'finished' || this.phase === 'cancelled';
+  }
+  /** Players can be forgotten about once they closed the result or had time to read it. */
+  get done(): boolean {
+    if (this.phase === 'cancelled') return true;
+    if (this.phase !== 'finished' || this.finishedAt === null) return false;
+    const everyoneClosed = this.fighters.every((f) => this.closedBy.has(f.playerId) || !f.connected);
+    return everyoneClosed || this.#deps.now() - this.finishedAt > RESULT_MS;
+  }
+  /** Arenas nobody else may be given yet. */
+  get heldArenas(): string[] {
+    if (this.over) return [];
+    return this.arena ? [this.arena.id] : this.options.map((a) => a.id);
+  }
+
+  fighter(playerId: string): Fighter | undefined {
+    return this.fighters.find((f) => f.playerId === playerId);
+  }
+  byRoblox(robloxId: string): Fighter | undefined {
+    return this.fighters.find((f) => f.robloxId === robloxId);
+  }
+  team(team: TeamIndex): Fighter[] {
+    return this.fighters.filter((f) => f.team === team);
+  }
+  #present(f: Fighter): boolean {
+    return f.inGame && f.connected && !f.forfeited;
+  }
+
+  // -------------------------------------------------------------- player actions
+
+  accept(playerId: string): void {
+    const fighter = this.fighter(playerId);
+    if (this.phase !== 'accept' || !fighter || fighter.accepted) return;
+    fighter.accepted = true;
+    if (this.fighters.every((f) => f.accepted)) this.#startVote();
+    this.#changed();
+  }
+
+  decline(playerId: string): void {
+    if (this.phase === 'accept' && this.fighter(playerId)) this.#declined([playerId]);
+  }
+
+  vote(playerId: string, arenaId: string): void {
+    if (this.phase !== 'vote' || !this.fighter(playerId)) return;
+    if (!this.options.some((a) => a.id === arenaId)) return;
+    // Deleting first keeps the map in voting order, which settles ties inside a team.
+    this.#picks.delete(playerId);
+    this.#picks.set(playerId, arenaId);
+    if (this.fighters.every((f) => this.#picks.has(f.playerId))) {
+      this.endsAt = Math.min(this.endsAt!, this.#deps.now() + 1_500);
+    }
+    this.#changed();
+  }
+
+  /** Replays the Round without points when most of each Team asks for it. */
+  requestReplay(playerId: string): void {
+    const fighter = this.fighter(playerId);
+    if (this.phase !== 'live' || !fighter || fighter.forfeited) return;
+    this.#replayVotes.add(playerId);
+    const agreed = ([0, 1] as const).every((team) => {
+      const voters = this.team(team).filter((f) => this.#present(f));
+      return voters.filter((f) => this.#replayVotes.has(f.playerId)).length * 2 > voters.length;
+    });
+    if (agreed) this.replayRound();
+    else this.#changed();
+  }
+
+  /** The player chose to give up. */
+  surrender(playerId: string): void {
+    const fighter = this.fighter(playerId);
+    if (!fighter || fighter.forfeited || this.over || this.phase === 'accept') return;
+    this.#forfeit(fighter);
+    this.#afterAbsence();
+    this.#changed();
+  }
+
+  close(playerId: string): void {
+    if (this.over) this.closedBy.add(playerId);
+  }
+
+  setConnected(playerId: string, connected: boolean): void {
+    const fighter = this.fighter(playerId);
+    if (!fighter || fighter.connected === connected) return;
+    fighter.connected = connected;
+    this.#updateReturn(fighter);
+    this.#changed();
+  }
+
+  // -------------------------------------------------------------- staff actions
+
+  replayRound(): void {
+    if (this.phase !== 'live' && this.phase !== 'waiting') return;
+    this.#startTransition();
+    this.#changed();
+  }
+
+  awardRound(team: TeamIndex): void {
+    if (this.phase !== 'live') return;
+    this.#endRound(team);
+    this.#changed();
+  }
+
+  void(): void {
+    if (this.over) return;
+    if (this.phase === 'accept') {
+      this.phase = 'cancelled';
+      this.endsAt = null;
+      this.#deps.commands.cancel(this.id);
+    } else this.#finish(null, 'void');
+    this.#changed();
+  }
+
+  decide(winner: TeamIndex): void {
+    if (this.over || this.phase === 'accept') return;
+    this.#finish(winner, 'admin');
+    this.#changed();
+  }
+
+  // -------------------------------------------------------------- time
+
+  tick(): void {
+    const now = this.#deps.now();
+    if (this.over) return;
+    if (this.phase === 'accept') {
+      if (now >= this.endsAt!) this.#declined(this.fighters.filter((f) => !f.accepted).map((f) => f.playerId));
+      return;
+    }
+    if (this.phase === 'vote' && now >= this.endsAt!) {
+      this.#drawArena();
+      this.#startTransition();
+      this.#changed();
+      return;
+    }
+    const late = this.fighters.filter((f) => !f.forfeited && f.returnBy !== null && now >= f.returnBy);
+    if (late.length > 0) {
+      for (const fighter of late) this.#forfeit(fighter);
+      this.#afterAbsence();
+      this.#changed();
+      if (this.over) return;
+    }
+    if (this.phase === 'transition') this.#runTransition(now);
+    if (this.phase === 'live') {
+      this.#settleRound();
+      if (!this.#stallReported && now - this.#lastEventAt > STALL_MS) {
+        this.#stallReported = true;
+        this.#deps.onAlert('No one has died for 8 minutes. The round may be stuck.', this);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------- the game
+
+  /** Returns true when the kill counted for this Match. */
+  applyKill(kill: KillLog): boolean {
+    const victim = this.byRoblox(kill.victim.id);
+    if (this.phase !== 'live' || !victim || !victim.alive) return false;
+    if (kill.timestamp * 1000 + 999 < this.liveSince! - CLOCK_SLACK_MS) return false;
+    const killer = this.byRoblox(kill.killer.id);
+    victim.alive = false;
+    victim.diedAt = kill.timestamp;
+    victim.deaths += 1;
+    this.#lastEventAt = this.#deps.now();
+    if (!killer) {
+      this.#deps.onAlert(`${kill.killer.name} is not in this match but killed ${victim.robloxName}.`, this);
+    }
+    const counted = !!killer && killer.team !== victim.team;
+    if (counted) {
+      killer.kills += 1;
+      this.#kills.push({ killerId: killer.playerId, victimId: victim.playerId });
+    }
+    return counted;
+  }
+
+  /** Called after the kills that came with the same snapshot were applied. */
+  observe(snapshot: Snapshot): void {
+    if (this.over) return;
+    const listLooksBroken = snapshot.players.length === 0 && snapshot.currentPlayers > 0;
+    if (listLooksBroken) return;
+    let changed = this.phase === 'live' && this.#settleRound();
+    for (const fighter of this.fighters) {
+      if (fighter.forfeited) continue;
+      const seen = snapshot.players.find((p) => p.id === fighter.robloxId);
+      changed = this.#trackPresence(fighter, !!seen) || changed;
+      if (this.phase === 'live' && seen?.location) {
+        changed = this.#trackPosition(fighter, seen.location, snapshot.requestedAt) || changed;
+      }
+    }
+    if (this.phase === 'live') this.#settleRound();
+    if (this.phase === 'waiting' && this.#bothTeamsHere()) {
+      this.#startTransition();
+      changed = true;
+    }
+    if (changed) this.#changed();
+  }
+
+  #trackPresence(fighter: Fighter, seen: boolean): boolean {
+    if (seen) {
+      fighter.missedSnapshots = 0;
+      if (fighter.inGame) return false;
+      fighter.inGame = true;
+      this.#updateReturn(fighter);
+      return true;
+    }
+    fighter.missedSnapshots += 1;
+    // One missing entry can be a glitch. Two in a row means the player left.
+    if (!fighter.inGame || fighter.missedSnapshots < 2) return false;
+    fighter.inGame = false;
+    if (this.phase === 'live' && fighter.alive) this.#presumeDead(fighter);
+    this.#updateReturn(fighter);
+    return true;
+  }
+
+  #trackPosition(fighter: Fighter, at: Point, requestedAt: number): boolean {
+    if (!fighter.alive || !this.arena) return false;
+    if (fighter.teleportedAt === null || requestedAt < fighter.teleportedAt + POSITION_LAG_MS) return false;
+    const away = distance(at, this.#middle);
+    if (away <= this.arena.radius) {
+      const changed = fighter.outsideSince !== null;
+      fighter.arrived = true;
+      fighter.outsideSince = null;
+      return changed;
+    }
+    if (!fighter.arrived) {
+      if (requestedAt >= fighter.teleportedAt + RESCUE_AFTER_MS) this.#rescue(fighter);
+      return false;
+    }
+    if (away <= this.arena.radius * 1.25) return false;
+    if (fighter.outsideSince === null) {
+      fighter.outsideSince = requestedAt;
+      return true;
+    }
+    // ER:LC logs no kill for a fall. Someone who was here and is now far away has respawned.
+    if (requestedAt - fighter.outsideSince >= OUTSIDE_LIMIT_MS) this.#presumeDead(fighter);
+    return true;
+  }
+
+  /** The teleport did not take, usually because the player was still on the death screen. */
+  #rescue(fighter: Fighter): void {
+    if (fighter.rescues >= MAX_RESCUES) return;
+    fighter.rescues += 1;
+    if (fighter.rescues === MAX_RESCUES) {
+      this.#deps.onAlert(`${fighter.robloxName} is not arriving in the arena.`, this);
+    }
+    fighter.teleportedAt = null;
+    this.#teleport([fighter], `Bring ${fighter.robloxName} back to ${this.arena!.name}`);
+    this.#trackTeleports();
+  }
+
+  #presumeDead(fighter: Fighter): void {
+    fighter.alive = false;
+    fighter.deaths += 1;
+    fighter.diedAt = Math.floor(this.#deps.now() / 1000);
+    this.#lastEventAt = this.#deps.now();
+  }
+
+  #updateReturn(fighter: Fighter): void {
+    if (this.over || this.phase === 'accept' || fighter.forfeited) return;
+    const here = fighter.inGame && fighter.connected;
+    if (here) fighter.returnBy = null;
+    else fighter.returnBy ??= this.#deps.now() + this.#deps.settings().returnSeconds * 1000;
+    if (here && this.phase === 'waiting' && this.#bothTeamsHere()) this.#startTransition();
+  }
+
+  #bothTeamsHere(): boolean {
+    return ([0, 1] as const).every((team) => this.team(team).some((f) => this.#present(f)));
+  }
+
+  #settleRound(): boolean {
+    this.#trackTeleports();
+    const wipedAt = ([0, 1] as const).map((team) => {
+      const members = this.team(team).filter((f) => !f.forfeited);
+      return members.every((f) => !f.alive) ? Math.max(0, ...members.map((f) => f.diedAt ?? 0)) : null;
+    });
+    const [a, b] = [wipedAt[0]!, wipedAt[1]!];
+    if (a === null && b === null) return false;
+    // Both sides fell in the same second, which is as precise as the kill log gets.
+    if (a === b) this.#startTransition();
+    // Otherwise the side that is still up wins, or the one that fell last.
+    else if (a === null) this.#endRound(0);
+    else if (b === null) this.#endRound(1);
+    else this.#endRound(a < b ? 1 : 0);
+    this.#changed();
+    return true;
+  }
+
+  #endRound(winner: TeamIndex): void {
+    const now = this.#deps.now();
+    this.rounds.push({
+      number: this.round,
+      winner,
+      durationMs: now - (this.liveSince ?? now),
+      kills: this.#kills,
+    });
+    this.score[winner] += 1;
+    this.#lastWinner = winner;
+    if (this.score[winner] >= this.#deps.settings().roundsToWin) {
+      this.#finish(winner, 'score');
+      return;
+    }
+    this.round += 1;
+    this.#startTransition();
+  }
+
+  #afterAbsence(): void {
+    if (this.over) return;
+    const gone = ([0, 1] as const).filter((team) => this.team(team).every((f) => f.forfeited));
+    if (gone.length === 2) this.#finish(null, 'void');
+    else if (gone.length === 1) this.#finish(otherTeam(gone[0]!), 'forfeit');
+    else if (this.phase === 'waiting' && this.#bothTeamsHere()) this.#startTransition();
+  }
+
+  #forfeit(fighter: Fighter): void {
+    fighter.forfeited = true;
+    fighter.alive = false;
+    fighter.returnBy = null;
+    fighter.diedAt ??= Math.floor(this.#deps.now() / 1000);
+    this.#deps.onForfeit(this, fighter);
+  }
+
+  // -------------------------------------------------------------- phases
+
+  #declined(playerIds: string[]): void {
+    this.phase = 'cancelled';
+    this.endsAt = null;
+    this.#changed();
+    this.#deps.onDeclined(this, playerIds);
+  }
+
+  #startVote(): void {
+    if (this.options.length <= 1) {
+      this.arena = this.options[0] ?? null;
+      this.#startTransition();
+      return;
+    }
+    this.phase = 'vote';
+    this.endsAt = this.#deps.now() + this.#deps.settings().voteSeconds * 1000;
+  }
+
+  /** Each Team has one pick, and one of the two picks is drawn. */
+  #drawArena(): void {
+    const draw = <T>(list: readonly T[]): T => list[Math.floor(this.#deps.random() * list.length)]!;
+    const pickOf = (team: TeamIndex): string => {
+      const votes = [...this.#picks].filter(([id]) => this.fighter(id)!.team === team).map(([, arena]) => arena);
+      if (votes.length === 0) return draw(this.options).id;
+      const count = (arena: string) => votes.filter((v) => v === arena).length;
+      return votes.reduce((best, arena) => (count(arena) > count(best) ? arena : best));
+    };
+    this.#teamPicks = [pickOf(0), pickOf(1)];
+    const chosen = draw(this.#teamPicks);
+    this.arena = this.options.find((a) => a.id === chosen) ?? null;
+  }
+
+  #startTransition(): void {
+    if (!this.arena) return this.#finish(null, 'void');
+    if (!this.#bothTeamsHere()) {
+      this.phase = 'waiting';
+      this.endsAt = null;
+      this.blackoutAt = null;
+      this.liveSince = null;
+      return;
+    }
+    const { settings, commands } = this.#deps;
+    const { mapSize } = settings();
+    commands.cancel(this.id);
+    this.phase = 'transition';
+    this.liveSince = null;
+    this.#replayVotes.clear();
+    this.#kills = [];
+    this.#middle = centre(this.arena.spawns.flat().map((p) => toPoint(p, mapSize)));
+
+    const multi = settings().multiTarget === true;
+    const here = this.fighters.filter((f) => this.#present(f));
+    // The fallen come back at full health, so without group commands only survivors cost a heal.
+    const toHeal = multi || this.rounds.length === 0 ? here : here.filter((f) => f.alive);
+    this.#jobs = commands.add(
+      ...healPlan(toHeal.map((f) => f.robloxName), multi).map((command) => ({
+        command,
+        label: `Heal for round ${this.round}`,
+        priority: PRIORITY.round,
+        owner: this.id,
+      })),
+    );
+    this.#teleports = [];
+    for (const fighter of this.fighters) {
+      Object.assign(fighter, {
+        alive: true,
+        diedAt: null,
+        teleportedAt: null,
+        arrived: false,
+        outsideSince: null,
+        rescues: 0,
+      });
+    }
+    // The Team that just lost goes last, which leaves its players the most time to respawn.
+    for (const team of [this.#lastWinner, otherTeam(this.#lastWinner)]) {
+      const members = here.filter((f) => f.team === team);
+      const label = `Round ${this.round}: team ${team + 1} to ${this.arena.name}`;
+      if (multi) this.#teleport(members, label);
+      else for (const member of members) this.#teleport([member], label);
+    }
+    this.endsAt = null;
+    this.#schedule(this.#deps.now());
+  }
+
+  #teleport(fighters: Fighter[], label: string): void {
+    if (fighters.length === 0 || !this.arena) return;
+    const travellers = fighters.map((f) => {
+      const spots = this.arena!.spawns[f.team];
+      return { name: f.robloxName, to: spots[f.slot] ?? spots[0]! };
+    });
+    const [command] = teleportPlan(travellers, true);
+    const [job] = this.#deps.commands.add({ command: command!, label, priority: PRIORITY.round, owner: this.id });
+    this.#jobs.push(job!);
+    this.#teleports.push({ job: job!, fighters });
+  }
+
+  #trackTeleports(): void {
+    for (const { job, fighters } of this.#teleports) {
+      if (job.state !== 'sent') continue;
+      for (const f of fighters) if (f.teleportedAt === null) f.teleportedAt = job.sentAt;
+    }
+  }
+
+  /** Works out when the fight can start from where our commands are in the line. */
+  #schedule(now: number): boolean {
+    const { settings, commands } = this.#deps;
+    const { countdownSeconds, settleSeconds } = settings();
+    const last = Math.max(...this.#jobs.map((job) => commands.expectedAt(job)));
+    const liveAt = Math.max(last + settleSeconds * 1000, this.endsAt === null ? now + countdownSeconds * 1000 : 0);
+    const moved = this.endsAt === null || Math.abs(liveAt - this.endsAt) > 200;
+    // The countdown may be pushed back by a slow command but never jumps forward.
+    if (moved && (this.endsAt === null || liveAt > this.endsAt)) {
+      this.endsAt = liveAt;
+      const firstMove = Math.min(...this.#teleports.map(({ job }) => commands.expectedAt(job)));
+      const wanted = Math.min(firstMove - 400, liveAt - countdownSeconds * 1000);
+      this.blackoutAt = Math.max(now, this.blackoutAt !== null && this.blackoutAt <= now ? 0 : wanted);
+      return true;
+    }
+    return false;
+  }
+
+  #runTransition(now: number): void {
+    if (this.#jobs.some((job) => job.state === 'failed')) {
+      const broken = this.#jobs.find((job) => job.state === 'failed')!;
+      this.#deps.onAlert(`Match stopped: ER:LC did not accept "${broken.command}" (${broken.detail})`, this);
+      this.#finish(null, 'void');
+      this.#changed();
+      return;
+    }
+    const waiting = this.#jobs.some((job) => job.state === 'waiting' || job.state === 'sending');
+    if (this.#schedule(now)) this.#changed();
+    if (waiting || now < this.endsAt!) return;
+    if (!this.#bothTeamsHere()) {
+      this.#startTransition();
+      this.#changed();
+      return;
+    }
+    this.phase = 'live';
+    this.liveSince = now;
+    this.endsAt = null;
+    this.blackoutAt = null;
+    this.#lastEventAt = now;
+    this.#stallReported = false;
+    this.#trackTeleports();
+    for (const fighter of this.fighters) {
+      if (this.#present(fighter)) continue;
+      fighter.alive = false;
+      fighter.diedAt = Math.floor(now / 1000);
+    }
+    this.#changed();
+  }
+
+  #finish(winner: TeamIndex | null, reason: FinishReason): void {
+    this.phase = 'finished';
+    this.finishedAt = this.#deps.now();
+    this.endsAt = null;
+    this.blackoutAt = null;
+    this.winner = winner;
+    this.#deps.commands.cancel(this.id);
+    this.#deps.onFinish(this, winner, reason);
+    this.#sendHome();
+  }
+
+  #sendHome(): void {
+    const { hub, multiTarget } = this.#deps.settings();
+    const here = this.fighters.filter((f) => this.#present(f) && f.inGame);
+    if (!hub || here.length === 0 || !this.arena) return;
+    const multi = multiTarget === true;
+    const travellers = here.map((f) => ({ name: f.robloxName, to: hub }));
+    this.#deps.commands.add(
+      ...teleportPlan(travellers, multi).map((command) => ({
+        command,
+        label: 'Back to the hub after a match',
+        priority: PRIORITY.match,
+      })),
+    );
+  }
+
+  #changed(): void {
+    this.#deps.onChange(this);
+  }
+
+  view(yourTeam: TeamIndex): MatchView {
+    const card = (a: Arena): ArenaCard => ({ id: a.id, name: a.name, imageUrl: a.imageUrl });
+    const voting = this.phase === 'vote' || (this.phase === 'transition' && this.rounds.length === 0 && this.#picks.size > 0);
+    return {
+      id: this.id,
+      mode: this.mode,
+      ranked: this.ranked,
+      phase: this.phase,
+      yourTeam,
+      roundsToWin: this.#deps.settings().roundsToWin,
+      round: this.round,
+      score: [...this.score],
+      players: this.fighters.map((f) => ({
+        ...f.card,
+        team: f.team,
+        accepted: f.accepted,
+        alive: f.alive,
+        present: this.#present(f),
+        forfeited: f.forfeited,
+        outside: f.alive && f.outsideSince !== null,
+        kills: f.kills,
+        deaths: f.deaths,
+        returnBy: f.returnBy,
+      })),
+      rounds: this.rounds,
+      arena: this.arena ? card(this.arena) : null,
+      vote: voting
+        ? { options: this.options.map(card), picks: Object.fromEntries(this.#picks), teamPicks: this.#teamPicks }
+        : null,
+      endsAt: this.endsAt,
+      blackoutAt: this.blackoutAt,
+      liveSince: this.liveSince,
+      countdownSeconds: this.#deps.settings().countdownSeconds,
+      replayVotes: [...this.#replayVotes],
+      result: this.result,
+    };
+  }
+}
