@@ -192,6 +192,24 @@ describe('a 1v1 match', () => {
     expect(g.insideArena(match!, '2')).toBe(true);
   });
 
+  it('copes with positions that arrive very late once that is known', async () => {
+    const g = game(2, { positionLagMs: 9_000 }, { positionLagMs: 12_000 });
+    g.join(['1']);
+    g.join(['2']);
+    const [match] = await g.begin();
+    for (const round of [1, 2, 3]) {
+      await g.live(match!);
+      await g.run(35_000);
+      // Nobody was hurt, so nobody may be declared dead or moved again.
+      expect(match!.round).toBe(round);
+      expect(match!.fighters.every((f) => f.alive)).toBe(true);
+      expect(g.world.commands.length % 3).toBe(0);
+      g.world.kill('1', '2');
+      await g.wait(() => match!.rounds.length === round);
+    }
+    expect(match!.score).toEqual([3, 0]);
+  });
+
   it('gives a player who left 60 seconds, then ends the match', async () => {
     const g = game(2);
     g.join(['1']);

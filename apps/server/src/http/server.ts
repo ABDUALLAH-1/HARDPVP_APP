@@ -18,8 +18,10 @@ const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.st
 export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const app = Fastify({ trustProxy: true, bodyLimit: 64 * 1024, logger: false, forceCloseConnections: true });
   const admin = new Admin(backend);
-  const signInLimit = new Limiter(15, 15);
+  const signInLimit = new Limiter(30, 30);
   const requestLimit = new Limiter(80, 300);
+  /** Everyone together, for a flood that keeps changing its address or token. */
+  const totalLimit = new Limiter(1_000, 12_000);
 
   const fail = (error: unknown): { status: number; code: string; message: string } => {
     if (error instanceof UserError) return { status: error.status, code: error.code, message: error.message };
@@ -35,6 +37,10 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found' }));
 
+  const tokenOf = (request: FastifyRequest): string => {
+    const header = request.headers.authorization ?? '';
+    return header.startsWith('Bearer ') ? header.slice(7) : '';
+  };
   // The app authenticates with a token it adds itself, so other origins gain nothing from reading replies.
   app.addHook('onRequest', async (request, reply) => {
     reply.header('access-control-allow-origin', '*');
@@ -43,13 +49,10 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     reply.header('access-control-max-age', '86400');
     reply.header('x-content-type-options', 'nosniff');
     if (request.method === 'OPTIONS') return reply.status(204).send();
-    if (!requestLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
+    // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
+    if (!totalLimit.allow('all') || !requestLimit.allow(tokenOf(request) || request.ip)) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
   });
 
-  const tokenOf = (request: FastifyRequest): string => {
-    const header = request.headers.authorization ?? '';
-    return header.startsWith('Bearer ') ? header.slice(7) : '';
-  };
   const signedIn = async (request: FastifyRequest): Promise<PlayerDoc> => {
     const token = tokenOf(request);
     const doc = token ? await backend.auth.session(token) : null;

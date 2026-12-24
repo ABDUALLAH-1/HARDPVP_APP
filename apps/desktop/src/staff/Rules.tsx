@@ -113,7 +113,9 @@ export function SetupCheck({ data, act }: StaffProps) {
           <div>
             <p>
               {shown.coordinates === 'works' ? 'Teleports land where they should' : 'Teleports did not work'}
-              {shown.offBy !== null && `, ${shown.offBy} units off`}. {shown.multiTarget === 'works' && 'Group teleports work.'}
+              {shown.offBy !== null && `, ${shown.offBy} units off`}.{' '}
+              {shown.lagMs !== null && `ER:LC shows a new position after about ${Math.round(shown.lagMs / 1000)} seconds. `}
+              {shown.multiTarget === 'works' && 'Group teleports work.'}
               {shown.multiTarget === 'failed' && 'Group teleports do not work, so players are moved one by one.'}
             </p>
             {shown.notes.map((n) => (

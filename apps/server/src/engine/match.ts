@@ -66,10 +66,9 @@ export interface MatchDeps {
 
 /** ER:LC's clock and ours may differ by a moment. */
 const CLOCK_SLACK_MS = 2_000;
-/** Positions are late, so ones requested right after a teleport may still show the old place. */
-const POSITION_LAG_MS = 3_000;
 const OUTSIDE_LIMIT_MS = 4_000;
-const RESCUE_AFTER_MS = 6_000;
+/** On top of the known delay of positions, before a teleport counts as failed. */
+const RESCUE_AFTER_MS = 4_000;
 const MAX_RESCUES = 2;
 const STALL_MS = 8 * 60_000;
 const RESULT_MS = 30_000;
@@ -355,7 +354,9 @@ export class Match {
 
   #trackPosition(fighter: Fighter, at: Point, requestedAt: number): boolean {
     if (!fighter.alive || !this.arena) return false;
-    if (fighter.teleportedAt === null || requestedAt < fighter.teleportedAt + POSITION_LAG_MS) return false;
+    // Positions are late, so ones requested right after a teleport may still show the old place.
+    const settled = (fighter.teleportedAt ?? Number.POSITIVE_INFINITY) + this.#deps.settings().positionLagMs;
+    if (requestedAt < settled) return false;
     const away = distance(at, this.#middle);
     if (away <= this.arena.radius) {
       const changed = fighter.outsideSince !== null;
@@ -364,7 +365,9 @@ export class Match {
       return changed;
     }
     if (!fighter.arrived) {
-      if (requestedAt >= fighter.teleportedAt + RESCUE_AFTER_MS) this.#rescue(fighter);
+      // Moving someone who did arrive would be worse, so first see that positions are up to date at all.
+      const othersArrived = this.fighters.some((f) => f !== fighter && f.arrived);
+      if (othersArrived && requestedAt >= settled + RESCUE_AFTER_MS) this.#rescue(fighter);
       return false;
     }
     if (away <= this.arena.radius * 1.25) return false;

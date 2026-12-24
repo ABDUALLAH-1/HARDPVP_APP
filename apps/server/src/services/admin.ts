@@ -219,6 +219,8 @@ export class Admin {
         this.#lastCheck = result;
         await this.#b.changeSettings({
           ...(mapSize ? { mapSize } : {}),
+          // A little more than what was measured, since the delay is not the same every time.
+          ...(result.lagMs === null ? {} : { positionLagMs: Math.min(30_000, Math.max(3_000, result.lagMs * 1.4)) }),
           ...(result.multiTarget === 'skipped' ? {} : { multiTarget: result.multiTarget === 'works' }),
         });
         return { detail: `coordinates ${result.coordinates}, group ${result.multiTarget}`, result };

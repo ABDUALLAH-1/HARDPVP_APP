@@ -149,6 +149,11 @@ function JoinServer() {
   }
   return (
     <div className="stack" style={{ gap: '1rem', justifyItems: 'start' }}>
+      {match?.phase === 'accept' && !match.players.find((p) => p.id === me!.id)?.accepted && (
+        <Action size="big" brand onClick={() => void attempt(live.ask({ t: 'match.accept' }))}>
+          Match found, accept
+        </Action>
+      )}
       {me!.inServer ? (
         <div className="stack" style={{ gap: '.3rem' }}>
           <h1>{match ? 'Your match is running' : 'You are in the server'}</h1>

@@ -176,7 +176,8 @@ describe.skipIf(!uri)('the whole backend', () => {
     world.move('60', 900, 900);
     await owner.until(() => backend.poller!.latest!.players.some((p) => p.id === '60' && (p.location?.x ?? 0) > 800));
     const result = await owner.do('teleportCheck', { robloxIds: ['1', '60'] });
-    expect(result).toMatchObject({ coordinates: 'works', multiTarget: 'works' });
+    expect(result).toMatchObject({ coordinates: 'works', multiTarget: 'works', offBy: 0 });
+    expect(result.lagMs).toBeLessThan(2_000);
     expect(backend.settings.multiTarget).toBe(true);
     world.leave('60');
   });

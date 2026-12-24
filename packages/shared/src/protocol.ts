@@ -358,6 +358,8 @@ export interface TeleportCheckResult {
   coordinates: 'works' | 'failed';
   /** Distance between where the player was sent and where ER:LC says they are. */
   offBy: number | null;
+  /** How long a teleport took to show up in the reported position. */
+  lagMs: number | null;
   multiTarget: 'works' | 'failed' | 'skipped';
   notes: string[];
 }

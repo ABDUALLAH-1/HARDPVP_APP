@@ -29,6 +29,8 @@ export const settingsSchema = z.object({
   multiTarget: z.boolean().nullable().default(null),
   /** Width of the whole map in the units ER:LC reports positions in. */
   mapSize: z.number().positive().default(5355),
+  /** How old reported positions can be. Measured by the teleport check. */
+  positionLagMs: z.number().min(1_000).max(30_000).default(3_000),
   voiceFullDistance: z.number().positive().default(45),
   voiceEnterDistance: z.number().positive().default(110),
   voiceLeaveDistance: z.number().positive().default(160),
