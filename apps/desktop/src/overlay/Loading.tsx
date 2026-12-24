@@ -57,8 +57,9 @@ export function Loading({ onReady }: { onReady: () => void }) {
     <div className="stage solid" role="status">
       <div className="loader">
         <Mark fill="rgba(255,255,255,.13)" />
-        <Mark />
-        <style>{`.loader svg:last-of-type{clip-path:inset(${100 - progress * 100}% 0 0 0);transition:clip-path 300ms ease-out}`}</style>
+        <div style={{ clipPath: `inset(${100 - progress * 100}% 0 0 0)` }}>
+          <Mark />
+        </div>
       </div>
       <p className="soft row" style={{ gap: '.5rem' }}>
         Getting the maps ready. Press <span className="key">{menuKey}</span> in the game to open the menu.

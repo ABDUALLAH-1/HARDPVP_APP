@@ -31,19 +31,24 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      # The check needs a working app, not a small one.
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: swatinem/rust-cache@v2
-        with: { workspaces: apps/desktop/src-tauri }
+        with: { workspaces: apps/desktop/src-tauri, cache-on-failure: true }
       - run: npm ci
       - run: npm run build:server
       - name: Rust tests
         working-directory: apps/desktop/src-tauri
         run: |
           mkdir -Force ../dist | Out-Null
-          cargo test --locked
+          cargo test --release --locked --features check
       - name: Build the app for the check
         run: npm run tauri -w @hardpvp/desktop -- build --no-bundle --features check --config src-tauri/tauri.check.json
         env:

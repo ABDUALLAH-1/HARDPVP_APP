@@ -1,1 +1,10 @@
-{ "build": { "beforeBuildCommand": "npx vite build --mode check" } }
+{
+  "build": { "beforeBuildCommand": "npx vite build --mode check" },
+  "app": {
+    "security": {
+      "csp": {
+        "connect-src": "'self' ipc: http://ipc.localhost http://localhost:20049 ws://localhost:20049"
+      }
+    }
+  }
+}

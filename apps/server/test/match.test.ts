@@ -38,6 +38,8 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
     declined: [] as string[],
     alerts: [] as string[],
     street: 0,
+    /** How many were alive each time players were told about a change. */
+    changes: [] as number[],
   };
   let ids = 0;
   const director = new Director({
@@ -50,7 +52,7 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
     canPlay: () => true,
     fighter: (playerId, team) => ({ playerId, robloxId: playerId, robloxName: `Player${playerId}`, card: card(playerId), team }),
     onQueueChange: () => {},
-    onMatchChange: () => {},
+    onMatchChange: (match) => void log.changes.push(match.fighters.filter((f) => f.alive).length),
     onMatchGone: () => {},
     onFinish: (match, winner, reason) => log.finished.push({ match, winner, reason }),
     onDeclined: (list) => log.declined.push(...list),
@@ -280,6 +282,7 @@ describe('team matches', () => {
     g.world.kill('1', '3');
     await g.run(4_000);
     expect(match!.phase).toBe('live');
+    expect(g.log.changes.at(-1)).toBe(3);
     g.world.kill('4', '1');
     await g.run(4_000);
     g.world.kill('2', '4');

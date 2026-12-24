@@ -310,6 +310,7 @@ export class Match {
       killer.kills += 1;
       this.#kills.push({ killerId: killer.playerId, victimId: victim.playerId });
     }
+    this.#changed();
     return counted;
   }
 

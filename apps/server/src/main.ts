@@ -10,7 +10,19 @@ const log = (message: string, detail?: unknown): void => {
 
 const config = loadConfig();
 const backend = new Backend(config, { log });
-await backend.open();
+try {
+  await backend.open();
+} catch (error) {
+  // Atlas only lets in addresses it knows, and the host's address is not shown anywhere else.
+  const address = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(5_000) })
+    .then((response) => response.text())
+    .catch(() => null);
+  throw new Error(
+    `The database cannot be reached: ${(error as Error).message}\n` +
+      'Check the user name and password in MONGODB_URI.' +
+      (address ? ` In MongoDB Atlas, Network Access has to include ${address}` : ''),
+  );
+}
 const app = await createServer(backend);
 await app.listen({ port: config.PORT, host: config.HOST });
 log(`HARDPVP backend is listening on port ${config.PORT}`);

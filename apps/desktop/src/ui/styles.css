@@ -838,9 +838,10 @@ html[data-surface='launcher'] .notices {
   display: block;
   width: 100%;
 }
-.loader svg:last-of-type {
+.loader > div {
   position: absolute;
   inset: 0;
+  transition: clip-path 300ms ease-out;
 }
 
 /* ---------------------------------------------------------------- launcher */
