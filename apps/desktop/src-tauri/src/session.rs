@@ -50,7 +50,10 @@ mod vault {
     };
 
     fn blob(bytes: &[u8]) -> CRYPT_INTEGER_BLOB {
-        CRYPT_INTEGER_BLOB { cbData: bytes.len() as u32, pbData: bytes.as_ptr().cast_mut() }
+        CRYPT_INTEGER_BLOB {
+            cbData: bytes.len() as u32,
+            pbData: bytes.as_ptr().cast_mut(),
+        }
     }
 
     /// Copies what Windows returned and frees its buffer.
@@ -66,14 +69,36 @@ mod vault {
     pub fn close(plain: &[u8]) -> Option<Vec<u8>> {
         let mut out = CRYPT_INTEGER_BLOB::default();
         // SAFETY: the input outlives the call and is not modified.
-        unsafe { CryptProtectData(&blob(plain), None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out) }.ok()?;
+        unsafe {
+            CryptProtectData(
+                &blob(plain),
+                None,
+                None,
+                None,
+                None,
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut out,
+            )
+        }
+        .ok()?;
         Some(take(out))
     }
 
     pub fn open(sealed: &[u8]) -> Option<Vec<u8>> {
         let mut out = CRYPT_INTEGER_BLOB::default();
         // SAFETY: the input outlives the call and is not modified.
-        unsafe { CryptUnprotectData(&blob(sealed), None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out) }.ok()?;
+        unsafe {
+            CryptUnprotectData(
+                &blob(sealed),
+                None,
+                None,
+                None,
+                None,
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut out,
+            )
+        }
+        .ok()?;
         Some(take(out))
     }
 }

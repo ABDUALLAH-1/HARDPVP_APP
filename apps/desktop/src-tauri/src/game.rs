@@ -27,7 +27,10 @@ pub struct Watcher {
 
 impl Watcher {
     pub fn start(app: AppHandle, overlay: WebviewWindow) -> Result<Self> {
-        let watcher = Self { state: Arc::default(), wishes: Arc::default() };
+        let watcher = Self {
+            state: Arc::default(),
+            wishes: Arc::default(),
+        };
         platform::watch(app, overlay, watcher.state.clone(), watcher.wishes.clone())?;
         Ok(watcher)
     }
@@ -91,17 +94,20 @@ mod platform {
             Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
             Graphics::Gdi::ClientToScreen,
             System::Threading::{
-                OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+                OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+                QueryFullProcessImageNameW,
             },
             UI::{
                 Input::KeyboardAndMouse::{
-                    GetAsyncKeyState, INPUT, INPUT_MOUSE, MOD_NOREPEAT, RegisterHotKey, SendInput, UnregisterHotKey,
+                    GetAsyncKeyState, INPUT, INPUT_MOUSE, MOD_NOREPEAT, RegisterHotKey, SendInput,
+                    UnregisterHotKey,
                 },
                 WindowsAndMessaging::{
-                    EnumWindows, GWL_EXSTYLE, GetClientRect, GetForegroundWindow, GetWindowLongPtrW,
-                    GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow, IsWindowVisible, MSG, PM_REMOVE,
-                    PeekMessageW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
-                    WM_HOTKEY, WS_EX_TOOLWINDOW,
+                    EnumWindows, GWL_EXSTYLE, GetClientRect, GetForegroundWindow,
+                    GetWindowLongPtrW, GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow,
+                    IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+                    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WM_HOTKEY,
+                    WS_EX_TOOLWINDOW,
                 },
             },
         },
@@ -139,7 +145,10 @@ mod platform {
         state: Arc<Mutex<GameState>>,
         wishes: Arc<Mutex<Wishes>>,
         game: Option<HWND>,
-        registered: Option<u32>,
+        /// The menu key we last asked Windows for, and whether we got it.
+        wanted: Option<u32>,
+        registered: bool,
+        menu_down: bool,
         talking: bool,
         interactive: bool,
         area: Option<(i32, i32, i32, i32)>,
@@ -160,7 +169,9 @@ mod platform {
                 state,
                 wishes,
                 game: None,
-                registered: None,
+                wanted: None,
+                registered: false,
+                menu_down: false,
                 talking: false,
                 interactive: false,
                 area: Some((0, 0, 0, 0)),
@@ -195,13 +206,19 @@ mod platform {
 
         fn follow(&mut self, wishes: &Wishes) {
             // SAFETY: only asks whether the handle is still a window.
-            if self.game.is_some_and(|game| !unsafe { IsWindow(Some(game)) }.as_bool()) {
+            if self
+                .game
+                .is_some_and(|game| !unsafe { IsWindow(Some(game)) }.as_bool())
+            {
                 self.game = None;
             }
             let area = self.game.and_then(client_area);
             let focused = area.is_some() && self.focused();
             self.place(area.filter(|_| focused));
-            self.report(GameState { running: self.game.is_some(), focused });
+            self.report(GameState {
+                running: self.game.is_some(),
+                focused,
+            });
 
             let interactive = wishes.interactive && focused;
             if interactive != self.interactive {
@@ -238,7 +255,15 @@ mod platform {
             let (x, y, w, h) = area.unwrap_or((PARKED, PARKED, 1280, 720));
             // SAFETY: moves our own window.
             unsafe {
-                let _ = SetWindowPos(self.overlay, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                let _ = SetWindowPos(
+                    self.overlay,
+                    Some(HWND_TOPMOST),
+                    x,
+                    y,
+                    w,
+                    h,
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                );
             }
         }
 
@@ -262,19 +287,24 @@ mod platform {
             let active = self.focused() && self.game.is_some();
             // The key belongs to us only while the game is in front, so it still works everywhere else.
             let wanted = wishes.menu.filter(|_| active);
-            if wanted != self.registered {
+            if wanted != self.wanted {
+                self.wanted = wanted;
                 // SAFETY: hotkeys without a window belong to this thread, which also reads their messages.
                 unsafe {
-                    if self.registered.take().is_some() {
+                    if std::mem::take(&mut self.registered) {
                         let _ = UnregisterHotKey(None, HOTKEY);
                     }
-                    if let Some(key) = wanted
-                        && RegisterHotKey(None, HOTKEY, MOD_NOREPEAT, key).is_ok()
-                    {
-                        self.registered = Some(key);
+                    if let Some(key) = wanted {
+                        self.registered = RegisterHotKey(None, HOTKEY, MOD_NOREPEAT, key).is_ok();
                     }
                 }
             }
+            // Another program may already own the key. Watching it works just as well, only the game sees it too.
+            let menu_down = !self.registered && wanted.is_some_and(is_down);
+            if menu_down && !self.menu_down {
+                let _ = self.app.emit("menu-key", ());
+            }
+            self.menu_down = menu_down;
             let mut message = MSG::default();
             // SAFETY: reads messages of this thread into a local.
             while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
@@ -282,13 +312,17 @@ mod platform {
                     let _ = self.app.emit("menu-key", ());
                 }
             }
-            // SAFETY: reads the state of one key.
-            let down = active && wishes.talk.is_some_and(|key| unsafe { GetAsyncKeyState(key as i32) } < 0);
+            let down = active && wishes.talk.is_some_and(is_down);
             if down != self.talking {
                 self.talking = down;
                 let _ = self.app.emit("talk-key", down);
             }
         }
+    }
+
+    fn is_down(key: u32) -> bool {
+        // SAFETY: reads the state of one key.
+        unsafe { GetAsyncKeyState(key as i32) < 0 }
     }
 
     fn bring_forward(window: HWND) {
@@ -298,7 +332,10 @@ mod platform {
                 return;
             }
             // Windows only lets the program that handled the last input come forward. An empty event is enough.
-            let nothing = INPUT { r#type: INPUT_MOUSE, ..Default::default() };
+            let nothing = INPUT {
+                r#type: INPUT_MOUSE,
+                ..Default::default()
+            };
             SendInput(&[nothing], size_of::<INPUT>() as i32);
             let _ = SetForegroundWindow(window);
         }
@@ -314,14 +351,22 @@ mod platform {
             GetClientRect(window, &mut size).ok()?;
             ClientToScreen(window, &mut corner).ok().ok()?;
         }
-        (size.right >= 320 && size.bottom >= 240).then_some((corner.x, corner.y, size.right, size.bottom))
+        (size.right >= 320 && size.bottom >= 240).then_some((
+            corner.x,
+            corner.y,
+            size.right,
+            size.bottom,
+        ))
     }
 
     fn find_game() -> Option<HWND> {
         unsafe extern "system" fn check(window: HWND, found: LPARAM) -> BOOL {
             // SAFETY: `found` points at the local in `find_game`, which outlives the enumeration.
             unsafe {
-                if IsWindowVisible(window).as_bool() && client_area_or_minimised(window) && is_game(window) {
+                if IsWindowVisible(window).as_bool()
+                    && client_area_or_minimised(window)
+                    && is_game(window)
+                {
                     *(found.0 as *mut Option<HWND>) = Some(window);
                     return BOOL(0);
                 }
@@ -347,8 +392,15 @@ mod platform {
         // SAFETY: asks for the program's file name only. The handle is closed right after.
         unsafe {
             GetWindowThreadProcessId(window, Some(&mut process));
-            let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) else { return false };
-            let named = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(buffer.as_mut_ptr()), &mut length);
+            let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) else {
+                return false;
+            };
+            let named = QueryFullProcessImageNameW(
+                handle,
+                PROCESS_NAME_WIN32,
+                PWSTR(buffer.as_mut_ptr()),
+                &mut length,
+            );
             let _ = CloseHandle(handle);
             if named.is_err() {
                 return false;
@@ -361,7 +413,8 @@ mod platform {
 
     /// The build check runs without Roblox, so it names another program to follow.
     fn stands_in_for_game(name: &str) -> bool {
-        cfg!(feature = "check") && std::env::var("HARDPVP_CHECK_GAME").is_ok_and(|game| game.eq_ignore_ascii_case(name))
+        cfg!(feature = "check")
+            && std::env::var("HARDPVP_CHECK_GAME").is_ok_and(|game| game.eq_ignore_ascii_case(name))
     }
 }
 
@@ -373,7 +426,12 @@ mod platform {
     use tauri::{AppHandle, WebviewWindow};
 
     /// The overlay needs Windows. Elsewhere the app builds for development but never sees a game.
-    pub fn watch(_: AppHandle, _: WebviewWindow, _: Arc<Mutex<GameState>>, _: Arc<Mutex<Wishes>>) -> Result<()> {
+    pub fn watch(
+        _: AppHandle,
+        _: WebviewWindow,
+        _: Arc<Mutex<GameState>>,
+        _: Arc<Mutex<Wishes>>,
+    ) -> Result<()> {
         Ok(())
     }
 }

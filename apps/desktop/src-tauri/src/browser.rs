@@ -37,7 +37,9 @@ pub fn browser_wait(app: AppHandle, waiting: State<'_, Waiting>) -> Result<u16> 
         while counter.load(Ordering::SeqCst) == turn && started.elapsed() < GIVE_UP {
             match listener.accept() {
                 Ok((stream, _)) => {
-                    let Some(answer) = receive(stream) else { continue };
+                    let Some(answer) = receive(stream) else {
+                        continue;
+                    };
                     let _ = app.emit("browser-answer", answer);
                     if let Some(window) = app.get_webview_window("launcher") {
                         let _ = window.unminimize();
@@ -45,7 +47,9 @@ pub fn browser_wait(app: AppHandle, waiting: State<'_, Waiting>) -> Result<u16> 
                     }
                     return;
                 }
-                Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(120)),
+                Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(120))
+                }
                 Err(_) => break,
             }
         }
@@ -58,7 +62,9 @@ fn receive(mut stream: TcpStream) -> Option<Answer> {
     stream.set_nonblocking(false).ok()?;
     stream.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
     let mut line = String::new();
-    BufReader::new(stream.try_clone().ok()?).read_line(&mut line).ok()?;
+    BufReader::new(stream.try_clone().ok()?)
+        .read_line(&mut line)
+        .ok()?;
     let answer = parse(&line);
     let (status, text) = match &answer {
         Some(Answer { code: Some(_) }) => ("200 OK", "You are signed in. Go back to HARDPVP."),
@@ -85,7 +91,12 @@ fn parse(request_line: &str) -> Option<Answer> {
         .split('&')
         .find_map(|pair| pair.strip_prefix("code="))
         // Codes are base64url, so there is nothing to decode and nothing else to accept.
-        .filter(|code| !code.is_empty() && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
+        .filter(|code| {
+            !code.is_empty()
+                && code
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        })
         .map(str::to_owned);
     Some(Answer { code })
 }
@@ -93,7 +104,10 @@ fn parse(request_line: &str) -> Option<Answer> {
 #[tauri::command]
 pub fn open_url(url: String) -> Result<()> {
     // The address can come from the server's settings, so only links are opened, never programs or files.
-    if !["https://", "roblox://"].iter().any(|start| url.starts_with(start)) {
+    if !["https://", "roblox://"]
+        .iter()
+        .any(|start| url.starts_with(start))
+    {
         return Err("That link cannot be opened.".into());
     }
     open(&url)
@@ -106,14 +120,31 @@ fn open(url: &str) -> Result<()> {
         core::{HSTRING, w},
     };
     // SAFETY: all strings are valid and live until the call returns.
-    let result = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL) };
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(url),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
     // Values above 32 mean success.
-    if result.0 as usize > 32 { Ok(()) } else { Err("Windows could not open the link.".into()) }
+    if result.0 as usize > 32 {
+        Ok(())
+    } else {
+        Err("Windows could not open the link.".into())
+    }
 }
 
 #[cfg(not(windows))]
 fn open(url: &str) -> Result<()> {
-    std::process::Command::new("xdg-open").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -122,9 +153,25 @@ mod tests {
 
     #[test]
     fn takes_only_the_sign_in_answer() {
-        assert_eq!(parse("GET /done?code=aB3-_x HTTP/1.1").unwrap().code.as_deref(), Some("aB3-_x"));
-        assert!(parse("GET /done?error=cancelled HTTP/1.1").unwrap().code.is_none());
-        assert!(parse("GET /done?code=<script> HTTP/1.1").unwrap().code.is_none());
+        assert_eq!(
+            parse("GET /done?code=aB3-_x HTTP/1.1")
+                .unwrap()
+                .code
+                .as_deref(),
+            Some("aB3-_x")
+        );
+        assert!(
+            parse("GET /done?error=cancelled HTTP/1.1")
+                .unwrap()
+                .code
+                .is_none()
+        );
+        assert!(
+            parse("GET /done?code=<script> HTTP/1.1")
+                .unwrap()
+                .code
+                .is_none()
+        );
         assert!(parse("GET /favicon.ico HTTP/1.1").is_none());
         assert!(parse("POST /done?code=a HTTP/1.1").is_none());
     }
@@ -135,18 +182,31 @@ mod tests {
         let address = listener.local_addr().unwrap();
         let client = thread::spawn(move || {
             let mut stream = TcpStream::connect(address).unwrap();
-            stream.write_all(b"GET /done?code=abc HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+            stream
+                .write_all(b"GET /done?code=abc HTTP/1.1\r\nHost: x\r\n\r\n")
+                .unwrap();
             let mut answer = String::new();
             let _ = std::io::Read::read_to_string(&mut stream, &mut answer);
             answer
         });
-        assert_eq!(receive(listener.accept().unwrap().0).unwrap().code.as_deref(), Some("abc"));
+        assert_eq!(
+            receive(listener.accept().unwrap().0)
+                .unwrap()
+                .code
+                .as_deref(),
+            Some("abc")
+        );
         assert!(client.join().unwrap().contains("You are signed in"));
     }
 
     #[test]
     fn opens_links_and_nothing_else() {
-        for bad in ["C:\\Windows\\System32\\calc.exe", "file:///c:/x", "http://x", "ms-settings:"] {
+        for bad in [
+            "C:\\Windows\\System32\\calc.exe",
+            "file:///c:/x",
+            "http://x",
+            "ms-settings:",
+        ] {
             assert!(open_url(bad.into()).is_err());
         }
     }

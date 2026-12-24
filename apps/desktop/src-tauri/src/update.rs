@@ -45,9 +45,16 @@ fn newer(release: Release, current: &Version) -> Option<Installer> {
     if version <= *current {
         return None;
     }
-    let asset = release.assets.into_iter().find(|a| a.name.ends_with("-setup.exe"))?;
+    let asset = release
+        .assets
+        .into_iter()
+        .find(|a| a.name.ends_with("-setup.exe"))?;
     let sha256 = asset.digest?.strip_prefix("sha256:")?.to_ascii_lowercase();
-    Some(Installer { version, url: asset.browser_download_url, sha256 })
+    Some(Installer {
+        version,
+        url: asset.browser_download_url,
+        sha256,
+    })
 }
 
 fn look(current: &Version) -> Result<Option<Installer>> {
@@ -63,7 +70,9 @@ fn look(current: &Version) -> Result<Option<Installer>> {
 
 #[tauri::command(async)]
 pub fn update_find(app: AppHandle) -> Result<Option<Update>> {
-    Ok(look(&app.package_info().version)?.map(|i| Update { version: i.version.to_string() }))
+    Ok(look(&app.package_info().version)?.map(|i| Update {
+        version: i.version.to_string(),
+    }))
 }
 
 #[tauri::command(async)]
@@ -86,13 +95,19 @@ pub fn update_install(app: AppHandle) -> Result<()> {
     let path = std::env::temp_dir().join(format!("HARDPVP-{}-setup.exe", installer.version));
     std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
     // Shows only a progress bar, replaces this version and starts the new one.
-    std::process::Command::new(&path).args(["/P", "/R"]).spawn().map_err(|e| e.to_string())?;
+    std::process::Command::new(&path)
+        .args(["/P", "/R"])
+        .spawn()
+        .map_err(|e| e.to_string())?;
     app.exit(0);
     Ok(())
 }
 
 fn checksum(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[cfg(test)]
@@ -113,7 +128,9 @@ mod tests {
     #[test]
     fn offers_only_newer_versions_with_a_checksum() {
         let current = Version::new(0, 2, 0);
-        assert!(newer(release("v0.2.1", Some("sha256:AB")), &current).is_some_and(|i| i.sha256 == "ab"));
+        assert!(
+            newer(release("v0.2.1", Some("sha256:AB")), &current).is_some_and(|i| i.sha256 == "ab")
+        );
         assert!(newer(release("v0.2.0", Some("sha256:AB")), &current).is_none());
         assert!(newer(release("v0.1.9", Some("sha256:AB")), &current).is_none());
         assert!(newer(release("v0.3.0", None), &current).is_none());
@@ -122,6 +139,9 @@ mod tests {
 
     #[test]
     fn checksums_match_the_standard() {
-        assert_eq!(checksum(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            checksum(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 }

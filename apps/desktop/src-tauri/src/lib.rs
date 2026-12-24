@@ -44,7 +44,9 @@ pub fn run() {
             update::update_install,
         ])
         .setup(|app| {
-            let overlay = app.get_webview_window("overlay").ok_or("the overlay window is missing")?;
+            let overlay = app
+                .get_webview_window("overlay")
+                .ok_or("the overlay window is missing")?;
             app.manage(game::Watcher::start(app.handle().clone(), overlay)?);
             Ok(())
         })
