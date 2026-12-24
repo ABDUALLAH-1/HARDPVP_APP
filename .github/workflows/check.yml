@@ -66,7 +66,8 @@ jobs:
           "HARDPVP_CHECK_SESSION=$(node tools/seed.mjs)" >> $env:GITHUB_ENV
           "HARDPVP_CHECK_GAME=notepad.exe" >> $env:GITHUB_ENV
       - name: Check the app on a real desktop
-        shell: pwsh
+        # Windows PowerShell, because the newer one leaves out the libraries for taking screenshots.
+        shell: powershell
         run: ./tools/check-windows.ps1 -App (Resolve-Path apps/desktop/src-tauri/target/release/hardpvp.exe) -Out shots
       - if: always()
         uses: actions/upload-artifact@v4
