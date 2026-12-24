@@ -278,10 +278,13 @@ describe.skipIf(!uri)('the whole backend', () => {
     const heard = () => a.last('voice')!.plan.peers.find((p) => p.id === b.id);
     /** Puts the two this far apart and waits for the backend to notice. */
     const apart = async (units: number) => {
-      world.move('101', -2000, -2000);
-      world.move('102', -2000 - units, -2000);
-      const seen = () => backend.poller!.latest!.players.find((p) => p.id === '102')?.location?.x;
-      await a.until(() => seen() === -2000 - units);
+      const at = (id: string) => backend.poller!.latest!.players.find((p) => p.id === id)?.location?.x;
+      // Again and again, because the match before may still be respawning them or sending them to the hub.
+      await a.until(() => {
+        world.move('101', -2000, -2000);
+        world.move('102', -2000 - units, -2000);
+        return at('101') === -2000 && at('102') === -2000 - units;
+      });
       await new Promise((resolve) => setTimeout(resolve, 300));
     };
     await apart(60);
