@@ -4,6 +4,7 @@ target/
 .env
 .env.*
 !.env.example
+!apps/desktop/.env.production
 *.log
 *.tsbuildinfo
 coverage/

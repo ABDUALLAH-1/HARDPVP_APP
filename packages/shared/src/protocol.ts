@@ -69,6 +69,8 @@ export interface Me {
   banned: { until: number | null; reason: string } | null;
   cooldownUntil: number | null;
   card: PlayerCard | null;
+  /** The Game Server's player list has this player in it. */
+  inServer: boolean;
 }
 
 // ---------------------------------------------------------------- live state
@@ -179,6 +181,8 @@ export interface MatchView {
   blackoutAt: number | null;
   liveSince: number | null;
   countdownSeconds: number;
+  /** The current round is being played again without a point for anyone. */
+  replaying: boolean;
   /** Players who asked to replay this round. */
   replayVotes: string[];
   result: MatchResultView | null;

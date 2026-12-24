@@ -83,6 +83,7 @@ export class Backend {
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
     this.results = new Results(this.people, this.store, now);
@@ -238,7 +239,7 @@ export class Backend {
   }
 
   inGame(doc: PlayerDoc | undefined): boolean {
-    return !!doc?.roblox && !!this.poller?.latest?.players.some((p) => p.id === doc.roblox!.id);
+    return !!doc?.roblox && this.people.inServer(doc.roblox.id);
   }
 
   status(): GameServerStatus {
@@ -351,8 +352,11 @@ export class Backend {
     const everyone = new Set([...this.#presence.keys(), ...this.sockets.players]);
     for (const id of everyone) {
       const state = this.presence(id);
-      if (this.#presence.get(id) === state) continue;
+      const before = this.#presence.get(id);
+      if (before === state) continue;
       this.#presence.set(id, state);
+      // Entering or leaving the server changes what the player's own app shows.
+      if (before === 'app' || state === 'app') this.sendMe(id);
       for (const friend of this.friends.friendIds(id)) if (this.sockets.online(friend)) this.#dirtyFriends.add(friend);
       const party = this.parties.of(id);
       if (party) for (const member of party.members) this.#sendParty(member);

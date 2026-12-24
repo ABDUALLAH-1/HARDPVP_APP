@@ -1,0 +1,118 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+
+export interface GameState {
+  /** Roblox has a window open. */
+  running: boolean;
+  /** Roblox, or our own overlay on top of it, is what the player is looking at. */
+  focused: boolean;
+}
+export interface Keys {
+  menu: string;
+  talk: string;
+}
+export type Update = { version: string } | null;
+
+/** What the app needs from the computer it runs on. */
+export interface Platform {
+  readonly native: boolean;
+  readonly surface: 'launcher' | 'overlay';
+  loadSession(): Promise<string | null>;
+  saveSession(token: string | null): Promise<void>;
+  openUrl(url: string): Promise<void>;
+  /** Waits on a local port for the browser to come back from a sign-in. */
+  waitForBrowser(): Promise<{ port: number; answer: Promise<string>; cancel: () => void }>;
+  onGame(handler: (state: GameState) => void): void;
+  onMenuKey(handler: () => void): void;
+  onTalkKey(handler: (down: boolean) => void): void;
+  setKeys(keys: Keys): Promise<void>;
+  /** When false, clicks pass through the overlay into the game. */
+  setInteractive(interactive: boolean): Promise<void>;
+  minimize(): void;
+  close(): void;
+  version(): Promise<string>;
+  findUpdate(): Promise<Update>;
+  installUpdate(): Promise<void>;
+}
+
+function tauriPlatform(): Platform {
+  const window = getCurrentWindow();
+  return {
+    native: true,
+    surface: window.label === 'overlay' ? 'overlay' : 'launcher',
+    loadSession: () => invoke('session_load'),
+    saveSession: (token) => invoke('session_save', { token }),
+    openUrl: (url) => invoke('open_url', { url }),
+    async waitForBrowser() {
+      let unlisten = () => {};
+      let cancel = () => {};
+      const answer = new Promise<string>((resolve, reject) => {
+        cancel = () => reject(new Error('cancelled'));
+        void listen<{ code: string | null }>('browser-answer', ({ payload }) => {
+          if (payload.code) resolve(payload.code);
+          else reject(new Error('cancelled'));
+        }).then((stop) => (unlisten = stop));
+      }).finally(() => unlisten());
+      const port = await invoke<number>('browser_wait');
+      return { port, answer, cancel };
+    },
+    onGame: (handler) => {
+      void listen<GameState>('game', ({ payload }) => handler(payload));
+      void invoke<GameState>('game_state').then(handler);
+    },
+    onMenuKey: (handler) => void listen('menu-key', () => handler()),
+    onTalkKey: (handler) => void listen<boolean>('talk-key', ({ payload }) => handler(payload)),
+    setKeys: (keys) => invoke('set_keys', { ...keys }),
+    setInteractive: (interactive) => invoke('set_interactive', { interactive }),
+    minimize: () => void window.minimize(),
+    close: () => void invoke('quit'),
+    version: () => invoke('app_version'),
+    findUpdate: () => invoke('update_find'),
+    installUpdate: () => invoke('update_install'),
+  };
+}
+
+/** Runs the same interface in a normal browser, for building and testing it. */
+function browserPlatform(): Platform {
+  const query = new URLSearchParams(location.search);
+  const surface = query.get('surface') === 'overlay' ? 'overlay' : 'launcher';
+  const key = `session:${query.get('as') ?? ''}`;
+  let menuKey = 'F1';
+  let talkKey = 'V';
+  const matches = (event: KeyboardEvent, name: string) =>
+    event.key.toUpperCase() === name.toUpperCase() || event.code.toUpperCase() === `KEY${name.toUpperCase()}`;
+  return {
+    native: false,
+    surface,
+    loadSession: async () => localStorage.getItem(key),
+    saveSession: async (token) => (token ? localStorage.setItem(key, token) : localStorage.removeItem(key)),
+    openUrl: async (url) => void globalThis.open(url, '_blank', 'noopener'),
+    waitForBrowser: async () => ({ port: 5174, answer: new Promise(() => {}), cancel: () => {} }),
+    onGame: (handler) => handler({ running: true, focused: true }),
+    onMenuKey: (handler) =>
+      addEventListener('keydown', (event) => {
+        if (!matches(event, menuKey)) return;
+        event.preventDefault();
+        handler();
+      }),
+    onTalkKey: (handler) => {
+      addEventListener('keydown', (e) => matches(e, talkKey) && !e.repeat && handler(true));
+      addEventListener('keyup', (e) => matches(e, talkKey) && handler(false));
+    },
+    setKeys: async (keys) => {
+      menuKey = keys.menu;
+      talkKey = keys.talk;
+    },
+    setInteractive: async (interactive) => {
+      document.documentElement.dataset.interactive = String(interactive);
+    },
+    minimize: () => {},
+    close: () => {},
+    version: async () => 'browser',
+    findUpdate: async () => null,
+    installUpdate: async () => {},
+  };
+}
+
+export const platform: Platform = '__TAURI_INTERNALS__' in globalThis ? tauriPlatform() : browserPlatform();

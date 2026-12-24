@@ -1,6 +1,6 @@
-import type { Arena, Mode, Settings, TeamIndex } from '@hardpvp/shared';
+import { teamSize, type Arena, type Mode, type Settings, type TeamIndex } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
-import type { CommandQueue } from '../erlc/command-queue.ts';
+import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
 import { Match, type Fighter, type FighterInput, type FinishReason } from './match.ts';
 import { Matchmaker, type Pairing, type QueueEntry } from './matchmaker.ts';
 
@@ -27,6 +27,8 @@ export interface DirectorDeps {
 
 /** Share of the command allowance that may be in use before another Match has to wait. */
 const BUSY = 0.75;
+/** A new Match starts only if its first Round would not be stuck in line for longer than this. */
+const LONGEST_START_MS = 26_000;
 /** With no word from ER:LC for this long, kills are being missed and the result means nothing. */
 const LOST_CONTACT_MS = 90_000;
 
@@ -73,8 +75,19 @@ export class Director {
     const { commands, settings, canPlay } = this.#deps;
     const active = this.liveMatches.length;
     if (!canPlay() || active >= settings().maxMatches || this.#freeArenas(mode).length === 0) return false;
+    if (active === 0) return true;
     const load = (commands.sentInLast(60_000) * commands.spacing) / 60_000;
-    return active === 0 || load < BUSY;
+    // Matches still being accepted or voted on will want their commands soon too.
+    const soon = this.liveMatches
+      .filter((m) => m.phase === 'accept' || m.phase === 'vote')
+      .reduce((sum, m) => sum + this.#startCost(m.mode), 0);
+    const started = commands.estimate(PRIORITY.round, this.#startCost(mode)) + soon * commands.spacing;
+    return load < BUSY && started - this.#deps.now() <= LONGEST_START_MS;
+  }
+
+  /** Commands a first Round needs: a heal and a move per Team, or per Player without group commands. */
+  #startCost(mode: Mode): number {
+    return this.#deps.settings().multiTarget === true ? 3 : teamSize(mode) * 4;
   }
 
   tick(): void {

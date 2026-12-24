@@ -104,6 +104,7 @@ export class Match {
   #stallReported = false;
   #middle: Point = { x: 0, z: 0 };
   #lastWinner: TeamIndex = 0;
+  #replaying = false;
 
   constructor(
     input: { id: string; mode: Mode; ranked: boolean; fighters: FighterInput[]; arenas: Arena[] },
@@ -230,6 +231,7 @@ export class Match {
 
   replayRound(): void {
     if (this.phase !== 'live' && this.phase !== 'waiting') return;
+    this.#replaying = true;
     this.#startTransition();
     this.#changed();
   }
@@ -414,7 +416,10 @@ export class Match {
     const [a, b] = [wipedAt[0]!, wipedAt[1]!];
     if (a === null && b === null) return false;
     // Both sides fell in the same second, which is as precise as the kill log gets.
-    if (a === b) this.#startTransition();
+    if (a === b) {
+      this.#replaying = true;
+      this.#startTransition();
+    }
     // Otherwise the side that is still up wins, or the one that fell last.
     else if (a === null) this.#endRound(0);
     else if (b === null) this.#endRound(1);
@@ -596,6 +601,7 @@ export class Match {
       return;
     }
     this.phase = 'live';
+    this.#replaying = false;
     this.liveSince = now;
     this.endsAt = null;
     this.blackoutAt = null;
@@ -673,6 +679,7 @@ export class Match {
       blackoutAt: this.blackoutAt,
       liveSince: this.liveSince,
       countdownSeconds: this.#deps.settings().countdownSeconds,
+      replaying: this.#replaying,
       replayVotes: [...this.#replayVotes],
       result: this.result,
     };

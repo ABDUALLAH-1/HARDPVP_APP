@@ -45,6 +45,8 @@ export class People {
   readonly #boards = new Map<Board, { at: number; rows: LeaderboardRow[]; total: number }>();
   #best: Record<Ladder, string[]> = { solo: [], team: [] };
   staff: StaffDoc | null = null;
+  /** Set by the backend, which knows who is in the Game Server. */
+  inServer: (robloxId: string) => boolean = () => false;
 
   constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
     this.#store = store;
@@ -153,6 +155,7 @@ export class People {
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
       cooldownUntil: penalty.until > now ? penalty.until : null,
       card: roblox ? this.card(doc) : null,
+      inServer: roblox !== null && this.inServer(roblox.id),
     };
   }
 

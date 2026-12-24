@@ -48,7 +48,7 @@ export function rankOf({ rating, played, place }: RankInput): Rank {
     return {
       tier: null,
       step: null,
-      label: 'Unranked',
+      label: 'Not placed yet',
       progress: played / PLACEMENT_MATCHES,
       placementsLeft,
     };
