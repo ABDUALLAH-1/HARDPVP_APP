@@ -15,17 +15,17 @@ const post = async (base, path, body, token) => {
 await post(SIM, '/sim', { do: 'join', id: '1', name: 'HardOwner' });
 const { token } = await post(API, '/v1/dev/sign-in', { name: 'HardOwner', robloxId: '1' });
 const act = (action, body) => post(API, `/v1/admin/do/${action}`, body, token);
-// Staff roles come from the game server, which is asked rarely while it is empty.
+// The game server is asked rarely while it is empty, so it takes a moment until the backend sees the owner.
 for (let tries = 0; ; tries++) {
   try {
     await act('settings', { multiTarget: true });
+    await act('setHub', { robloxId: '1' });
     break;
   } catch (error) {
-    if (tries > 40) throw error;
+    if (tries > 60) throw error;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 }
-await act('setHub', { robloxId: '1' });
 const picture = (back, front, shape) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'><rect width='8' height='5' fill='${back}'/><path d='${shape}' fill='${front}'/></svg>`)}`;
 const maps = [
