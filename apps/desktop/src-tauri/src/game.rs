@@ -107,7 +107,7 @@ mod platform {
                     GetWindowLongPtrW, GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow,
                     IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SWP_NOACTIVATE,
                     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WM_HOTKEY,
-                    WS_EX_TOOLWINDOW,
+                    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
                 },
             },
         },
@@ -184,6 +184,7 @@ mod platform {
             // Shown through Tauri, which would otherwise hide the window again with its next change of style.
             // By now it is off screen and cannot take the focus.
             let _ = self.window.show();
+            self.keep_out_of_taskbar();
             let (mut searched, mut placed) = (None::<Instant>, None::<Instant>);
             let due = |last: Option<Instant>, every| last.is_none_or(|at| at.elapsed() >= every);
             loop {
@@ -266,16 +267,23 @@ mod platform {
         fn style(&self, interactive: bool) {
             let _ = self.window.set_ignore_cursor_events(!interactive);
             let _ = self.window.set_focusable(interactive);
-            // Both calls above run on the main thread and rewrite the style, so this has to come after them.
+            self.keep_out_of_taskbar();
+        }
+
+        /// Every change made through Tauri rewrites the window's style, so this has to follow each of them.
+        fn keep_out_of_taskbar(&self) {
             let handle = self.overlay.0 as isize;
             let _ = self.window.run_on_main_thread(move || {
                 let window = HWND(handle as _);
-                // SAFETY: keeps our own window out of Alt+Tab.
+                // SAFETY: changes the style of our own window, from the thread that owns it.
                 unsafe {
                     let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
-                    SetWindowLongPtrW(window, GWL_EXSTYLE, style | WS_EX_TOOLWINDOW.0 as isize);
+                    let style =
+                        (style | WS_EX_TOOLWINDOW.0 as isize) & !(WS_EX_APPWINDOW.0 as isize);
+                    SetWindowLongPtrW(window, GWL_EXSTYLE, style);
                 }
             });
+            let _ = self.window.set_skip_taskbar(true);
         }
 
         fn listen(&mut self, wishes: &Wishes) {

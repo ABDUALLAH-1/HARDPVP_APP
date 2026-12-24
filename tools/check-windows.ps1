@@ -72,6 +72,8 @@ function Area($h) {
 }
 function Place($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); return "$($r.L),$($r.T),$($r.R - $r.L),$($r.B - $r.T)" }
 $through = 0x20
+# In the taskbar and Alt+Tab unless it is a tool window, and always when it is an app window.
+function Listed($h) { $style = [W]::Style($h, -20).ToInt64(); return (($style -band 0x80) -eq 0) -or (($style -band 0x40000) -ne 0) }
 
 $standIn = Join-Path (Resolve-Path $Out) 'StandInGame.exe'
 Add-Type -OutputAssembly $standIn -OutputType WindowsApplication -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
@@ -107,6 +109,7 @@ Check 'the overlay covers exactly the game' (Wait-For { (Place $overlay) -eq (Ar
 Start-Sleep 6
 [W]::Shot("$Out\2-hub.png")
 Write-Host ([W]::All($app.Id))
+Check 'the overlay is not in the taskbar' (-not (Listed $overlay))
 Check 'clicks go through the overlay' (([W]::Style($overlay, -20).ToInt64() -band $through) -ne 0)
 $middle = New-Object W+POINT; $middle.X = 500; $middle.Y = 400
 Check 'the game is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $gameWindow)
@@ -118,6 +121,7 @@ Check 'the menu takes the focus' (Wait-For { [W]::GetForegroundWindow() -eq $ove
 Start-Sleep 2
 [W]::Shot("$Out\3-menu.png")
 Check 'the menu is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $overlay)
+Check 'the open menu is not in the taskbar either' (-not (Listed $overlay))
 Check 'the menu stays over the game' ((Place $overlay) -eq (Area $gameWindow))
 
 [W]::Press(0x70)
