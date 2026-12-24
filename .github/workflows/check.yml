@@ -53,22 +53,24 @@ jobs:
         run: npm run tauri -w @hardpvp/desktop -- build --no-bundle --features check --config src-tauri/tauri.check.json
         env:
           VITE_API_URL: http://localhost:20049
-      - name: Start the simulated game server and the backend
-        shell: pwsh
-        run: |
-          Set-Service MongoDB -StartupType Manual; Start-Service MongoDB
-          $server = "apps/server/dist"
-          Start-Process node "$server/sim.mjs" -RedirectStandardOutput sim.log -RedirectStandardError sim.err
-          $env:MONGODB_URI = 'mongodb://127.0.0.1:27017'; $env:DEV_LOGIN = 'true'; $env:ERLC_SERVER_KEY = 'x'; $env:ERLC_API_URL = 'http://127.0.0.1:20100'
-          Start-Process node "$server/server.mjs" -RedirectStandardOutput server.log -RedirectStandardError server.err
-          Start-Sleep 6
-          Get-Content server.log, server.err
-          "HARDPVP_CHECK_SESSION=$(node tools/seed.mjs)" >> $env:GITHUB_ENV
-          "HARDPVP_CHECK_GAME=StandInGame.exe" >> $env:GITHUB_ENV
       - name: Check the app on a real desktop
         # Windows PowerShell, because the newer one leaves out the libraries for taking screenshots.
+        # One step for everything, so the servers are still running when the app starts.
         shell: powershell
-        run: ./tools/check-windows.ps1 -Exe (Resolve-Path apps/desktop/src-tauri/target/release/hardpvp.exe) -Out shots
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          DEV_LOGIN: 'true'
+          ERLC_SERVER_KEY: x
+          ERLC_API_URL: http://127.0.0.1:20100
+          HARDPVP_CHECK_GAME: StandInGame.exe
+        run: |
+          Set-Service MongoDB -StartupType Manual; Start-Service MongoDB
+          Start-Process node "apps/server/dist/sim.mjs" -RedirectStandardOutput sim.log -RedirectStandardError sim.err
+          Start-Process node "apps/server/dist/server.mjs" -RedirectStandardOutput server.log -RedirectStandardError server.err
+          Start-Sleep 6
+          Get-Content server.log, server.err
+          $env:HARDPVP_CHECK_SESSION = node tools/seed.mjs
+          ./tools/check-windows.ps1 -Exe (Resolve-Path apps/desktop/src-tauri/target/release/hardpvp.exe) -Out shots
       - if: always()
         uses: actions/upload-artifact@v4
         with:

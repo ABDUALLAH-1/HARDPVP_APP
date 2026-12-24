@@ -31,6 +31,13 @@ public static class W {
       if (IsWindowVisible(h) && (pid == 0 || o == pid) && (title == null ? s.Length > 0 : s.ToString() == title)) { found = h; return false; } return true; }, IntPtr.Zero);
     return found;
   }
+  /// Every window of a program, for finding out what went wrong.
+  public static string All(uint pid) {
+    var o = new StringBuilder();
+    EnumWindows((h, p) => { uint w; GetWindowThreadProcessId(h, out w); if (w != pid) return true; var t = new StringBuilder(200); GetWindowText(h, t, 200); RECT r; GetWindowRect(h, out r);
+      if (t.Length > 0) o.AppendLine(string.Format("INFO    '{0}' visible={1} at {2},{3} size {4}x{5} style={6:X}", t, IsWindowVisible(h), r.L, r.T, r.R - r.L, r.B - r.T, Style(h, -20).ToInt64())); return true; }, IntPtr.Zero);
+    return o.ToString();
+  }
   public static void Press(byte k) { keybd_event(k, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); keybd_event(k, 0, 2, UIntPtr.Zero); }
   /// Windows refuses to hand over the focus unless the caller just had input.
   public static void Front(IntPtr h) { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
@@ -83,6 +90,7 @@ $gameWindow = [W]::Find('Stand-in game', $game.Id)
 Check 'the stand-in game is open' ($gameWindow -ne [IntPtr]::Zero)
 [void][W]::MoveWindow($gameWindow, 20, 10, 980, 700, $true)
 
+try { Write-Host "INFO  backend: $((Invoke-WebRequest -UseBasicParsing http://localhost:20049/health).Content)" } catch { Write-Host "INFO  backend does not answer: $_" }
 $app = Start-Process $Exe -PassThru
 Check 'the launcher opens' (Wait-For { [W]::Find('HARDPVP', $app.Id) -ne [IntPtr]::Zero } 30)
 $launcher = [W]::Find('HARDPVP', $app.Id)
@@ -90,12 +98,15 @@ Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne
 $overlay = [W]::Find('HARDPVP Overlay', $app.Id)
 Start-Sleep 7
 [W]::Shot("$Out\1-launcher.png")
+Write-Host ([W]::All($app.Id))
+try { Write-Host "INFO  connected apps: $((Invoke-RestMethod http://localhost:20049/v1/info).status.appPlayers)" } catch { Write-Host "INFO  backend does not answer: $_" }
 Check 'the overlay is out of the way while the launcher is in front' ((Place $overlay).StartsWith('-32000')) (Place $overlay)
 
 [W]::Front($gameWindow)
 Check 'the overlay covers exactly the game' (Wait-For { (Place $overlay) -eq (Area $gameWindow) }) "$(Place $overlay) over $(Area $gameWindow)"
 Start-Sleep 6
 [W]::Shot("$Out\2-hub.png")
+Write-Host ([W]::All($app.Id))
 Check 'clicks go through the overlay' (([W]::Style($overlay, -20).ToInt64() -band $through) -ne 0)
 $middle = New-Object W+POINT; $middle.X = 500; $middle.Y = 400
 Check 'the game is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $gameWindow)

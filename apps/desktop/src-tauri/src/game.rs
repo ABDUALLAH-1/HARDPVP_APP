@@ -105,7 +105,7 @@ mod platform {
                 WindowsAndMessaging::{
                     EnumWindows, GWL_EXSTYLE, GetClientRect, GetForegroundWindow,
                     GetWindowLongPtrW, GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow,
-                    IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+                    IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SWP_NOACTIVATE,
                     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WM_HOTKEY,
                     WS_EX_TOOLWINDOW,
                 },
@@ -179,8 +179,11 @@ mod platform {
         }
 
         fn run(mut self) {
-            self.style(false);
             self.place(None);
+            self.style(false);
+            // Shown through Tauri, which would otherwise hide the window again with its next change of style.
+            // By now it is off screen and cannot take the focus.
+            let _ = self.window.show();
             let (mut searched, mut placed) = (None::<Instant>, None::<Instant>);
             let due = |last: Option<Instant>, every| last.is_none_or(|at| at.elapsed() >= every);
             loop {
@@ -255,15 +258,7 @@ mod platform {
             let (x, y, w, h) = area.unwrap_or((PARKED, PARKED, 1280, 720));
             // SAFETY: moves our own window.
             unsafe {
-                let _ = SetWindowPos(
-                    self.overlay,
-                    Some(HWND_TOPMOST),
-                    x,
-                    y,
-                    w,
-                    h,
-                    SWP_NOACTIVATE | SWP_SHOWWINDOW,
-                );
+                let _ = SetWindowPos(self.overlay, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE);
             }
         }
 
