@@ -2,6 +2,8 @@
 
 Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds opponents, moves both sides to the map, keeps the score over a best of 5 and updates everyone's rank, as an overlay on top of Roblox.
 
+![The menu that opens on F1](docs/images/menu.jpg)
+
 - **Setting it up (Arabic):** [docs/SETUP.md](docs/SETUP.md)
 - **How it works and the rules it follows:** [docs/PLAN.md](docs/PLAN.md)
 - **What the words mean:** [CONTEXT.md](CONTEXT.md)
