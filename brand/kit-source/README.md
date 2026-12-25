@@ -21,6 +21,7 @@ Run everything from an empty folder, in this order. Results go to `out/` there.
 | Older rank bar icons | `python rank_icons.py` |
 | App ranks as emojis and role icons | `node rank_svg.cjs`, then `python rank_tiles.py` (needs Playwright) |
 | Animated divider | `python divider_gif.py` |
+| Rank climb, tape and blade dividers | `node dividers/export.cjs` (needs Playwright) |
 | Animated banner | `python banner_gif.py` |
 | Animated icon | `python icon_render.py 512 12 icon_frames`, then `python icon_gif.py icon_frames 512` |
 
