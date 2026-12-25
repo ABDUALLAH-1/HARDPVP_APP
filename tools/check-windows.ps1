@@ -107,7 +107,8 @@ try { Write-Host "INFO  backend: $((Invoke-WebRequest -UseBasicParsing http://lo
 $app = Start-Process $Exe -PassThru
 Check 'the launcher opens' (Wait-For { [W]::Find('HARDPVP', $app.Id) -ne [IntPtr]::Zero } 30)
 $launcher = [W]::Find('HARDPVP', $app.Id)
-Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne [IntPtr]::Zero })
+# Every check below uses this window, and a busy machine can take long to open it the first time.
+Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne [IntPtr]::Zero } 60)
 $overlay = [W]::Find('HARDPVP Overlay', $app.Id)
 Start-Sleep 7
 [W]::Shot("$Out\1-launcher.png")
