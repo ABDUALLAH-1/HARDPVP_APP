@@ -29,6 +29,12 @@ test('one Discord application signs players in and runs the bot', () => {
   expect(Object.keys(bot!).filter((name) => /ERLC|ROBLOX|LIVEKIT/.test(name))).toEqual([]);
 });
 
+test('npm has a folder it can write to when the bot updates itself', () => {
+  const settings = { ...one, DISCORD_GUILD_ID: '1', HOME: '/not/there' };
+  expect(plan(settings, 'k').bot!.npm_config_cache).toMatch(/[\\/]deploy[\\/]\.npm$/);
+  expect(plan({ ...settings, npm_config_cache: '/cache' }, 'k').bot!.npm_config_cache).toBe('/cache');
+});
+
 test('without a server to serve, only the backend runs', () => {
   const { backend, bot } = plan(one, 'k');
   expect(bot).toBeNull();
