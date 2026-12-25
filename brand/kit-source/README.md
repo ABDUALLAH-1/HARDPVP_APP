@@ -18,7 +18,8 @@ Run everything from an empty folder, in this order. Results go to `out/` there.
 | Banner, invite, extras and bot banner | `python statics.py banner invite x yt story post event wall stream profile` |
 | Welcome images | `python statics.py welcome` |
 | Emojis | `python tiles.py`, or `python tiles.py hp_logo` for some |
-| Rank role icons | `python rank_icons.py` |
+| Older rank bar icons | `python rank_icons.py` |
+| App ranks as emojis and role icons | `node rank_svg.cjs`, then `python rank_tiles.py` (needs Playwright) |
 | Animated divider | `python divider_gif.py` |
 | Animated banner | `python banner_gif.py` |
 | Animated icon | `python icon_render.py 512 12 icon_frames`, then `python icon_gif.py icon_frames 512` |
@@ -28,5 +29,7 @@ The background is `leather.py`: `layers()` builds it for any size and `mix()` se
 To add an info image, add a line to `infolist.py` with a file name, an icon and one or two title lines. To add an emoji, draw it in `icons2.py` and name it in `emoji_names.py`.
 
 An interrupted render leaves a `.lock` file beside the picture it was making. Delete it to render that picture again. Two copies of `pieces.py` can run side by side; they share the work through those files.
+
+The files in `ranks/` are the drawings from `apps/desktop/src/ui/rank-art.ts` in app version 0.1.3. Export them again if the ranks are redrawn.
 
 The font is Saira, under the Open Font License in `fonts/OFL.txt`.
