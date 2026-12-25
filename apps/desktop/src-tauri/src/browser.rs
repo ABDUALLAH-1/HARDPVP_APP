@@ -1,10 +1,9 @@
 //! Opening links, and catching the browser when it comes back from a sign-in.
 
-use crate::Result;
+use crate::{Result, callback};
 use serde::Serialize;
 use std::{
-    io::{BufRead, BufReader, ErrorKind, Write},
-    net::{Ipv4Addr, TcpListener, TcpStream},
+    net::{Ipv4Addr, TcpListener},
     sync::{
         Arc,
         atomic::{AtomicU32, Ordering},
@@ -28,77 +27,58 @@ struct Answer {
 #[tauri::command]
 pub fn browser_wait(app: AppHandle, waiting: State<'_, Waiting>) -> Result<u16> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| e.to_string())?;
-    listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let counter = waiting.0.clone();
     let turn = counter.fetch_add(1, Ordering::SeqCst) + 1;
     thread::spawn(move || {
         let started = Instant::now();
-        while counter.load(Ordering::SeqCst) == turn && started.elapsed() < GIVE_UP {
-            match listener.accept() {
-                Ok((stream, _)) => {
-                    let Some(answer) = receive(stream) else {
-                        continue;
-                    };
-                    let _ = app.emit("browser-answer", answer);
-                    if let Some(window) = app.get_webview_window("launcher") {
-                        let _ = window.unminimize();
-                        let _ = window.set_focus();
-                    }
-                    return;
-                }
-                Err(e) if e.kind() == ErrorKind::WouldBlock => {
-                    thread::sleep(Duration::from_millis(120))
-                }
-                Err(_) => break,
-            }
+        let wanted = || counter.load(Ordering::SeqCst) == turn && started.elapsed() < GIVE_UP;
+        let Some(answer) = callback::wait(&listener, wanted) else {
+            return;
+        };
+        let _ = app.emit("browser-answer", Answer { code: answer.code });
+        if let Some(window) = app.get_webview_window("launcher") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
         }
     });
     Ok(port)
 }
 
-/// Reads one request. Browsers also ask for things like icons, which are not the answer.
-fn receive(mut stream: TcpStream) -> Option<Answer> {
-    stream.set_nonblocking(false).ok()?;
-    stream.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
-    let mut line = String::new();
-    BufReader::new(stream.try_clone().ok()?)
-        .read_line(&mut line)
-        .ok()?;
-    let answer = parse(&line);
-    let (status, text) = match &answer {
-        Some(Answer { code: Some(_) }) => ("200 OK", "You are signed in. Go back to HARDPVP."),
-        Some(Answer { code: None }) => ("200 OK", "Nothing was changed. You can close this page."),
-        None => ("404 Not Found", ""),
-    };
-    let body = format!(
-        "<!doctype html><meta charset=utf-8><title>HARDPVP</title>\
-         <body style=\"margin:0;height:100vh;display:grid;place-items:center;background:#000;color:#fff;\
-         font:600 24px system-ui\"><p>{text}</p>"
-    );
-    let _ = write!(
-        stream,
-        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
-    answer
+/// Says what stands between this computer and the backend, because the window only learns that a request failed.
+#[tauri::command(async)]
+pub fn why_offline(url: String) -> &'static str {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(8)))
+        .user_agent("hardpvp-app")
+        .build()
+        .into();
+    match agent.get(&url).call() {
+        Ok(_) | Err(ureq::Error::StatusCode(_)) => "answers",
+        Err(e) => reason(&e),
+    }
 }
 
-fn parse(request_line: &str) -> Option<Answer> {
-    let target = request_line.strip_prefix("GET ")?.split(' ').next()?;
-    let query = target.strip_prefix("/done?")?;
-    let code = query
-        .split('&')
-        .find_map(|pair| pair.strip_prefix("code="))
-        // Codes are base64url, so there is nothing to decode and nothing else to accept.
-        .filter(|code| {
-            !code.is_empty()
-                && code
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-        })
-        .map(str::to_owned);
-    Some(Answer { code })
+fn reason(error: &ureq::Error) -> &'static str {
+    use ureq::Error;
+    match error {
+        Error::HostNotFound => "address",
+        Error::Timeout(_) => "slow",
+        Error::Tls(_) | Error::Rustls(_) => "secure",
+        // A name nobody knows and a refused certificate arrive as failed input or output.
+        Error::Io(e) => match e.kind() {
+            std::io::ErrorKind::TimedOut => "slow",
+            std::io::ErrorKind::InvalidData => "secure",
+            // Winsock numbers its failed lookups; other systems only describe them.
+            _ if matches!(e.raw_os_error(), Some(11001..=11004))
+                || e.to_string().contains("lookup") =>
+            {
+                "address"
+            }
+            _ => "blocked",
+        },
+        _ => "blocked",
+    }
 }
 
 #[tauri::command]
@@ -152,51 +132,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn takes_only_the_sign_in_answer() {
-        assert_eq!(
-            parse("GET /done?code=aB3-_x HTTP/1.1")
-                .unwrap()
-                .code
-                .as_deref(),
-            Some("aB3-_x")
-        );
-        assert!(
-            parse("GET /done?error=cancelled HTTP/1.1")
-                .unwrap()
-                .code
-                .is_none()
-        );
-        assert!(
-            parse("GET /done?code=<script> HTTP/1.1")
-                .unwrap()
-                .code
-                .is_none()
-        );
-        assert!(parse("GET /favicon.ico HTTP/1.1").is_none());
-        assert!(parse("POST /done?code=a HTTP/1.1").is_none());
-    }
-
-    #[test]
-    fn answers_a_real_request() {
+    fn says_why_nothing_answers() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let address = listener.local_addr().unwrap();
-        let client = thread::spawn(move || {
-            let mut stream = TcpStream::connect(address).unwrap();
-            stream
-                .write_all(b"GET /done?code=abc HTTP/1.1\r\nHost: x\r\n\r\n")
-                .unwrap();
-            let mut answer = String::new();
-            let _ = std::io::Read::read_to_string(&mut stream, &mut answer);
-            answer
-        });
+        let closed = format!("http://{}", listener.local_addr().unwrap());
+        drop(listener);
+        assert_eq!(why_offline(closed), "blocked");
+        assert_eq!(why_offline("http://nowhere.invalid".into()), "address");
+
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        thread::spawn(move || callback::wait(&listener, || true));
+        // Any answer counts, also one that says there is no such page.
         assert_eq!(
-            receive(listener.accept().unwrap().0)
-                .unwrap()
-                .code
-                .as_deref(),
-            Some("abc")
+            why_offline(format!("http://127.0.0.1:{port}/health")),
+            "answers"
         );
-        assert!(client.join().unwrap().contains("You are signed in"));
+
+        let io = |e| reason(&ureq::Error::Io(e));
+        assert_eq!(io(std::io::Error::from_raw_os_error(11001)), "address");
+        assert_eq!(io(std::io::ErrorKind::InvalidData.into()), "secure");
     }
 
     #[test]

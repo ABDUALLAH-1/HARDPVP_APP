@@ -2,6 +2,7 @@
 //! It never touches the game itself. See docs/adr/0002.
 
 mod browser;
+mod callback;
 mod game;
 mod session;
 mod update;
@@ -37,6 +38,7 @@ pub fn run() {
             session::session_save,
             browser::open_url,
             browser::browser_wait,
+            browser::why_offline,
             game::game_state,
             game::set_keys,
             game::set_reach,

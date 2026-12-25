@@ -9,7 +9,8 @@ html {
   font-size: calc(clamp(12px, 1.3vh, 30px) * var(--hud-scale, 1));
 }
 html[data-surface='launcher'] {
-  font-size: 16px;
+  /* 16px in the window it opens with. It grows with the window, so a full screen is not a small page in a large black one. */
+  font-size: clamp(16px, 8px + 1.111vh, 32px);
 }
 body {
   margin: 0;
