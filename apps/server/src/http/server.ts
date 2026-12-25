@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { clientMessageSchema, type Board, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -183,6 +184,19 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     return { events: await backend.events(false) };
   });
   app.post('/v1/voice', async (request) => backend.voiceAccess((await signedIn(request))._id));
+
+  // ------------------------------------------------------------ RockHard Bot
+
+  const botKey = backend.config.BOT_KEY;
+  if (botKey) {
+    const digest = (text: string) => createHash('sha256').update(text).digest();
+    const expected = digest(botKey);
+    app.get('/bot/players', async (request) => {
+      if (!timingSafeEqual(digest(tokenOf(request)), expected)) throw new UserError('no_access', 'Only for RockHard Bot.', 401);
+      const { since } = z.object({ since: z.string().max(64).optional() }).parse(request.query);
+      return backend.roster.read(since ?? null);
+    });
+  }
 
   // ------------------------------------------------------------ staff
 

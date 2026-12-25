@@ -25,6 +25,7 @@ import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { Results } from './services/results.ts';
+import { Roster } from './services/roster.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
 import { OFF, VoicePlanner, voiceToken, type Listener, type VoiceConfig } from './services/voice.ts';
 
@@ -53,6 +54,7 @@ export class Backend {
   readonly friends: Friends;
   readonly parties: Parties;
   readonly results: Results;
+  readonly roster: Roster;
   readonly sockets = new Sockets();
   readonly commands: CommandQueue;
   readonly director: Director;
@@ -89,6 +91,7 @@ export class Backend {
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
     this.results = new Results(this.people, this.store, now);
+    this.roster = new Roster(this.store, this.people);
     this.parties = new Parties({ now, newId, onChange: (ids) => this.#partyChanged(ids) });
     this.#voice =
       config.LIVEKIT_URL && config.LIVEKIT_API_KEY && config.LIVEKIT_API_SECRET

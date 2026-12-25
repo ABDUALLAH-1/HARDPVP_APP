@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer as createHttp, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
@@ -78,6 +79,7 @@ describe.skipIf(!uri)('the whole backend', () => {
       DISCORD_CLIENT_ID: 'd',
       DISCORD_CLIENT_SECRET: 'd',
       DISCORD_BOT_TOKEN: 'bot-token',
+      BOT_KEY: 'bot-key',
       ROBLOX_CLIENT_ID: 'r',
       ROBLOX_CLIENT_SECRET: 'r',
       LIVEKIT_URL: 'wss://voice.test',
@@ -260,6 +262,41 @@ describe.skipIf(!uri)('the whole backend', () => {
     const { profile } = await a.get(`/v1/players/${a.id}`);
     expect(profile.ladders.team).toMatchObject({ rank: { label: 'Platinum II', filled: 0, size: 6 }, place: 1 });
     expect((await owner.get('/v1/admin/audit')).rows[0]).toMatchObject({ action: 'setRank', detail: 'Alpha teams: Platinum II' });
+  });
+
+  it('tells RockHard Bot who the players are, and nobody else', async () => {
+    const ask = async (key: string, since = '') => {
+      const response = await fetch(`${base}/bot/players?since=${since}`, { headers: { authorization: `Bearer ${key}` } });
+      return { status: response.status, body: (await response.json()) as any };
+    };
+    const a = people.get('Alpha')!;
+    expect((await ask('')).status).toBe(401);
+    expect((await ask(a.token)).status).toBe(401);
+    const { version, players } = (await ask('bot-key')).body;
+    expect(players.find((p: any) => p.robloxName === 'Alpha')).toEqual({
+      discordId: 'dev-101',
+      number: expect.any(Number),
+      robloxId: '101',
+      robloxName: 'Alpha',
+      ranks: {
+        solo: { level: null, tier: null, label: 'Not placed yet', placementsLeft: 4 },
+        team: { level: 'platinum', tier: 2, label: 'Platinum II', placementsLeft: 0 },
+      },
+      level: 'platinum',
+    });
+    // The bot's own test reads the same example, so the two sides cannot drift apart.
+    const example = JSON.parse(readFileSync(new URL('roster.json', import.meta.url), 'utf8'));
+    const shape = (value: any): unknown =>
+      value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)])) : null;
+    expect(shape(example.players[0])).toEqual(shape(players[0]));
+
+    expect((await ask('bot-key', version)).body).toEqual({ version, players: null });
+    await people.get('HardOwner')!.do('setRank', { playerId: a.id, ladder: 'team', level: 'diamond', tier: 1 });
+    const next = (await ask('bot-key', version)).body;
+    expect(next.version).not.toBe(version);
+    expect(next.players.find((p: any) => p.robloxName === 'Alpha').level).toBe('diamond');
+    await people.get('HardOwner')!.do('setRank', { playerId: a.id, ladder: 'team', level: 'platinum', tier: 2 });
+    expect((await ask('bot-key', next.version)).body.version).toBe(version);
   });
 
   it('keeps a party together and lets only its leader search', async () => {

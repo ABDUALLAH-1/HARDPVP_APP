@@ -1,0 +1,27 @@
+{
+  "version": "example",
+  "players": [
+    {
+      "discordId": "200000000000000001",
+      "number": 7,
+      "robloxId": "101",
+      "robloxName": "Alpha",
+      "ranks": {
+        "solo": { "level": null, "tier": null, "label": "Not placed yet", "placementsLeft": 4 },
+        "team": { "level": "platinum", "tier": 2, "label": "Platinum II", "placementsLeft": 0 }
+      },
+      "level": "platinum"
+    },
+    {
+      "discordId": "200000000000000002",
+      "number": 8,
+      "robloxId": "102",
+      "robloxName": "Bravo",
+      "ranks": {
+        "solo": { "level": "hardinet", "tier": null, "label": "HARDINET", "placementsLeft": 0 },
+        "team": { "level": "gold", "tier": 3, "label": "Gold III", "placementsLeft": 0 }
+      },
+      "level": "hardinet"
+    }
+  ]
+}

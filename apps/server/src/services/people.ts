@@ -48,6 +48,8 @@ export class People {
   readonly #boards = new Map<Board, { at: number; rows: LeaderboardRow[]; total: number }>();
   #best: Record<Ladder, { id: string; bars: number }[]> = { solo: [], team: [] };
   staff: StaffDoc | null = null;
+  /** Goes up whenever a player or a rank may have changed, so readers know when to look again. */
+  revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
 
@@ -107,6 +109,7 @@ export class People {
     const doc = await this.#store.players.findOneAndUpdate({ _id: id }, change, { returnDocument: 'after' });
     if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
     if (this.#cache.has(id)) this.#cache.set(id, doc);
+    this.revision++;
     return doc;
   }
 
@@ -243,6 +246,7 @@ export class People {
         .toArray();
     const [solo, team] = await Promise.all([top('solo'), top('team')]);
     this.#best = { solo, team };
+    this.revision++;
     this.#boards.clear();
   }
 
