@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input, Modal, toast } from '@heroui/react';
-import { BookOpen, Command, Moon, Settings, Sparkles } from 'lucide-react';
+import { BookOpen, Command, Settings, Sparkles } from 'lucide-react';
 import { PLUGINS_REGISTRY } from '@rockhard/shared';
 import { useAuth } from '../../lib/authContext.js';
 import { parsePaletteQuery } from './paletteParser.js';
@@ -18,7 +18,7 @@ interface PaletteItem {
 }
 
 export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const { activeGuildId, toggleTheme, setLanguage, lang, theme } = useAuth();
+  const { activeGuildId, setLanguage, lang } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [raw, setRaw] = useState('');
@@ -90,16 +90,6 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         path: activeGuildId ? `${base}/usage-logs` : '/dashboard',
       },
       {
-        id: 'act-theme',
-        group: 'actions',
-        title: theme === 'dark' ? tx('Switch to Light Mode') : tx('Switch to Dark Mode'),
-        subtitle: tx('Toggle RockHard Bot dashboard color theme'),
-        run: () => {
-          toggleTheme();
-          onClose();
-        },
-      },
-      {
         id: 'act-lang',
         group: 'actions',
         title: lang === 'en' ? tx('Switch Language to Arabic (العربية RTL)') : tx('Switch Language to English (LTR)'),
@@ -119,7 +109,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
     );
 
     return items;
-  }, [activeGuildId, lang, onClose, setLanguage, t, theme, toggleTheme]);
+  }, [activeGuildId, lang, onClose, setLanguage, t]);
 
   const filtered = useMemo(() => {
     const q = parsed.query.toLowerCase();
@@ -227,9 +217,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
               <span>{t('palette.hintSettings')}</span>
               <span>{t('palette.hintDocs')}</span>
             </div>
-            <span className="inline-flex items-center gap-1">
-              <Moon className="h-3 w-3" /> {tx('Ctrl+Enter: New Tab')}
-            </span>
+            <span>{tx('Ctrl+Enter: New Tab')}</span>
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

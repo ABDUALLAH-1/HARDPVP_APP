@@ -93,7 +93,7 @@ function CreatorsCard({ data, onChange }: ListProps) {
       creators: [...data.creators, { id: `c_${Date.now()}`, nameTemplate: tx("{user.nick}'s channel"), userLimit: 0 }],
     });
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Temporary Channels')}</Card.Title>
@@ -173,7 +173,7 @@ function CountersCard({ data, onChange }: ListProps) {
       counters: [...data.counters, { id: `n_${Date.now()}`, kind: 'members', template: startName('members') }],
     });
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Live Counters')}</Card.Title>
@@ -268,7 +268,7 @@ export function VoicePage() {
   }, [load]);
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="voice" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Voice Channels...')}</p>
@@ -289,7 +289,7 @@ export function VoicePage() {
           <CreatorsCard data={data} onChange={setData} />
           <CountersCard data={data} onChange={setData} />
           {status && status.open.length > 0 && (
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Header>
                 <Card.Title>{tx('Open Now ({count})', { count: status.open.length })}</Card.Title>
               </Card.Header>

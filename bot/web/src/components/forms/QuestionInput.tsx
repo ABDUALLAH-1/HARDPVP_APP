@@ -114,7 +114,7 @@ export function QuestionInput(props: { question: EditableQuestion; value: Answer
             required={q.required}
             value={text}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
           >
             <option value="">{tx('Choose...')}</option>
             {(q.options ?? []).map((option) => (

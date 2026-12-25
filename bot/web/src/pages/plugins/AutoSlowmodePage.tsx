@@ -35,7 +35,7 @@ export function AutoSlowmodePage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="auto-slowmode" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Slowmode...')}</p>
@@ -48,7 +48,7 @@ export function AutoSlowmodePage() {
           </div>
 
           {data.channels.map((ch, idx) => (
-            <Card key={idx} className="rh-glow-card">
+            <Card key={idx}>
               <Card.Content className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 items-end">
                 <div>
                   <Label>{tx('Channel')}</Label>
@@ -70,7 +70,7 @@ export function AutoSlowmodePage() {
                       copy[idx] = { ...ch, mode: e.target.value as 'fully_managed' | 'threshold' };
                       setData({ channels: copy });
                     }}
-                    className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-transparent bg-default px-2.5 py-2 text-sm"
                   >
                     <option value="threshold">{tx('Message Threshold Step')}</option>
                     <option value="fully_managed">{tx('Fully Managed Velocity')}</option>

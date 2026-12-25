@@ -117,7 +117,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
 
         <div className="space-y-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            <span className="text-xs font-semibold text-muted">
               {tx('Fields ({count}/25)', { count: fields.length })}
             </span>
             <Button
@@ -198,9 +198,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
       {/* Right: Isolated Discord Embed Preview */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-            {tx('Live Discord Embed Preview')}
-          </span>
+          <span className="text-xs font-semibold text-muted">{tx('Live Discord Embed Preview')}</span>
           <Button type="button" variant="ghost" size="sm" onPress={() => setPreviewLight((l) => !l)}>
             {previewLight ? <Moon className="h-3.5 w-3.5 me-1" /> : <Sun className="h-3.5 w-3.5 me-1" />}
             {previewLight ? tx('Dark Preview') : tx('Light Preview')}

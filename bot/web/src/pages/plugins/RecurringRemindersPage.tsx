@@ -69,7 +69,7 @@ export function RecurringRemindersPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="recurring-reminders"
         extraActions={
@@ -81,7 +81,7 @@ export function RecurringRemindersPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((r) => (
-          <Card key={r._id} className="rh-glow-card flex flex-col justify-between">
+          <Card key={r._id} className="flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base">{r.name}</Card.Title>
@@ -153,7 +153,7 @@ export function RecurringRemindersPage() {
                         onChange={(e) =>
                           setEditing({ ...editing, intervalUnit: e.target.value as ReminderDoc['intervalUnit'] })
                         }
-                        className="rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                        className="rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                       >
                         <option value="minutes">{tx('Minutes')}</option>
                         <option value="hours">{tx('Hours')}</option>
@@ -170,7 +170,7 @@ export function RecurringRemindersPage() {
                       onChange={(e) =>
                         setEditing({ ...editing, autoDeleteMode: e.target.value as ReminderDoc['autoDeleteMode'] })
                       }
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="none">{tx('Do Not Delete Previous')}</option>
                       <option value="sticky_if_not_bottom">{tx('Sticky (Resend Only If Not At Bottom)')}</option>

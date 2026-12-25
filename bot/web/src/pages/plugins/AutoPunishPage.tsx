@@ -28,18 +28,18 @@ export function AutoPunishPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="auto-punish" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Punish...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Punishment Mode & Points Matrix')}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-4">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   variant={data.mode === 'points' ? 'primary' : 'outline'}
@@ -79,7 +79,7 @@ export function AutoPunishPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>{tx('Escalation Rules ({count})', { count: data.rules.length })}</Card.Title>
               <Button size="sm" variant="primary" onPress={addRule}>
@@ -102,7 +102,7 @@ export function AutoPunishPage() {
                           copy[idx] = { ...r, trackAction: e.target.value as AutoPunishRule['trackAction'] };
                           setData({ ...data, rules: copy });
                         }}
-                        className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
+                        className="w-full rounded-xl border border-transparent bg-default px-2.5 py-2 text-sm"
                       >
                         <option value="all">{tx('All Cases')}</option>
                         <option value="warn">{tx('Warns')}</option>
@@ -134,7 +134,7 @@ export function AutoPunishPage() {
                         copy[idx] = { ...r, action: e.target.value as AutoPunishRule['action'] };
                         setData({ ...data, rules: copy });
                       }}
-                      className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-2.5 py-2 text-sm"
                     >
                       <option value="warn">{tx('Warn')}</option>
                       <option value="temp_mute">{tx('Temp Mute')}</option>

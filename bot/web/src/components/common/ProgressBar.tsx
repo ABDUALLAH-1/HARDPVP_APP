@@ -8,10 +8,10 @@ export function ProgressBar({ label, done, total }: { label: string; done: numbe
       aria-label={label}
       aria-valuenow={done}
       aria-valuemax={total}
-      className="h-2 w-full overflow-hidden rounded-full bg-surface-tertiary"
+      className="h-3 w-full -skew-x-[25.7deg] overflow-hidden bg-surface-tertiary"
     >
       <div
-        className="h-full rounded-full bg-accent transition-[width]"
+        className="h-full bg-(image:--brand) transition-[width]"
         style={{ width: `${Math.round((done / Math.max(1, total)) * 100)}%` }}
       />
     </div>

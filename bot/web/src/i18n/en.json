@@ -1,58 +1,35 @@
 {
   "nav": {
-    "overview": "Overview",
     "settings": "Core Settings",
     "commands": "Commands",
     "usageLogs": "Usage Logs",
     "docs": "Documentation",
     "login": "Login with Discord",
     "logout": "Logout",
-    "commandPalette": "Quick Search (Ctrl+K)",
-    "language": "Language",
-    "theme": "Theme",
-    "darkMode": "Dark Mode",
-    "lightMode": "Light Mode"
+    "commandPalette": "Quick Search (Ctrl+K)"
   },
   "common": {
     "save": "Save Changes",
     "discard": "Reset",
     "unsavedTitle": "You have unsaved changes",
     "savedSuccess": "Saved.",
-    "saveError": "Failed to save changes.",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "enablePlugin": "Enable Plugin",
-    "disablePlugin": "Disable Plugin",
-    "create": "Create",
-    "edit": "Edit",
-    "delete": "Delete",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "search": "Search...",
-    "all": "All",
     "loading": "Loading RockHard Bot...",
     "noResults": "No matching items found.",
-    "publish": "Publish to Discord",
-    "republish": "Update Published Message",
-    "export": "Export Code",
-    "import": "Import Code",
     "selectChannel": "Select channel...",
     "selectRole": "Select role...",
     "selectRoles": "Select roles...",
     "selectChannels": "Select channels...",
-    "add": "Add",
-    "remove": "Remove",
-    "copyLink": "Copy Public Link",
-    "copied": "Copied!",
-    "testAction": "Send Test"
+    "copied": "Copied!"
   },
   "overview": {
-    "title": "Server Overview",
-    "members": "Members",
     "activeCases": "Active Cases",
     "openSuggestions": "Suggestions",
-    "pendingAppeals": "Pending Appeals",
-    "pluginsGrid": "All Plugins ({{total}})"
+    "pendingAppeals": "Pending Appeals"
   },
   "palette": {
     "placeholder": "Type a command,, >action, /plugin, #setting, or ?docs...",
@@ -66,26 +43,10 @@
     "modeText": "Plain Text",
     "modeEmbed": "Rich Embed",
     "modeComponentsV2": "Components V2",
-    "livePreview": "Live Discord Preview",
     "variablesHelp": "Variables Reference",
-    "allowMentions": "Allow Mentions",
-    "addContainer": "Add Container",
-    "addText": "Add Text Display",
-    "addSection": "Add Section",
-    "addGallery": "Add Media Gallery",
-    "addSeparator": "Add Separator",
-    "addButtonRow": "Add Button Row",
-    "charBudget": "Characters Used",
-    "compBudget": "Components Used"
+    "allowMentions": "Allow Mentions"
   },
   "forms": {
-    "createForm": "Create Form",
-    "editForm": "Edit Form",
-    "responses": "View Responses",
-    "open": "Accepting Responses",
-    "closed": "Closed",
-    "approve": "Approve",
-    "reject": "Reject",
     "submit": "Submit Application",
     "loginRequired": "Sign in with Discord to submit this form.",
     "submittedSuccess": "Your application has been submitted cleanly!"
@@ -93,17 +54,10 @@
   "appeals": {
     "portalTitle": "Ban Appeal Portal",
     "notBanned": "You are not currently banned in this server.",
-    "eligible": "Your account is eligible to submit an appeal.",
-    "accept": "Accept & Unban",
-    "deny": "Deny Appeal",
     "submitAppeal": "Submit Ban Appeal"
   },
   "suggestions": {
     "boardTitle": "Suggestions Kanban Board",
-    "addColumn": "Add Column",
-    "searchColumn": "Filter cards...",
-    "upvotes": "Upvotes",
-    "downvotes": "Downvotes",
-    "moveColumn": "Move Column"
+    "addColumn": "Add Column"
   }
 }

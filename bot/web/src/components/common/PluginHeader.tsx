@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Chip, Switch, toast } from '@heroui/react';
+import { Button, Switch, toast } from '@heroui/react';
 import { BookOpen, History } from 'lucide-react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { apiFetch } from '../../lib/api.js';
@@ -45,15 +45,10 @@ export function PluginHeader({
   };
 
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+    <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-bold text-foreground">{name}</h1>
-          <Chip size="sm" color={enabled ? 'success' : 'default'} variant="soft">
-            <Chip.Label>{enabled ? t('common.enabled') : t('common.disabled')}</Chip.Label>
-          </Chip>
-        </div>
-        <p className="max-w-2xl text-sm text-muted">{txListed(meta?.defaultDescription ?? '')}</p>
+        <h1 className="rh-title">{name}</h1>
+        <p className="max-w-2xl text-muted">{txListed(meta?.defaultDescription ?? '')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

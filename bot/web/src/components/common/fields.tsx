@@ -3,7 +3,7 @@ import { Input, Label, Switch } from '@heroui/react';
 import { DURATION_UNIT_MS, joinDuration, splitDuration, type DurationUnit } from '../../lib/duration.js';
 import { tx } from '../../i18n/tx.js';
 
-const SELECT_CLASS = 'w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm';
+const SELECT_CLASS = 'w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm';
 
 function Hint({ children }: { children?: React.ReactNode }) {
   return children ? <p className="mt-1 text-xs text-muted">{children}</p> : null;
@@ -170,7 +170,7 @@ export function DurationField(props: {
             setUnit(next);
             if (value !== '') props.onChange(joinDuration(String(value), next));
           }}
-          className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-sm"
+          className="rounded-xl border border-transparent bg-default px-2 py-2 text-sm"
         >
           <option value="minutes">{tx('minutes')}</option>
           <option value="hours">{tx('hours')}</option>

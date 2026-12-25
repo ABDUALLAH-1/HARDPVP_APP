@@ -237,7 +237,6 @@ export const UI_ARABIC = {
   Commands: 'الأوامر',
   'Commands are grouped into Information, Moderation, Admin, and Utility, plus right-click menus. Help, Ping, and Diagnose are always on. Typed commands also have Arabic names.':
     'الأوامر مقسمة إلى معلومات وإشراف وإدارة وأدوات، إضافة إلى قوائم الزر الأيمن. أوامر help وping وdiagnose تعمل دائمًا. وللأوامر المكتوبة أسماء عربية أيضًا، مثل: حظر وكتم ومسح.',
-  'Community & Integrations': 'المجتمع والتكاملات',
   'Compact Lines': 'أسطر مختصرة',
   'Compact Single-Line': 'سطر واحد مختصر',
   'Components v2': 'Components V2',
@@ -502,7 +501,6 @@ export const UI_ARABIC = {
   'Loading Welcome settings...': 'جارٍ تحميل الترحيب...',
   'Lock Dashboard to Server Owner Only': 'قفل لوحة التحكم لمالك السيرفر فقط',
   'Log These Changes': 'تسجيل هذه التغييرات',
-  Login: 'تسجيل الدخول',
   'Login with Discord required.': 'يجب تسجيل الدخول عبر ديسكورد.',
   'Long answer': 'إجابة طويلة',
   'Low End Label': 'وصف أقل درجة',
@@ -568,7 +566,6 @@ export const UI_ARABIC = {
     'لا يستطيع RockHard Bot النشر في هذه القناة. يرجى التأكد من صلاحياته فيها.',
   'RockHard Bot Documentation': 'شروحات RockHard Bot',
   'RockHard Bot is not in this server.': 'RockHard Bot ليس في هذا السيرفر.',
-  'RockHard Bot Menu': 'قائمة RockHard Bot',
   'RockHard Bot Moderation': 'إشراف RockHard Bot',
   'RockHard Bot Share Code': 'رمز مشاركة RockHard Bot',
   'RockHard Bot System': 'نظام RockHard Bot',
@@ -605,8 +602,8 @@ export const UI_ARABIC = {
   'Open Link': 'فتح الرابط',
   'Open navigation': 'فتح القائمة',
   'Open RockHard Bot documentation for {name}': 'فتح شرح {name}',
-  'Open with Ctrl+K (or Cmd+K) and prefix your query: > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.':
-    'افتح البحث بـ Ctrl+K (أو Cmd+K) وابدأ بأحد الرموز: > للألوان واللغة، / للإضافات، # للإعدادات، ? للشروحات.',
+  'Open with Ctrl+K (or Cmd+K) and prefix your query: > for the language, / for Plugins, # for Settings, or ? for Documentation.':
+    'افتح البحث بـ Ctrl+K (أو Cmd+K) وابدأ بأحد الرموز: > للغة، / للإضافات، # للإعدادات، ? للشروحات.',
   'Opens a link': 'فتح رابط',
   'Option {number}': 'الخيار {number}',
   Options: 'خيارات',
@@ -654,7 +651,6 @@ export const UI_ARABIC = {
     'تظهر في القناة 10 ثوانٍ وتُستخدم في الرسالة الخاصة. {user} يضع منشن للعضو. تعمل فقط مع الإجراءات التي فيها تحذير.',
   'Prefix, ignored channels, bot profile, RBAC permissions':
     'البادئة والقنوات المتجاهلة وملف البوت وصلاحيات لوحة التحكم',
-  'Prefix: {code} • Boost Level {premiumTier}': 'البادئة: {code} • مستوى البوست {premiumTier}',
   'Preset Reason Shortcuts ({count})': 'اختصارات الأسباب الجاهزة ({count})',
   'Preset Reasons for Members': 'أسباب جاهزة للأعضاء',
   'Preset Reasons for Messages': 'أسباب جاهزة للرسائل',
@@ -819,8 +815,6 @@ export const UI_ARABIC = {
   'Suppress Public Confirmation by Default': 'إخفاء رسالة التأكيد عن القناة',
   'Switch Language to Arabic (العربية RTL)': 'تغيير اللغة إلى العربية',
   'Switch Language to English (LTR)': 'تغيير اللغة إلى الإنجليزية (English)',
-  'Switch to Dark Mode': 'التبديل إلى الوضع الداكن',
-  'Switch to Light Mode': 'التبديل إلى الوضع الفاتح',
   'Syntax for variables: {user}, {server}, {1+}, {c!...}, {pick:...}, {events.*}':
     'طريقة كتابة المتغيرات: {user} و{server} و{1+} و{c!...} و{pick:...} و{events.*}',
   'Take Roles Away': 'إزالة رتب',
@@ -870,7 +864,6 @@ export const UI_ARABIC = {
   To: 'إلى',
   'Today at 12:00 PM': 'اليوم 12:00 م',
   Toggle: 'أخذ وإزالة',
-  'Toggle RockHard Bot dashboard color theme': 'تغيير ألوان لوحة التحكم',
   'Too many requests. Please slow down.': 'طلبات كثيرة جدًا. يرجى الانتظار قليلًا.',
   'Total embed characters ({total}) exceed {EMBED_TOTAL_CHARS}.':
     'مجموع أحرف الإيمبد ({total}) يتجاوز {EMBED_TOTAL_CHARS}.',
@@ -1216,7 +1209,6 @@ export const UI_ARABIC = {
   'There are too many pictures. Remove one from a card, save, and try again in an hour.':
     'عدد الصور كبير جدًا. أزل صورة من إحدى البطاقات واحفظ، ثم حاول مرة أخرى بعد ساعة.',
   'This picture cannot be used. Please try another one.': 'لا يمكن استخدام هذه الصورة. يرجى تجربة صورة أخرى.',
-  'Events & Rewards': 'الفعاليات والمكافآت',
   'The giveaway has started': 'بدأ السحب',
   'New Giveaway': 'سحب جديد',
   Prize: 'الجائزة',
@@ -1435,15 +1427,20 @@ export const UI_ARABIC = {
   'Run Setup': 'تشغيل الإعداد',
   'RockHard Bot will make {making} channels and roles, use {using} of yours, fill in the empty settings, and post the rules, the guide and the Ticket buttons.':
     'سينشئ RockHard Bot {making} من الرومات والرتب، ويستخدم {using} من الموجود لديك، ويملأ الإعدادات الفارغة، وينشر القوانين والشرح وأزرار التذاكر.',
+  'Only the server owner and administrators can use Setup.': 'الإعداد متاح لمالك السيرفر والمسؤولين فقط.',
+  'Setup is already running.': 'الإعداد يعمل الآن بالفعل.',
+  'Ran Setup': 'تشغيل الإعداد',
+  Community: 'المجتمع',
+  Home: 'الرئيسية',
+  '(off)': '(مغلق)',
+  Activity: 'النشاط',
+  'RockHard Bot is running': 'RockHard Bot يعمل',
+  '{count} members in {name}': '{count} عضو في {name}',
   'This list has changed. Reload the page and try again.': 'تغيّرت هذه القائمة. أعد تحميل الصفحة وحاول مرة أخرى.',
   'One of the picked channels or roles cannot be used. Pick another one.':
     'لا يمكن استخدام أحد الرومات أو الرتب المختارة. اختر غيره.',
   'The same channel or role is picked twice.': 'تم اختيار الروم نفسه أو الرتبة نفسها مرتين.',
-  'Only the server owner and administrators can use Setup.': 'الإعداد متاح لمالك السيرفر والمسؤولين فقط.',
-  'Setup is already running.': 'الإعداد يعمل الآن بالفعل.',
-  'Ran Setup': 'تشغيل الإعداد',
   Start: 'البداية',
-  Community: 'المجتمع',
   Help: 'المساعدة',
   Staff: 'الإدارة',
 } as const satisfies Record<string, string>;

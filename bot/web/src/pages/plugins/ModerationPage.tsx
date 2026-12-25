@@ -28,13 +28,13 @@ export function ModerationPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="moderation" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Moderation settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Modlog Channel')}</Label>
@@ -62,7 +62,7 @@ export function ModerationPage() {
                 <select
                   value={data.loggingMode}
                   onChange={(e) => setData({ ...data, loggingMode: e.target.value as 'embed' | 'compact' })}
-                  className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                 >
                   <option value="embed">{tx('Rich Embeds')}</option>
                   <option value="compact">{tx('Compact Single-Line')}</option>
@@ -114,7 +114,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Behavior Toggles')}</Card.Title>
             </Card.Header>
@@ -148,7 +148,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <Card.Title>{tx('Auto-Purge')}</Card.Title>
@@ -212,7 +212,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Preset Reason Shortcuts ({count})', { count: data.presetReasons.length })}</Card.Title>
             </Card.Header>

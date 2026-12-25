@@ -114,7 +114,7 @@ export function ServerBackupPage() {
     preview && preview.roles.length + preview.channels.length + preview.permissions === 0 && !preview.serverName;
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="server-backup"
         extraActions={
@@ -125,7 +125,7 @@ export function ServerBackupPage() {
       />
       <div className="space-y-6 pb-10">
         {job && (
-          <Card className="rh-glow-card" role="status">
+          <Card role="status">
             <Card.Content className="space-y-2">
               <p className="font-medium">
                 {job.state === 'running'
@@ -154,7 +154,7 @@ export function ServerBackupPage() {
           </Card>
         )}
 
-        <Card className="rh-glow-card">
+        <Card>
           <Card.Header>
             <Card.Title>{tx('Saved Copies')}</Card.Title>
             <Card.Description>

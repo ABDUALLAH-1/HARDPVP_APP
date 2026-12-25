@@ -214,7 +214,7 @@ export function SuggestionsPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="suggestions" onShowOriginal={showOriginal} />
 
       <Tabs defaultSelectedKey="board" className="space-y-4 pb-20">

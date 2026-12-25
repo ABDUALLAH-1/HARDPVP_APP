@@ -45,9 +45,9 @@ const guideDocs = (): DocArticle[] => [
       {
         heading: tx('Search Prefixes'),
         body: tx(
-          'Open with Ctrl+K (or Cmd+K) and prefix your query: > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.'
+          'Open with Ctrl+K (or Cmd+K) and prefix your query: > for the language, / for Plugins, # for Settings, or ? for Documentation.'
         ),
-        code: '>dark mode   /automod   #log channel   ?variables',
+        code: '>arabic   /automod   #log channel   ?variables',
       },
     ],
   },

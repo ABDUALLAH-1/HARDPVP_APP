@@ -37,7 +37,7 @@ export function AutomodPage() {
   const activeFilter = editingKey && data ? data.filters[editingKey] : null;
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="automod" onShowOriginal={showOriginal} />
 
       {loading || !data ? (
@@ -45,7 +45,7 @@ export function AutomodPage() {
       ) : (
         <div className="space-y-6 pb-20">
           {/* Global Settings */}
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Global Automod Settings & Repeat Offender')}</Card.Title>
             </Card.Header>
@@ -133,7 +133,7 @@ export function AutomodPage() {
                           },
                         })
                       }
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="warn">{tx('Warn')}</option>
                       <option value="temp_mute">{tx('Temp Mute')}</option>
@@ -167,12 +167,12 @@ export function AutomodPage() {
           </Card>
 
           {/* 18 Automod Filters */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
             {AUTOMOD_FILTERS.map((item) => {
               const cfg = data.filters[item.key];
               const isOff = !cfg || cfg.action === 'disabled';
               return (
-                <Card key={item.key} className="rh-glow-card flex flex-col justify-between">
+                <Card key={item.key} className="flex flex-col justify-between">
                   <Card.Header className="pb-2">
                     <div className="flex items-start justify-between gap-2">
                       <Card.Title className="text-base">{txListed(item.label)}</Card.Title>
@@ -187,7 +187,7 @@ export function AutomodPage() {
                       aria-label={tx('{filter}: action', { filter: txListed(item.label) })}
                       value={cfg?.action ?? 'disabled'}
                       onChange={(e) => updateFilter(item.key, { action: e.target.value as AutomodAction })}
-                      className="rounded-lg border border-field-border bg-field-background px-2.5 py-1.5 text-xs"
+                      className="rounded-lg border border-transparent bg-default px-2.5 py-1.5 text-xs"
                     >
                       <option value="disabled">{tx('Disabled')}</option>
                       <option value="delete">{tx('Delete')}</option>
@@ -228,7 +228,7 @@ export function AutomodPage() {
                     <select
                       value={activeFilter.action}
                       onChange={(e) => updateFilter(editingKey, { action: e.target.value as AutomodAction })}
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="disabled">{tx('Disabled')}</option>
                       <option value="delete">{tx('Delete Only')}</option>
@@ -297,7 +297,7 @@ export function AutomodPage() {
                         onChange={(e) =>
                           updateFilter(editingKey, { mode: e.target.value as 'all' | 'allowlist' | 'blocklist' })
                         }
-                        className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                       >
                         <option value="all">{tx('Block All Links')}</option>
                         <option value="allowlist">{tx('Allowlist Only (All Subdomains Included)')}</option>

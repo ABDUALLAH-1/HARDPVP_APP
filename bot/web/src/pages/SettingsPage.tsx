@@ -107,7 +107,7 @@ export function SettingsPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="settings" onShowOriginal={showOriginal} />
 
       {!core || !rbac ? (
@@ -132,8 +132,8 @@ export function SettingsPage() {
           </Tabs.ListContainer>
 
           <Tabs.Panel id="core" className="space-y-4">
-            <Card className="rh-glow-card">
-              <Card.Content className="grid gap-5 sm:grid-cols-2 p-5">
+            <Card>
+              <Card.Content className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>{tx('Text Command Prefix')}</Label>
                   <Input
@@ -228,8 +228,8 @@ export function SettingsPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="profile" className="space-y-4">
-            <Card className="rh-glow-card">
-              <Card.Content className="grid gap-4 sm:grid-cols-2 p-5">
+            <Card>
+              <Card.Content className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>{tx('Custom Bot Nickname')}</Label>
                   <Input
@@ -272,7 +272,7 @@ export function SettingsPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="permissions" className="space-y-4">
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-accent" />
@@ -290,7 +290,7 @@ export function SettingsPage() {
                 )}
               </Card.Header>
 
-              <Card.Content className="space-y-5 p-5">
+              <Card.Content className="space-y-5">
                 <div className="space-y-1.5">
                   <Label>{tx('Manager Roles (Full Dashboard Access)')}</Label>
                   <MultiRolePicker

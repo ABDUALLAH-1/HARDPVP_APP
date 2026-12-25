@@ -78,7 +78,7 @@ export function ComponentsV2Builder({
           <select
             value={item.spacing}
             onChange={(e) => updateItem({ ...item, spacing: e.target.value as 'small' | 'large' })}
-            className="rounded-lg border border-field-border bg-field-background px-2 py-1 text-xs"
+            className="rounded-lg border border-transparent bg-default px-2 py-1 text-xs"
           >
             <option value="small">{tx('Small Spacing')}</option>
             <option value="large">{tx('Large Spacing')}</option>
@@ -565,7 +565,7 @@ function ButtonConfigEditor({
         aria-label={tx('Button Action Kind')}
         value={btn.kind}
         onChange={(e) => onChange({ ...btn, kind: e.target.value as ComponentsV2Button['kind'] })}
-        className="rounded-lg border border-field-border bg-field-background px-2 py-1.5 text-xs"
+        className="rounded-lg border border-transparent bg-default px-2 py-1.5 text-xs"
       >
         <option value="link">{tx('Link URL')}</option>
         <option value="role">{tx('Role Toggle')}</option>

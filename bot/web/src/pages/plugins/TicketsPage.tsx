@@ -137,7 +137,7 @@ export function TicketsPage() {
       .catch(() => null); // apiFetch already showed the reason
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="tickets" onShowOriginal={showOriginal} />
       {missing.length > 0 && (
         <Card className="mb-6 border border-warning/40 bg-warning/10" role="alert">
@@ -155,7 +155,7 @@ export function TicketsPage() {
         <Tabs.ListContainer>
           <Tabs.List>
             <Tabs.Tab id="setup">
-              {tx('Setup')}
+              {tx('Settings')}
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab id="open">

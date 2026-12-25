@@ -78,7 +78,7 @@ export function MessageBuilderPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="message-builder"
         extraActions={
@@ -90,7 +90,7 @@ export function MessageBuilderPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((m) => (
-          <Card key={m._id} className="rh-glow-card flex flex-col justify-between">
+          <Card key={m._id} className="flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base truncate">{m.name}</Card.Title>

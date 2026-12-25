@@ -29,7 +29,7 @@ export function InviteTrackerPage() {
   }, [guildId]);
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="invite-tracker" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading the Invite Tracker...')}</p>
@@ -47,7 +47,7 @@ export function InviteTrackerPage() {
               </Card.Content>
             </Card>
           )}
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Log Channel')}</Label>
@@ -75,7 +75,7 @@ export function InviteTrackerPage() {
               </p>
             </Card.Content>
           </Card>
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Most Invites')}</Card.Title>
             </Card.Header>

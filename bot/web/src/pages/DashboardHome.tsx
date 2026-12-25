@@ -1,21 +1,22 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Card, Chip, Switch, toast } from '@heroui/react';
-import { Activity, Blocks, Gavel, Lightbulb, Users } from 'lucide-react';
+import { Switch, toast } from '@heroui/react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
+import { BotMark, Wordmark } from '../components/BotLogo.js';
 import { AppShell } from '../components/layout/AppShell.js';
+import { PLUGIN_GROUPS } from '../components/layout/navigation.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
-import { tx, txListed, txNodes, txWord } from '../i18n/tx.js';
+import { tx, txListed } from '../i18n/tx.js';
 
 export function DashboardHome() {
   const { guildId } = useParams();
   const { guildSummary, guildLoading, refreshGuildSummary, hasPagePerm } = useAuth();
   const { t } = useTranslation();
+  const base = `/dashboard/${guildId}`;
 
   const togglePlugin = async (pluginId: PluginId, enabled: boolean) => {
-    if (!guildId) return;
     try {
       await apiFetch(`/api/v1/guilds/${guildId}/plugins/${pluginId}/toggle`, {
         method: 'PATCH',
@@ -29,133 +30,93 @@ export function DashboardHome() {
     await refreshGuildSummary();
   };
 
+  if (!guildSummary) {
+    return (
+      <AppShell>
+        <p className="py-16 text-muted">
+          {guildLoading
+            ? t('common.loading')
+            : tx('Could not load server dashboard. Ensure RockHard Bot is in this server and you have permissions.')}
+        </p>
+      </AppShell>
+    );
+  }
+
+  const { stats, guild, canSetUp, setupDone, enabledPlugins } = guildSummary;
+  const waiting = [
+    { count: stats.pendingAppeals, label: t('overview.pendingAppeals'), slug: 'ban-appeal' },
+    { count: stats.openSuggestions, label: t('overview.openSuggestions'), slug: 'suggestions' },
+    { count: stats.activeCases, label: t('overview.activeCases'), slug: 'moderation' },
+  ];
+
   return (
-    <AppShell showSidebar>
-      {guildLoading && !guildSummary ? (
-        <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
-      ) : !guildSummary ? (
-        <Card className="p-6 text-center text-sm text-muted">
-          {tx('Could not load server dashboard. Ensure RockHard Bot is in this server and you have permissions.')}
-        </Card>
-      ) : (
-        <div className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              {guildSummary.guild.iconUrl && (
-                <img src={guildSummary.guild.iconUrl} alt="" className="h-12 w-12 rounded-2xl border border-border" />
-              )}
-              <div>
-                <h1 className="text-2xl font-bold">{guildSummary.guild.name}</h1>
-                <p className="text-sm text-muted">
-                  {txNodes('Prefix: {code} • Boost Level {premiumTier}', {
-                    code: <code className="text-accent">{guildSummary.core.prefix}</code>,
-                    premiumTier: guildSummary.guild.premiumTier,
-                  })}
-                </p>
-              </div>
-            </div>
+    <AppShell>
+      {/* The H of the logo, far larger than the page, as in the app and on the website. */}
+      <div className="relative isolate -mt-8 mx-[calc(50%-50vw)] overflow-hidden border-b border-border px-[calc(50vw-50%)]">
+        <BotMark height={1000} className="absolute -top-20 start-[38vw] -z-10 opacity-20" />
+        <section className="grid content-end gap-8 pt-16 pb-14 sm:min-h-[24rem]">
+          <Wordmark className="w-full max-w-md" />
+          <div className="space-y-3">
+            <h1 className="rh-title">
+              {canSetUp && !setupDone ? tx('Run Setup to finish') : tx('RockHard Bot is running')}
+            </h1>
+            <p className="max-w-xl text-lg text-muted">
+              {canSetUp && !setupDone
+                ? tx('Everything is ready. RockHard Bot only needs to know which channels and roles to use.')
+                : tx('{count} members in {name}', { count: guild.memberCount, name: guild.name })}
+            </p>
           </div>
-
-          {guildSummary.canSetUp && !guildSummary.setupDone && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5">
-              <div className="space-y-1">
-                <h2 className="text-lg font-bold">{tx('Run Setup to finish')}</h2>
-                <p className="max-w-xl text-sm text-muted">
-                  {tx('Everything is ready. RockHard Bot only needs to know which channels and roles to use.')}
-                </p>
-              </div>
-              <Link to={`/dashboard/${guildId}/setup`} className="rh-go">
-                {tx('Open Setup')}
-              </Link>
-            </div>
+          {canSetUp && !setupDone ? (
+            <Link to={`${base}/setup`} className="rh-go justify-self-start">
+              {tx('Open Setup')}
+            </Link>
+          ) : (
+            <dl className="flex flex-wrap gap-x-12 gap-y-4">
+              {waiting.map((item) => (
+                <Link key={item.slug} to={`${base}/${item.slug}`} className="group">
+                  <dt className="text-muted group-hover:text-foreground">{item.label}</dt>
+                  <dd className="text-2xl font-bold tabular-nums">{item.count}</dd>
+                </Link>
+              ))}
+            </dl>
           )}
+        </section>
+      </div>
 
-          {/* KPI Strip */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: t('overview.members'), val: guildSummary.guild.memberCount, icon: Users, color: 'text-accent' },
-              {
-                label: t('overview.activeCases'),
-                val: guildSummary.stats.activeCases,
-                icon: Activity,
-                color: 'text-accent',
-              },
-              {
-                label: t('overview.openSuggestions'),
-                val: guildSummary.stats.openSuggestions,
-                icon: Lightbulb,
-                color: 'text-emerald-400',
-              },
-              {
-                label: t('overview.pendingAppeals'),
-                val: guildSummary.stats.pendingAppeals,
-                icon: Gavel,
-                color: 'text-amber-400',
-              },
-            ].map((kpi) => (
-              <Card key={kpi.label} className="rh-glow-card">
-                <Card.Content className="flex flex-row items-center justify-between p-4">
-                  <div>
-                    <p className="text-xs font-medium text-muted">{kpi.label}</p>
-                    <p className={`mt-1 text-2xl font-extrabold ${kpi.color}`}>{kpi.val}</p>
-                  </div>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary">
-                    <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
-                  </span>
-                </Card.Content>
-              </Card>
-            ))}
-          </div>
-
-          {/* Plugins */}
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold flex items-center gap-2">
-              <Blocks className="h-5 w-5 text-accent" />
-              {t('overview.pluginsGrid', { total: PLUGINS_REGISTRY.filter((p) => p.id !== 'settings').length })}
-            </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {PLUGINS_REGISTRY.map((plugin) => {
-                const isEnabled = Boolean(guildSummary.enabledPlugins?.[plugin.id]);
-                const path =
-                  plugin.id === 'settings' ? `/dashboard/${guildId}/settings` : `/dashboard/${guildId}/${plugin.slug}`;
+      <div className="grid gap-x-14 gap-y-12 pt-10 lg:grid-cols-2">
+        {PLUGIN_GROUPS.map((group) => (
+          <section key={group.key}>
+            <h2 className="text-xl font-bold">{group.name()}</h2>
+            <ul className="mt-2 divide-y divide-border">
+              {group.plugins.map((id) => {
+                const plugin = PLUGINS_REGISTRY.find((p) => p.id === id)!;
+                const name = txListed(plugin.defaultName);
                 return (
-                  <Card key={plugin.id} className="rh-glow-card flex flex-col justify-between">
-                    <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
-                      <div>
-                        <Link to={path} className="font-semibold text-base hover:text-accent transition-colors">
-                          {txListed(plugin.defaultName)}
-                        </Link>
-                        <div className="mt-1">
-                          <Chip size="sm" variant="soft" color={isEnabled ? 'success' : 'default'}>
-                            <Chip.Label>{txWord(plugin.category)}</Chip.Label>
-                          </Chip>
-                        </div>
-                      </div>
-                      {plugin.id !== 'settings' && hasPagePerm('overview', 'edit') && (
-                        <Switch
-                          aria-label={txListed(plugin.defaultName)}
-                          isSelected={isEnabled}
-                          onChange={(v) => void togglePlugin(plugin.id, v)}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                          </Switch.Content>
-                        </Switch>
-                      )}
-                    </Card.Header>
-                    <Card.Content className="text-xs text-muted leading-relaxed">
-                      {txListed(plugin.defaultDescription)}
-                    </Card.Content>
-                  </Card>
+                  <li key={id} className="flex items-center justify-between gap-5 py-3.5">
+                    <Link to={`${base}/${plugin.slug}`} className="group min-w-0">
+                      <span className="font-semibold group-hover:text-accent">{name}</span>
+                      <span className="block text-sm text-muted">{txListed(plugin.defaultDescription)}</span>
+                    </Link>
+                    {hasPagePerm('overview', 'edit') && (
+                      <Switch
+                        aria-label={name}
+                        isSelected={Boolean(enabledPlugins[id])}
+                        onChange={(on) => void togglePlugin(id, on)}
+                      >
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
+                      </Switch>
+                    )}
+                  </li>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      )}
+            </ul>
+          </section>
+        ))}
+      </div>
     </AppShell>
   );
 }

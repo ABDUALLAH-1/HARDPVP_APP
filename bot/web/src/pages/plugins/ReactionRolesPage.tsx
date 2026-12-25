@@ -90,7 +90,7 @@ export function ReactionRolesPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="reaction-roles"
         extraActions={
@@ -102,7 +102,7 @@ export function ReactionRolesPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {panels.map((p) => (
-          <Card key={p._id} className="rh-glow-card flex flex-col justify-between">
+          <Card key={p._id} className="flex flex-col justify-between">
             <Card.Header className="pb-2">
               <Card.Title className="text-base">{p.name}</Card.Title>
               <Card.Description className="text-xs capitalize">
@@ -156,7 +156,7 @@ export function ReactionRolesPage() {
                       onChange={(e) =>
                         setEditing({ ...editing, creationType: e.target.value as PanelDoc['creationType'] })
                       }
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="buttons">{tx('Buttons')}</option>
                       <option value="reactions">{tx('Message Reactions')}</option>
@@ -214,7 +214,7 @@ export function ReactionRolesPage() {
                           copy[idx] = { ...r, mode: e.target.value };
                           setEditing({ ...editing, roles: copy });
                         }}
-                        className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                        className="rounded-xl border border-transparent bg-default px-2 py-2 text-xs"
                       >
                         <option value="toggle">{tx('Toggle')}</option>
                         <option value="add_only">{tx('Add Only')}</option>
@@ -251,7 +251,7 @@ export function ReactionRolesPage() {
                                 copy[idx] = { ...r, style: e.target.value };
                                 setEditing({ ...editing, roles: copy });
                               }}
-                              className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                              className="rounded-xl border border-transparent bg-default px-2 py-2 text-xs"
                             >
                               <option value="grey">{tx('Grey')}</option>
                               <option value="blurple">{tx('Blue')}</option>

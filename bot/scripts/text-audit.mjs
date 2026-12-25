@@ -63,7 +63,7 @@ const TEXT_ATTRIBUTES = /^(label|hint|placeholder|title|aria-label|alt|caption|d
 const SHOWN_CALLS = /^(toast\.\w+|setLoadError|errors\.push|(window\.)?confirm)$/;
 const hasWords = (text) => /[A-Za-z]{2,}/.test(text.replace(/\{[^}]*\}|https?:\S+|\S+\.(com|gg)\S*/g, ''));
 /** Names and samples that are the same in every language. */
-const SAME_EVERYWHERE = /^(RockHard Bot|AR|EN|Ctrl K|English|HTTP X1|rh_\S+|my-community|rules|#\S+|\/|\.\w+)$/;
+const SAME_EVERYWHERE = /^(HARDPVP|RockHard Bot|AR|EN|Ctrl K|English|HTTP X1|rh_\S+|my-community|rules|#\S+|\/|\.\w+)$/;
 
 /** Dashboard texts that are shown without `tx`. */
 export function unwrappedTexts(dir) {

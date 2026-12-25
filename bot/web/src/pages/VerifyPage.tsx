@@ -76,7 +76,7 @@ export function VerifyPage() {
           sitekey: siteKey,
           action: 'join',
           language,
-          theme: 'auto',
+          theme: 'dark',
           callback: (captcha) => void send(captcha),
           'error-callback': failed,
           'expired-callback': () => setAttempt((n) => n + 1),
@@ -92,7 +92,7 @@ export function VerifyPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-md py-10">
-        <Card className="rh-glow-card p-6 text-center">
+        <Card className="p-6 text-center">
           {!info ? (
             <p className={problem ? 'text-sm text-amber-400' : 'text-sm text-muted'}>
               {problem ?? t('common.loading')}
@@ -100,7 +100,7 @@ export function VerifyPage() {
           ) : passed ? (
             <div className="space-y-3" role="status">
               <CircleCheck className="mx-auto h-10 w-10 text-success" />
-              <h1 className="text-xl font-bold">{tx('You are in!')}</h1>
+              <h1 className="rh-title">{tx('You are in!')}</h1>
               <p className="text-sm text-muted">
                 {tx('You can close this page and go back to {server} in Discord.', { server: info.guild.name })}
               </p>
@@ -108,7 +108,7 @@ export function VerifyPage() {
           ) : (
             <div className="space-y-4">
               {info.guild.iconUrl && <img src={info.guild.iconUrl} alt="" className="mx-auto h-16 w-16 rounded-2xl" />}
-              <h1 className="text-xl font-bold">{tx('Enter {server}', { server: info.guild.name })}</h1>
+              <h1 className="rh-title">{tx('Enter {server}', { server: info.guild.name })}</h1>
               <p className="text-sm text-muted">
                 {tx('Finish this short check to show that you are a real person. You are checking in as {username}.', {
                   username: info.username,

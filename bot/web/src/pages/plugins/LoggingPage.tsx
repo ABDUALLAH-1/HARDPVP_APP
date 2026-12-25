@@ -113,13 +113,13 @@ export function LoggingPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="logging" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Logging configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Default Log Channel')}</Label>
@@ -133,7 +133,7 @@ export function LoggingPage() {
                 <select
                   value={data.mode}
                   onChange={(e) => setData({ ...data, mode: e.target.value as 'embed' | 'compact' })}
-                  className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                 >
                   <option value="embed">{tx('Rich Embeds')}</option>
                   <option value="compact">{tx('Compact Lines')}</option>
@@ -179,7 +179,7 @@ export function LoggingPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>{tx('Private Channel Log Isolation Rules')}</Card.Title>
               <Button
@@ -253,7 +253,7 @@ export function LoggingPage() {
                 {LOG_EVENTS.filter((ev) => ev.group === group.id).map((ev) => {
                   const cfg = data.events[ev.key] ?? { enabled: false };
                   return (
-                    <Card key={ev.key} className="rh-glow-card">
+                    <Card key={ev.key}>
                       <Card.Content className="space-y-3 p-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-sm">{txListed(ev.label)}</span>

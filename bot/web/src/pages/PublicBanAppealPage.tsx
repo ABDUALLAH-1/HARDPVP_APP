@@ -68,14 +68,14 @@ export function PublicBanAppealPage() {
         ) : !data ? (
           <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
         ) : submitted ? (
-          <Card className="rh-glow-card p-6 text-center space-y-2">
+          <Card className="p-6 text-center space-y-2">
             <Card.Title className="text-xl text-emerald-400">{tx('Ban Appeal Submitted')}</Card.Title>
             <p className="text-sm text-muted">
               {tx('Staff in {name} will review your appeal shortly.', { name: data.guild.name })}
             </p>
           </Card>
         ) : (
-          <Card className="rh-glow-card">
+          <Card>
             {data.config.appearance.bannerUrl && (
               <img
                 src={data.config.appearance.bannerUrl}
@@ -85,7 +85,7 @@ export function PublicBanAppealPage() {
               />
             )}
             <Card.Header className="border-b border-separator pb-4">
-              <div className="text-xs font-semibold uppercase text-accent">{data.guild.name}</div>
+              <div className="text-xs font-semibold text-accent">{data.guild.name}</div>
               <Card.Title className="text-2xl">{data.config.appearance.title || t('appeals.portalTitle')}</Card.Title>
               <Card.Description>
                 {data.config.appearance.description || tx('Explain the situation honestly for moderator review.')}

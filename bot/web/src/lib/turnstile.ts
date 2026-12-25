@@ -4,7 +4,7 @@ interface TurnstileOptions {
   sitekey: string;
   action: string;
   language: string;
-  theme: 'auto';
+  theme: 'dark';
   callback: (token: string) => void;
   'error-callback': () => void;
   'expired-callback': () => void;

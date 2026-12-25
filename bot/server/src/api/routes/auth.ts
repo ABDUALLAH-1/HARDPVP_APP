@@ -196,7 +196,6 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
     const body = (req.body ?? {}) as Record<string, unknown>;
     const allowed: Record<string, unknown> = {};
     if (body.language === 'en' || body.language === 'ar') allowed.language = body.language;
-    if (body.theme === 'dark' || body.theme === 'light') allowed.theme = body.theme;
 
     return UserPreferenceModel.findByIdAndUpdate(
       req.authUser!.userId,

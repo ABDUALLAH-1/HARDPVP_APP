@@ -71,7 +71,7 @@ export function AutoReplyPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="auto-reply"
         extraActions={
@@ -83,7 +83,7 @@ export function AutoReplyPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
-          <Card key={item._id} className="rh-glow-card flex flex-col justify-between">
+          <Card key={item._id} className="flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between">
                 <Card.Title className="text-base">{item.name}</Card.Title>
@@ -171,7 +171,7 @@ export function AutoReplyPage() {
                           copy[idx] = { ...tr, type: e.target.value };
                           setEditing({ ...editing, triggers: copy });
                         }}
-                        className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                        className="rounded-xl border border-transparent bg-default px-2 py-2 text-xs"
                       >
                         {AUTO_REPLY_TRIGGERS.map((t) => (
                           <option key={t.type} value={t.type}>

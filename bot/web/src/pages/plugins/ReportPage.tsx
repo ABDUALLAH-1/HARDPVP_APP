@@ -15,13 +15,13 @@ export function ReportPage() {
   const { data, setData, loading, saving, dirty, save, reset, showOriginal } = useSectionConfig<ReportConfig>('report');
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="report" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Report configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Report Queue Channel')}</Label>

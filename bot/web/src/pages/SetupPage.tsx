@@ -87,8 +87,8 @@ function ItemRow(props: {
         id={id}
         value={choice}
         onChange={(e) => props.onChange(e.target.value)}
-        className={`w-full rounded-xl border bg-field-background px-3 py-2 text-sm ${
-          choice === 'make' ? 'border-accent text-accent' : 'border-field-border'
+        className={`w-full rounded-xl border bg-default px-3 py-2 text-sm ${
+          choice === 'make' ? 'border-accent text-accent' : 'border-transparent'
         }`}
       >
         <option value="make">{tx('Missing: make it')}</option>
@@ -166,9 +166,9 @@ export function SetupPage() {
   ];
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <header className="mb-6 space-y-1.5">
-        <h1 className="text-2xl font-bold">{tx('Setup')}</h1>
+        <h1 className="rh-title">{tx('Setup')}</h1>
         <p className="max-w-2xl text-sm text-muted">
           {tx(
             'RockHard Bot uses the channels and roles you have, and makes the ones that are missing. It never deletes anything, and it does not change what you already set yourself.'
@@ -263,7 +263,7 @@ export function SetupPage() {
 
       {status && (
         <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(92vw,42rem)] px-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-overlay px-4 py-3 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-field-border bg-overlay px-4 py-3">
             <p className="text-sm">{tx('{making} to make, {using} of yours to use', { making, using })}</p>
             <Button
               variant="primary"

@@ -36,7 +36,7 @@ function DecisionActions(props: {
     props.onChange(writeFormActions(next));
   };
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header>
         <Card.Title>{props.title}</Card.Title>
       </Card.Header>
@@ -178,7 +178,7 @@ export function FormEditorPage() {
 
   if (!form) {
     return (
-      <AppShell showSidebar>
+      <AppShell>
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Form Editor...')}</p>
       </AppShell>
     );
@@ -196,10 +196,10 @@ export function FormEditorPage() {
   const maxQuestions = DISCORD_LIMITS.FORM_MAX_QUESTIONS;
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <div className="space-y-6 pb-20">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{form.name || tx('Form')}</h1>
+          <h1 className="rh-title">{form.name || tx('Form')}</h1>
           <Button
             variant="outline"
             size="sm"
@@ -212,7 +212,7 @@ export function FormEditorPage() {
           </Button>
         </div>
 
-        <Card className="rh-glow-card">
+        <Card>
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <TextField
               label={tx('Form Title')}
@@ -286,7 +286,7 @@ export function FormEditorPage() {
           extras={(q, update) => <AnswerRules question={q} isQuiz={rules.isQuiz} update={update} />}
         />
 
-        <Card className="rh-glow-card">
+        <Card>
           <Card.Header>
             <Card.Title>{tx('Who Can Answer')}</Card.Title>
           </Card.Header>
@@ -328,7 +328,7 @@ export function FormEditorPage() {
           </Card.Content>
         </Card>
 
-        <Card className="rh-glow-card">
+        <Card>
           <Card.Header>
             <Card.Title>{tx('Close Automatically')}</Card.Title>
           </Card.Header>
@@ -347,7 +347,7 @@ export function FormEditorPage() {
                   <input
                     id="close-at"
                     type="datetime-local"
-                    className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     value={toLocalInput(form.autoClose.closeAt)}
                     onChange={(e) =>
                       setAutoClose({ closeAt: e.target.value ? new Date(e.target.value).toISOString() : null })
@@ -366,7 +366,7 @@ export function FormEditorPage() {
           </Card.Content>
         </Card>
 
-        <Card className="rh-glow-card">
+        <Card>
           <Card.Header>
             <Card.Title>{tx('Review and Quiz')}</Card.Title>
           </Card.Header>

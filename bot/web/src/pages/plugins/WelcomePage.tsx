@@ -83,13 +83,13 @@ export function WelcomePage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="welcome" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Welcome settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Autoroles & Screening')}</Card.Title>
             </Card.Header>
@@ -143,7 +143,7 @@ export function WelcomePage() {
           </div>
 
           {data.messages.map((item, idx) => (
-            <Card key={item.id} className="rh-glow-card">
+            <Card key={item.id}>
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <select
@@ -153,7 +153,7 @@ export function WelcomePage() {
                       copy[idx] = { ...item, type: e.target.value as WelcomeMessageItem['type'] };
                       setData({ ...data, messages: copy });
                     }}
-                    className="rounded-xl border border-field-border bg-field-background px-3 py-1.5 text-sm font-medium"
+                    className="rounded-xl border border-transparent bg-default px-3 py-1.5 text-sm font-medium"
                   >
                     <option value="join">{tx('Join Welcome')}</option>
                     <option value="goodbye">{tx('Goodbye')}</option>

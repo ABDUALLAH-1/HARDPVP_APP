@@ -88,7 +88,6 @@ const userPreferenceSchema = new Schema(
     _id: { type: String, required: true },
     // Unset until they choose: the dashboard then follows their browser.
     language: { type: String, enum: ['en', 'ar'] },
-    theme: { type: String, enum: ['dark', 'light'], default: 'dark' },
   },
   { timestamps: true, collection: 'user_preferences' }
 );

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { WORDMARK } from './wordmark.js';
 
 const DEEP = '#004AAD';
 const ICE = '#5DE0E6';
@@ -25,11 +26,24 @@ export function BotMark({ height = 28, className = '' }: { height?: number; clas
   );
 }
 
-export function BotLogo({ height = 22 }: { height?: number }) {
+/** HARDPVP as the website and the app write it. */
+export function Wordmark({ className }: { className?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const { viewBox, transform, h, path } = WORDMARK;
   return (
-    <span dir="ltr" className="inline-flex items-center gap-2.5 select-none text-foreground">
-      <BotMark height={height} />
-      <span className="rh-name hidden text-lg leading-none min-[440px]:inline">RockHard Bot</span>
-    </span>
+    <svg className={className} viewBox={viewBox} role="img" aria-label="HARDPVP">
+      <linearGradient id={`${id}h`}>
+        <stop stopColor={DEEP} />
+        <stop offset="1" stopColor={ICE} />
+      </linearGradient>
+      <linearGradient id={`${id}t`} gradientUnits="userSpaceOnUse" x1="0" y1="23200" x2="0" y2="0">
+        <stop offset=".25" stopColor={ICE} />
+        <stop offset=".85" stopColor={DEEP} />
+      </linearGradient>
+      <g transform={transform}>
+        <path d={h} fill={`url(#${id}h)`} />
+        <path d={path} fill={`url(#${id}t)`} />
+      </g>
+    </svg>
   );
 }

@@ -30,7 +30,7 @@ export function ResponsiveTable<T extends { id?: string; _id?: string }>({
       <table className="hidden md:table w-full border-collapse text-start text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-border bg-surface-secondary text-xs uppercase tracking-wider text-muted">
+          <tr className="border-b border-border text-sm text-muted">
             {columns.map((c) => (
               <th key={c.key} scope="col" className="px-4 py-3 text-start font-semibold">
                 {c.header}

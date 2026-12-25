@@ -65,7 +65,7 @@ function NewGiveaway({ guildId, onStarted }: { guildId: string; onStarted: () =>
   };
 
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header>
         <Card.Title>{tx('New Giveaway')}</Card.Title>
       </Card.Header>
@@ -353,7 +353,7 @@ export function GiveawaysPage() {
   const [version, setVersion] = useState(0);
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="giveaways" onShowOriginal={showOriginal} />
       <Tabs defaultSelectedKey="running" className="space-y-4 pb-20">
         <Tabs.ListContainer>
@@ -387,7 +387,7 @@ export function GiveawaysPage() {
           {loading || !data ? (
             <p className="py-10 text-center text-sm text-muted">{tx('Loading Giveaways...')}</p>
           ) : (
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Content className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <Label>{tx('Roles That Can Run Giveaways')}</Label>

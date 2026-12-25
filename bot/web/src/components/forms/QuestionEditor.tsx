@@ -31,7 +31,7 @@ export function QuestionEditor<Q extends EditableQuestion>(props: {
         const isBox = isBoxQuestion(q.type);
 
         return (
-          <Card key={q.id} className="rh-glow-card">
+          <Card key={q.id}>
             <Card.Content className="space-y-3">
               <div className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]">
                 <TextField

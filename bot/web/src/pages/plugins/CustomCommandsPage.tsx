@@ -119,7 +119,7 @@ export function CustomCommandsPage() {
   };
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="custom-commands"
         extraActions={
@@ -136,7 +136,7 @@ export function CustomCommandsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {commands.map((cmd) => (
-          <Card key={cmd._id} className="rh-glow-card flex flex-col justify-between">
+          <Card key={cmd._id} className="flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono font-bold text-accent">{cmd.name}</span>
@@ -201,7 +201,7 @@ export function CustomCommandsPage() {
                     <select
                       value={editing.trigger ?? 'typed'}
                       onChange={(e) => setEditing({ ...editing, trigger: e.target.value as CustomCmdDoc['trigger'] })}
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="typed">{tx('Typed Command')}</option>
                       <option value="slash">{tx('Slash Command')}</option>
@@ -235,7 +235,7 @@ export function CustomCommandsPage() {
                           cooldown: { ...editing.cooldown, type: e.target.value as 'user' | 'global' },
                         })
                       }
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm"
                     >
                       <option value="user">{tx('Per User')}</option>
                       <option value="global">{tx('Per Server')}</option>

@@ -25,11 +25,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
         <p className="max-w-sm text-sm text-muted">
           {tx('RockHard Bot was probably just updated. Reload the page to get the latest version.')}
         </p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black hover:bg-zinc-200"
-        >
+        <button type="button" onClick={() => window.location.reload()} className="rh-go">
           {tx('Reload')}
         </button>
       </div>

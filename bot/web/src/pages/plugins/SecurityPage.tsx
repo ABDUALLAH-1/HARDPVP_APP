@@ -90,7 +90,7 @@ export function SecurityPage() {
   const ownerOnly = !status?.isOwner;
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="security"
         onShowOriginal={async () => {
@@ -128,7 +128,7 @@ export function SecurityPage() {
             </Card>
           )}
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Alerts')}</Card.Title>
             </Card.Header>
@@ -147,7 +147,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('Raid Protection')}</Card.Title>
               <Card.Description>
@@ -189,7 +189,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <Card.Title>{tx('Honeypot Channel')}</Card.Title>
@@ -225,7 +225,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-2">
               <div>
                 <Card.Title>{tx('Anti-Nuke')}</Card.Title>
@@ -289,7 +289,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header>
               <Card.Title>{tx('In Quarantine ({count})', { count: status.quarantined.length })}</Card.Title>
               <Card.Description>

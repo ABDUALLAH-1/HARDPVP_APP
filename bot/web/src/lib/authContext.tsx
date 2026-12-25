@@ -87,7 +87,6 @@ export interface GuildSummary {
 
 export interface UserPreferences {
   language: 'en' | 'ar';
-  theme: 'dark' | 'light';
 }
 
 interface AuthContextValue {
@@ -96,7 +95,6 @@ interface AuthContextValue {
   user: AuthUser | null;
   server: HomeServer | null;
   preferences: UserPreferences;
-  theme: 'dark' | 'light';
   lang: DashboardLang;
   activeGuildId: string | null;
   guildSummary: GuildSummary | null;
@@ -105,7 +103,6 @@ interface AuthContextValue {
   refreshAuth: () => Promise<void>;
   logout: () => Promise<void>;
   refreshGuildSummary: (guildId?: string) => Promise<void>;
-  toggleTheme: () => void;
   setLanguage: (lang: DashboardLang) => void;
   updatePreferences: (patch: Partial<UserPreferences>) => Promise<void>;
   hasPagePerm: (page: DashboardPageKey, action: RbacAction) => boolean;
@@ -113,18 +110,9 @@ interface AuthContextValue {
 
 const DEFAULT_PREFS: UserPreferences = {
   language: getInitialLanguage(),
-  theme: 'dark',
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-function applyThemeToDom(theme: 'dark' | 'light') {
-  if (typeof document === 'undefined') return;
-  document.documentElement.classList.remove('dark', 'light');
-  document.documentElement.classList.add(theme);
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('rockhard_theme', theme);
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation();
@@ -133,18 +121,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [server, setServer] = useState<HomeServer | null>(null);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFS);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('rockhard_theme') : null;
-    return saved === 'light' ? 'light' : 'dark';
-  });
   const [lang, setLangState] = useState<DashboardLang>(() => (i18n.language === 'ar' ? 'ar' : 'en'));
   const [activeGuildId, setActiveGuildId] = useState<string | null>(null);
   const [guildSummary, setGuildSummary] = useState<GuildSummary | null>(null);
   const [guildLoading, setGuildLoading] = useState(false);
-
-  useEffect(() => {
-    applyThemeToDom(theme);
-  }, [theme]);
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -160,7 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setServer(data.server ?? null);
       if (data.preferences) {
         setPreferences((prev) => ({ ...prev, ...data.preferences }));
-        if (data.preferences.theme) setTheme(data.preferences.theme);
         if (data.preferences.language) {
           setLangState(data.preferences.language);
           applyDocumentLanguage(data.preferences.language);
@@ -222,12 +201,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [authenticated]
   );
 
-  const toggleTheme = useCallback(() => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    void updatePreferences({ theme: next });
-  }, [theme, updatePreferences]);
-
   const setLanguage = useCallback(
     (nextLang: DashboardLang) => {
       setLangState(nextLang);
@@ -259,7 +232,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         server,
         preferences,
-        theme,
         lang,
         activeGuildId,
         guildSummary,
@@ -268,7 +240,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshAuth,
         logout,
         refreshGuildSummary,
-        toggleTheme,
         setLanguage,
         updatePreferences,
         hasPagePerm,

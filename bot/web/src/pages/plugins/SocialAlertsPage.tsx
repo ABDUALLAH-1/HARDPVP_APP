@@ -68,7 +68,7 @@ function AddAccount({
   };
 
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header>
         <Card.Title>{tx('Follow an Account')}</Card.Title>
       </Card.Header>
@@ -126,7 +126,7 @@ export function SocialAlertsPage() {
       .catch(() => null);
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader pluginId="social-alerts" onShowOriginal={showOriginal} />
       {loading || !data || !status ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Social Alerts...')}</p>
@@ -146,7 +146,7 @@ export function SocialAlertsPage() {
           </p>
           {data.accounts.length === 0 && <p className="text-sm text-muted">{tx('You follow no account yet.')}</p>}
           {data.accounts.map((account) => (
-            <Card key={account.id} className="rh-glow-card">
+            <Card key={account.id}>
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Chip size="sm" variant="soft" color="accent">

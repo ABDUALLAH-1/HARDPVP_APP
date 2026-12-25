@@ -20,7 +20,7 @@ export function StickerPicker({
         aria-label={tx('Server Sticker')}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
-        className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm text-foreground"
+        className="w-full rounded-xl border border-transparent bg-default px-3 py-2 text-sm text-foreground"
       >
         <option value="">{tx('None')}</option>
         {stickers.map((s) => (

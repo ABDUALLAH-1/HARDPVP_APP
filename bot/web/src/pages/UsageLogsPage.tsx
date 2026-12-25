@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Chip, Tabs } from '@heroui/react';
-import { Activity } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell.js';
 import { ResponsiveTable } from '../components/common/ResponsiveTable.js';
 import { apiFetch } from '../lib/api.js';
@@ -34,14 +33,11 @@ export function UsageLogsPage() {
   }, [guildId, kind]);
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
-            <Activity className="h-5 w-5" />
-          </span>
           <div>
-            <h1 className="text-2xl font-bold">{t('nav.usageLogs')}</h1>
+            <h1 className="rh-title">{t('nav.usageLogs')}</h1>
             <p className="text-sm text-muted">
               {tx('Latest 50 dashboard audit events and moderation/command invocations.')}
             </p>

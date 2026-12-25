@@ -57,7 +57,7 @@ export function BanAppealPage() {
     : `${window.location.origin}/appeal/${guildId}`;
 
   return (
-    <AppShell showSidebar>
+    <AppShell>
       <PluginHeader
         pluginId="ban-appeal"
         onShowOriginal={showOriginal}
@@ -94,7 +94,7 @@ export function BanAppealPage() {
 
           <Tabs.Panel id="queue" className="space-y-3">
             {appeals.map((a) => (
-              <Card key={a._id} className="rh-glow-card">
+              <Card key={a._id}>
                 <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                   <div>
                     <Card.Title className="text-base">{a.userTag || a.userId}</Card.Title>
@@ -139,7 +139,7 @@ export function BanAppealPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="settings" className="space-y-6">
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Content className="grid gap-4 sm:grid-cols-2">
                 <Switch isSelected={data.enabled} onChange={(enabled) => setData({ ...data, enabled })}>
                   <Switch.Content>
@@ -241,7 +241,7 @@ export function BanAppealPage() {
               </Card.Content>
             </Card>
 
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Header>
                 <Card.Title>{tx('Page Appearance')}</Card.Title>
               </Card.Header>
@@ -288,7 +288,7 @@ export function BanAppealPage() {
               </Card.Content>
             </Card>
 
-            <Card className="rh-glow-card">
+            <Card>
               <Card.Header className="flex flex-row items-center justify-between">
                 <Card.Title>{tx('Appeal Questions ({count})', { count: data.questions.length })}</Card.Title>
                 <Button

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Card, Chip, Input } from '@heroui/react';
-import { BookOpen } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell.js';
 import { useTranslation } from 'react-i18next';
 import { docArticles } from '../data/docsContent.js';
@@ -31,11 +30,8 @@ export function DocsPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
-              <BookOpen className="h-5 w-5" />
-            </span>
             <div>
-              <h1 className="text-2xl font-bold">{tx('RockHard Bot Documentation')}</h1>
+              <h1 className="rh-title">{tx('RockHard Bot Documentation')}</h1>
               <p className="text-sm text-muted">{tx('Guides for every plugin, command, and variable.')}</p>
             </div>
           </div>
@@ -54,7 +50,7 @@ export function DocsPage() {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
+                className={`rounded-xl px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                   activeCategory === cat
                     ? 'bg-accent text-accent-foreground'
                     : 'bg-surface border border-border text-muted hover:text-foreground'
@@ -68,7 +64,7 @@ export function DocsPage() {
 
         <div className="space-y-4">
           {filtered.map((doc) => (
-            <Card key={doc.slug} id={doc.slug} className="rh-glow-card">
+            <Card key={doc.slug} id={doc.slug}>
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                 <Card.Title className="text-lg">{doc.title}</Card.Title>
                 <Chip size="sm" variant="soft" color="accent">

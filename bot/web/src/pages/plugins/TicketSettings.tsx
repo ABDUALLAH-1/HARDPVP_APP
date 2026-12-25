@@ -27,7 +27,7 @@ const newId = (prefix: string) => `${prefix}_${Date.now()}`;
 
 function GeneralCard({ data, onChange }: SettingsProps) {
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header>
         <Card.Title>{tx('Closing and Access')}</Card.Title>
       </Card.Header>
@@ -174,7 +174,7 @@ function TypesCard({ data, onChange }: SettingsProps) {
     });
 
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Ticket Types')}</Card.Title>
@@ -264,7 +264,7 @@ function PanelsCard({
     });
 
   return (
-    <Card className="rh-glow-card">
+    <Card>
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Panels')}</Card.Title>

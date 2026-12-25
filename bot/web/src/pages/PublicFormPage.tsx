@@ -67,7 +67,7 @@ export function PublicFormPage() {
         ) : !data ? (
           <p className="text-center text-sm text-muted py-12">{t('common.loading')}</p>
         ) : submitted ? (
-          <Card className="rh-glow-card p-6 text-center space-y-2">
+          <Card className="p-6 text-center space-y-2">
             <Card.Title className="text-xl text-emerald-400">{t('forms.submittedSuccess')}</Card.Title>
             <p className="text-sm text-muted">
               {txListed(
@@ -76,9 +76,9 @@ export function PublicFormPage() {
             </p>
           </Card>
         ) : (
-          <Card className="rh-glow-card">
+          <Card>
             <Card.Header className="border-b border-separator pb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-accent">{data.form.guildName}</div>
+              <div className="text-xs font-semibold text-accent">{data.form.guildName}</div>
               <Card.Title className="text-2xl">{data.form.name}</Card.Title>
               <Card.Description>{data.form.description}</Card.Description>
             </Card.Header>
