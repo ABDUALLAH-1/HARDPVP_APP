@@ -1444,7 +1444,7 @@ export const UI_ARABIC = {
   Start: 'البداية',
   Help: 'المساعدة',
   Staff: 'الإدارة',
-  'The Game': 'اللعبة',
+  Game: 'اللعبة',
   'RockHard Bot has not reached the HARDPVP app yet. Until then nobody gets a role or loses one.':
     'لم يصل RockHard Bot إلى تطبيق HARDPVP بعد. إلى ذلك الحين لا تُعطى أي رتبة ولا تُسحب.',
   'Linked to the HARDPVP app. {here} of {players} Players are in this server.':

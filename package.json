@@ -13,5 +13,5 @@
     "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/server",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=22" }
 }

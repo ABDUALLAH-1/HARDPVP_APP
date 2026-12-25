@@ -72,7 +72,7 @@ export function TitleBar(props: {
               <kbd className="rh-key hidden xl:inline-grid">Ctrl K</kbd>
             </button>
           )}
-          <a href="/" className="rh-word hidden sm:block">
+          <a href="/" className="rh-word hidden xl:block">
             {tx('Website')}
           </a>
           <Link to="/docs" className="rh-word hidden sm:block">

@@ -4,7 +4,8 @@ What the Discord bot is, what it does and the order it is built in, as agreed on
 
 ## What it is
 
-- A copy of NightBot under the HARDPVP brand, with its own Discord application, token and database. Changes to one never reach the other.
+- It started as a copy of NightBot and now belongs to HARDPVP alone. Changes to one never reach the other.
+- It is also how HARDPVP is known on Discord: the same application signs Players in to the app, see [ADR 0007](adr/0007-one-discord-application.md).
 - It serves one Discord server, set by id. The dashboard opens straight on it, at `hardpvp.awtadlabs.com/dashboard`, in Arabic and English.
 - Its Discord messages are in formal Arabic. Game words stay in English: Queue, Ranked, Match, Gold II. There is no translate button.
 - It arrives configured. Every default can be edited, and put back to the original.
@@ -17,7 +18,7 @@ What the Discord bot is, what it does and the order it is built in, as agreed on
 | There, but off | Auto Reply, Auto Slowmode, Recurring Reminders, Social Alerts, Invite Tracker |
 | Left out of the copy | Levels, Economy, Roblox, Birthdays, Starboard, and the fun commands |
 
-New ones:
+New ones. Players and Ranks are built and on from the start:
 
 | Plugin | What it does |
 |---|---|
@@ -48,7 +49,7 @@ New ones:
 
 ## Setup
 
-An admin sees which existing channels and roles will be used and what is missing before anything is created. Setup only fills in settings that are empty, never changes the permissions of an existing channel, and can run again. A channel is offered once its Plugin exists, so `app-updates`, `game-alerts` and the HARDPVP group come with stages 2 and 3.
+An admin sees which existing channels and roles will be used and what is missing before anything is created. Setup only fills in settings that are empty, never changes the permissions of an existing channel, and can run again. A channel is offered once its Plugin exists, so `app-updates`, `game-alerts` and the rest of the HARDPVP group come with the later stages. `promotions` and the roles of the Levels are there now.
 
 - **Start:** `welcome`, `rules`, `link-account`, `announcements`, `app-updates`
 - **HARDPVP:** `live`, `results`, `promotions`, `leaderboards`, `events`, `queue-alerts`
@@ -68,10 +69,11 @@ It looks and works like the HARDPVP app and website: black, white and ice, the S
 
 ## How it runs
 
-- The bot and the backend share the HARDPVP host as two processes, see [ADR 0005](adr/0005-the-bot-is-its-own-process.md). The host needs plan 2 (400 MB) before the first deployment.
+- The bot and the backend share the HARDPVP host as two processes, see [ADR 0005](adr/0005-the-bot-is-its-own-process.md). The host needs plan 2 (400 MB).
+- The bot asks the backend for the Players every 15 seconds, see [ADR 0008](adr/0008-the-bot-asks-for-the-list-of-players.md).
 - Bot releases must never be marked as the latest release on GitHub. The app, the download page and the host all read the latest release to find the app and the backend.
-- `deploy/index.js` starts the bot when `BOT_DISCORD_TOKEN` is set, installs it the first time and starts it again if it stops. It does not update itself, so the new one is uploaded to the host by hand once.
-- The bot's settings are in the host's `.env` with `BOT_` in front of their names.
+- `deploy/index.js` starts the bot when `DISCORD_BOT_TOKEN` and `DISCORD_GUILD_ID` are set, installs it the first time and starts it again if it stops. It does not update itself, so the new one is uploaded to the host by hand once.
+- The Discord keys and the database are the same lines in the host's `.env` that the backend uses. Optional settings of the bot alone have `BOT_` in front of their names.
 - A merge to the default branch that changes `bot/` publishes a release of the bot. The host installs it at its next restart.
 
 ## Order
@@ -79,6 +81,6 @@ It looks and works like the HARDPVP app and website: black, white and ice, the S
 Each stage is tried on a private Discord server before the real one.
 
 1. The bot with the HARDPVP brand, the 24 Plugins and Setup (built, waiting for its trial)
-2. Players, Ranks, Game Staff
+2. Players and Ranks (built), Game Staff
 3. Matches, Leaderboards, Queue Alerts, Events, App Updates
 4. Running the game from the dashboard

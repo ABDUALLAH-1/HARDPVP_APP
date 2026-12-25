@@ -4,6 +4,6 @@ RockHard Bot and the backend share one host with one public port, 400 MB of memo
 
 ## Consequences
 
-- The bot never opens the game's database or talks to ER:LC. It asks the backend over the host's own network, so ranks, bans and the command queue keep a single owner.
+- The bot never opens the game's database or talks to ER:LC. It asks the backend over the host's own network ([ADR 0008](0008-the-bot-asks-for-the-list-of-players.md)), so ranks, bans and the command queue keep a single owner.
 - The backend must run normally with the bot down, and the bot with the backend down.
 - Ranks, results and staff changes missed while the bot was down are caught up when it returns.

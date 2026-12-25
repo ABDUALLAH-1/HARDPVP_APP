@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Card, Label } from '@heroui/react';
-import { TriangleAlert } from 'lucide-react';
 import type { InviteTrackerConfig } from '@rockhard/shared';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
+import { Warning } from '../../components/common/Warning.js';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { tx } from '../../i18n/tx.js';
@@ -36,16 +36,11 @@ export function InviteTrackerPage() {
       ) : (
         <div className="space-y-6 pb-20">
           {status && !status.canSeeInvites && (
-            <Card className="border border-warning/40 bg-warning/10" role="alert">
-              <Card.Content className="flex items-start gap-2 text-sm">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                <p>
-                  {tx(
-                    'RockHard Bot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.'
-                  )}
-                </p>
-              </Card.Content>
-            </Card>
+            <Warning>
+              {tx(
+                'RockHard Bot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.'
+              )}
+            </Warning>
           )}
           <Card>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
