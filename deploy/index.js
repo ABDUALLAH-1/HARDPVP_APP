@@ -101,6 +101,8 @@ function plan(env, key) {
     // How the bot asks the backend about Players.
     GAME_URL: `http://127.0.0.1:${env.PORT || 20049}`,
     GAME_KEY: key,
+    // The bot updates itself with npm, and the home folder that the host names does not exist.
+    npm_config_cache: env.npm_config_cache || path.join(__dirname, '.npm'),
   });
   // The bot shares the 400 MB of the host with the game.
   bot.CARD_MEMORY_LIMIT_MB ||= '260';
