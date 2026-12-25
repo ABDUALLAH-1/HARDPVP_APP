@@ -8,6 +8,7 @@ Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds 
 
 - **Setting it up (Arabic):** [docs/SETUP.md](docs/SETUP.md)
 - **How it works and the rules it follows:** [docs/PLAN.md](docs/PLAN.md)
+- **The Discord bot:** [docs/BOT.md](docs/BOT.md)
 - **What the words mean:** [CONTEXT.md](CONTEXT.md)
 - **Why it is built this way:** [docs/adr](docs/adr)
 
