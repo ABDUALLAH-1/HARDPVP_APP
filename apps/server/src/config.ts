@@ -36,6 +36,8 @@ const schema = z.object({
     .default('')
     .transform((value) => value.split(',').map((id) => id.trim()).filter(Boolean)),
   GITHUB_REPO: z.string().default('ABDUALLAH-1/HARDPVP_APP'),
+  /** Where RockHard Bot listens on this machine. Without it, the dashboard's addresses do not exist. */
+  BOT_PORT: z.coerce.number().int().optional(),
   /** Lets test players sign in without Discord. Never set this on the real server. */
   DEV_LOGIN: flag,
 });

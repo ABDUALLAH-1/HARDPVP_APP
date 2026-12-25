@@ -1,0 +1,362 @@
+@import '@fontsource-variable/saira/wdth.css';
+@import '@fontsource-variable/cairo';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@heroui/styles';
+
+/* The same black, white and ice as the HARDPVP app and website. There is no light version of either. */
+:root,
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --font-sans: 'Saira Variable', 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  --deep: #004aad;
+  --ice: #5de0e6;
+  --brand: linear-gradient(100deg, var(--deep), var(--ice));
+  /* The slope of the H in the logo: 482 across for every 1000 down. */
+  --slope: 0.482;
+  --radius: 1.5px;
+  --field-radius: 2px;
+  --background: #000;
+  --foreground: #fff;
+  --surface: #000;
+  --surface-foreground: #fff;
+  --surface-secondary: #0f0f0f;
+  --surface-tertiary: #1f1f1f;
+  --overlay: #000;
+  --overlay-foreground: #fff;
+  --muted: #b8b8b8;
+  --faint: #8f8f8f;
+  --accent: var(--ice);
+  --accent-foreground: #000;
+  --default: #1c1c1c;
+  --default-foreground: #fff;
+  --border: #242424;
+  --separator: #242424;
+  --focus: var(--ice);
+  --field-background: #0f0f0f;
+  --field-foreground: #fff;
+  --field-placeholder: #8f8f8f;
+  --field-border: #3b3b3b;
+  --success: var(--ice);
+  --warning: #ff5a68;
+  --danger: #ff5a68;
+}
+
+/* The app has one colour for "good" and one for "look out", so every shade in the pages becomes one of them. */
+@theme {
+  --color-faint: #8f8f8f;
+  --color-emerald-400: #5de0e6;
+  --color-amber-200: #fff;
+  --color-amber-300: #fff;
+  --color-amber-400: #fff;
+  --color-amber-500: #fff;
+  --color-red-200: #ff9aa3;
+  --color-red-300: #ff5a68;
+  --color-red-400: #ff5a68;
+  --color-red-500: #ff5a68;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.95rem;
+  --text-sm--line-height: 1.5;
+}
+
+@layer components {
+  /* Text boxes fill their field, so the label sits above them. Width utilities (w-36, flex-1) still win. */
+  .input,
+  .textarea {
+    width: 100%;
+  }
+
+  /* Sections are held apart by a line and space, never by a box. */
+  .card {
+    gap: 1rem;
+    padding: 1.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .card__title {
+    font-size: 1.15rem;
+    font-weight: 680;
+  }
+
+  .button {
+    height: 2.35rem;
+    border: 0;
+    border-radius: 2px;
+    background: #1c1c1c;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .button:hover,
+  .button[data-hovered='true'] {
+    background: #2e2e2e;
+  }
+  .button--ghost {
+    background: none;
+  }
+  .button--danger {
+    color: var(--danger);
+  }
+  /* The slanted white action of the app. Its focus is a colour, because a ring would be cut off. */
+  .button--primary {
+    --lean: calc(2.35rem * var(--slope));
+    padding-inline: calc(var(--lean) + 0.5rem);
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font-weight: 750;
+    font-stretch: 112%;
+    clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  }
+  .button--primary:hover,
+  .button--primary[data-hovered='true'],
+  .button--primary[data-focus-visible='true'] {
+    background: var(--ice);
+  }
+
+  .tabs__list-container {
+    border-radius: 0;
+    border-bottom: 1px solid var(--border);
+    background: none;
+  }
+  .tabs__list {
+    padding: 0;
+  }
+  .tabs__tab {
+    width: auto;
+    height: 2.6rem;
+    border-radius: 0;
+    font-weight: 600;
+  }
+  .tabs__tab[data-selected='true'],
+  .tabs__tab[aria-selected='true'] {
+    color: #fff;
+    box-shadow: none;
+  }
+  .tabs__panel {
+    padding: 0;
+  }
+  /* The line under the tabs is enough above the first section. */
+  .tabs__panel > .card:first-child,
+  .tabs__panel > :first-child > .card:first-child {
+    padding-top: 0.75rem;
+    border-top: 0;
+  }
+  .tabs__indicator {
+    top: auto;
+    bottom: 0;
+    height: 2px;
+    border-radius: 0;
+    background: var(--brand);
+    box-shadow: none;
+  }
+
+  .switch__control,
+  .switch__thumb {
+    border-radius: 2px;
+  }
+  .switch {
+    --switch-control-bg: #2e2e2e;
+  }
+
+  .chip {
+    border-radius: 2px;
+    font-weight: 600;
+  }
+
+  .modal__dialog,
+  .drawer__dialog {
+    border-radius: 4px;
+    background: #000;
+    box-shadow:
+      0 0 0 1px #2b2b2b,
+      0 1.6rem 5rem rgb(0 0 0 / 0.6);
+  }
+  .modal__heading {
+    font-size: 1.3rem;
+    font-weight: 720;
+    font-stretch: 112%;
+  }
+  .toast {
+    border: 0;
+    border-inline-start: 4px solid #fff;
+    border-radius: 0;
+    background: #161616;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 35%, transparent);
+  color: var(--foreground);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.rh-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name of the bot, set wide and heavy like the HARDPVP app does. */
+.rh-name {
+  font-family: 'Saira Variable', sans-serif;
+  font-weight: 750;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+}
+
+/* The title of a page, as in the app. */
+.rh-title {
+  font-size: 1.9rem;
+  line-height: 1.15;
+  font-weight: 720;
+  font-stretch: 112%;
+}
+
+/* The one big action of a page, as on the website. */
+.rh-go {
+  display: inline-block;
+  padding: 1rem 3.25rem;
+  background: #fff;
+  color: #000;
+  font-size: 1.125rem;
+  font-weight: 750;
+  font-stretch: 118%;
+  white-space: nowrap;
+  clip-path: polygon(28px 0, 100% 0, calc(100% - 28px) 100%, 0 100%);
+  transition: background-color 130ms;
+}
+.rh-go:hover,
+.rh-go:focus-visible {
+  background: var(--ice);
+}
+
+/* Words in the title bar. */
+.rh-word {
+  padding: 0.35rem 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.rh-word:hover {
+  color: #fff;
+}
+.rh-word[aria-current='page'] {
+  color: #fff;
+  text-decoration: underline 2px var(--ice);
+  text-underline-offset: 0.45rem;
+}
+.rh-word.text-danger {
+  color: var(--danger);
+}
+
+/* The pages of one group. */
+.rh-tab {
+  flex: none;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rh-tab:hover {
+  color: #fff;
+}
+.rh-tab[aria-current='page'] {
+  color: #fff;
+  border-image: var(--brand) 1;
+}
+
+.rh-key {
+  place-items: center;
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  font: 700 0.75rem/1 var(--font-sans);
+}
+
+.rh-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2rem;
+  background: #1c1c1c;
+  object-fit: cover;
+  clip-path: polygon(calc(2rem * var(--slope)) 0, 100% 0, calc(100% - 2rem * var(--slope)) 100%, 0 100%);
+}
+
+/* Validation after interaction only */
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: var(--danger) !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Responsive table wrapper (mobile card fallback support) */
+.rh-table-container {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+/* Arabic pages: commands, variables and typed text such as "h!" keep their own direction. */
+[dir='rtl'] :is(code, kbd, span.font-mono) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] pre {
+  direction: ltr;
+  text-align: left;
+}
+[dir='rtl'] :is(input, textarea) {
+  unicode-bidi: plaintext;
+}
+
+/* Isolated Discord Embed / Components V2 Preview surfaces */
+.discord-preview-dark {
+  color-scheme: dark;
+  background-color: #2b2d31;
+  color: #dbdee1;
+  border: 1px solid #1e1f22;
+}
+
+.discord-preview-light {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #313338;
+  border: 1px solid #e3e5e8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

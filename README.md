@@ -8,6 +8,7 @@ Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds 
 
 - **Setting it up (Arabic):** [docs/SETUP.md](docs/SETUP.md)
 - **How it works and the rules it follows:** [docs/PLAN.md](docs/PLAN.md)
+- **The Discord bot:** [docs/BOT.md](docs/BOT.md)
 - **What the words mean:** [CONTEXT.md](CONTEXT.md)
 - **Why it is built this way:** [docs/adr](docs/adr)
 
@@ -52,5 +53,7 @@ Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` 
 ## Releasing
 
 Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch. When the checks pass, GitHub publishes the installer and the backend. Installed apps offer the update by themselves, and the host picks up the backend on its next restart.
+
+The Discord bot in `bot/` has its own releases, published when that folder changes on the default branch.
 
 HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.

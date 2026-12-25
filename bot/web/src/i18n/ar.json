@@ -1,0 +1,63 @@
+{
+  "nav": {
+    "settings": "الإعدادات الأساسية",
+    "commands": "الأوامر",
+    "usageLogs": "سجلات الاستخدام",
+    "docs": "الشروحات",
+    "login": "تسجيل الدخول بديسكورد",
+    "logout": "تسجيل الخروج",
+    "commandPalette": "بحث سريع (Ctrl+K)"
+  },
+  "common": {
+    "save": "حفظ التغييرات",
+    "discard": "إعادة ضبط",
+    "unsavedTitle": "لديك تغييرات غير محفوظة",
+    "savedSuccess": "تم الحفظ.",
+    "enabled": "مفعّل",
+    "disabled": "معطّل",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "search": "بحث...",
+    "loading": "جاري تحميل RockHard Bot...",
+    "noResults": "لا توجد نتائج مطابقة.",
+    "selectChannel": "اختر قناة...",
+    "selectRole": "اختر رتبة...",
+    "selectRoles": "اختر الرتب...",
+    "selectChannels": "اختر القنوات...",
+    "copied": "تم النسخ!"
+  },
+  "overview": {
+    "activeCases": "الحالات النشطة",
+    "openSuggestions": "الاقتراحات",
+    "pendingAppeals": "طلبات فك الحظر"
+  },
+  "palette": {
+    "placeholder": "اكتب أمراً، >إجراء، /إضافة، #إعداد، أو ?شرح...",
+    "hintActions": "> الإجراءات",
+    "hintPlugins": "/ الإضافات",
+    "hintSettings": "# الإعدادات",
+    "hintDocs": "? الشروحات",
+    "noMatches": "لا توجد عناصر مطابقة لبحثك."
+  },
+  "builders": {
+    "modeText": "نص عادي",
+    "modeEmbed": "رسالة إيمبد",
+    "modeComponentsV2": "مكونات V2",
+    "variablesHelp": "مرجع المتغيرات",
+    "allowMentions": "السماح بالمنشن"
+  },
+  "forms": {
+    "submit": "إرسال النموذج",
+    "loginRequired": "سجل الدخول بحساب ديسكورد لإرسال هذا النموذج.",
+    "submittedSuccess": "تم إرسال طلبك بنجاح!"
+  },
+  "appeals": {
+    "portalTitle": "بوابة طلبات فك الحظر",
+    "notBanned": "أنت غير محظور حالياً في هذا السيرفر.",
+    "submitAppeal": "إرسال طلب فك الحظر"
+  },
+  "suggestions": {
+    "boardTitle": "لوحة الاقتراحات كانبان",
+    "addColumn": "إضافة عمود"
+  }
+}

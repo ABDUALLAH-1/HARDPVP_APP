@@ -120,3 +120,33 @@ _Avoid_: Global voice, zone chat
 **Team Voice**:
 Voice between the members of one Team during a Match, regardless of distance.
 _Avoid_: Party chat
+
+### Discord
+
+**RockHard Bot**:
+The Discord bot that serves the HARDPVP Discord server and no other, together with its dashboard.
+_Avoid_: NightBot (a separate product it was copied from), the app
+
+**Member**:
+Anyone in the HARDPVP Discord server. A Member becomes a Player once both accounts are linked.
+_Avoid_: User, Player
+
+**Plugin**:
+A part of RockHard Bot with its own dashboard page and its own on/off switch.
+_Avoid_: Category (a group of Discord channels), module
+
+**Setup**:
+The step that matches what every Plugin needs with the channels and roles the Discord server already has, and creates only what is missing after an admin has seen the list.
+_Avoid_: Install, wizard
+
+**Discord Ban**:
+A ban from the HARDPVP Discord server. On its own it does not stop anyone from playing.
+_Avoid_: Ban on its own
+
+**Game Ban**:
+A ban from HARDPVP matches and the Game Server. On its own it does not remove anyone from Discord.
+_Avoid_: Ban on its own
+
+**Queue Alert**:
+A Discord message telling Members who asked for it that someone is waiting in a Queue. It never puts anyone in the Queue.
+_Avoid_: Queue invite, ping

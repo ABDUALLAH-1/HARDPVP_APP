@@ -28,6 +28,21 @@ jobs:
         env:
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017
 
+  bot:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: bot }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: bot/package-lock.json }
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -123,3 +138,39 @@ jobs:
             --notes "Download the setup file below and run it. Windows may warn that the publisher is unknown: choose More info, then Run anyway." \
             apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe \
             apps/server/dist/server.mjs apps/server/dist/server.mjs.sha256
+
+  # Publishes RockHard Bot when its folder changed. The server installs it at its next restart.
+  # It is never marked as the latest release: that is where the app and the backend get theirs.
+  bot-release:
+    needs: [backend, bot]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bot-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run: { working-directory: bot }
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          code=$(git rev-parse --short=12 HEAD:bot)
+          newest=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("bot-"))] | sort_by(.publishedAt) | last | .tagName // ""')
+          echo "tag=bot-$GITHUB_RUN_NUMBER-$code" >> "$GITHUB_OUTPUT"
+          case "$newest" in *-"$code") echo "new=false" ;; *) echo "new=true" ;; esac >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.new == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: bot/package-lock.json }
+      - if: steps.version.outputs.new == 'true'
+        run: |
+          npm ci
+          npm run build
+          npm run package -- "${{ steps.version.outputs.tag }}"
+          cp deploy/updater.mjs release/rockhard-updater.mjs
+          gh release create "${{ steps.version.outputs.tag }}" --target "$GITHUB_SHA" --latest=false --prerelease \
+            --title "RockHard Bot ${{ steps.version.outputs.tag }}" --notes "The Discord bot. The server installs it by itself." \
+            release/rockhard-release.tar.gz release/rockhard-updater.mjs

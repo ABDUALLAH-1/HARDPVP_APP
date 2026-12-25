@@ -1,0 +1,63 @@
+{
+  "nav": {
+    "settings": "Core Settings",
+    "commands": "Commands",
+    "usageLogs": "Usage Logs",
+    "docs": "Documentation",
+    "login": "Login with Discord",
+    "logout": "Logout",
+    "commandPalette": "Quick Search (Ctrl+K)"
+  },
+  "common": {
+    "save": "Save Changes",
+    "discard": "Reset",
+    "unsavedTitle": "You have unsaved changes",
+    "savedSuccess": "Saved.",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "search": "Search...",
+    "loading": "Loading RockHard Bot...",
+    "noResults": "No matching items found.",
+    "selectChannel": "Select channel...",
+    "selectRole": "Select role...",
+    "selectRoles": "Select roles...",
+    "selectChannels": "Select channels...",
+    "copied": "Copied!"
+  },
+  "overview": {
+    "activeCases": "Active Cases",
+    "openSuggestions": "Suggestions",
+    "pendingAppeals": "Pending Appeals"
+  },
+  "palette": {
+    "placeholder": "Type a command,, >action, /plugin, #setting, or ?docs...",
+    "hintActions": "> Actions",
+    "hintPlugins": "/ Plugins",
+    "hintSettings": "# Settings",
+    "hintDocs": "? Docs",
+    "noMatches": "No matching plugins, actions, or docs."
+  },
+  "builders": {
+    "modeText": "Plain Text",
+    "modeEmbed": "Rich Embed",
+    "modeComponentsV2": "Components V2",
+    "variablesHelp": "Variables Reference",
+    "allowMentions": "Allow Mentions"
+  },
+  "forms": {
+    "submit": "Submit Application",
+    "loginRequired": "Sign in with Discord to submit this form.",
+    "submittedSuccess": "Your application has been submitted cleanly!"
+  },
+  "appeals": {
+    "portalTitle": "Ban Appeal Portal",
+    "notBanned": "You are not currently banned in this server.",
+    "submitAppeal": "Submit Ban Appeal"
+  },
+  "suggestions": {
+    "boardTitle": "Suggestions Kanban Board",
+    "addColumn": "Add Column"
+  }
+}
