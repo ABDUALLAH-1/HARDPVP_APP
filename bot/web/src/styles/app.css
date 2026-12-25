@@ -1,0 +1,166 @@
+@import '@heroui/styles';
+
+:root,
+.light,
+[data-theme='light'] {
+  --font-sans: 'Inter', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --background: #f4f7fc;
+  --foreground: #0b1220;
+  --surface: #ffffff;
+  --surface-foreground: #0b1220;
+  --surface-secondary: #eaf0fa;
+  --surface-tertiary: #dce6f5;
+  --overlay: #ffffff;
+  --overlay-foreground: #0b1220;
+  --muted: #5a6780;
+  --accent: #0485f7;
+  --accent-foreground: #ffffff;
+  --default: #e2eaf6;
+  --default-foreground: #0f172a;
+  --border: #cbd5e1;
+  --separator: #dbe4f0;
+  --focus: #0485f7;
+  --field-background: #ffffff;
+  --field-foreground: #0b1220;
+  --field-placeholder: #64748b;
+  --field-border: #cbd5e1;
+  --success: #17c964;
+  --warning: #f5a524;
+  --danger: #f31260;
+}
+
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+  /* Matches heroui.com: neutral near-black, grey surfaces, one blue accent. */
+  --background: #050506;
+  --foreground: #fafafa;
+  --surface: #121214;
+  --surface-foreground: #fafafa;
+  --surface-secondary: #1c1c1f;
+  --surface-tertiary: #242427;
+  --overlay: #121214;
+  --overlay-foreground: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #0485f7;
+  --accent-foreground: #ffffff;
+  --default: #232326;
+  --default-foreground: #fafafa;
+  --border: #27272a;
+  --separator: #1f1f22;
+  --focus: #0485f7;
+  --field-background: #121214;
+  --field-foreground: #fafafa;
+  --field-placeholder: #71717a;
+  --field-border: #27272a;
+  --success: #17c964;
+  --warning: #f5a524;
+  --danger: #f31260;
+}
+
+/* Text boxes fill their field, so the label sits above them. Width utilities (w-36, flex-1) still win. */
+@layer components {
+  .input,
+  .textarea {
+    width: 100%;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 40%, transparent);
+  color: var(--foreground);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.nb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain bordered card used across dashboard pages. */
+.nb-glow-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* Landing preview light field, from the reference: blue and violet behind the product frame. */
+.nb-light-field {
+  background:
+    radial-gradient(60% 70% at 50% 0%, rgb(4 133 247 / 0.7), transparent 70%),
+    radial-gradient(45% 60% at 12% 35%, rgb(124 58 237 / 0.6), transparent 70%),
+    radial-gradient(45% 60% at 88% 35%, rgb(37 99 235 / 0.55), transparent 70%), #07070a;
+}
+
+/* Validation after interaction only */
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: var(--danger) !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Responsive table wrapper (mobile card fallback support) */
+.nb-table-container {
+  container-type: inline-size;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Arabic pages: commands, variables and typed text such as "n!" keep their own direction. */
+[dir='rtl'] :is(code, kbd, span.font-mono) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] pre {
+  direction: ltr;
+  text-align: left;
+}
+[dir='rtl'] :is(input, textarea) {
+  unicode-bidi: plaintext;
+}
+
+/* Isolated Discord Embed / Components V2 Preview surfaces */
+.discord-preview-dark {
+  color-scheme: dark;
+  background-color: #2b2d31;
+  color: #dbdee1;
+  border: 1px solid #1e1f22;
+}
+
+.discord-preview-light {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #313338;
+  border: 1px solid #e3e5e8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

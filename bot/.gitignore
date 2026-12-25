@@ -1,0 +1,15 @@
+node_modules/
+dist/
+web/dist/
+release/
+.env
+.env.local
+*.log
+.superpowers/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Deploy archives
+*.tar.gz
+*.tgz
