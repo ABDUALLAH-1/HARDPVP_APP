@@ -10,6 +10,18 @@ A competitive PvP community that runs inside one ER:LC private server. HARDPVP o
 A person whose Discord and Roblox accounts are both linked to one HARDPVP account.
 _Avoid_: User, member, account
 
+**ID**:
+The permanent number of a Player, such as #507. It never changes and is what staff use to find or punish a Player.
+_Avoid_: Player number, Discord ID, Roblox ID (always name those in full)
+
+**Discord Name**:
+The name and picture a Player chose on Discord. It is how they present themselves and proves nothing, because anyone can change it at any time.
+_Avoid_: Nickname, Discord username (the unique handle, which only the Player and staff see)
+
+**Roblox Account**:
+The Roblox account a Player fights with. The Player's name in the Game Server, their Matches and their full-body avatar come from it.
+_Avoid_: Main account, in-game name
+
 **Party**:
 Players who joined together so they enter a Queue as one unit and land on the same Team.
 _Avoid_: Squad, group, lobby

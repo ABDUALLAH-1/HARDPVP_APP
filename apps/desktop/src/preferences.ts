@@ -12,6 +12,8 @@ export interface Preferences {
   soundVolume: number;
   hudScale: number;
   hudTop: number;
+  /** The game keeps the keyboard while something is open. */
+  keepPlaying: boolean;
   showHud: boolean;
   showFeed: boolean;
   /** Volume per player id, 0 to 2. Missing means 1. */
@@ -30,6 +32,7 @@ const defaults: Preferences = {
   soundVolume: 0.6,
   hudScale: 1,
   hudTop: 12,
+  keepPlaying: true,
   showHud: true,
   showFeed: true,
   playerVolume: {},

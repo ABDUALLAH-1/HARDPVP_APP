@@ -39,7 +39,7 @@ pub fn run() {
             browser::browser_wait,
             game::game_state,
             game::set_keys,
-            game::set_interactive,
+            game::set_reach,
             update::update_find,
             update::update_install,
         ])

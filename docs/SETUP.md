@@ -51,6 +51,7 @@ PUBLIC_URL=https://hardpvp.awtadlabs.com
 MONGODB_URI=
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
+DISCORD_BOT_TOKEN=
 ROBLOX_CLIENT_ID=
 ROBLOX_CLIENT_SECRET=
 ERLC_SERVER_KEY=
@@ -59,6 +60,8 @@ LIVEKIT_API_KEY=
 LIVEKIT_API_SECRET=
 OWNER_DISCORD_IDS=
 ```
+
+`DISCORD_BOT_TOKEN` بيحدّث صور وأسامي اللاعبين من Discord مرة في اليوم. من نفس صفحة التطبيق في Discord Developer Portal: **Bot** ثم **Reset Token**. البوت مش محتاج صلاحيات ومش لازم يدخل أي سيرفر. من غيره كل حاجة بتشتغل، بس الصورة بتتحدّث لما اللاعب يسجّل دخول تاني بس.
 
 `OWNER_DISCORD_IDS` هو الـ Discord user ID بتاعك، عشان تدخل لوحة الستاف من أول مرة. بعد كده الصلاحيات بتيجي من السيرفر نفسه: صاحب السيرفر والـ co-owners والـ admins والـ mods.
 

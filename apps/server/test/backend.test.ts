@@ -26,6 +26,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     if (url.hostname === '127.0.0.1') return fetch(input, init);
     const answer = (body: unknown) => Response.json(body);
     if (url.pathname.endsWith('/token')) return answer({ access_token: 'access' });
+    if (url.pathname.endsWith('/users/777')) {
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bot bot-token');
+      return answer({ id: '777', username: 'raw2', global_name: 'Nour 2', avatar: 'abc' });
+    }
     if (url.hostname === 'discord.com') return answer({ id: '777', username: 'raw', global_name: 'Nour', avatar: null });
     if (url.pathname === '/oauth/v1/userinfo') return answer({ sub: '9001', preferred_username: 'NourRblx', name: 'Nour' });
     if (url.pathname === '/v1/usernames/users') {
@@ -73,6 +77,7 @@ describe.skipIf(!uri)('the whole backend', () => {
       DEV_LOGIN: 'true',
       DISCORD_CLIENT_ID: 'd',
       DISCORD_CLIENT_SECRET: 'd',
+      DISCORD_BOT_TOKEN: 'bot-token',
       ROBLOX_CLIENT_ID: 'r',
       ROBLOX_CLIENT_SECRET: 'r',
       LIVEKIT_URL: 'wss://voice.test',
@@ -115,7 +120,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     const discord = await signIn('discord');
     expect(discord.home.origin).toBe('http://127.0.0.1:5123');
     const first = await discord.claim();
-    expect(first.body.me).toMatchObject({ discord: { username: 'Nour' }, roblox: null, role: 'player' });
+    expect(first.body.me).toMatchObject({ discord: { username: 'raw', name: 'Nour', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png' }, roblox: null, role: 'player' });
     const again = await discord.claim();
     expect(again.status).toBe(400);
     const linked = await (await signIn('roblox', first.body.token)).claim();
@@ -291,6 +296,38 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(await d.ask({ t: 'queue.join', modes: ['2v2'], ranked: false })).toMatchObject({ code: 'cooldown' });
     await fight(a, b);
     expect(a.match!.result!.moves).toEqual({});
+  });
+
+  it('keeps Discord accounts between the player and staff, and brings them up to date', async () => {
+    const [owner, a] = [people.get('HardOwner')!, people.get('Alpha')!];
+    const old = { id: '777', username: 'Old Name', avatarUrl: '' };
+    const { _id: id, number } = (await backend.store.players.findOne({ 'discord.id': '777' }))!;
+    // Written by an older version, which mistook the shown name for the username.
+    await backend.store.players.updateOne({ _id: id }, { $set: { discord: old as never } });
+    await backend.store.open();
+    expect((await backend.store.players.findOne({ _id: id }))!.discord).toMatchObject({ username: '', name: 'Old Name' });
+
+    await owner.get(`/v1/players/${id}`);
+    const name = async () => (await owner.get(`/v1/players/${id}`)).profile;
+    for (let i = 0; i < 100 && (await name()).discordName !== 'Nour 2'; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(await name()).toMatchObject({
+      discordName: 'Nour 2',
+      name: 'FarAway',
+      discord: { id: '777', username: 'raw2' },
+      avatarUrl: 'https://cdn.discordapp.com/avatars/777/abc.png?size=128',
+      bodyUrl: 'https://tr.rbxcdn.com/a.png',
+    });
+    expect((await a.get(`/v1/players/${id}`)).profile.discord).toBeNull();
+    expect((await a.get(`/v1/players/${a.id}`)).profile.discord).toEqual({ id: 'dev-101', username: 'Alpha' });
+
+    const found = async (who: TestPlayer, q: string) =>
+      (await who.get(`/v1/players?q=${encodeURIComponent(q)}`)).players.map((p: { id: string }) => p.id);
+    expect(await found(a, `#${number}`)).toContain(id);
+    expect(await found(a, 'nour')).toEqual([id]);
+    expect(await found(owner, 'raw2')).toEqual([id]);
+    expect(await found(owner, '777')).toEqual([id]);
+    expect(await found(a, 'raw2')).toEqual([]);
+    expect(await found(a, '777')).toEqual([]);
   });
 
   it('connects friends', async () => {

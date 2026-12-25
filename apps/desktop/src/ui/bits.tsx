@@ -1,6 +1,8 @@
 import type { PlayerCard, PresenceState } from '@hardpvp/shared';
+import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
+import { notify } from '../state.ts';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
 
@@ -27,7 +29,73 @@ export function Avatar({ src, name, size = '2.4rem', leaning }: { src: string; n
   return <img className={className} style={style} src={src} alt="" draggable={false} onError={() => setBroken(true)} />;
 }
 
-export const playerNumber = (n: number): string => `#${String(n).padStart(4, '0')}`;
+/** The whole Roblox avatar, standing on the lower edge of its box. `hidden` keeps who it is a secret. */
+export function Body({ src, height, hidden, className = '' }: { src: string; height: string; hidden?: boolean; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  return (
+    <span className={`body ${className}`} style={{ '--tall': height } as CSSProperties} aria-hidden>
+      {hidden || !src || broken ? (
+        <svg viewBox="0 0 75 100">
+          <path d="M28 0h19q5 0 5 5v14q0 4-4 4h9l16 3v32H60V46l-3 12v42H39V66h-3v34H18V58l-3-12v12H2V26l16-3h9q-4 0-4-4V5q0-5 5-5z" />
+        </svg>
+      ) : (
+        <img src={src} alt="" draggable={false} onError={() => setBroken(true)} />
+      )}
+    </span>
+  );
+}
+
+/** Who a player is, always in this order: Discord name, Roblox username, ID. */
+export function PlayerName({ player: p, size, center, mark }: { player: PlayerCard; size?: 'big'; center?: boolean; mark?: ReactNode }) {
+  return (
+    <span className={`who ${size ?? ''} ${center ? 'center' : ''}`}>
+      <strong>
+        {/* A backend from before the names were split does not send this one. */}
+        <bdi className="cut">{p.discordName || p.name}</bdi>
+        {mark}
+      </strong>
+      <span>
+        <span className="cut">@{p.name}</span> <b className="num">{playerNumber(p.number)}</b>
+      </span>
+    </span>
+  );
+}
+
+/** The newer clipboard call only works in a window that has the focus, and on the overlay the game has it. */
+function toClipboard(text: string): boolean {
+  const fill = (event: ClipboardEvent) => {
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', text);
+  };
+  document.addEventListener('copy', fill, { once: true });
+  const copied = document.execCommand('copy');
+  document.removeEventListener('copy', fill);
+  return copied;
+}
+
+/** A value that is copied when pressed. */
+export function Copy({ label, value }: { label: string; value: string }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 1_500);
+    return () => clearTimeout(timer);
+  }, [done]);
+  const copy = () => {
+    if (toClipboard(value)) setDone(true);
+    else notify({ tone: 'bad', title: 'Windows did not let us copy that. Try again.' });
+  };
+  return (
+    <button type="button" className="copy" onClick={copy} aria-label={`Copy ${label}`}>
+      <span className="faint">{done ? 'Copied' : label}</span>
+      <span className="num">{value}</span>
+      {done ? <IconCheck size="1.05rem" color="var(--ice)" /> : <IconCopy size="1.05rem" />}
+    </button>
+  );
+}
+
+export const playerNumber = (n: number): string => `#${n}`;
 
 const PRESENCE: Record<PresenceState, [string, string]> = {
   offline: ['', 'Offline'],
@@ -51,10 +119,8 @@ export function Person({ player, detail, end, onOpen }: { player: PlayerCard; de
     <>
       <Avatar src={player.avatarUrl} name={player.name} />
       <span className="grow">
-        <strong className="cut" style={{ display: 'block', lineHeight: 1.25 }}>
-          {player.name}
-        </strong>
-        {detail ?? <span className="faint num">{playerNumber(player.number)}</span>}
+        <PlayerName player={player} />
+        {detail}
       </span>
     </>
   );

@@ -10,8 +10,8 @@ describe.skipIf(!uri)('ranks in the database', () => {
   const people = new People(store, Date.now, []);
   const player = (number: number, solo: Record<string, unknown>) => {
     const id = `p${number}`;
-    const doc = newPlayer(id, number, { id: `d${number}`, username: id, avatarUrl: '' }, 0);
-    const roblox = { id: `r${number}`, username: id, displayName: id, avatarUrl: '', linkedAt: 0, avatarAt: 0 };
+    const doc = newPlayer(id, number, { id: `d${number}`, username: id, name: id, avatarUrl: '', checkedAt: 0 }, 0);
+    const roblox = { id: `r${number}`, username: id, displayName: id, bodyUrl: '', linkedAt: 0, avatarAt: 0 };
     return { ...doc, roblox, ladders: { ...doc.ladders, solo: { wins: 0, losses: 0, streak: 0, ...solo } } } as typeof doc;
   };
   const label = async (id: string) => people.rank((await store.players.findOne({ _id: id }))!, 'solo').label;
@@ -51,7 +51,8 @@ describe.skipIf(!uri)('ranks in the database', () => {
     // Two bars later the place is theirs, before anything is read from the database again.
     eleventh.ladders.solo.bars += 2;
     expect(people.rank(eleventh, 'solo').label).toBe('HARDINET');
-    const profile = await people.profile((await store.players.findOne({ _id: 'p110' }))!, 'p1', 'offline');
+    const viewer = (await store.players.findOne({ _id: 'p100' }))!;
+    const profile = await people.profile((await store.players.findOne({ _id: 'p110' }))!, viewer, 'offline');
     expect(profile.ladders.solo).toMatchObject({ place: 11, best: { label: 'Master III' } });
   });
 });

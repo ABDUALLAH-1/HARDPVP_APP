@@ -5,6 +5,7 @@ import {
   LADDERS,
   PLACEMENT_MATCHES,
   rankOf,
+  roleAtLeast,
   type Board,
   type Ladder,
   type LadderStats,
@@ -141,9 +142,10 @@ export class People {
     return {
       id: doc._id,
       number: doc.number,
-      name: doc.roblox?.username ?? doc.discord.username,
-      displayName: doc.roblox?.displayName ?? doc.discord.username,
-      avatarUrl: doc.roblox?.avatarUrl || doc.discord.avatarUrl,
+      name: doc.roblox?.username ?? doc.discord.name,
+      discordName: doc.discord.name,
+      avatarUrl: doc.discord.avatarUrl,
+      bodyUrl: doc.roblox?.bodyUrl ?? '',
       ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
     };
   }
@@ -155,9 +157,9 @@ export class People {
       id: doc._id,
       number: doc.number,
       role: this.role(doc),
-      discord: { username: doc.discord.username, avatarUrl: doc.discord.avatarUrl },
+      discord: { username: doc.discord.username, name: doc.discord.name, avatarUrl: doc.discord.avatarUrl },
       roblox: roblox
-        ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName, avatarUrl: roblox.avatarUrl }
+        ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName }
         : null,
       bio: doc.bio,
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
@@ -171,7 +173,13 @@ export class People {
     return doc.ban !== null && (doc.ban.until === null || doc.ban.until > this.#now());
   }
 
-  async profile(doc: PlayerDoc, viewerId: string, presence: PresenceState): Promise<PlayerProfile> {
+  /** Discord accounts are private: the player and those who can punish see them. */
+  seesDiscord(viewer: PlayerDoc): boolean {
+    return roleAtLeast(this.role(viewer), 'moderator');
+  }
+
+  async profile(doc: PlayerDoc, viewer: PlayerDoc, presence: PresenceState): Promise<PlayerProfile> {
+    const viewerId = viewer._id;
     const link =
       viewerId === doc._id
         ? null
@@ -200,6 +208,8 @@ export class People {
       stats: doc.stats,
       relation,
       bannedUntil: this.isBanned(doc) ? (doc.ban!.until ?? Number.MAX_SAFE_INTEGER) : null,
+      discord:
+        viewerId === doc._id || this.seesDiscord(viewer) ? { id: doc.discord.id, username: doc.discord.username } : null,
     };
   }
 
@@ -286,17 +296,25 @@ export class People {
     return this.#row(own, own.value, (ahead?.n ?? 0) + 1);
   }
 
-  async search(text: string): Promise<PlayerCard[]> {
-    const query = text.trim().replace(/^#/, '');
+  /** By ID, Roblox name or Discord name. Those who see Discord accounts can also search by username and Discord ID. */
+  async search(text: string, viewer: PlayerDoc): Promise<PlayerCard[]> {
+    const query = text.trim().replace(/^[#@]/, '');
     if (query.length < 1) return [];
     const starts = { $regex: `^${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, $options: 'i' };
-    const matches: Filter<PlayerDoc>[] = [{ 'roblox.username': starts }, { 'roblox.displayName': starts }];
-    if (/^\d{1,9}$/.test(query)) matches.push({ number: Number(query) });
+    const matches: Filter<PlayerDoc>[] = [{ 'roblox.username': starts }, { 'roblox.displayName': starts }, { 'discord.name': starts }];
+    const number = /^\d{1,9}$/.test(query) ? Number(query) : null;
+    if (number !== null) matches.push({ number });
+    if (this.seesDiscord(viewer)) matches.push({ 'discord.username': starts }, { 'discord.id': query });
     const docs = await this.#store.players
       .find({ roblox: { $ne: null }, $or: matches } as Filter<PlayerDoc>)
       .limit(20)
       .toArray();
-    return docs.map((doc) => this.card(doc));
+    if (number !== null && !docs.some((doc) => doc.number === number)) {
+      const exact = await this.#store.players.findOne({ number, roblox: { $ne: null } });
+      if (exact) docs.push(exact);
+    }
+    // Whoever types an ID wants that player, not someone whose name starts with the same digits.
+    return docs.sort((a, b) => Number(b.number === number) - Number(a.number === number)).map((doc) => this.card(doc));
   }
 
   async history(playerId: string, before: number | null): Promise<MatchSummary[]> {

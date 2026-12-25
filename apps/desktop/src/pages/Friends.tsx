@@ -25,8 +25,8 @@ export function Friends() {
         <TextInput
           style={{ width: '22rem' }}
           leftSection={<IconSearch size="1.1rem" />}
-          placeholder="Find a player by name or number"
-          aria-label="Find a player by name or number"
+          placeholder="Find a player by name or ID"
+          aria-label="Find a player by name or ID"
           value={text}
           onChange={(e) => setText(e.currentTarget.value)}
         />

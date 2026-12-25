@@ -23,7 +23,7 @@ const arena = (id: string, x: number, y: number): Arena => ({
 });
 const card = (id: string): PlayerCard => {
   const rank = rankOf({ bars: 13, played: 0 });
-  return { id, number: Number(id), name: `Player${id}`, displayName: `P${id}`, avatarUrl: '', ranks: { solo: rank, team: rank } };
+  return { id, number: Number(id), name: `Player${id}`, discordName: `P${id}`, avatarUrl: '', bodyUrl: '', ranks: { solo: rank, team: rank } };
 };
 
 function game(players: number, sim: SimOptions = {}, change: Partial<Settings> = {}) {

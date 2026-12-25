@@ -8,7 +8,8 @@ import type { People } from './people.ts';
 
 const ATTEMPT_MS = 10 * 60_000;
 const SESSION_MS = 60 * 86_400_000;
-const AVATAR_MS = 86_400_000;
+const LOOKS_MS = 86_400_000;
+const LOOKS_RETRY_MS = 5 * 60_000;
 
 type Provider = 'discord' | 'roblox';
 interface Attempt {
@@ -26,6 +27,18 @@ interface Attempt {
   outcome: { code: string; discord?: PlayerDoc['discord']; roblox?: RobloxIdentity } | null;
 }
 
+const discordUser = z.object({
+  id: z.string(),
+  username: z.string(),
+  global_name: z.string().nullish(),
+  avatar: z.string().nullish(),
+});
+/** Players without a picture get the coloured one Discord gives them. */
+const discordPicture = (id: string, avatar: string | null | undefined): string => {
+  if (avatar) return `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=128`;
+  return /^\d+$/.test(id) ? `https://cdn.discordapp.com/embed/avatars/${(BigInt(id) >> 22n) % 6n}.png` : '';
+};
+
 const hash = (value: string): string => createHash('sha256').update(value).digest('base64url');
 const secret = (): string => randomBytes(32).toString('base64url');
 const same = (a: string, b: string): boolean => {
@@ -40,6 +53,8 @@ export class Auth {
   readonly #now: () => number;
   readonly #fetch: typeof fetch;
   readonly #attempts = new Map<string, Attempt>();
+  /** When each player's pictures were last asked for, so a service that is down is not asked on every visit. */
+  readonly #asked = new Map<string, number>();
 
   constructor(config: Config, store: Store, people: People, now: () => number, fetcher: typeof fetch = fetch) {
     this.#config = config;
@@ -173,13 +188,17 @@ export class Auth {
       code,
       redirect_uri: this.#callback('discord'),
     });
-    const user = z
-      .object({ id: z.string(), username: z.string(), global_name: z.string().nullish(), avatar: z.string().nullish() })
-      .parse(await this.#json('https://discord.com/api/users/@me', { headers: { authorization: `Bearer ${access}` } }));
+    return this.#discord('users/@me', `Bearer ${access}`);
+  }
+
+  async #discord(path: string, authorization: string): Promise<PlayerDoc['discord']> {
+    const user = discordUser.parse(await this.#json(`https://discord.com/api/v10/${path}`, { headers: { authorization } }));
     return {
       id: user.id,
-      username: user.global_name || user.username,
-      avatarUrl: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128` : '',
+      username: user.username,
+      name: user.global_name || user.username,
+      avatarUrl: discordPicture(user.id, user.avatar),
+      checkedAt: this.#now(),
     };
   }
 
@@ -193,13 +212,13 @@ export class Auth {
       code_verifier: verifier,
     });
     const user = z
-      .object({ sub: z.string(), preferred_username: z.string(), name: z.string().nullish(), picture: z.string().nullish() })
+      .object({ sub: z.string(), preferred_username: z.string(), name: z.string().nullish() })
       .parse(await this.#json('https://apis.roblox.com/oauth/v1/userinfo', { headers: { authorization: `Bearer ${access}` } }));
     return {
       id: user.sub,
       username: user.preferred_username,
       displayName: user.name || user.preferred_username,
-      avatarUrl: user.picture || (await this.#avatar(user.sub)),
+      bodyUrl: await this.#body(user.sub),
     };
   }
 
@@ -231,15 +250,31 @@ export class Auth {
       return doc;
     }
     const doc = await this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
-    return this.refreshAvatar(doc);
+    return this.refreshLooks(doc);
   }
 
-  /** Roblox picture links stop working after a while. */
-  async refreshAvatar(doc: PlayerDoc): Promise<PlayerDoc> {
-    if (!doc.roblox || this.#now() - doc.roblox.avatarAt < AVATAR_MS) return doc;
-    const avatarUrl = await this.#avatar(doc.roblox.id);
-    if (!avatarUrl) return doc;
-    return this.#people.update(doc._id, { $set: { 'roblox.avatarUrl': avatarUrl, 'roblox.avatarAt': this.#now() } });
+  /** Brings the Discord name and picture and the Roblox avatar up to date, at most once a day. */
+  async refreshLooks(doc: PlayerDoc): Promise<PlayerDoc> {
+    const now = this.#now();
+    const { discord, roblox } = doc;
+    const bot = this.#config.DISCORD_BOT_TOKEN;
+    const wantsDiscord = !!bot && /^\d+$/.test(discord.id) && now - discord.checkedAt >= LOOKS_MS;
+    const wantsBody = !!roblox && (!roblox.bodyUrl || now - roblox.avatarAt >= LOOKS_MS);
+    if (!wantsDiscord && !wantsBody) return doc;
+    if (now - (this.#asked.get(doc._id) ?? -Infinity) < LOOKS_RETRY_MS) return doc;
+    if (this.#asked.size > 5_000) this.#asked.clear();
+    this.#asked.set(doc._id, now);
+    const [fresh, bodyUrl] = await Promise.all([
+      wantsDiscord ? this.#discord(`users/${discord.id}`, `Bot ${bot}`).catch(() => null) : null,
+      wantsBody ? this.#body(roblox.id) : '',
+    ]);
+    if (!fresh && !bodyUrl) return doc;
+    // Someone may have unlinked or changed Roblox while we were waiting.
+    const same = bodyUrl && (await this.#people.get(doc._id))?.roblox?.id === roblox?.id;
+    if (!fresh && !same) return doc;
+    return this.#people.update(doc._id, {
+      $set: { ...(fresh ? { discord: fresh } : {}), ...(same ? { 'roblox.bodyUrl': bodyUrl, 'roblox.avatarAt': now } : {}) },
+    });
   }
 
   async link(playerId: string, identity: RobloxIdentity): Promise<PlayerDoc> {
@@ -278,13 +313,13 @@ export class Auth {
       .object({ displayName: z.string().min(1) })
       .safeParse(await this.#json(`https://users.roblox.com/v1/users/${roblox.id}`).catch(() => null));
     const displayName = user.success ? user.data.displayName : roblox.username;
-    return this.#people.me(await this.link(playerId, { ...roblox, displayName, avatarUrl: await this.#avatar(roblox.id) }));
+    return this.#people.me(await this.link(playerId, { ...roblox, displayName, bodyUrl: await this.#body(roblox.id) }));
   }
 
-  async #avatar(robloxId: string): Promise<string> {
-    const url = address('https://thumbnails.roblox.com/v1/users/avatar-headshot', {
+  async #body(robloxId: string): Promise<string> {
+    const url = address('https://thumbnails.roblox.com/v1/users/avatar', {
       userIds: robloxId,
-      size: '150x150',
+      size: '720x720',
       format: 'Png',
       isCircular: 'false',
     });
@@ -298,9 +333,9 @@ export class Auth {
 
   async devSignIn(input: { name: string; robloxId: string }): Promise<{ token: string; me: Me }> {
     if (!this.#config.DEV_LOGIN) throw new UserError('not_found', 'Not found', 404);
-    let doc = await this.#signIn({ id: `dev-${input.robloxId}`, username: input.name, avatarUrl: '' });
+    let doc = await this.#signIn({ id: `dev-${input.robloxId}`, username: input.name, name: input.name, avatarUrl: '', checkedAt: this.#now() });
     if (!doc.roblox) {
-      doc = await this.link(doc._id, { id: input.robloxId, username: input.name, displayName: input.name, avatarUrl: '' });
+      doc = await this.link(doc._id, { id: input.robloxId, username: input.name, displayName: input.name, bodyUrl: '' });
     }
     return { token: await this.#newSession(doc._id), me: this.#people.me(doc) };
   }

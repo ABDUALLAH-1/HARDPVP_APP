@@ -1,5 +1,5 @@
 # Runs the real app on a real Windows desktop, with a small window standing in for Roblox, and checks
-# that the overlay sits on top of it, lets clicks through, opens on F1 and gives the focus back.
+# that the overlay sits on top of it, takes only the clicks on its panels and leaves the keyboard to the game.
 param([string]$Exe, [string]$Out)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -39,6 +39,12 @@ public static class W {
     return o.ToString();
   }
   public static void Press(byte k) { keybd_event(k, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); keybd_event(k, 0, 2, UIntPtr.Zero); }
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(200); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(300); }
+  /// The program that would get a click at the mouse.
+  public static IntPtr UnderMouse() { POINT p; GetCursorPos(out p); return GetAncestor(WindowFromPoint(p), 2); }
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
   /// Windows refuses to hand over the focus unless the caller just had input.
   public static void Front(IntPtr h) { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }
   public static void Shot(string path) {
@@ -80,6 +86,11 @@ Add-Type -OutputAssembly $standIn -OutputType WindowsApplication -ReferencedAsse
 using System; using System.Drawing; using System.Drawing.Drawing2D; using System.Windows.Forms;
 public class Game : Form {
   public Game() { Text = "Stand-in game"; StartPosition = FormStartPosition.Manual; ResizeRedraw = true; DoubleBuffered = true; }
+  // What reached the game, for the check to read.
+  static void Note(string text) { System.IO.File.AppendAllText(Application.ExecutablePath + ".log", text + "\n"); }
+  protected override void OnKeyDown(KeyEventArgs e) { Note("key " + e.KeyCode); }
+  protected override void OnMouseDown(MouseEventArgs e) { Note("click"); }
+  protected override void OnDeactivate(EventArgs e) { Note("lost focus"); }
   protected override void OnPaint(PaintEventArgs e) {
     using (var b = new LinearGradientBrush(ClientRectangle, Color.SteelBlue, Color.DarkOliveGreen, 60f)) e.Graphics.FillRectangle(b, ClientRectangle);
   }
@@ -115,18 +126,53 @@ $middle = New-Object W+POINT; $middle.X = 500; $middle.Y = 400
 Check 'the game is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $gameWindow)
 Check 'the game keeps the focus' ([W]::GetForegroundWindow() -eq $gameWindow)
 
-[W]::Press(0x70)
-Check 'F1 opens the menu' (Wait-For { ([W]::Style($overlay, -20).ToInt64() -band $through) -eq 0 } 5)
-Check 'the menu takes the focus' (Wait-For { [W]::GetForegroundWindow() -eq $overlay } 5)
-Start-Sleep 2
+# Where things are in the menu, from the sizes in styles.css: one rem is 12 pixels in a game this small.
+$client = (Area $gameWindow).Split(',') | ForEach-Object { [int]$_ }
+$menuTop = [int](($client[3] - 534) / 2); $menuLeft = [int](($client[2] - 816) / 2)
+function At([int]$x, [int]$y) { return ($client[0] + $menuLeft + $x), ($client[1] + $menuTop + $y) }
+$friends = At 408 505; $search = At 661 39; $beside = At -68 200
+$log = "$standIn.log"
+function Since([scriptblock]$do) { $from = @(Get-Content $log -ErrorAction SilentlyContinue).Count; & $do | Out-Null; Start-Sleep -Milliseconds 500; return (@(Get-Content $log -ErrorAction SilentlyContinue) | Select-Object -Skip $from) -join ', ' }
+
+[void][W]::SetCursorPos($beside[0], $beside[1])
+$got = Since { [W]::Press(0x70); Start-Sleep 2; [W]::Press(0x57) }
 [W]::Shot("$Out\3-menu.png")
-Check 'the menu is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $overlay)
+Check 'keys reach the game while the menu is open' ($got -eq 'key W') "got: $got"
+Check 'the mouse beside the menu belongs to the game' ([W]::UnderMouse() -eq $gameWindow)
+[void][W]::SetCursorPos($friends[0], $friends[1])
+Check 'the mouse on the menu belongs to the menu' (Wait-For { [W]::UnderMouse() -eq $overlay } 5)
+$got = Since { [W]::Click($friends[0], $friends[1]); [W]::Press(0x57) }
+Start-Sleep 1
+[W]::Shot("$Out\4-friends.png")
+Check 'a click on the menu does not take the focus or reach the game' ($got -eq 'key W') "got: $got"
+[W]::Click($search[0], $search[1])
+Check 'a field takes the keyboard' (Wait-For { [W]::GetForegroundWindow() -eq $overlay } 5)
+$got = Since { [W]::Press(0x4B); [W]::Press(0x4B) }
+Check 'what is written does not reach the game' ($got -eq '') "got: $got"
+Start-Sleep 1
+[W]::Shot("$Out\5-search.png")
+[W]::Press(0x0D)
+Check 'Enter gives the keyboard back' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
+[W]::Click($search[0], $search[1])
+[void](Wait-For { [W]::GetForegroundWindow() -eq $overlay } 5)
+[W]::Click($beside[0], $beside[1])
+Check 'a click beside the menu goes back to the game' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
+$got = Since { [W]::Press(0x57) }
+Check 'the game gets keys again' ($got -eq 'key W') "got: $got"
 Check 'the open menu is not in the taskbar either' (-not (Listed $overlay))
 Check 'the menu stays over the game' ((Place $overlay) -eq (Area $gameWindow))
-
 [W]::Press(0x70)
-Check 'F1 closes the menu and the game gets the focus back' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
-Check 'clicks go through again' (Wait-For { ([W]::Style($overlay, -20).ToInt64() -band $through) -ne 0 } 5)
+Start-Sleep 1
+[void][W]::SetCursorPos($friends[0], $friends[1])
+Start-Sleep -Milliseconds 300
+Check 'F1 closes the menu and the mouse is free everywhere' ([W]::UnderMouse() -eq $gameWindow)
+
+# In first person Roblox holds the mouse in its middle, so the menu has to take it.
+[void][W]::SetCursorPos($client[0] + [int]($client[2] / 2), $client[1] + [int]($client[3] / 2))
+[W]::Press(0x70)
+Check 'the menu frees a mouse that the game holds' (Wait-For { [W]::GetForegroundWindow() -eq $overlay } 5)
+[W]::Press(0x70)
+Check 'closing it gives the focus back' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
 
 [void][W]::MoveWindow($gameWindow, 60, 40, 900, 640, $true)
 Check 'the overlay follows the game when it moves' (Wait-For { (Place $overlay) -eq (Area $gameWindow) }) (Place $overlay)

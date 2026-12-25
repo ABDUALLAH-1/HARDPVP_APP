@@ -14,6 +14,14 @@ export interface Keys {
 }
 export type Update = { version: string } | null;
 
+/** Mirrors `Reach` in game.rs. */
+export interface Reach {
+  /** Left, top, width and height of every panel that takes clicks, in pixels of the screen. */
+  panels: [number, number, number, number][];
+  /** The overlay needs the keyboard, normally because the player is writing something. */
+  keyboard: boolean;
+}
+
 /** What the app needs from the computer it runs on. */
 export interface Platform {
   readonly native: boolean;
@@ -27,8 +35,8 @@ export interface Platform {
   onMenuKey(handler: () => void): void;
   onTalkKey(handler: (down: boolean) => void): void;
   setKeys(keys: Keys): Promise<void>;
-  /** When false, clicks pass through the overlay into the game. */
-  setInteractive(interactive: boolean): Promise<void>;
+  /** Which parts of the overlay the player can use. Everything else stays with the game. */
+  setReach(reach: Reach): Promise<void>;
   minimize(): void;
   close(): void;
   version(): Promise<string>;
@@ -64,7 +72,7 @@ function tauriPlatform(): Platform {
     onMenuKey: (handler) => void listen('menu-key', () => handler()),
     onTalkKey: (handler) => void listen<boolean>('talk-key', ({ payload }) => handler(payload)),
     setKeys: (keys) => invoke('set_keys', { ...keys }),
-    setInteractive: (interactive) => invoke('set_interactive', { interactive }),
+    setReach: (reach) => invoke('set_reach', { reach }),
     minimize: () => void window.minimize(),
     close: () => void invoke('quit'),
     version: () => invoke('app_version'),
@@ -104,8 +112,8 @@ function browserPlatform(): Platform {
       menuKey = keys.menu;
       talkKey = keys.talk;
     },
-    setInteractive: async (interactive) => {
-      document.documentElement.dataset.interactive = String(interactive);
+    setReach: async (reach) => {
+      document.documentElement.dataset.reach = JSON.stringify(reach);
     },
     minimize: () => {},
     close: () => {},
