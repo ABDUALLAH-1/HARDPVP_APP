@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Avatar, Empty, Presence, Quiet, ago, clockText, playerNumber, ratio, barsText } from '../ui/bits.tsx';
+import { Avatar, Body, Copy, Empty, PlayerName, Presence, Quiet, ago, clockText, ratio, barsText } from '../ui/bits.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/brand.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
@@ -27,10 +27,12 @@ export function Profile() {
 
   if (!p) {
     return (
-      <Empty title={profile.error ? 'This profile did not load' : 'Loading profile'}>
-        {profile.error && <span>{profile.error}</span>}
-        {profile.error && <Quiet onClick={profile.reload}>Try again</Quiet>}
-      </Empty>
+      <div className="padded">
+        <Empty title={profile.error ? 'This profile did not load' : 'Loading profile'}>
+          {profile.error && <span>{profile.error}</span>}
+          {profile.error && <Quiet onClick={profile.reload}>Try again</Quiet>}
+        </Empty>
+      </div>
     );
   }
   const { stats } = p;
@@ -44,75 +46,93 @@ export function Profile() {
   ];
 
   return (
-    <div className="scroll stack" style={{ height: '100%', gap: '1.5rem' }}>
-      {!mine && (
-        <Quiet bare style={{ justifySelf: 'start' }} onClick={() => go('friends')}>
-          <IconArrowLeft size="1.1rem" /> Back
-        </Quiet>
-      )}
-      <header className="identity">
-        <Avatar src={p.avatarUrl} name={p.name} size="6.4rem" leaning />
-        <div>
-          <h1>
-            {p.name} <span className="faint num" style={{ fontWeight: 500, fontSize: '1.15rem' }}>{playerNumber(p.number)}</span>
-          </h1>
-          <div className="row" style={{ gap: '1.1rem', margin: '.2rem 0 .3rem' }}>
-            <Presence state={p.presence} />
-            {ROLE[p.role] && <strong className="brand-text">{ROLE[p.role]}</strong>}
-            <span className="faint">Joined {ago(p.joinedAt)}</span>
+    <div className="profile">
+      <div className="figure">
+        <span className="pane" />
+        <Body src={p.bodyUrl} height="var(--figure)" />
+      </div>
+      <div className="scroll stack" style={{ gap: '1.5rem' }}>
+        {!mine && (
+          <Quiet bare style={{ justifySelf: 'start' }} onClick={() => go('friends')}>
+            <IconArrowLeft size="1.1rem" /> Back
+          </Quiet>
+        )}
+        <header className="identity">
+          <Avatar src={p.avatarUrl} name={p.name} size="5rem" />
+          <div className="grow">
+            <PlayerName player={p} size="big" />
+            <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
+              <Presence state={p.presence} />
+              {ROLE[p.role] && <strong className="brand-text">{ROLE[p.role]}</strong>}
+              <span className="faint">Joined {ago(p.joinedAt)}</span>
+            </div>
           </div>
-          <Bio text={p.bio} editable={mine} onSaved={profile.reload} />
-        </div>
-        {!mine && <Actions profile={p} onChange={profile.reload} />}
-      </header>
+          {!mine && <Actions profile={p} onChange={profile.reload} />}
+        </header>
+        <Bio text={p.bio} editable={mine} onSaved={profile.reload} />
 
-      {p.bannedUntil !== null && <p className="alarm">This player is banned from HARDPVP.</p>}
+        {p.bannedUntil !== null && <p className="alarm">This player is banned from HARDPVP.</p>}
 
-      <div className="ladders">
-        {(['solo', 'team'] as const).map((key) => {
-          const l = p.ladders[key];
-          return (
-            <section className="ladder" key={key}>
-              <RankIcon rank={l.rank} size="7rem" />
-              <div className="stack" style={{ gap: '.4rem' }}>
-                <span className="row between">
-                  <strong style={{ fontSize: '1.45rem', lineHeight: 1.1 }}>{l.rank.label}</strong>
-                  <span className="soft">{LADDER_NAME[key]}</span>
-                </span>
-                <RankBars rank={l.rank} />
-                <span className="row between num" style={{ lineHeight: 1.3 }}>
-                  <span className="soft">{nextRankText(l.rank)}</span>
-                  {l.place && (
-                    <span className="faint">
-                      {l.best.label !== l.rank.label && l.rank.level !== 'hardinet' ? `Best ${l.best.label}, place` : 'Place'} {l.place}
+        <div className="ladders">
+          {(['solo', 'team'] as const).map((key) => {
+            const l = p.ladders[key];
+            return (
+              <section className="ladder" key={key}>
+                <RankIcon rank={l.rank} size="5rem" />
+                <div className="stack" style={{ gap: '.4rem' }}>
+                  <span className="row between">
+                    <strong style={{ fontSize: '1.3rem', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{l.rank.label}</strong>
+                    <span className="soft cut">{LADDER_NAME[key]}</span>
+                  </span>
+                  <RankBars rank={l.rank} />
+                  <span className="row between num" style={{ lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+                    <span className="soft">{nextRankText(l.rank)}</span>
+                    {l.place && <span className="faint">Place {l.place}</span>}
+                  </span>
+                  {l.place && l.best.label !== l.rank.label && l.rank.level !== 'hardinet' && (
+                    <span className="faint" style={{ lineHeight: 1.3 }}>
+                      Best {l.best.label}
                     </span>
                   )}
-                </span>
-              </div>
-            </section>
-          );
-        })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        <dl className="figures num" style={{ margin: 0 }}>
+          {figures.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {p.discord && (
+          <section>
+            <p className="faint" style={{ marginBottom: '.4rem' }}>
+              {mine ? 'Only you and staff see your Discord account' : 'Only staff and this player see their Discord account'}
+            </p>
+            <div className="copies">
+              <Copy label="ID" value={String(p.number)} />
+              {p.discord.username && <Copy label="Discord username" value={p.discord.username} />}
+              <Copy label="Discord ID" value={p.discord.id} />
+            </div>
+          </section>
+        )}
+
+        <section>
+          <h2 style={{ marginBottom: '.4rem' }}>Matches</h2>
+          {history.data?.matches.length === 0 && <p className="soft">{mine ? 'Your matches will show here after your first one.' : 'No matches yet.'}</p>}
+          <div className="list">{history.data?.matches.map((m) => <MatchLine key={m.id} match={m} />)}</div>
+        </section>
+        {stats.streetKills + stats.streetDeaths > 0 && (
+          <p className="faint num">
+            Outside matches: {stats.streetKills} kills, {stats.streetDeaths} deaths. These never move a rank.
+          </p>
+        )}
       </div>
-
-      <dl className="figures num" style={{ margin: 0 }}>
-        {figures.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section>
-        <h2 style={{ marginBottom: '.4rem' }}>Matches</h2>
-        {history.data?.matches.length === 0 && <p className="soft">{mine ? 'Your matches will show here after your first one.' : 'No matches yet.'}</p>}
-        <div className="list">{history.data?.matches.map((m) => <MatchLine key={m.id} match={m} />)}</div>
-      </section>
-      {stats.streetKills + stats.streetDeaths > 0 && (
-        <p className="faint num">
-          Outside matches: {stats.streetKills} kills, {stats.streetDeaths} deaths. These never move a rank.
-        </p>
-      )}
     </div>
   );
 }
@@ -120,11 +140,11 @@ export function Profile() {
 function MatchLine({ match: m }: { match: MatchSummary }) {
   const result = m.won === null ? 'Cancelled' : m.won ? 'Won' : 'Lost';
   return (
-    <div className="row num" style={{ padding: '.6rem .4rem', gap: '1.2rem' }}>
-      <strong className={m.won ? 'brand-text' : 'soft'} style={{ width: '5rem' }}>
+    <div className="row num" style={{ padding: '.55rem .4rem', gap: '1rem' }}>
+      <strong className={m.won ? 'brand-text' : 'soft'} style={{ width: '4.6rem' }}>
         {result}
       </strong>
-      <span className="score" style={{ width: '3.6rem', fontSize: '1.25rem' }}>
+      <span className="score" style={{ width: '3rem', fontSize: '1.25rem' }}>
         {m.score[0]}:{m.score[1]}
       </span>
       <span className="row grow" style={{ gap: '.4rem' }}>
@@ -135,21 +155,20 @@ function MatchLine({ match: m }: { match: MatchSummary }) {
           </button>
         ))}
       </span>
-      <span className="soft" style={{ width: '9.5rem' }}>
-        {m.mode} {m.ranked ? 'ranked' : 'unranked'}
+      <span style={{ width: '9rem', lineHeight: 1.25 }}>
+        <span className="soft cut" style={{ display: 'block' }}>
+          {m.mode} {m.ranked ? 'ranked' : 'unranked'}
+        </span>
+        <span className="faint cut" style={{ display: 'block' }}>
+          {m.arenaName}, {clockText(m.durationMs)}
+        </span>
       </span>
-      <span className="soft cut" style={{ width: '8rem' }}>
-        {m.arenaName}
-      </span>
-      <span className="soft" style={{ width: '4.4rem' }}>
+      <span className="soft" style={{ width: '3.2rem' }} aria-label={`${m.kills} kills, ${m.deaths} deaths`}>
         {m.kills} / {m.deaths}
       </span>
-      <span className="soft" style={{ width: '3rem' }}>
-        {clockText(m.durationMs)}
-      </span>
-      <strong style={{ width: '4rem', textAlign: 'right' }}>{m.bars === null ? '' : barsText(m.bars)}</strong>
-      <span className="faint" style={{ width: '6rem', textAlign: 'right' }}>
-        {ago(m.endedAt)}
+      <span style={{ width: '5.4rem', textAlign: 'right', lineHeight: 1.25 }}>
+        <strong style={{ display: 'block' }}>{m.bars === null ? '' : barsText(m.bars)}</strong>
+        <span className="faint">{ago(m.endedAt)}</span>
       </span>
     </div>
   );

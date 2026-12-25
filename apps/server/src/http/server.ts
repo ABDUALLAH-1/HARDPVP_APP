@@ -139,17 +139,22 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   app.get<{ Params: { board: string } }>('/v1/leaderboard/:board', async (request) => {
     const doc = await signedIn(request);
-    return backend.people.leaderboard(request.params.board as Board, doc._id);
+    const page = await backend.people.leaderboard(request.params.board as Board, doc._id);
+    // The first three stand there with their whole avatar, whether or not they played lately.
+    const podium = await backend.people.many(page.rows.slice(0, 3).map((row) => row.player.id));
+    for (const best of podium.values()) backend.freshen(best);
+    return page;
   });
   app.get('/v1/players', async (request) => {
-    await signedIn(request);
+    const viewer = await signedIn(request);
     const { q } = z.object({ q: z.string().max(40).default('') }).parse(request.query);
-    return { players: await backend.people.search(q) };
+    return { players: await backend.people.search(q, viewer) };
   });
   app.get<{ Params: { id: string } }>('/v1/players/:id', async (request) => {
     const viewer = await signedIn(request);
     const doc = await backend.people.must(request.params.id);
-    return { profile: await backend.people.profile(doc, viewer._id, backend.presence(doc._id)) };
+    backend.freshen(doc);
+    return { profile: await backend.people.profile(doc, viewer, backend.presence(doc._id)) };
   });
   app.get<{ Params: { id: string } }>('/v1/players/:id/matches', async (request) => {
     await signedIn(request);

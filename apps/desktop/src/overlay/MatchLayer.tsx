@@ -4,12 +4,18 @@ import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
-import { Action, Avatar, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
+import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
 import { RankBars, RankIcon, Star, nextRankText } from '../ui/brand.tsx';
 import { LEVEL_SHADES } from '../ui/rank-art.ts';
 import { MicrophoneState } from './Hud.tsx';
 
 const theirsOf = (m: MatchView): TeamIndex => (m.yourTeam === 0 ? 1 : 0);
+/** Of three, the one that matters most stands between the others. */
+const inTheMiddle = (players: MatchPlayerView[], isMain: (p: MatchPlayerView) => boolean): MatchPlayerView[] => {
+  const main = players.filter(isMain);
+  const others = players.filter((p) => !isMain(p));
+  return players.length < 3 ? [...main, ...others] : [others[0]!, ...main, ...others.slice(1)];
+};
 const teamOf = (m: MatchView, team: TeamIndex): MatchPlayerView[] => m.players.filter((p) => p.team === team);
 
 export function MatchLayer({ match }: { match: MatchView }) {
@@ -35,36 +41,50 @@ export function MatchLayer({ match }: { match: MatchView }) {
 function Accept({ match: m }: { match: MatchView }) {
   const now = useNow(100);
   const { menuKey } = usePreferences();
-  const { acceptedAll, mine } = {
-    acceptedAll: m.players.filter((p) => p.accepted).length,
-    mine: m.players.find((p) => p.id === useApp.getState().me?.id)?.accepted ?? false,
-  };
+  const myId = useApp((s) => s.me?.id);
+  const ready = m.players.filter((p) => p.accepted).length;
+  const mine = m.players.find((p) => p.id === myId)?.accepted ?? false;
   const total = useRef(Math.max(1, m.endsAt! - now));
   const left = Math.max(0, m.endsAt! - now);
+  const team = (side: 'us' | 'them', players: MatchPlayerView[]) => (
+    <div className={`half ${side}`}>
+      <div className={`line-up of${players.length}`}>
+        {players.map((p) => {
+          // Opponents stay a secret until they accept, so nobody can dodge a player they dislike.
+          const secret = side === 'them' && !p.accepted;
+          return (
+            <div key={`${p.id}${secret}`} className={p.accepted ? (secret ? '' : 'land') : 'unready'}>
+              <Body src={p.bodyUrl} height="30em" hidden={secret} />
+              {secret ? <strong className="soft">Not ready yet</strong> : <PlayerName player={p} center />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
   return (
-    <div className="band" role="alertdialog" aria-label="Match found">
-      <div className="land" style={{ textAlign: 'center' }}>
-        <h1 style={{ fontSize: '2.6rem' }}>Match found</h1>
-        <p className="soft">
+    <div className="found" role="alertdialog" aria-label="Match found">
+      {team('us', inTheMiddle(teamOf(m, m.yourTeam), (p) => p.id === myId))}
+      {team('them', teamOf(m, theirsOf(m)))}
+      <div className="head land">
+        <span className="verdict">Match found</span>
+        <span>
           {m.mode} {m.ranked ? 'ranked' : 'unranked'}
-        </p>
+        </span>
       </div>
-      <div className="row" style={{ gap: '.4rem' }} aria-label={`${acceptedAll} of ${m.players.length} players are ready`}>
-        {m.players.map((p) => (
-          <span key={p.id} style={{ opacity: p.accepted ? 1 : 0.3 }}>
-            <Avatar src={p.accepted ? p.avatarUrl : ''} name={p.accepted ? p.name : '?'} size="3rem" leaning />
-          </span>
-        ))}
-      </div>
-      {mine ? (
-        <p>Waiting for the others.</p>
-      ) : (
-        <p className="row" style={{ fontSize: '1.2rem', fontWeight: 650 }}>
-          Press <span className="key">{menuKey}</span> to accept
-        </p>
-      )}
-      <div className="meter" style={{ width: '22rem' }}>
-        <i style={{ transform: `scaleX(${left / total.current})` }} />
+      <div className="foot">
+        {mine ? (
+          <strong className="num">
+            {ready} of {m.players.length} players are ready
+          </strong>
+        ) : (
+          <div className="banner shear">
+            Press <span className="key">{menuKey}</span> to accept
+          </div>
+        )}
+        <div className="meter" style={{ width: '26rem' }}>
+          <i style={{ transform: `scaleX(${left / total.current})` }} />
+        </div>
       </div>
     </div>
   );
@@ -227,7 +247,7 @@ function Corner({ players, match }: { players: MatchPlayerView[]; match: MatchVi
         <div className="row" key={p.id} style={{ opacity: p.forfeited ? 0.35 : 1 }}>
           <Avatar src={p.avatarUrl} name={p.name} size="4.4rem" leaning />
           <span>
-            <strong style={{ fontSize: '1.35rem', display: 'block', lineHeight: 1.2 }}>{p.name}</strong>
+            <PlayerName player={p} />
             <span className="soft">{p.forfeited ? 'Left the match' : p.ranks[ladderOf(match.mode)].label}</span>
           </span>
           <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="4.4rem" />
@@ -332,72 +352,83 @@ function Result({ match: m }: { match: MatchView }) {
     void: 'The match was cancelled. Nobody won or lost any rank.',
   }[result?.reason ?? 'void'];
 
+  const best = result?.mvpId;
+  // The best player stands in the middle, or whoever killed most when the best one was an opponent.
+  const ranking = teamOf(m, m.yourTeam).sort((a, b) => Number(b.id === best) - Number(a.id === best) || b.kills - a.kills);
+  const first = ranking[0];
+  const team = inTheMiddle(ranking, (p) => p === first);
+
   return (
-    <div className="stage" style={{ background: 'rgba(0,0,0,.93)', gap: '1.5rem' }}>
-      <div style={{ textAlign: 'center' }} className="land">
-        <span className={`verdict ${won ? 'brand-text' : ''}`} style={{ padding: '0 .3em' }}>
-          {cancelled ? 'Cancelled' : won ? 'Victory' : 'Defeat'}
-        </span>
+    <div className={`result ${cancelled ? 'cancelled' : won ? 'won' : 'lost'}`}>
+      <span className="headline land">{cancelled ? 'Cancelled' : won ? 'Victory' : 'Defeat'}</span>
+      <div className={`line-up of${team.length}`}>
+        {team.map((p) => (
+          <div key={p.id} className={p === first ? 'first' : ''}>
+            <Body src={p.bodyUrl} height={p === first ? '34em' : '27em'} />
+            <div className="deeds">
+              {p.id === best && <BestPlayer />}
+              <PlayerName player={p} center />
+              <span className="row num">
+                <span>
+                  <b className="score">{p.kills}</b> {p.kills === 1 ? 'kill' : 'kills'}
+                </span>
+                <span>
+                  <b className="score">{p.deaths}</b> {p.deaths === 1 ? 'death' : 'deaths'}
+                </span>
+              </span>
+              {p.forfeited ? <span className="alarm">Left the match</span> : <Moved move={result?.moves[p.id]} />}
+            </div>
+          </div>
+        ))}
+      </div>
+      <aside>
+        <Tally match={m} />
         {why && <p className="soft">{why}</p>}
-      </div>
-      <Tally match={m} />
-      {move && <RankMove {...move} />}
-      <table className="data" style={{ width: '42rem' }}>
-        <thead>
-          <tr>
-            <th style={{ background: 'none' }}>Player</th>
-            <th className="right" style={{ background: 'none' }}>Kills</th>
-            <th className="right" style={{ background: 'none' }}>Deaths</th>
-            {move && <th className="right" style={{ background: 'none' }}>Rank</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {[...m.players]
-            .sort((a, b) => Number(b.team === m.yourTeam) - Number(a.team === m.yourTeam) || b.kills - a.kills)
-            .map((p) => {
-              const r = result?.moves[p.id];
-              return (
-                <tr key={p.id} className={p.id === myId ? 'you' : ''}>
-                  <td>
-                    <span className="row">
-                      <Avatar src={p.avatarUrl} name={p.name} size="2.1rem" />
-                      <strong className={p.team === m.yourTeam ? '' : 'soft'}>{p.name}</strong>
-                      {p.id === result?.mvpId && (
-                        <span className="row" style={{ gap: '.3rem', color: 'var(--ice)', fontWeight: 650 }}>
-                          <Star /> Best player
-                        </span>
-                      )}
-                      {p.forfeited && <span className="faint">Left</span>}
-                    </span>
-                  </td>
-                  <td className="right">{p.kills}</td>
-                  <td className="right">{p.deaths}</td>
-                  {move && (
-                    <td className="right">
-                      {r && (
-                        <span className="row" style={{ gap: '.6rem', justifyContent: 'end' }}>
-                          {r.to.label}
-                          <RankIcon rank={r.to} size="2.4rem" />
-                        </span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-        </tbody>
-      </table>
-      <div className="row" style={{ gap: '1rem' }}>
-        {leader && (
-          <Action size="big" onClick={() => void again()}>
-            Search again
-          </Action>
-        )}
-        <Quiet onClick={() => void close()} style={{ minHeight: '3.4rem', padding: '0 1.6rem' }}>
-          Close
-        </Quiet>
-      </div>
+        {move && <RankMove {...move} />}
+        <div>
+          <h2>Opponents</h2>
+          <div className="list">
+            {teamOf(m, theirsOf(m))
+              .sort((a, b) => b.kills - a.kills)
+              .map((p) => (
+                <div className="person" key={p.id}>
+                  <Avatar src={p.avatarUrl} name={p.name} />
+                  <span className="grow">
+                    <PlayerName player={p} />
+                    {p.forfeited && <span className="alarm">Left the match</span>}
+                  </span>
+                  {p.id === best && <BestPlayer />}
+                  <span className="soft num" aria-label={`${p.kills} kills, ${p.deaths} deaths`}>
+                    {p.kills} / {p.deaths}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </div>
+        <div className="row">
+          {leader && <Action onClick={() => void again()}>Search again</Action>}
+          <Quiet onClick={() => void close()} style={{ minHeight: '3.25rem', padding: '0 1.6rem' }}>
+            Close
+          </Quiet>
+        </div>
+      </aside>
     </div>
+  );
+}
+
+const BestPlayer = () => (
+  <span className="tag">
+    <Star fill="#000" /> MVP
+  </span>
+);
+
+/** The rank a teammate holds after the match. */
+function Moved({ move }: { move: { bars: number; to: Rank } | undefined }) {
+  if (!move) return null;
+  return (
+    <span className="row soft" style={{ gap: '.5rem' }}>
+      <RankIcon rank={move.to} size="2.8em" /> {move.to.label}
+    </span>
   );
 }
 
@@ -422,9 +453,9 @@ function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
   return (
     <>
       {step === 'level' && <NewLevel rank={to} first={from.level === null} onSkip={() => setStep('after')} />}
-      <div className="row" style={{ gap: '1.6rem', width: '42rem' }}>
+      <div className="row" style={{ gap: '1.2rem' }}>
         <span key={shown.label} className={moved && up ? 'land' : ''}>
-          <RankIcon rank={shown} size="8rem" />
+          <RankIcon rank={shown} size="6.5rem" />
         </span>
         <div className="grow stack" style={{ gap: '.5rem' }}>
           <div className="row between">

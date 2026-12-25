@@ -232,6 +232,101 @@ h2 {
   width: calc(var(--size) * 1.35);
   clip-path: polygon(calc(var(--size) * var(--slope)) 0, 100% 0, calc(100% - var(--size) * var(--slope)) 100%, 0 100%);
 }
+/* Roblox draws the avatar into a square with room around it. Two thirds of the height are the figure. */
+.body {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--tall) * 0.72);
+  height: var(--tall);
+  pointer-events: none;
+}
+.body img {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--tall) * -0.281);
+  height: calc(var(--tall) * 1.5);
+  max-width: none;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0.7em 0.9em rgba(0, 0, 0, 0.45));
+}
+.body svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: rgba(0, 0, 0, 0.45);
+}
+.who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: left;
+}
+.who > * {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  min-width: 0;
+}
+.who strong {
+  align-items: center;
+  font-size: 1.08em;
+  font-weight: 720;
+}
+.who > span {
+  color: var(--soft);
+  font-size: 0.9em;
+}
+.who b {
+  color: var(--ice);
+  font-weight: 700;
+}
+.who.center {
+  justify-items: center;
+}
+.who.big strong {
+  font-size: 1.95rem;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+.who.big > span {
+  font-size: 1.12rem;
+}
+/* Ice on the brand's own colours is hard to read. */
+.us .who b,
+.mine .who b,
+.first .who b {
+  color: var(--paper);
+}
+.us .who > span,
+.mine .who > span {
+  color: rgba(255, 255, 255, 0.88);
+}
+.copies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 1.1rem;
+  padding: 0.35rem 0.8rem;
+  background: var(--wash);
+  font-weight: 600;
+  transition: background var(--quick);
+}
+.copy:hover {
+  background: var(--wash-more);
+}
+.copy > :first-child {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
 .dot {
   flex: none;
   width: 0.55rem;
@@ -506,52 +601,151 @@ table.data .right {
 }
 
 /* ---------------------------------------------------------------- play */
-.modes {
+/* Everything on the lanes is in em, so it shrinks together on narrow or short screens. */
+.play {
+  font-size: min(1rem, 1.02vw, 1.5vh);
+  width: 95em;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  /* Room for the last panel to lean out, so all three are the same width. */
-  padding-right: calc(var(--panel) * var(--slope) - 0.5rem);
-  --panel: 15rem;
+  gap: 1.3em;
 }
-.mode {
-  --h: var(--panel);
+.lanes {
+  --h: 33em;
+  --lean: calc(var(--h) * var(--slope));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  height: calc(var(--h) + 5em);
+  margin: 0 calc(var(--lean) * 0.94) 0 0.6em;
+}
+.lane {
   position: relative;
-  margin-right: calc(var(--h) * var(--slope) * -1 + 0.5rem);
-  background: #141414;
+  height: var(--h);
+}
+.lane .pane {
+  position: absolute;
+  inset: 0 calc(var(--lean) * -1 + 0.35em) 0 0.35em;
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  background: linear-gradient(#0a0f18 30%, #0b2348);
+}
+.lane.mine .pane {
+  background: linear-gradient(165deg, var(--ice), var(--deep) 62%, #012a66);
+}
+.lane.free .pane {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6em;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--soft);
+  font-weight: 650;
+  font-size: 1.1em;
+  /* The text is larger here, so the shape is measured again. */
+  --h: 30em;
   transition: background var(--quick);
 }
-.mode:hover {
-  background: #202020;
-}
-.mode[aria-pressed='true'] {
-  background: var(--brand);
-}
-.mode:focus-visible {
+.lane.free .pane:hover:not(:disabled),
+.lane.free .pane:focus-visible {
   outline: none;
+  background: rgba(0, 74, 173, 0.55);
+  color: var(--paper);
+}
+.lane.free .pane:disabled {
+  opacity: 0.6;
+}
+.lane .body {
+  position: absolute;
+  bottom: 7.2em;
+  left: calc(50% + 6.6em);
+  transform: translateX(-50%);
+}
+.lane.invited .body {
+  opacity: 0.35;
+}
+.lane > .tag {
+  position: absolute;
+  bottom: 6.5em;
+  left: 4.8em;
+}
+.plaque {
+  position: absolute;
+  bottom: 0.7em;
+  left: 4.4em;
+  right: -1.4em;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.plaque > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+}
+.plaque .rank {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  font-weight: 650;
+  font-size: 0.92em;
+  line-height: 1.1;
+  text-shadow: 0 1px 4px #000;
+}
+.lane .out {
+  position: absolute;
+  top: 0.8em;
+  right: calc(var(--lean) * -1 + 1.6em);
+}
+/* The small white label: what you are about to play, and the best player of a match. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.9em;
+  background: var(--paper);
+  color: #000;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 1.8em;
+  padding: 0.9em 1.5em;
+  background: rgba(0, 0, 0, 0.9);
+}
+.modes {
+  display: flex;
+}
+.modes button {
+  --h: 2.6rem;
+  padding: 0 calc(var(--lean) + 0.7rem);
+  margin-right: calc(var(--lean) * -1 + 0.25rem);
+  background: #1a1a1a;
+  color: var(--soft);
+  font-size: 1.2rem;
+  transition: background var(--quick);
+}
+.modes button:hover:not(:disabled) {
   background: #2c2c2c;
 }
-.mode[aria-pressed='true']:focus-visible {
-  background: var(--ice);
+.modes button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--paper);
 }
-.mode:disabled:not([aria-pressed='true']) {
+.modes button:focus-visible {
+  outline: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.modes button:disabled:not([aria-pressed='true']) {
   opacity: 0.4;
 }
-.mode .score {
-  position: absolute;
-  left: calc(var(--lean) * 0.72);
-  top: 2.2rem;
-  font-size: 5.8rem;
+.action.stop {
+  background: #2c2c2c;
+  color: var(--paper);
 }
-.mode .foot {
-  position: absolute;
-  left: calc(var(--lean) * 0.2 + 1rem);
-  bottom: 0.8rem;
-  gap: 0.6rem;
-  font-weight: 600;
-}
-.party {
-  display: grid;
-  gap: 0.5rem;
+.action.stop:hover:not(:disabled) {
+  background: #3c3c3c;
 }
 .slot {
   display: flex;
@@ -560,16 +754,6 @@ table.data .right {
   min-height: 3.4rem;
   padding: 0.4rem 0.75rem;
   background: var(--wash);
-}
-.slot.open {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--soft);
-  width: 100%;
-}
-.slot.open:hover {
-  color: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--faint);
 }
 .choice {
   display: inline-flex;
@@ -602,13 +786,13 @@ table.data .right {
 }
 .ladders {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem;
 }
 .ladder {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 1.1rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.8rem;
   align-items: center;
 }
 .figures {
@@ -630,6 +814,107 @@ table.data .right {
   line-height: 1.2;
 }
 
+/* The avatar stands on its own colour. On the overlay it is taller than the page and breaks out of the top. */
+.profile {
+  --figure: min(41rem, 78vh);
+  height: 100%;
+  display: grid;
+  grid-template-columns: 32rem minmax(0, 1fr);
+}
+.profile > .scroll {
+  overflow-x: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.6rem 1.6rem 1.6rem 0.4rem;
+}
+.figure {
+  position: relative;
+}
+.figure .pane {
+  --lean: calc(min(39rem, 74vh) * var(--slope));
+  position: absolute;
+  inset: 0 0.6rem 0 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  background: linear-gradient(165deg, var(--ice), var(--deep) 60%, #012a66);
+}
+.figure .body {
+  position: absolute;
+  bottom: 1rem;
+  left: 43%;
+  transform: translateX(-50%);
+}
+html[data-surface='launcher'] .profile {
+  --figure: 26rem;
+  grid-template-columns: 19rem minmax(0, 1fr);
+}
+html[data-surface='launcher'] .figure .pane {
+  --lean: 8rem;
+  inset: 0 0 0 0;
+}
+html[data-surface='launcher'] .figure .body {
+  left: 44%;
+}
+html[data-surface='launcher'] .profile > .scroll {
+  padding: 0 0.6rem 1rem 1.6rem;
+}
+html[data-surface='overlay'] .padded {
+  padding: 1.6rem 1.9rem;
+}
+
+.board-page {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 43rem minmax(0, 1fr);
+}
+.board-page > .page {
+  padding: 1.5rem 1.6rem;
+  min-width: 0;
+  min-height: 0;
+}
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  background: linear-gradient(165deg, #0a6fae, var(--deep) 45%, #011d47);
+  overflow: hidden;
+}
+.podium > div {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.step {
+  width: 100%;
+  height: 13em;
+  padding: 0.9em 0.4em;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.3em;
+  background: rgba(0, 8, 24, 0.74);
+}
+.step:hover:not(:disabled) {
+  background: rgba(0, 8, 24, 0.9);
+}
+.step .score {
+  font-size: 2.7em;
+}
+.place1 .step {
+  height: 16em;
+  background: rgba(0, 8, 24, 0.86);
+}
+.place3 .step {
+  height: 11.5em;
+}
+html[data-surface='launcher'] .board-page {
+  grid-template-columns: 27rem minmax(0, 1fr);
+}
+html[data-surface='launcher'] .podium {
+  font-size: 0.72rem;
+}
+html[data-surface='launcher'] .board-page > .page {
+  padding: 0 0 0 1.6rem;
+}
+
 /* ---------------------------------------------------------------- overlay: menu */
 .shade {
   position: fixed;
@@ -648,6 +933,15 @@ table.data .right {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1.6rem 5rem rgba(0, 0, 0, 0.6);
   padding: 1.6rem 1.9rem;
   border-radius: 4px;
+}
+/* Pages with whole avatars: more room, and nothing cuts off what stands out of the top. */
+.tablet.wide {
+  width: min(86rem, 94vw);
+  padding: 0;
+}
+.open {
+  display: grid;
+  justify-items: center;
 }
 .dock {
   display: flex;
@@ -873,6 +1167,194 @@ html[data-surface='launcher'] .notices {
 }
 
 /* ---------------------------------------------------------------- overlay: match screens */
+/* Two sides cut at the angle of the logo. */
+.found,
+.result {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-size: min(1rem, 0.833vw, 1.48vh);
+}
+.found {
+  background: #000;
+  /* Never wider than the left side is at the height of the names, whatever the shape of the screen. */
+  font-size: min(1rem, 0.833vw, 1.48vh, 1.029vw - 0.317vh);
+  --tilt: calc(100vh * var(--slope) / 2);
+}
+.found .half {
+  position: absolute;
+  inset: 0;
+}
+.found .us {
+  background: linear-gradient(160deg, var(--ice), var(--deep) 50%, #011d47);
+  clip-path: polygon(0 0, calc(50% + var(--tilt) - 0.4rem) 0, calc(50% - var(--tilt) - 0.4rem) 100%, 0 100%);
+}
+.found .them {
+  background: linear-gradient(200deg, #3a3f47, #15171b 60%, #08090a);
+  clip-path: polygon(calc(50% + var(--tilt) + 0.4rem) 0, 100% 0, 100% 100%, calc(50% - var(--tilt) + 0.4rem) 100%);
+}
+.line-up {
+  display: grid;
+  align-items: end;
+}
+.line-up.of2 {
+  grid-template-columns: 1fr 1fr;
+}
+.line-up.of3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.line-up > div {
+  display: grid;
+  justify-items: center;
+  gap: 0.9em;
+  min-width: 0;
+}
+.found .line-up {
+  position: absolute;
+  bottom: 11em;
+  width: 48em;
+}
+.found .us .line-up {
+  left: 2.2em;
+  width: 45em;
+}
+.found .them .line-up {
+  right: 2.2em;
+}
+.found .who {
+  font-size: 1.1em;
+  max-width: 14.5em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.found .of3 .body {
+  margin: 0 -3.5em;
+}
+.found .of3 > :nth-child(2) {
+  z-index: 1;
+}
+.found .unready .body {
+  opacity: 0.55;
+}
+.found .head {
+  position: absolute;
+  top: 5.5em;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.6em;
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+.found .foot {
+  position: absolute;
+  bottom: 2.4em;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+}
+.found .foot .meter {
+  background: rgba(0, 0, 0, 0.5);
+}
+.found .foot .meter > i {
+  background: var(--paper);
+}
+
+.result {
+  background: linear-gradient(170deg, #0a57bd, #012a66 45%, #000b1f);
+}
+.result.lost,
+.result.cancelled {
+  background: linear-gradient(170deg, #41464f, #1b1d21 45%, #060607);
+}
+.headline {
+  position: absolute;
+  left: 2.6rem;
+  top: 0.18em;
+  padding-right: 0.15em;
+  font-size: 19em;
+  font-style: italic;
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #fff, var(--ice));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.lost .headline,
+.cancelled .headline {
+  background: linear-gradient(100deg, #fff, #8d939c);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.cancelled .headline {
+  font-size: 13.5em;
+}
+.result .line-up {
+  position: absolute;
+  left: 3em;
+  bottom: 3.5em;
+  width: 76em;
+  gap: 0.8em;
+}
+.result .line-up.of1 {
+  width: 32em;
+  left: 25em;
+}
+.result .line-up.of2 {
+  width: 56em;
+  left: 13em;
+}
+.result .line-up > div {
+  gap: 0;
+}
+.result .line-up .body {
+  margin-bottom: -2.5em;
+}
+.deeds {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.7em;
+  min-height: 12.6em;
+  padding: 1.6em 1em 1.1em;
+  background: rgba(0, 6, 18, 0.88);
+}
+.won .first .deeds {
+  background: linear-gradient(rgba(0, 6, 18, 0.92) 30%, #0068b8);
+}
+.lost .deeds,
+.cancelled .deeds {
+  background: rgba(0, 0, 0, 0.82);
+}
+.deeds > .tag {
+  position: absolute;
+  top: -1.1em;
+  font-size: 1.1em;
+}
+.deeds > .row {
+  gap: 1.6em;
+}
+.deeds .score {
+  font-size: 1.9em;
+}
+.result aside {
+  position: absolute;
+  right: 3em;
+  bottom: 3.5em;
+  width: 34em;
+  display: grid;
+  gap: 1.5em;
+  padding: 1.7em;
+  background: rgba(0, 0, 0, 0.74);
+}
+.result .tally {
+  justify-self: start;
+}
 .stage {
   position: fixed;
   inset: 0;

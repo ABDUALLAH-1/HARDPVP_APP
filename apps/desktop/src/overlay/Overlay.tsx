@@ -82,8 +82,11 @@ export function Overlay() {
 
 const ICON = { size: '1.55rem', stroke: 1.8 } as const;
 
+/** Pages that show whole avatars bring their own shape. Everything else sits on a plain tablet. */
+const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide' };
+
 function Menu() {
-  const { page, me, invites, friends } = useApp();
+  const { page, me, invites, friends, match } = useApp();
   const waiting = invites.length + friends.received.length;
   const pages: [Page, string, typeof IconUser][] = [
     ['play', 'Play', IconSwords],
@@ -99,7 +102,7 @@ function Menu() {
       className="shade"
       onMouseDown={(e) => e.target === e.currentTarget && useApp.setState({ menuOpen: false })}
     >
-      <main className="tablet">
+      <main className={SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet'}>
         <Suspense>
           {page === 'play' && <Play />}
           {page === 'ranks' && <Ranks />}

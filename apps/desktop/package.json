@@ -7,7 +7,6 @@
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",
     "typecheck": "tsc --noEmit -p .",
-    "prototype": "vite -c prototype/vite.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {

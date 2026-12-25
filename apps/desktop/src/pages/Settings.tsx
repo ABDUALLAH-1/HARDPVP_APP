@@ -77,7 +77,7 @@ export function Settings() {
             </Line>
           </Section>
           <Section title="Account">
-            <Line label={me?.discord.username ?? ''} hint={me?.roblox ? `Roblox: ${me.roblox.username}` : 'Roblox is not linked yet'}>
+            <Line label={me?.discord.name || me?.discord.username || ''} hint={me?.roblox ? `Roblox: ${me.roblox.username}` : 'Roblox is not linked yet'}>
               <Quiet danger onClick={() => void session.end()}>
                 Sign out
               </Quiet>

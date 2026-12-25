@@ -1,9 +1,10 @@
-import { MODES, ladderOf, teamSize, type MatchView, type Mode } from '@hardpvp/shared';
-import { IconPlus, IconUserMinus, IconX } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
+import { Modal } from '@mantine/core';
+import { IconCrown, IconPlus, IconX } from '@tabler/icons-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Action, Avatar, Quiet, clockText, useNow } from '../ui/bits.tsx';
+import { Action, Avatar, Body, Empty, Person, PlayerName, Presence, Quiet, clockText, useNow } from '../ui/bits.tsx';
 import { RankIcon } from '../ui/brand.tsx';
 
 const KEY = 'search';
@@ -31,18 +32,23 @@ export function Play() {
 
   const toggle = (mode: Mode) =>
     setChoice((c) => {
-      const has = c.modes.includes(mode);
-      const modes = has ? c.modes.filter((m) => m !== mode) : [...c.modes, mode];
-      return { ...c, modes: modes.length > 0 ? modes : c.modes };
+      const next = ready.includes(mode) ? ready.filter((m) => m !== mode) : [...ready, mode];
+      return { ...c, modes: next.length > 0 ? next : c.modes };
     });
   const fits = (mode: Mode) => teamSize(mode) >= size;
-  const ready = choice.modes.filter(fits);
+  const chosen = choice.modes.filter(fits);
+  // A party that has outgrown every chosen mode plays the smallest one that holds it.
+  const ready = chosen.length > 0 ? chosen : MODES.filter(fits).slice(0, 1);
+  const modes = queue?.modes ?? ready;
 
   if (match) return <MatchControls match={match} />;
+  const ladder = modes.every((m) => m === '1v1') ? 'solo' : 'team';
   return (
-    <div className="page" style={{ gridTemplateRows: 'auto auto 1fr auto' }}>
-      <div className="row between">
-        <h1>Play</h1>
+    <div className="play">
+      <Lanes ladder={ladder} locked={queue !== null}>
+        {queue ? <Searching since={queue.since} /> : `${modes.join(' or ')} ${shown.ranked ? 'ranked' : 'unranked'}`}
+      </Lanes>
+      <div className="controls">
         <div className="choice" role="group" aria-label="Kind of match">
           {([true, false] as const).map((ranked) => (
             <button
@@ -57,53 +63,40 @@ export function Play() {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="modes" role="group" aria-label="Modes">
-        {MODES.map((mode) => (
-          <button
-            type="button"
-            className="mode shear"
-            key={mode}
-            aria-pressed={shown.modes.includes(mode)}
-            disabled={locked || !fits(mode)}
-            onClick={() => toggle(mode)}
-          >
-            <span className="score">{mode}</span>
-            {!fits(mode) ? (
-              <span className="foot">Your party is too big</span>
-            ) : (
-              me?.card && (
-                <span className="foot row">
-                  <RankIcon rank={me.card.ranks[ladderOf(mode)]} size="3.8rem" />
-                  {me.card.ranks[ladderOf(mode)].label}
-                </span>
-              )
-            )}
-          </button>
-        ))}
-      </div>
-
-      <PartySlots />
-
-      <div className="row between" style={{ gap: '2rem' }}>
-        <p className="soft" style={{ maxWidth: '34rem' }}>
+        <div className="modes" role="group" aria-label="Modes">
+          {MODES.map((mode) => (
+            <button
+              type="button"
+              className="shear score"
+              key={mode}
+              aria-pressed={modes.includes(mode)}
+              disabled={locked || !fits(mode)}
+              title={fits(mode) ? undefined : 'Your party is too big'}
+              onClick={() => toggle(mode)}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+        <p className="soft grow">
           {queue
             ? queue.holding
               ? 'Opponents are ready. Waiting for a free map.'
-              : 'Best of 5. You can close this and keep playing while we search.'
+              : 'You can close this and keep playing while we search.'
             : server && !server.queueOpen
               ? 'Matchmaking is closed right now.'
               : choice.ranked
-                ? 'We look for the closest rank first. Pick more than one mode to find a match sooner.'
-                : 'Unranked matches count for your statistics but never move your rank.'}
+                ? 'Best of 5. Pick more than one mode to find a match sooner.'
+                : 'Best of 5. Counts for your statistics, never for your rank.'}
         </p>
         {queue ? (
-          <Searching since={queue.since} />
+          <Action size="big" className="stop" onClick={() => void attempt(live.ask({ t: 'queue.leave' }))}>
+            Stop searching
+          </Action>
         ) : (
           <Action
             size="big"
-            disabled={!leader || ready.length === 0 || server?.queueOpen === false}
+            disabled={!leader || server?.queueOpen === false}
             onClick={() => void attempt(live.ask({ t: 'queue.join', modes: ready, ranked: choice.ranked }))}
           >
             {leader ? 'Search' : 'Waiting for the leader'}
@@ -169,98 +162,134 @@ function MatchControls({ match: m }: { match: MatchView }) {
 function Searching({ since }: { since: number }) {
   const now = useNow(500);
   return (
-    <div className="row" style={{ gap: '1.4rem' }}>
-      <span className="score num" style={{ fontSize: '1.9rem' }} aria-live="off">
-        {clockText(now - since)}
-      </span>
-      <Action size="big" onClick={() => void attempt(live.ask({ t: 'queue.leave' }))}>
-        Stop searching
-      </Action>
+    <>
+      Searching <span className="score num">{clockText(now - since)}</span>
+    </>
+  );
+}
+
+/** The party, with you in the middle. `children` is what you are about to play. */
+function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; children: ReactNode }) {
+  const { party, me } = useApp();
+  const [picking, setPicking] = useState(false);
+  const own = party?.members.find((m) => m.id === me?.id) ?? me?.card;
+  if (!own) return null;
+  const leader = !party || party.leaderId === me?.id;
+  const others = [
+    ...(party?.members ?? []).filter((m) => m.id !== own.id).map((player) => ({ player, invited: false })),
+    ...(party?.invited ?? []).map((player) => ({ player, invited: true })),
+  ];
+  const crown = (p: PlayerCard) =>
+    party?.leaderId === p.id && <IconCrown size="1.15em" color="var(--ice)" aria-label="Party leader" />;
+  const remove = (p: PlayerCard) => void attempt(live.ask({ t: 'party.kick', playerId: p.id }));
+
+  const beside = (seat: { player: PlayerCard; invited: boolean } | undefined, key: string) =>
+    seat ? (
+      <Lane key={key} player={seat.player} ladder={ladder} mark={crown(seat.player)} invited={seat.invited}>
+        {leader && !locked && (
+          <Quiet
+            bare
+            aria-label={seat.invited ? `Take back the invite to ${seat.player.name}` : `Remove ${seat.player.name}`}
+            onClick={() => remove(seat.player)}
+          >
+            <IconX size="1.2em" />
+          </Quiet>
+        )}
+      </Lane>
+    ) : (
+      <div className="lane free" key={key}>
+        <button type="button" className="pane" disabled={locked} onClick={() => setPicking(true)}>
+          <IconPlus size="2.6em" stroke={1.6} />
+          Invite a friend
+        </button>
+      </div>
+    );
+
+  return (
+    <div className="lanes">
+      {beside(others[0], 'left')}
+      <Lane player={own} ladder={ladder} mark={crown(own)} mine tag={children}>
+        {party && !locked && (
+          <Quiet onClick={() => void attempt(live.ask({ t: 'party.leave' }))}>
+            Leave party
+          </Quiet>
+        )}
+      </Lane>
+      {beside(others[1], 'right')}
+      <InviteFriend opened={picking} onClose={() => setPicking(false)} taken={[own.id, ...others.map((o) => o.player.id)]} />
     </div>
   );
 }
 
-export function PartySlots() {
-  const { party, me, friends } = useApp();
-  const members = party?.members ?? (me?.card ? [{ ...me.card, presence: 'ingame' as const }] : []);
-  const invited = party?.invited ?? [];
-  const leader = !party || party.leaderId === me?.id;
-  const free = Math.max(0, 3 - members.length - invited.length);
-  const around = friends.friends.filter(
-    (f) => f.presence !== 'offline' && ![...members, ...invited].some((m) => m.id === f.id),
-  );
-  const [picking, setPicking] = useState(false);
-
+function Lane(props: {
+  player: PlayerCard;
+  ladder: Ladder;
+  mark: ReactNode;
+  mine?: boolean;
+  invited?: boolean;
+  tag?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { player: p, ladder, mark, mine, invited, tag, children } = props;
+  const rank = p.ranks[ladder];
   return (
-    <div style={{ alignSelf: 'start' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '.6rem' }}>
-        {members.map((m) => (
-          <div className="slot" key={m.id}>
-            <Avatar src={m.avatarUrl} name={m.name} />
-            <button type="button" className="grow" onClick={() => openProfile(m.id)}>
-              <strong className="cut" style={{ display: 'block', lineHeight: 1.25 }}>
-                {m.name}
-              </strong>
-              <span className="faint">{party ? (m.id === party.leaderId ? 'Party leader' : 'In your party') : 'On your own'}</span>
-            </button>
-            {party && (leader || m.id === me?.id) && (
-              <Quiet
-                bare
-                aria-label={m.id === me?.id ? 'Leave the party' : `Remove ${m.name}`}
-                onClick={() =>
-                  void attempt(live.ask(m.id === me?.id ? { t: 'party.leave' } : { t: 'party.kick', playerId: m.id }))
-                }
-              >
-                <IconUserMinus size="1.15rem" />
-              </Quiet>
-            )}
-          </div>
-        ))}
-        {invited.map((m) => (
-          <div className="slot" key={m.id} style={{ opacity: 0.65 }}>
-            <Avatar src={m.avatarUrl} name={m.name} />
-            <span className="grow">
-              <strong className="cut" style={{ display: 'block', lineHeight: 1.25 }}>
-                {m.name}
-              </strong>
-              <span className="faint">Invited</span>
-            </span>
-            {leader && (
-              <Quiet bare aria-label={`Take back the invite to ${m.name}`} onClick={() => void attempt(live.ask({ t: 'party.kick', playerId: m.id }))}>
-                <IconX size="1.15rem" />
-              </Quiet>
-            )}
-          </div>
-        ))}
-        {Array.from({ length: free }, (_, i) => (
-          <button type="button" className="slot open" key={i} aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
-            <IconPlus size="1.3rem" /> Invite a friend
-          </button>
-        ))}
+    <div className={`lane ${mine ? 'mine' : ''} ${invited ? 'invited' : ''}`}>
+      <span className="pane" />
+      <Body src={p.bodyUrl} height={mine ? '31em' : '26em'} />
+      {tag && <span className="tag num">{tag}</span>}
+      {invited && <span className="tag">Invited</span>}
+      <div className="plaque">
+        <button type="button" onClick={() => openProfile(p.id)} aria-label={`Open ${p.name}'s profile`}>
+          <Avatar src={p.avatarUrl} name={p.name} size="3em" />
+          <PlayerName player={p} mark={mark} />
+        </button>
+        <span className="rank" title={rank.label}>
+          <RankIcon rank={rank} size="6.6em" />
+          {rank.label}
+        </span>
       </div>
-      {picking && free > 0 && (
-        <div className="row" style={{ flexWrap: 'wrap', gap: '.5rem', marginTop: '.75rem' }}>
-          {around.length === 0 && (
-            <>
-              <span className="soft">None of your friends are online.</span>
-              <button type="button" className="link" onClick={() => go('friends')}>
-                Find players
-              </button>
-            </>
-          )}
+      <span className="out">{children}</span>
+    </div>
+  );
+}
+
+function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: () => void; taken: string[] }) {
+  const friends = useApp((s) => s.friends.friends);
+  const around = friends.filter((f) => f.presence !== 'offline' && !taken.includes(f.id));
+  return (
+    <Modal opened={opened} onClose={onClose} title="Invite a friend">
+      {around.length === 0 ? (
+        <Empty title="None of your friends are online">
+          <Quiet
+            onClick={() => {
+              onClose();
+              go('friends');
+            }}
+          >
+            Find players
+          </Quiet>
+        </Empty>
+      ) : (
+        <div className="list">
           {around.map((f) => (
-            <Quiet
+            <Person
               key={f.id}
-              onClick={() => {
-                setPicking(false);
-                void attempt(live.ask({ t: 'party.invite', playerId: f.id }), `Invited ${f.name}`);
-              }}
-            >
-              <Avatar src={f.avatarUrl} name={f.name} size="1.5rem" /> {f.name}
-            </Quiet>
+              player={f}
+              detail={<Presence state={f.presence} />}
+              end={
+                <Quiet
+                  onClick={() => {
+                    onClose();
+                    void attempt(live.ask({ t: 'party.invite', playerId: f.id }), `Invited ${f.name}`);
+                  }}
+                >
+                  Invite
+                </Quiet>
+              }
+            />
           ))}
         </div>
       )}
-    </div>
+    </Modal>
   );
 }

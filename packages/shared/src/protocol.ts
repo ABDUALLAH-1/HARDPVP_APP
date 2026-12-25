@@ -16,11 +16,16 @@ export type PresenceState = 'offline' | 'app' | 'ingame' | 'queue' | 'match';
 /** The little that everyone may see about a player next to their name. */
 export interface PlayerCard {
   id: string;
-  /** Permanent HARDPVP number, shown as #0042. */
+  /** The ID: permanent, shown as #42. */
   number: number;
+  /** Roblox username. */
   name: string;
-  displayName: string;
+  /** The name the player chose on Discord. Decoration: it proves nothing. */
+  discordName: string;
+  /** Discord picture. */
   avatarUrl: string;
+  /** The whole Roblox avatar on a transparent background. Empty when Roblox has not answered yet. */
+  bodyUrl: string;
   ranks: Record<Ladder, Rank>;
 }
 
@@ -45,6 +50,8 @@ export interface PlayerProfile extends PlayerCard {
   /** How the viewer relates to this player. */
   relation: 'self' | 'none' | 'friends' | 'sent' | 'received';
   bannedUntil: number | null;
+  /** Only for the player and for moderators and up. The username is empty until Discord has told us. */
+  discord: { id: string; username: string } | null;
 }
 
 export interface PlayerStats {
@@ -64,8 +71,8 @@ export interface Me {
   id: string;
   number: number;
   role: Role;
-  discord: { username: string; avatarUrl: string };
-  roblox: { id: string; username: string; displayName: string; avatarUrl: string } | null;
+  discord: { username: string; name: string; avatarUrl: string };
+  roblox: { id: string; username: string; displayName: string } | null;
   bio: string;
   banned: { until: number | null; reason: string } | null;
   cooldownUntil: number | null;
