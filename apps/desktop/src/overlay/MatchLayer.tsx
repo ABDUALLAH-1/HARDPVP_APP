@@ -509,7 +509,8 @@ export function useMatchSounds(): void {
         }
         if (now.phase === 'finished' && old.phase !== 'finished') {
           if (now.result?.winner === now.yourTeam) sound.won();
-          else sound.lost();
+          // Nobody wins a Match that staff cancelled.
+          else if (now.result && now.result.winner !== null) sound.lost();
         }
         const self = (m: typeof now) => m.players.find((p) => p.id === state.me?.id);
         if ((self(now)?.kills ?? 0) > (self(old)?.kills ?? 0)) sound.kill();

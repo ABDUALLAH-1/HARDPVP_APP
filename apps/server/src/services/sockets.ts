@@ -4,6 +4,7 @@ export interface Connection {
   playerId: string;
   surface: 'launcher' | 'overlay';
   send: (message: ServerMessage) => void;
+  closed?: true;
 }
 
 /** Who is connected right now. A player can have the launcher and the overlay open at once. */

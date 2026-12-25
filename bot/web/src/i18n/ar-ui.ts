@@ -887,6 +887,7 @@ export const UI_ARABIC = {
   'Updated Core Settings': 'تحديث الإعدادات الأساسية',
   'Updated Dashboard Permissions (RBAC)': 'تحديث صلاحيات لوحة التحكم',
   'Updated published message "{name}"': 'تحديث الرسالة المنشورة "{name}"',
+  'Updated saved message "{name}"': 'تحديث الرسالة المحفوظة "{name}"',
   'Updated settings of "{plugin}"': 'تحديث إعدادات "{plugin}"',
   'Uppercase %': 'نسبة الأحرف الكبيرة %',
   Upvote: 'تأييد',

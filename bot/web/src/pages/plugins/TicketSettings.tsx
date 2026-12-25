@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Card, Chip, Label, TextArea } from '@heroui/react';
 import { ChevronDown, Plus, Send, Trash2 } from 'lucide-react';
 import { TICKET_LIMITS, type TicketPanel, type TicketsConfig, type TicketType } from '@rockhard/shared';

@@ -1,6 +1,6 @@
 import type { Language } from '../i18n/text.js';
 import type { GameLevel } from '../constants/levels.js';
-import type { DashboardPageKey, RbacAction } from '../constants/plugins.js';
+import type { DashboardPageKey } from '../constants/plugins.js';
 
 export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
 
@@ -659,9 +659,3 @@ export type FormValidationRule =
   | 'starts_with'
   | 'ends_with'
   | 'exact_text';
-
-export type RbacCheckResult = {
-  allowed: boolean;
-  pageKey: DashboardPageKey;
-  action: RbacAction;
-};

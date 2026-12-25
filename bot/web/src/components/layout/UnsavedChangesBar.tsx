@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, RotateCcw, Save } from 'lucide-react';

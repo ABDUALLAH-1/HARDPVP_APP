@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ModerationConfig } from '@rockhard/shared';

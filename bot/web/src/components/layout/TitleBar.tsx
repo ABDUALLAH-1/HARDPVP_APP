@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +72,9 @@ export function TitleBar(props: {
               <kbd className="rh-key hidden xl:inline-grid">Ctrl K</kbd>
             </button>
           )}
+          <a href="/" className="rh-word hidden sm:block">
+            {tx('Website')}
+          </a>
           <Link to="/docs" className="rh-word hidden sm:block">
             {t('nav.docs')}
           </Link>

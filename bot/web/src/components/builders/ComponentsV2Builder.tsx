@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Chip, Input, Label, TextArea, toast } from '@heroui/react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } from '@rockhard/shared';

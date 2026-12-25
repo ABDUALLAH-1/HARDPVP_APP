@@ -1,4 +1,3 @@
-import React from 'react';
 import { Card, Input, Label, Switch } from '@heroui/react';
 import type { ReportConfig } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';

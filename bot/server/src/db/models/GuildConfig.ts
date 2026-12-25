@@ -1,4 +1,4 @@
-import mongoose, { Schema, type HydratedDocument } from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 import {
   BOT_BRAND,
   PLUGINS_REGISTRY,
@@ -238,7 +238,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
   { timestamps: true, collection: 'guild_configs' }
 );
 
-export type GuildConfigDocument = HydratedDocument<GuildConfigDoc>;
 export const GuildConfigModel =
   mongoose.models.GuildConfig || mongoose.model<GuildConfigDoc>('GuildConfig', guildConfigSchema);
 

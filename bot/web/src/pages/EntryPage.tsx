@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +31,9 @@ export function EntryPage() {
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
       <Mark className="h-[900px] absolute -z-10 -top-16 start-[32vw] opacity-20" />
       <header className="flex justify-end p-4">
+        <a href="/" className="rh-word">
+          {tx('Website')}
+        </a>
         <button type="button" className="rh-word" onClick={() => setLanguage(lang === 'en' ? 'ar' : 'en')}>
           {lang === 'en' ? 'العربية' : 'English'}
         </button>

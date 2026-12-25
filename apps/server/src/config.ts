@@ -20,6 +20,8 @@ const schema = z.object({
   DISCORD_CLIENT_SECRET: optional,
   /** Reads new Discord pictures and names. Without it they only change when a player signs in again. */
   DISCORD_BOT_TOKEN: optional,
+  /** An invite to the Discord server that never expires, for the website and the app. */
+  DISCORD_INVITE_URL: optional.pipe(z.url({ protocol: /^https$/ }).optional()),
   ROBLOX_CLIENT_ID: optional,
   ROBLOX_CLIENT_SECRET: optional,
   ERLC_API_URL: z.string().url().default('https://api.erlc.gg'),

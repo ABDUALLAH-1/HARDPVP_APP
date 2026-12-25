@@ -228,8 +228,15 @@ export interface Notice {
 
 // ---------------------------------------------------------------- sockets
 
+/** The other places that belong to HARDPVP. Null when they are not set up. */
+export interface Links {
+  website: string;
+  discord: string | null;
+  dashboard: string | null;
+}
+
 export type ServerMessage =
-  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean }
+  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean; links: Links }
   | { t: 'pong'; id: number; now: number }
   | { t: 'me'; me: Me }
   | { t: 'server'; status: GameServerStatus }

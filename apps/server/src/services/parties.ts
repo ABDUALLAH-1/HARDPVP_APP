@@ -12,13 +12,20 @@ export interface Party {
   invites: Map<string, { from: string; at: number }>;
 }
 
+interface Deps {
+  now: () => number;
+  newId: () => string;
+  /** `regrouped` when someone joined or left, and not when only an invite came or went. */
+  onChange: (playerIds: string[], regrouped: boolean) => void;
+}
+
 /** Parties live in memory: after a restart everyone is simply on their own again. */
 export class Parties {
   readonly #parties = new Map<string, Party>();
   readonly #away = new Map<string, number>();
-  readonly #deps: { now: () => number; newId: () => string; onChange: (playerIds: string[]) => void };
+  readonly #deps: Deps;
 
-  constructor(deps: { now: () => number; newId: () => string; onChange: (playerIds: string[]) => void }) {
+  constructor(deps: Deps) {
     this.#deps = deps;
   }
 
@@ -45,7 +52,7 @@ export class Parties {
       throw new UserError('party_full', `A party holds ${PARTY_SIZE} players.`);
     }
     party.invites.set(to, { from, at: this.#deps.now() });
-    this.#deps.onChange([...party.members, to]);
+    this.#deps.onChange([...party.members, to], false);
   }
 
   accept(playerId: string, partyId: string): void {
@@ -55,13 +62,13 @@ export class Parties {
     this.leave(playerId);
     party.invites.delete(playerId);
     party.members.push(playerId);
-    this.#deps.onChange([...party.members]);
+    this.#deps.onChange([...party.members], true);
   }
 
   decline(playerId: string, partyId: string): void {
     const party = this.#parties.get(partyId);
     if (!party?.invites.delete(playerId)) return;
-    this.#deps.onChange([playerId, ...party.members]);
+    this.#deps.onChange([playerId, ...party.members], false);
     this.#dissolveIfAlone(party);
   }
 
@@ -70,7 +77,7 @@ export class Parties {
     if (!party) return;
     party.members = party.members.filter((id) => id !== playerId);
     if (party.leaderId === playerId) party.leaderId = party.members[0] ?? '';
-    this.#deps.onChange([playerId, ...party.members]);
+    this.#deps.onChange([playerId, ...party.members], true);
     this.#dissolveIfAlone(party);
   }
 
@@ -78,7 +85,7 @@ export class Parties {
     const party = this.of(leaderId);
     if (!party || party.leaderId !== leaderId) throw new UserError('party_leader', 'Only the party leader can do that.');
     if (party.invites.delete(playerId)) {
-      this.#deps.onChange([playerId, ...party.members]);
+      this.#deps.onChange([playerId, ...party.members], false);
       this.#dissolveIfAlone(party);
     } else if (party.members.includes(playerId) && playerId !== leaderId) this.leave(playerId);
   }
@@ -99,7 +106,7 @@ export class Parties {
       for (const [playerId, invite] of party.invites) {
         if (now - invite.at < INVITE_MS) continue;
         party.invites.delete(playerId);
-        this.#deps.onChange([playerId, ...party.members]);
+        this.#deps.onChange([playerId, ...party.members], false);
         this.#dissolveIfAlone(party);
       }
     }
@@ -112,8 +119,8 @@ export class Parties {
   }
 
   #dissolveIfAlone(party: Party): void {
-    if (party.members.length + party.invites.size > 1) return;
+    if (party.members.length > 0 && party.members.length + party.invites.size > 1) return;
     this.#parties.delete(party.id);
-    this.#deps.onChange([...party.members, ...party.invites.keys()]);
+    this.#deps.onChange([...party.members, ...party.invites.keys()], false);
   }
 }

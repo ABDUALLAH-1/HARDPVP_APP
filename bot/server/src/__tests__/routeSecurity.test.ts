@@ -57,6 +57,8 @@ vi.mock('../services/guildConfigCache.js', () => ({
 vi.mock('../db/models/Automation.js', async (orig) => ({
   ...(await orig<object>()),
   RecurringReminderModel: {
+    findOne: () => ({ lean: async () => ({ intervalValue: 1, intervalUnit: 'hours', daysOfWeek: [1] }) }),
+    findOneAndUpdate: () => ({ lean: async () => ({}) }),
     create: vi.fn(async (doc: Record<string, unknown>) => {
       state.createdReminders.push(doc);
       return { toObject: () => doc };
@@ -140,6 +142,15 @@ describe('dashboard route security', () => {
       payload: { dmOnWarn: 'yes' },
     });
     expect(res.statusCode).toBe(400);
+  });
+
+  it('a reminder cannot repeat more often than every 5 minutes, even when only the unit changes', async () => {
+    const app = await buildApp();
+    grant({ 'recurring-reminders': { edit: true } });
+    const change = (payload: object) =>
+      app.inject({ method: 'PUT', url: `/api/v1/guilds/${GUILD_ID}/reminders/r1`, cookies, payload });
+    expect((await change({ intervalUnit: 'minutes' })).statusCode).toBe(400);
+    expect((await change({ intervalUnit: 'minutes', intervalValue: 5 })).statusCode).toBe(200);
   });
 
   it('a reminder cannot target another server', async () => {

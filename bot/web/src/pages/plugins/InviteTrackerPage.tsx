@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, Label } from '@heroui/react';
 import { TriangleAlert } from 'lucide-react';
 import type { InviteTrackerConfig } from '@rockhard/shared';

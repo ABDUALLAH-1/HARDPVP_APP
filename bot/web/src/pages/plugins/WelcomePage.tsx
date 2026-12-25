@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { CARD_TEXT_LIMITS, type WelcomeCard, type WelcomeConfig, type WelcomeMessageItem } from '@rockhard/shared';

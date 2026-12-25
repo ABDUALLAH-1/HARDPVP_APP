@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Label, Switch, TextArea } from '@heroui/react';
 import type { MessagePayload } from '@rockhard/shared';
 import { useTranslation } from 'react-i18next';

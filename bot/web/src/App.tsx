@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from '@heroui/react';
 import { useTranslation } from 'react-i18next';

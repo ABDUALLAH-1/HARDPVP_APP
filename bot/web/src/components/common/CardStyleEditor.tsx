@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, toast } from '@heroui/react';
 import { ImageUp, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';

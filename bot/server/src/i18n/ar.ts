@@ -341,6 +341,7 @@ export const BOT_ARABIC = {
   'Specify a case number or user to void cases for.': 'يرجى كتابة رقم حالة أو تحديد مستخدم لإلغاء حالاته.',
   'Specify a member (or RockHard Bot) to rename.': 'يرجى تحديد عضو (أو RockHard Bot) لتغيير لقبه.',
   'Specify a user to mute.': 'يرجى تحديد مستخدم لكتمه.',
+  'A mute without a muted role can last 28 days at most.': 'أقصى مدة للكتم من دون رتبة كتم هي 28 يومًا.',
   'Specify a user to unmute.': 'يرجى تحديد مستخدم لفك كتمه.',
   'Specify a user to view notes for.': 'يرجى تحديد مستخدم لعرض ملاحظاته.',
   'Specify a user to warn.': 'يرجى تحديد مستخدم لتحذيره.',

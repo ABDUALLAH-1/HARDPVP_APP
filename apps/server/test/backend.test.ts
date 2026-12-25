@@ -80,6 +80,8 @@ describe.skipIf(!uri)('the whole backend', () => {
       DISCORD_CLIENT_SECRET: 'd',
       DISCORD_BOT_TOKEN: 'bot-token',
       BOT_KEY: 'bot-key',
+      BOT_PORT: '20127',
+      DISCORD_INVITE_URL: 'https://discord.gg/hardpvp',
       ROBLOX_CLIENT_ID: 'r',
       ROBLOX_CLIENT_SECRET: 'r',
       LIVEKIT_URL: 'wss://voice.test',
@@ -299,6 +301,16 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect((await ask('bot-key', next.version)).body.version).toBe(version);
   });
 
+  it('forgets someone who closes the app while it is still loading', async () => {
+    const { id } = await new TestPlayer(base, 'Ghost', '199').signIn();
+    const connection = { playerId: id, surface: 'overlay' as const, send: () => undefined };
+    const connecting = backend.connect(connection, (await backend.store.players.findOne({ _id: id }))!);
+    backend.disconnect(connection);
+    await connecting;
+    expect(backend.sockets.online(id)).toBe(false);
+    expect(backend.people.cached(id)).toBeFalsy();
+  });
+
   it('keeps a party together and lets only its leader search', async () => {
     const [a, b] = [people.get('Alpha')!, people.get('Bravo')!];
     const c = await player('Charlie', '103');
@@ -431,6 +443,14 @@ describe.skipIf(!uri)('the whole backend', () => {
   it('serves the website and closes unknown sessions', async () => {
     const home = await (await fetch(base)).text();
     expect(home).toContain('Download for Windows');
+    // The website, the app and the dashboard lead to each other.
+    expect(home).toContain('href="https://discord.gg/hardpvp"');
+    expect(home).toContain('href="/dashboard"');
+    expect(people.get('Alpha')!.last('hello')!.links).toEqual({
+      website: backend.config.PUBLIC_URL,
+      discord: 'https://discord.gg/hardpvp',
+      dashboard: `${backend.config.PUBLIC_URL}/dashboard`,
+    });
     expect((await fetch(`${base}/v1/me`, { headers: { authorization: 'Bearer nope' } })).status).toBe(401);
     expect((await fetch(`${base}/v1/players/x`, {})).status).toBe(401);
   });

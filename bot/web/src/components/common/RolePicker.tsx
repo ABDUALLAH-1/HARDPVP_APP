@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Chip, Input } from '@heroui/react';
 import { AlertTriangle, Check, ChevronDown, X } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';

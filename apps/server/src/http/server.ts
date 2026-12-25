@@ -78,9 +78,9 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       const { type, body } = build();
       return reply.header('content-type', type).send(body);
     });
-  site('/', () => html(page(backend.status())));
-  site('/privacy', () => html(privacyPage()));
-  site('/terms', () => html(termsPage()));
+  site('/', () => html(page(backend.status(), backend.links)));
+  site('/privacy', () => html(privacyPage(backend.links)));
+  site('/terms', () => html(termsPage(backend.links)));
   site('/wordmark.svg', () => ({ type: 'image/svg+xml', body: wordmark }));
   app.get('/download', async (_request, reply) => reply.redirect(await downloadUrl(backend.config.GITHUB_REPO)));
   app.get('/health', async () => ({ ok: true, erlc: backend.status().state }));

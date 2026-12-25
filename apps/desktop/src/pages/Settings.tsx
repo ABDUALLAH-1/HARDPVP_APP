@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
-import { session, useApp } from '../state.ts';
+import { attempt, session, useApp } from '../state.ts';
 import { Quiet } from '../ui/bits.tsx';
 import { Choice, Slide, Toggle } from '../ui/controls.tsx';
 import { sound } from '../sound.ts';
 
 export function Settings() {
   const p = usePreferences();
-  const { me, voiceEnabled } = useApp();
+  const { me, voiceEnabled, links } = useApp();
   const devices = useDevices();
   const [version, setVersion] = useState('');
   useEffect(() => void platform.version().then(setVersion), []);
@@ -84,6 +84,12 @@ export function Settings() {
                 Sign out
               </Quiet>
             </Line>
+            {links && (
+              <div className="row">
+                <Quiet onClick={() => void attempt(platform.openUrl(links.website))}>Website</Quiet>
+                {links.discord && <Quiet onClick={() => void attempt(platform.openUrl(links.discord!))}>Discord server</Quiet>}
+              </div>
+            )}
             <p className="faint">HARDPVP {version}. A community project, not made or endorsed by Roblox or Police Roleplay Community.</p>
           </Section>
         </div>

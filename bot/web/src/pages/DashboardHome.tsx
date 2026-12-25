@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Switch, toast } from '@heroui/react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';

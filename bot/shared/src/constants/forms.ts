@@ -12,7 +12,6 @@ export const FORM_QUESTION_TYPES = [
   { type: 'warning_box', label: 'Warning Box' },
   { type: 'danger_box', label: 'Danger Box' },
 ] as const;
-export type FormQuestionType = (typeof FORM_QUESTION_TYPES)[number]['type'];
 
 export const APPEAL_QUESTION_TYPES = [
   { type: 'short_answer', label: 'Short Answer' },

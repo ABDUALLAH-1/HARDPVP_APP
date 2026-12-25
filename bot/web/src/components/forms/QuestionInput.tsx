@@ -1,4 +1,3 @@
-import React from 'react';
 import { Input, Label, TextArea } from '@heroui/react';
 import { AlertTriangle, Info, OctagonAlert } from 'lucide-react';
 import { allowsSeveral, isBoxQuestion } from '@rockhard/shared';

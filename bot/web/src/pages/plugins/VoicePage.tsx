@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Chip, Label, toast } from '@heroui/react';
 import { Plus, Trash2, TriangleAlert, WandSparkles } from 'lucide-react';
 import { VOICE_LIMITS, type VoiceConfig, type VoiceCounter, type VoiceCreator } from '@rockhard/shared';
