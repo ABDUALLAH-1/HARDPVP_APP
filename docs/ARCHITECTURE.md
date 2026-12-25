@@ -51,13 +51,13 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | Bars, Ranks, Matches, Game Bans, staff roles | Backend | App, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
 | Roles, channels, Tickets, punishments and settings of the Discord server | Bot | Dashboard |
-| Logo, colors, typeface | `packages/brand` | App, website, dashboard |
+| Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |
 
 ## The addresses
 
 | Address | Answered by |
 |---|---|
-| `/`, `/privacy`, `/terms`, `/download` | Backend: the website |
+| `/`, `/privacy`, `/terms`, `/download`, `/site/...` | Backend: the website and its files |
 | `/v1/...`, `/ws` | Backend: the app |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/bot/players` | Backend: only for RockHard Bot, with a key made new at each start |
@@ -83,10 +83,10 @@ The bot takes away only roles it gave. When one side is down, the other keeps wo
 | A message between the app and the backend | `packages/shared/src/protocol.ts` |
 | A page of the app, the overlay, the staff pages | `apps/desktop/src/pages`, `overlay`, `staff` |
 | Something only Windows can do | `apps/desktop/src-tauri` |
-| The website | `apps/server/src/http/pages.ts` |
+| The website | `apps/server/src/http/website`: `home.ts` for the texts and questions, `status.ts` for the state of the server, `assets` for pictures, styles and the script. The build puts them inside the backend's one file |
 | What the bot knows about Players | `apps/server/src/services/roster.ts` gives it, `bot/server/src/services/game.ts` reads it. `apps/server/test/roster.json` is the example both are tested against |
 | A plugin of the bot | `bot/shared/src/constants/plugins.ts`, then the section in `bot/server/src/db/models/GuildConfig.ts` and the page in `bot/web/src/pages/plugins` |
-| A color or the logo | `packages/brand` |
+| A color, the logo or the art of the Ranks | `packages/brand` |
 | A setting of the host | `deploy/index.js` and `deploy/.env.example` |
 
 `bot/` has its own `package.json` and lock file, and is installed and tested on its own.

@@ -9,7 +9,7 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 | Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and HeroUI for the interface. |
 | Backend | `apps/server` | One Node.js process on Awtad. Accounts, matchmaking, matches, ranks, voice access, admin. The only thing that talks to ER:LC. |
 | Shared | `packages/shared` | Message types, settings and rank maths used by both. |
-| Brand | `packages/brand` | Logo, colors and typeface for the app, the website and the dashboard. |
+| Brand | `packages/brand` | Logo, colors, typeface and the art of the Ranks, for the app, the website and the dashboard. |
 | RockHard Bot | `bot` | The Discord bot and its dashboard, see [BOT.md](BOT.md). |
 | Host | `deploy` | Downloads, starts and updates the backend and the bot on Awtad. |
 | Simulator | `apps/server/src/sim` | A stand-in ER:LC server with players that move, fight and die, and the same command limit. Every match rule is tested against it. |

@@ -7,7 +7,6 @@
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "sim": "tsx src/sim/main.ts",
     "bots": "tsx src/sim/bots.ts",
-    "prototype:website": "tsx src/http/prototype/run.ts",
     "build": "node build.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."

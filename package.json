@@ -8,7 +8,6 @@
     "dev:server": "npm run dev -w @hardpvp/server",
     "dev:sim": "npm run sim -w @hardpvp/server",
     "dev:desktop": "npm run dev -w @hardpvp/desktop",
-    "prototype:website": "npm run prototype:website -w @hardpvp/server",
     "build:server": "npm run build -w @hardpvp/server",
     "build:desktop": "npm run build -w @hardpvp/desktop",
     "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/server",

@@ -1,75 +1,55 @@
 import { BRAND } from '@hardpvp/brand';
-import type { GameServerStatus, Links } from '@hardpvp/shared';
+import type { Links } from '@hardpvp/shared';
 
 export const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND.wordmark.viewBox}" role="img" aria-label="HARDPVP"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="23200" x2="0" y2="0"><stop offset=".25" stop-color="${BRAND.ice}"/><stop offset=".85" stop-color="${BRAND.deep}"/></linearGradient><linearGradient id="h"><stop stop-color="${BRAND.deep}"/><stop offset="1" stop-color="${BRAND.ice}"/></linearGradient></defs><g transform="${BRAND.wordmark.transform}"><path fill="url(#h)" d="${BRAND.wordmark.h}"/><path fill="url(#g)" d="${BRAND.wordmark.path}"/></g></svg>`;
 const favicon = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -100 1620 1620"><polygon fill="${BRAND.ice}" points="${BRAND.mark.points}"/></svg>`,
 )}`;
 
-const layout = (title: string, body: string): string => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><meta name="description" content="Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server.">
+/** What every page has in its head, whatever it looks like. */
+export const documentOf = (title: string, head: string, body: string): string => `<!doctype html>
+<html lang="en" style="--deep:${BRAND.deep};--ice:${BRAND.ice}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><meta name="description" content="Try hard in ER:LC. Ranked 1v1, 2v2 and 3v3 fights in one private server, with a free app that finds your opponent and keeps the score.">
 <link rel="icon" href="${favicon}"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,75..125,400..800;1,75..125,400..800&display=swap">
-<style>
+${head}</head><body>${body}</body></html>`;
+
+/** A page to read, like the terms. */
+const layout = (title: string, body: string): string =>
+  documentOf(
+    title,
+    `<style>
 *{box-sizing:border-box}
-body{margin:0;position:relative;background:#000;color:#fff;font:400 17px/1.6 Saira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:${BRAND.ice}}
+body{margin:0;background:#000;color:#fff;font:400 17px/1.6 Saira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ice)}
 a:focus-visible{outline:3px solid #fff;outline-offset:4px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-.hero{min-height:82vh;display:grid;align-content:center;gap:36px;padding:48px 0}
-.hero svg{width:min(760px,100%);height:auto;display:block}
-.scenery{position:absolute;z-index:-1;inset:0;overflow:hidden}
-.scenery svg{position:absolute;top:-8vh;left:max(36vw,300px);height:112vh;opacity:.2}
-.hero p{margin:0;font-size:clamp(19px,2.4vw,25px);max-width:32em;line-height:1.45}
-.go{display:inline-block;justify-self:start;padding:18px clamp(36px,8vw,58px);white-space:nowrap;color:#000;background:#fff;font-weight:750;font-stretch:118%;font-size:19px;text-decoration:none;clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
-.go:hover{background:${BRAND.ice}}
-.now{color:rgba(255,255,255,.7)}
-.now b{color:#fff;font-variant-numeric:tabular-nums}
-ol{list-style:none;margin:0;padding:72px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:48px;border-top:1px solid rgba(255,255,255,.16)}
-ol h2{font-size:23px;font-weight:700;line-height:1.25;margin:0 0 8px}
-ol p{margin:0;color:rgba(255,255,255,.72)}
-footer{padding:28px 0 48px;color:rgba(255,255,255,.62);font-size:15px;border-top:1px solid rgba(255,255,255,.16)}
-footer a{margin-right:20px}
+main,footer{padding:0 max(24px,calc((100% - 1032px)/2))}
 article{max-width:68ch;padding:64px 0}
 article svg{width:220px;height:auto}
 article h1{font-size:38px;line-height:1.15;font-weight:750;margin:40px 0 8px}
 article h2{font-size:21px;margin:36px 0 6px}
 article p,article li{color:rgba(255,255,255,.8)}
-</style></head><body>${body}</body></html>`;
-
-const footer = (links: Links): string =>
-  `<footer><div class="wrap">${links.discord ? `<a href="${escape(links.discord)}">Discord server</a>` : ''}${links.dashboard ? '<a href="/dashboard">Staff dashboard</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></div></footer>`;
-
-export function page(status: GameServerStatus, links: Links): string {
-  const live =
-    status.state === 'online'
-      ? `<b>${status.players} of ${status.maxPlayers}</b> players are in the server${status.liveMatches ? `, with <b>${status.liveMatches}</b> ${status.liveMatches === 1 ? 'match' : 'matches'} running` : ''}.`
-      : 'The server is empty right now.';
-  return layout(
-    'HARDPVP',
-    `<div class="scenery" aria-hidden="true"><svg viewBox="${BRAND.mark.viewBox}"><linearGradient id="s"><stop stop-color="${BRAND.deep}"/><stop offset="1" stop-color="${BRAND.ice}"/></linearGradient><polygon points="${BRAND.mark.points}" fill="url(#s)"/></svg></div>
-<main class="wrap"><section class="hero">${wordmark}
-<p>Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. The app finds your opponent, takes you both to the map and keeps the score.</p>
-<a class="go" href="/download">Download for Windows</a><div class="now">${live}</div></section>
-<ol><li><h2>Install and sign in</h2><p>Sign in with Discord and link your Roblox account once.</p></li>
-<li><h2>Join the server</h2><p>Press Join in the app. The overlay starts by itself when Roblox opens.</p></li>
-<li><h2>Press F1</h2><p>Pick your modes and search. Your first five ranked matches decide your rank.</p></li></ol></main>${footer(links)}`,
+footer{padding-top:28px;padding-bottom:48px;color:rgba(255,255,255,.7);font-size:15px;border-top:1px solid rgba(255,255,255,.18)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+</style>`,
+    body,
   );
-}
+
+export const footer = (links: Links): string =>
+  `<footer><nav aria-label="More">${links.discord ? `<a href="${escape(links.discord)}">Discord server</a>` : ''}${links.dashboard ? '<a href="/dashboard">Staff dashboard</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></footer>`;
 
 export const noticePage = (title: string, message: string): string =>
-  layout('HARDPVP', `<main class="wrap"><article>${wordmark}<h1>${escape(title)}</h1><p>${escape(message)}</p></article></main>`);
+  layout('HARDPVP', `<main><article>${wordmark}<h1>${escape(title)}</h1><p>${escape(message)}</p></article></main>`);
 
 export const resultPage = (message: string): string => noticePage('Sign-in did not finish', message);
 
-const escape = (text: string): string =>
+export const escape = (text: string): string =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export const privacyPage = (links: Links): string =>
   layout(
     'Privacy | HARDPVP',
-    `<main class="wrap"><article><a href="/">${wordmark}</a><h1>Privacy</h1><p>What the HARDPVP app and server know about you, and why.</p>
+    `<main><article><a href="/">${wordmark}</a><h1>Privacy</h1><p>What the HARDPVP app and server know about you, and why.</p>
 <h2>What we keep</h2><ul>
 <li>From Discord: your user id, display name and avatar. The app does not read your messages, servers or email.</li>
 <li>From Roblox: your user id, username, display name and avatar.</li>
@@ -91,7 +71,7 @@ export const privacyPage = (links: Links): string =>
 export const termsPage = (links: Links): string =>
   layout(
     'Terms | HARDPVP',
-    `<main class="wrap"><article><a href="/">${wordmark}</a><h1>Terms of use</h1><p>By using the HARDPVP app and private server you agree to these rules.</p>
+    `<main><article><a href="/">${wordmark}</a><h1>Terms of use</h1><p>By using the HARDPVP app and private server you agree to these rules.</p>
 <h2>Who can play</h2><p>You need your own Discord and Roblox accounts, you must be old enough for both services where you live, and one person uses one HARDPVP account.</p>
 <h2>Play fair</h2><p>No cheats, exploits or altered versions of the app. No agreed results to move ranks. No harassment, hate or threats, by voice or text. The Roblox and ER:LC rules apply here too.</p>
 <h2>What staff can do</h2><p>Staff can cancel matches, change results, correct ranks and remove or ban players who break these rules.</p>

@@ -1,7 +1,7 @@
 import { BRAND } from '@hardpvp/brand';
 import type { Level, Rank, Tier } from '@hardpvp/shared';
 import type { CSSProperties } from 'react';
-import { UNPLACED_SVG, rankSvg } from './rank-art.ts';
+import { UNPLACED_SVG, rankSvg } from '@hardpvp/brand/ranks';
 
 /** The star that trails through the wordmark. Marks the best player of a match and the HARD rank. */
 export function Star({ className, fill = BRAND.ice }: { className?: string; fill?: string }) {
