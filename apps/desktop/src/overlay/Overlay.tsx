@@ -1,13 +1,5 @@
 import { roleAtLeast } from '@hardpvp/shared';
-import {
-  IconCalendarEvent,
-  IconChartBar,
-  IconSettings,
-  IconShieldHalf,
-  IconSwords,
-  IconUser,
-  IconUsers,
-} from '@tabler/icons-react';
+import { CalendarDays, ChartNoAxesColumn, Settings as Cog, ShieldHalf, Swords, User, Users } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Events } from '../pages/Events.tsx';
@@ -76,7 +68,7 @@ export function Overlay() {
   );
 }
 
-const ICON = { size: '1.55rem', stroke: 1.8 } as const;
+const ICON = { size: '1.55rem', strokeWidth: 1.8 } as const;
 
 /** Pages that show whole avatars bring their own shape. Everything else sits on a plain tablet. */
 const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide' };
@@ -84,16 +76,16 @@ const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 
 function Menu() {
   const { page, me, invites, friends, match } = useApp();
   const waiting = invites.length + friends.received.length;
-  const pages: [Page, string, typeof IconUser][] = [
-    ['play', 'Play', IconSwords],
-    ['ranks', 'Leaderboard', IconChartBar],
-    ['profile', 'Profile', IconUser],
-    ['friends', 'Friends', IconUsers],
-    ['events', 'Events', IconCalendarEvent],
-    ['settings', 'Settings', IconSettings],
+  const pages: [Page, string, typeof User][] = [
+    ['play', 'Play', Swords],
+    ['ranks', 'Leaderboard', ChartNoAxesColumn],
+    ['profile', 'Profile', User],
+    ['friends', 'Friends', Users],
+    ['events', 'Events', CalendarDays],
+    ['settings', 'Settings', Cog],
   ];
   const shape = SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet';
-  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', 'Staff', IconShieldHalf]);
+  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', 'Staff', ShieldHalf]);
   return (
     <div className="shade">
       <main data-panel={shape === 'open' ? undefined : ''} className={shape}>

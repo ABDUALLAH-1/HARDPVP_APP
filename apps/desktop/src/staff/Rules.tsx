@@ -1,9 +1,9 @@
 import { MODES, type AuditRow, type CommunityEvent, type EventInput, type Settings, type TeleportCheckResult } from '@hardpvp/shared';
-import { NumberInput, Select, Switch, Textarea, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, useApp } from '../state.ts';
 import { Action, Empty, Quiet, ago } from '../ui/bits.tsx';
+import { Choice, LongText, NumberBox, TextBox, Toggle } from '../ui/controls.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 import type { StaffProps } from './Staff.tsx';
 
@@ -29,28 +29,28 @@ export function Rules({ data, act }: StaffProps) {
   return (
     <div className="stack" style={{ gap: '1.5rem' }}>
       <div className="fields">
-        <Switch
+        <Toggle
           label="Players can search for matches"
-          checked={value.queueOpen}
-          onChange={(e) => void act('settings', { queueOpen: e.currentTarget.checked })}
+          on={value.queueOpen}
+          onChange={(queueOpen) => void act('settings', { queueOpen })}
         />
-        <Switch
+        <Toggle
           label="Kick players without the app"
-          description="Turn this on once your players have the app. Staff are never kicked."
-          checked={value.requireApp}
-          onChange={(e) => void act('settings', { requireApp: e.currentTarget.checked })}
+          hint="Turn this on once your players have the app. Staff are never kicked."
+          on={value.requireApp}
+          onChange={(requireApp) => void act('settings', { requireApp })}
         />
       </div>
       <div className="fields">
         {NUMBERS.map(([key, label, hint, min, max]) => (
-          <NumberInput key={key} label={label} description={hint || undefined} min={min} max={max} value={value[key]} onChange={(v) => change({ [key]: Number(v) })} />
+          <NumberBox key={key} label={label} hint={hint} min={min} max={max} value={value[key]} onChange={(v) => change({ [key]: v })} />
         ))}
-        <TextInput
+        <TextBox
           label="Join link"
-          description="Leave empty to use the server's own join code."
+          hint="Leave empty to use the server's own join code."
           placeholder="https://"
           value={value.joinUrl}
-          onChange={(e) => change({ joinUrl: e.currentTarget.value })}
+          onChange={(joinUrl) => change({ joinUrl })}
         />
       </div>
       <div className="row">
@@ -103,8 +103,8 @@ export function SetupCheck({ data, act }: StaffProps) {
           Moves two players around for about half a minute to learn how your server handles teleports. Do it once, with both players standing far apart and no match running.
         </p>
         <div className="row" style={{ alignItems: 'end' }}>
-          <Select label="First player" data={people} value={first} onChange={setFirst} />
-          <Select label="Second player" data={people.filter((p) => p.value !== first)} value={second} onChange={setSecond} />
+          <Choice label="First player" options={people} value={first} onChange={setFirst} />
+          <Choice label="Second player" options={people.filter((p) => p.value !== first)} value={second} onChange={setSecond} />
           <Action disabled={busy || !first || !second} onClick={() => void run()}>
             {busy ? 'Checking' : 'Run the check'}
           </Action>
@@ -145,13 +145,13 @@ export function EventsEditor({ act }: StaffProps) {
     };
     return (
       <div className="stack" style={{ gap: '1.2rem', maxWidth: '40rem' }}>
-        <TextInput label="Title" value={event.title} maxLength={60} onChange={(e) => change({ title: e.currentTarget.value })} />
-        <Textarea label="Description" autosize minRows={3} maxLength={600} value={event.description} onChange={(e) => change({ description: e.currentTarget.value })} />
+        <TextBox label="Title" value={event.title} maxLength={60} onChange={(title) => change({ title })} />
+        <LongText label="Description" maxLength={600} value={event.description} onChange={(description) => change({ description })} />
         <div className="fields">
-          <Select label="Mode" data={[...MODES]} value={event.mode} onChange={(v) => change({ mode: v as EventInput['mode'] })} />
-          <TextInput type="datetime-local" label="Starts" value={inputTime(event.startsAt)} onChange={(e) => change({ startsAt: new Date(e.currentTarget.value).getTime() || event.startsAt })} />
+          <Choice label="Mode" options={MODES.map((mode) => ({ value: mode, label: mode }))} value={event.mode} onChange={(mode) => change({ mode })} />
+          <TextBox type="datetime-local" label="Starts" value={inputTime(event.startsAt)} onChange={(time) => change({ startsAt: new Date(time).getTime() || event.startsAt })} />
         </div>
-        <Switch label="Show to players" checked={event.published} onChange={(e) => change({ published: e.currentTarget.checked })} />
+        <Toggle label="Show to players" on={event.published} onChange={(published) => change({ published })} />
         <div className="row">
           <Action disabled={event.title.trim().length < 3} onClick={() => void act('saveEvent', { id, event }, 'Event saved').then((ok) => ok && done())}>
             Save event

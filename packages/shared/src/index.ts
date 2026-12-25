@@ -1,4 +1,3 @@
-export * from './brand.ts';
 export * from './geometry.ts';
 export * from './modes.ts';
 export * from './protocol.ts';

@@ -5,7 +5,7 @@ import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
 import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
-import { RankBars, RankIcon, Star, nextRankText } from '../ui/brand.tsx';
+import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { LEVEL_SHADES } from '../ui/rank-art.ts';
 import { MicrophoneState } from './Hud.tsx';
 

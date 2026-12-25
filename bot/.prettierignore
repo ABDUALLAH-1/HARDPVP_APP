@@ -3,5 +3,4 @@ release/
 node_modules/
 package-lock.json
 docs/
-brand/
 *.md

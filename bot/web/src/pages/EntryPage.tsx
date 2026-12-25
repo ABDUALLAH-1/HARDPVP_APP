@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
-import { BotMark } from '../components/BotLogo.js';
+import { Mark } from '@hardpvp/brand/logo';
 import { useAuth } from '../lib/authContext.js';
 import { tx } from '../i18n/tx.js';
 
@@ -29,7 +29,7 @@ export function EntryPage() {
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
-      <BotMark height={900} className="absolute -z-10 -top-16 start-[32vw] opacity-20" />
+      <Mark className="h-[900px] absolute -z-10 -top-16 start-[32vw] opacity-20" />
       <header className="flex justify-end p-4">
         <button type="button" className="rh-word" onClick={() => setLanguage(lang === 'en' ? 'ar' : 'en')}>
           {lang === 'en' ? 'العربية' : 'English'}

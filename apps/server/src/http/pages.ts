@@ -1,4 +1,5 @@
-import { BRAND, type GameServerStatus } from '@hardpvp/shared';
+import { BRAND } from '@hardpvp/brand';
+import type { GameServerStatus } from '@hardpvp/shared';
 
 export const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND.wordmark.viewBox}" role="img" aria-label="HARDPVP"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="23200" x2="0" y2="0"><stop offset=".25" stop-color="${BRAND.ice}"/><stop offset=".85" stop-color="${BRAND.deep}"/></linearGradient><linearGradient id="h"><stop stop-color="${BRAND.deep}"/><stop offset="1" stop-color="${BRAND.ice}"/></linearGradient></defs><g transform="${BRAND.wordmark.transform}"><path fill="url(#h)" d="${BRAND.wordmark.h}"/><path fill="url(#g)" d="${BRAND.wordmark.path}"/></g></svg>`;
 const favicon = `data:image/svg+xml,${encodeURIComponent(

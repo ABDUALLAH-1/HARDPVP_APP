@@ -1,18 +1,18 @@
 import type { PlayerCard } from '@hardpvp/shared';
-import { TextInput } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { IconSearch } from '@tabler/icons-react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
 import { Empty, Person, Presence, Quiet } from '../ui/bits.tsx';
+import { TextBox } from '../ui/controls.tsx';
 import { useLoad } from '../ui/useLoad.ts';
+import { useSettled } from '../ui/useSettled.ts';
 
 export function Friends() {
   const { friends, invites, me } = useApp();
   const [text, setText] = useState('');
-  const [query] = useDebouncedValue(text.trim(), 250);
+  const query = useSettled(text.trim(), 250);
   const found = useLoad(query, async () =>
     query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
   );
@@ -22,13 +22,13 @@ export function Friends() {
     <div className="page">
       <div className="row between">
         <h1>Friends</h1>
-        <TextInput
+        <TextBox
           style={{ width: '22rem' }}
-          leftSection={<IconSearch size="1.1rem" />}
+          icon={<Search size="1.1rem" />}
           placeholder="Find a player by name or ID"
-          aria-label="Find a player by name or ID"
+          name="Find a player by name or ID"
           value={text}
-          onChange={(e) => setText(e.currentTarget.value)}
+          onChange={setText}
         />
       </div>
       {query ? (

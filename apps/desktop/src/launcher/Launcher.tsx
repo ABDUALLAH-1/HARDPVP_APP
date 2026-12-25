@@ -1,6 +1,6 @@
+import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { roleAtLeast } from '@hardpvp/shared';
-import { Modal } from '@mantine/core';
-import { IconMinus, IconX } from '@tabler/icons-react';
+import { Minus, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Events } from '../pages/Events.tsx';
@@ -12,7 +12,8 @@ import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
 import { Action, Avatar, Person, PlayerName, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
-import { Mark, RankBars, RankIcon, Wordmark, nextRankText } from '../ui/brand.tsx';
+import { Dialog } from '../ui/controls.tsx';
+import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
@@ -51,15 +52,15 @@ export function Launcher() {
         {platform.native && (
           <span className="row" style={{ gap: 0 }}>
             <Quiet bare aria-label="Minimise" onClick={() => platform.minimize()}>
-              <IconMinus size="1.1rem" />
+              <Minus size="1.1rem" />
             </Quiet>
             <Quiet bare aria-label="Close" onClick={() => (me?.inServer ? setLeaving(true) : platform.close())}>
-              <IconX size="1.1rem" />
+              <X size="1.1rem" />
             </Quiet>
           </span>
         )}
       </header>
-      <Modal opened={leaving} onClose={() => setLeaving(false)} title="Close HARDPVP?">
+      <Dialog open={leaving} onClose={() => setLeaving(false)} title="Close HARDPVP?">
         <div className="stack">
           <p className="soft">The overlay closes too. In a match, you lose if you are not back within a minute.</p>
           <div className="row">
@@ -69,7 +70,7 @@ export function Launcher() {
             <Quiet onClick={() => setLeaving(false)}>Keep it open</Quiet>
           </div>
         </div>
-      </Modal>
+      </Dialog>
       {shown === 'home' ? (
         <Home />
       ) : (

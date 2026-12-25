@@ -6,7 +6,7 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 
 | Part | Where | What it does |
 |---|---|---|
-| Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and Mantine for the interface. |
+| Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and HeroUI for the interface. |
 | Backend | `apps/server` | One Node.js process on Awtad. Accounts, matchmaking, matches, ranks, voice access, admin. The only thing that talks to ER:LC. |
 | Shared | `packages/shared` | Message types, settings and rank maths used by both. |
 | Simulator | `apps/server/src/sim` | A stand-in ER:LC server with players that move, fight and die, and the same command limit. Every match rule is tested against it. |

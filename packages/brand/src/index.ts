@@ -1,4 +1,4 @@
-/** The logo as single shapes, traced from the files in /brand so they can take any fill. */
+/** The logo as single shapes, traced from the files in ../artwork so they can take any fill. */
 export const BRAND = {
   deep: '#004AAD',
   ice: '#5DE0E6',

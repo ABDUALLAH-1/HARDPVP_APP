@@ -1,10 +1,10 @@
 import { MODES, distance, toPoint, type Arena, type ArenaInput, type Position } from '@hardpvp/shared';
-import { Checkbox, NumberInput, Select, Switch, TextInput } from '@mantine/core';
-import { IconMapPin, IconTrash } from '@tabler/icons-react';
+import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, useApp } from '../state.ts';
 import { Action, Empty, Quiet } from '../ui/bits.tsx';
+import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../ui/controls.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 import type { StaffProps } from './Staff.tsx';
 
@@ -57,7 +57,7 @@ export function Maps(props: StaffProps) {
               </span>
               <Quiet onClick={() => setEditing({ id, arena })}>Edit</Quiet>
               <Quiet danger bare aria-label={`Delete ${arena.name}`} onClick={() => void props.act('deleteArena', { id }, `${arena.name} deleted`).then(list.reload)}>
-                <IconTrash size="1.15rem" />
+                <Trash2 size="1.15rem" />
               </Quiet>
             </div>
           ))}
@@ -77,7 +77,7 @@ function HubSpot({ data, act }: StaffProps) {
         <p className="soft">{hub ? 'Players return here after a match.' : 'Not set. Players stay where they are after a match.'}</p>
       </div>
       <Quiet disabled={!mine} onClick={() => void act('setHub', { robloxId: mine }, 'Hub saved')}>
-        <IconMapPin size="1.1rem" /> Use where I am standing
+        <MapPin size="1.1rem" /> Use where I am standing
       </Quiet>
     </section>
   );
@@ -107,37 +107,30 @@ function Editor({ start, act, data, onDone }: { start: { id: string | null; aren
   return (
     <div className="stack" style={{ gap: '1.4rem' }}>
       <div className="fields">
-        <TextInput label="Name" value={arena.name} maxLength={40} onChange={(e) => change({ name: e.currentTarget.value })} />
-        <TextInput label="Picture link" placeholder="https://" value={arena.imageUrl} onChange={(e) => change({ imageUrl: e.currentTarget.value })} />
-        <Checkbox.Group label="Modes" value={arena.modes} onChange={(modes) => change({ modes: modes as ArenaInput['modes'] })}>
-          <div className="row" style={{ gap: '1.4rem', marginTop: '.4rem' }}>
-            {MODES.map((m) => (
-              <Checkbox key={m} value={m} label={m} />
-            ))}
-          </div>
-        </Checkbox.Group>
-        <NumberInput
+        <TextBox label="Name" value={arena.name} maxLength={40} onChange={(name) => change({ name })} />
+        <TextBox label="Picture link" placeholder="https://" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
+        <CheckList label="Modes" options={MODES} value={arena.modes} onChange={(modes) => change({ modes })} />
+        <NumberBox
           label="Size of the fighting area"
-          description="Farther than this from the middle counts as leaving."
+          hint="Farther than this from the middle counts as leaving."
           min={20}
           max={2000}
           value={arena.radius}
-          onChange={(v) => change({ radius: Number(v) || 200 })}
+          onChange={(radius) => change({ radius })}
         />
       </div>
-      <Switch label="Players can get this map" checked={arena.enabled} onChange={(e) => change({ enabled: e.currentTarget.checked })} />
+      <Toggle label="Players can get this map" on={arena.enabled} onChange={(enabled) => change({ enabled })} />
       <section className="stack">
         <div className="row between">
           <div>
             <h2>Start positions</h2>
             <p className="soft">Stand on the spot in the game, wait about five seconds, then save it. The first spot of each team matters most.</p>
           </div>
-          <Select
-            size="sm"
+          <Choice
             label="Take the position of"
-            data={data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }))}
+            options={data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }))}
             value={who}
-            onChange={(v) => setWho(v!)}
+            onChange={setWho}
           />
         </div>
         <div className="staff">
@@ -175,7 +168,7 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
   if (!value) {
     return (
       <Quiet onClick={onCapture}>
-        <IconMapPin size="1.1rem" /> Save where they stand
+        <MapPin size="1.1rem" /> Save where they stand
       </Quiet>
     );
   }
@@ -188,13 +181,7 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
         <span className="faint">{high ? ` at height ${value.y}` : ' on the ground'}</span>
       </span>
       {high ? (
-        <NumberInput
-          size="xs"
-          w="6rem"
-          aria-label="Height"
-          value={value.y}
-          onChange={(y) => onChange({ ...value, y: Number(y) || 0 })}
-        />
+        <NumberBox style={{ width: '9rem' }} name="Height" value={value.y} onChange={(y) => onChange({ ...value, y })} />
       ) : (
         <Quiet bare onClick={() => onChange({ kind: 'world', x: Math.round(point.x * 10) / 10, y: 10, z: Math.round(point.z * 10) / 10 })}>
           Set height
@@ -206,10 +193,10 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
         </Quiet>
       )}
       <Quiet bare aria-label="Take the position again" onClick={onCapture}>
-        <IconMapPin size="1.1rem" />
+        <MapPin size="1.1rem" />
       </Quiet>
       <Quiet bare aria-label="Remove this position" onClick={() => onChange(null)}>
-        <IconTrash size="1.1rem" />
+        <Trash2 size="1.1rem" />
       </Quiet>
     </div>
   );

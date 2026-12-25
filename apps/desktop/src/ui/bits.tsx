@@ -1,17 +1,17 @@
 import type { PlayerCard, PresenceState } from '@hardpvp/shared';
-import { IconCheck, IconCopy } from '@tabler/icons-react';
+import { Check, Copy as CopyIcon } from 'lucide-react';
 import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
 import { notify } from '../state.ts';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
 
-/** The one thing to do on a screen. */
+/** The one thing to do on a screen. A plain button in the clothes of HeroUI's, the same as in the dashboard. */
 export function Action({ size, brand, className = '', ...rest }: ButtonProps & { size?: 'big' | 'small'; brand?: boolean }) {
-  return <button type="button" className={`action shear ${size ?? ''} ${brand ? 'brand' : ''} ${className}`} {...rest} />;
+  return <button type="button" className={`button button--primary action ${size ?? ''} ${brand ? 'brand' : ''} ${className}`} {...rest} />;
 }
 export function Quiet({ danger, bare, className = '', ...rest }: ButtonProps & { danger?: boolean; bare?: boolean }) {
-  return <button type="button" className={`quiet ${danger ? 'danger' : ''} ${bare ? 'bare' : ''} ${className}`} {...rest} />;
+  return <button type="button" className={`button quiet ${danger ? 'button--danger' : ''} ${bare ? 'button--ghost' : ''} ${className}`} {...rest} />;
 }
 
 export function Avatar({ src, name, size = '2.4rem', leaning }: { src: string; name: string; size?: string; leaning?: boolean }) {
@@ -90,7 +90,7 @@ export function Copy({ label, value }: { label: string; value: string }) {
     <button type="button" className="copy" onClick={copy} aria-label={`Copy ${label}`}>
       <span className="faint">{done ? 'Copied' : label}</span>
       <span className="num">{value}</span>
-      {done ? <IconCheck size="1.05rem" color="var(--ice)" /> : <IconCopy size="1.05rem" />}
+      {done ? <Check size="1.05rem" color="var(--ice)" /> : <CopyIcon size="1.05rem" />}
     </button>
   );
 }

@@ -1,12 +1,12 @@
 import type { Ladder, MatchSummary, PlayerProfile } from '@hardpvp/shared';
-import { TextInput } from '@mantine/core';
-import { IconArrowLeft, IconCheck, IconPencil, IconUserPlus, IconUsersPlus } from '@tabler/icons-react';
+import { ArrowLeft, Check, Pencil, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
 import { Avatar, Body, Copy, Empty, PlayerName, Presence, Quiet, ago, clockText, ratio, barsText } from '../ui/bits.tsx';
-import { RankBars, RankIcon, nextRankText } from '../ui/brand.tsx';
+import { TextBox } from '../ui/controls.tsx';
+import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
 const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: '2v2 and 3v3' };
@@ -54,7 +54,7 @@ export function Profile() {
       <div className="scroll stack" style={{ gap: '1.5rem' }}>
         {!mine && (
           <Quiet bare style={{ justifySelf: 'start' }} onClick={() => go('friends')}>
-            <IconArrowLeft size="1.1rem" /> Back
+            <ArrowLeft size="1.1rem" /> Back
           </Quiet>
         )}
         <header className="identity">
@@ -191,9 +191,9 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
           void save();
         }}
       >
-        <TextInput className="grow" size="sm" maxLength={160} autoFocus value={draft} aria-label="About you" onChange={(e) => setDraft(e.currentTarget.value)} />
+        <TextBox className="grow" maxLength={160} autoFocus value={draft} name="About you" onChange={setDraft} />
         <Quiet type="submit">
-          <IconCheck size="1.1rem" /> Save
+          <Check size="1.1rem" /> Save
         </Quiet>
       </form>
     );
@@ -201,7 +201,7 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
   if (!editable) return <p className="soft">{text}</p>;
   return (
     <button type="button" className="soft row" style={{ gap: '.45rem' }} onClick={() => setDraft(text)}>
-      {text || 'Write something about you'} <IconPencil size="1rem" />
+      {text || 'Write something about you'} <Pencil size="1rem" />
     </button>
   );
 }
@@ -212,17 +212,17 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
     <div className="stack" style={{ gap: '.45rem' }}>
       {p.relation === 'none' && (
         <Quiet onClick={() => ask(live.ask({ t: 'friend.add', playerId: p.id }), 'Friend request sent')}>
-          <IconUserPlus size="1.1rem" /> Add friend
+          <UserPlus size="1.1rem" /> Add friend
         </Quiet>
       )}
       {p.relation === 'received' && (
         <Quiet onClick={() => ask(live.ask({ t: 'friend.accept', playerId: p.id }), `You and ${p.name} are friends`)}>
-          <IconUserPlus size="1.1rem" /> Accept request
+          <UserPlus size="1.1rem" /> Accept request
         </Quiet>
       )}
       {p.presence !== 'offline' && (
         <Quiet onClick={() => ask(live.ask({ t: 'party.invite', playerId: p.id }), `Invited ${p.name}`)}>
-          <IconUsersPlus size="1.1rem" /> Invite to party
+          <UsersRound size="1.1rem" /> Invite to party
         </Quiet>
       )}
       {(p.relation === 'friends' || p.relation === 'sent') && (
