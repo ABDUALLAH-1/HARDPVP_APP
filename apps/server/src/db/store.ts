@@ -34,14 +34,16 @@ export interface RobloxIdentity {
   id: string;
   username: string;
   displayName: string;
-  avatarUrl: string;
+  /** The whole avatar. Roblox links stop working after a while, so it is fetched again now and then. */
+  bodyUrl: string;
 }
 export interface PlayerDoc {
   _id: string;
   number: number;
   createdAt: number;
   lastSeenAt: number;
-  discord: { id: string; username: string; avatarUrl: string };
+  /** `username` is the unique handle, `name` is what the player shows to others. */
+  discord: { id: string; username: string; name: string; avatarUrl: string; checkedAt: number };
   roblox: (RobloxIdentity & { linkedAt: number; avatarAt: number }) | null;
   bio: string;
   ban: { until: number | null; reason: string; by: string; at: number } | null;
@@ -181,6 +183,7 @@ export class Store {
   async open(): Promise<void> {
     await this.#client.connect();
     await this.#replaceRatings();
+    await this.#splitDiscordNames();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -218,6 +221,13 @@ export class Store {
       }
       await this.players.updateOne({ _id: doc._id }, { $set: { ladders } });
     }
+  }
+
+  /** Versions up to 0.1.3 kept the shown name as the username and never saw the real one. */
+  async #splitDiscordNames(): Promise<void> {
+    await this.players.updateMany({ 'discord.name': { $exists: false } }, [
+      { $set: { 'discord.name': '$discord.username', 'discord.username': '', 'discord.checkedAt': 0 } },
+    ]);
   }
 
   async close(): Promise<void> {

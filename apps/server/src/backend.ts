@@ -321,7 +321,7 @@ export class Backend {
     await this.people.hold(playerId);
     if (first) {
       await this.friends.load(playerId);
-      this.#later(this.auth.refreshAvatar(doc).then((fresh) => fresh !== doc && this.sendMe(playerId)));
+      this.freshen(doc);
     }
     this.sockets.add(connection);
     // An empty server is asked rarely. Someone opening the app is a reason to look now.
@@ -387,6 +387,10 @@ export class Backend {
     }
   }
 
+  /** Fetches new pictures in the background. Whoever looks next sees them. */
+  freshen(doc: PlayerDoc): void {
+    this.#later(this.auth.refreshLooks(doc).then((fresh) => fresh !== doc && this.sendMe(doc._id)));
+  }
   sendMe(playerId: string): void {
     const doc = this.people.cached(playerId);
     if (doc) this.sockets.send(playerId, { t: 'me', me: this.people.me(doc) });

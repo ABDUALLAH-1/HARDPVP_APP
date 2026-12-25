@@ -18,6 +18,8 @@ const schema = z.object({
   MONGODB_DB: z.string().default('hardpvp'),
   DISCORD_CLIENT_ID: optional,
   DISCORD_CLIENT_SECRET: optional,
+  /** Reads new Discord pictures and names. Without it they only change when a player signs in again. */
+  DISCORD_BOT_TOKEN: optional,
   ROBLOX_CLIENT_ID: optional,
   ROBLOX_CLIENT_SECRET: optional,
   ERLC_API_URL: z.string().url().default('https://api.erlc.gg'),

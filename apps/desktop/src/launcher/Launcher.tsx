@@ -11,7 +11,7 @@ import { Settings } from '../pages/Settings.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
-import { Action, Avatar, Person, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
+import { Action, Avatar, Person, PlayerName, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
 import { Mark, RankBars, RankIcon, Wordmark, nextRankText } from '../ui/brand.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
 
@@ -99,7 +99,7 @@ function Home() {
         {session === 'in' && me && !me.roblox && (
           <div className="stack" style={{ gap: '1rem' }}>
             <LinkRoblox />
-            <p className="faint num">Your HARDPVP number is {playerNumber(me.number)}.</p>
+            <p className="faint num">Your HARDPVP ID is {playerNumber(me.number)}.</p>
           </div>
         )}
         {session === 'in' && me?.roblox && <JoinServer />}
@@ -196,9 +196,8 @@ function Side() {
     <aside className="stack" style={{ gap: '1.8rem', alignContent: 'end', minHeight: 0 }}>
       <button type="button" className="row" onClick={() => go('profile')} style={{ gap: '1rem' }}>
         <Avatar src={card.avatarUrl} name={card.name} size="4.2rem" leaning />
-        <span>
-          <strong style={{ fontSize: '1.25rem', display: 'block', lineHeight: 1.2 }}>{card.name}</strong>
-          <span className="faint num">{playerNumber(card.number)}</span>
+        <span className="grow">
+          <PlayerName player={card} />
         </span>
       </button>
       <div className="stack" style={{ gap: '.8rem' }}>

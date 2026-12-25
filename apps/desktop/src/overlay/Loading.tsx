@@ -30,11 +30,13 @@ export function Loading({ onReady }: { onReady: () => void }) {
       import('livekit-client'),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_MS)),
       picture(useApp.getState().me?.card?.avatarUrl ?? ''),
+      picture(useApp.getState().me?.card?.bodyUrl ?? ''),
       api
         .get<{ arenas: { imageUrl: string }[] }>('/v1/arenas')
         .then(({ arenas }) => Promise.all(arenas.map((a) => picture(a.imageUrl))))
         .catch(() => {}),
       ...useApp.getState().friends.friends.map((f) => picture(f.avatarUrl)),
+      ...useApp.getState().friends.friends.filter((f) => f.presence !== 'offline').map((f) => picture(f.bodyUrl)),
     ];
     let finished = 0;
     for (const job of jobs) {

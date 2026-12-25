@@ -33,6 +33,9 @@ export function Settings() {
           <Line label="Distance from the top">
             <Slider w="13rem" min={0} max={160} step={4} value={p.hudTop} label={(v) => `${v} px`} onChange={(hudTop) => preferences.set({ hudTop })} aria-label="Distance from the top" />
           </Line>
+          <Line label="Keep playing with the menu open" hint="Turn this off if the game reacts to your clicks on the menu.">
+            <Switch checked={p.keepPlaying} onChange={(e) => preferences.set({ keepPlaying: e.currentTarget.checked })} aria-label="Keep playing with the menu open" />
+          </Line>
           <Line label="Show server information" hint="The bar at the top outside matches.">
             <Switch checked={p.showHud} onChange={(e) => preferences.set({ showHud: e.currentTarget.checked })} aria-label="Show server information" />
           </Line>
@@ -77,7 +80,7 @@ export function Settings() {
             </Line>
           </Section>
           <Section title="Account">
-            <Line label={me?.discord.username ?? ''} hint={me?.roblox ? `Roblox: ${me.roblox.username}` : 'Roblox is not linked yet'}>
+            <Line label={me?.discord.name || me?.discord.username || ''} hint={me?.roblox ? `Roblox: ${me.roblox.username}` : 'Roblox is not linked yet'}>
               <Quiet danger onClick={() => void session.end()}>
                 Sign out
               </Quiet>
@@ -133,7 +136,7 @@ function KeyPicker({ value, onChange }: { value: string; onChange: (key: string)
     return () => removeEventListener('keydown', pick, true);
   }, [listening, onChange]);
   return (
-    <Quiet onClick={() => setListening(true)} onBlur={() => setListening(false)} style={{ minWidth: '7rem' }}>
+    <Quiet data-writing={listening || undefined} onClick={() => setListening(true)} onBlur={() => setListening(false)} style={{ minWidth: '7rem' }}>
       {listening ? 'Press a key' : value}
     </Quiet>
   );

@@ -1,10 +1,10 @@
 import { LEVELS, LEVEL_LABEL, type AdminPlayerRow, type PlayerCard, type PlayerProfile } from '@hardpvp/shared';
 import { Modal, Select, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile } from '../state.ts';
-import { Avatar, Person, Quiet, clockText } from '../ui/bits.tsx';
+import { Avatar, Copy, Person, Quiet, clockText } from '../ui/bits.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 import type { StaffProps } from './Staff.tsx';
 
@@ -19,6 +19,31 @@ export function Players(props: StaffProps) {
 
   return (
     <div className="stack" style={{ gap: '1.8rem' }}>
+      <section className="stack">
+        <h2>Find a player</h2>
+        <TextInput placeholder="Name, ID, Discord username or Discord ID" aria-label="Find a player" value={text} onChange={(e) => setText(e.currentTarget.value)} style={{ maxWidth: '24rem' }} />
+        <div className="list">
+          {found.data?.map((p) => {
+            const here = data.players.find((row) => row.playerId === p.id);
+            return (
+              <div key={p.id} style={{ paddingBottom: '.7rem' }}>
+                <Person player={p} onOpen={() => openProfile(p.id)} />
+                {can('moderator') && (
+                  <Account
+                    id={p.id}
+                    {...props}
+                    onBan={() => setAsking({ kind: 'ban', id: p.id, name: p.name })}
+                    onRank={() => setAsking({ kind: 'rank', id: p.id, name: p.name })}
+                  >
+                    {here && <GameActions player={here} {...props} onKick={() => setAsking({ kind: 'kick', id: here.robloxId, name: p.name })} />}
+                  </Account>
+                )}
+              </div>
+            );
+          })}
+          {query && found.data?.length === 0 && <p className="soft">No player matches "{query}".</p>}
+        </div>
+      </section>
       <section>
         <h2>In the server</h2>
         {data.players.length === 0 && <p className="soft">Nobody is in the server.</p>}
@@ -30,25 +55,6 @@ export function Players(props: StaffProps) {
           </tbody>
         </table>
       </section>
-      <section className="stack">
-        <h2>All players</h2>
-        <TextInput placeholder="Find a player by name or number" aria-label="Find a player by name or number" value={text} onChange={(e) => setText(e.currentTarget.value)} style={{ maxWidth: '24rem' }} />
-        <div className="list">
-          {found.data?.map((p) => (
-            <Person
-              key={p.id}
-              player={p}
-              onOpen={() => openProfile(p.id)}
-              end={
-                can('moderator') && (
-                  <Account id={p.id} {...props} onBan={() => setAsking({ kind: 'ban', id: p.id, name: p.name })} onRank={() => setAsking({ kind: 'rank', id: p.id, name: p.name })} />
-                )
-              }
-            />
-          ))}
-          {query && found.data?.length === 0 && <p className="soft">No player matches "{query}".</p>}
-        </div>
-      </section>
       {asking?.kind === 'link' && <LinkByHand robloxId={asking.id} name={asking.name} onClose={() => setAsking(null)} act={act} />}
       {asking?.kind === 'rank' && <SetRank playerId={asking.id} name={asking.name} onClose={() => setAsking(null)} act={act} />}
       {(asking?.kind === 'kick' || asking?.kind === 'ban') && <Reason {...asking} kind={asking.kind} onClose={() => setAsking(null)} act={act} />}
@@ -57,7 +63,6 @@ export function Players(props: StaffProps) {
 }
 
 function Row({ player: p, data, can, act, onKick, onLink }: { player: AdminPlayerRow; onKick: () => void; onLink: () => void } & StaffProps) {
-  const id = p.robloxId;
   const staff = { helper: 'Helper', moderator: 'Moderator', admin: 'Admin', owner: 'Owner', player: '' }[p.role];
   return (
     <tr>
@@ -77,13 +82,7 @@ function Row({ player: p, data, can, act, onKick, onLink }: { player: AdminPlaye
         {can('moderator') && (
           <span className="row" style={{ gap: '.35rem', justifyContent: 'end' }}>
             {can('admin') && !p.playerId && <Quiet onClick={onLink}>Link</Quiet>}
-            <Quiet onClick={() => void act('heal', { robloxId: id }, 'Heal is waiting in line')}>Heal</Quiet>
-            {data.settings.hub && !p.inMatch && (
-              <Quiet onClick={() => void act('teleport', { robloxId: id, to: { kind: 'hub' } }, 'Teleport is waiting in line')}>To the hub</Quiet>
-            )}
-            <Quiet danger onClick={onKick}>
-              Kick
-            </Quiet>
+            <GameActions player={p} data={data} act={act} onKick={onKick} />
           </span>
         )}
       </td>
@@ -91,11 +90,36 @@ function Row({ player: p, data, can, act, onKick, onLink }: { player: AdminPlaye
   );
 }
 
-function Account({ id, can, act, onBan, onRank }: { id: string; onBan: () => void; onRank: () => void } & StaffProps) {
-  const { data, reload } = useLoad(id, () => api.get<{ profile: PlayerProfile }>(`/v1/players/${id}`));
-  const banned = data?.profile.bannedUntil != null;
+/** What staff can do to someone who is in the Game Server right now. */
+function GameActions({ player: p, data, act, onKick }: { player: AdminPlayerRow; onKick: () => void } & Pick<StaffProps, 'data' | 'act'>) {
+  const id = p.robloxId;
   return (
-    <span className="row" style={{ gap: '.35rem' }}>
+    <>
+      <Quiet onClick={() => void act('heal', { robloxId: id }, 'Heal is waiting in line')}>Heal</Quiet>
+      {data.settings.hub && !p.inMatch && (
+        <Quiet onClick={() => void act('teleport', { robloxId: id, to: { kind: 'hub' } }, 'Teleport is waiting in line')}>To the hub</Quiet>
+      )}
+      <Quiet danger onClick={onKick}>
+        Kick
+      </Quiet>
+    </>
+  );
+}
+
+function Account({ id, can, act, onBan, onRank, children }: { id: string; onBan: () => void; onRank: () => void; children?: ReactNode } & StaffProps) {
+  const { data, reload } = useLoad(id, () => api.get<{ profile: PlayerProfile }>(`/v1/players/${id}`));
+  const profile = data?.profile;
+  const banned = profile?.bannedUntil != null;
+  return (
+    <span className="row" style={{ gap: '.35rem', flexWrap: 'wrap', paddingLeft: '3.6rem' }}>
+      {profile?.discord && (
+        <span className="copies" style={{ width: '100%', marginBottom: '.2rem' }}>
+          <Copy label="ID" value={String(profile.number)} />
+          {profile.discord.username && <Copy label="Discord username" value={profile.discord.username} />}
+          <Copy label="Discord ID" value={profile.discord.id} />
+        </span>
+      )}
+      {children}
       <Quiet onClick={() => void act('clearPenalty', { playerId: id }, 'Search delay removed')}>Clear search delay</Quiet>
       {can('admin') &&
         (banned ? (
@@ -125,9 +149,9 @@ function LinkByHand({ robloxId, name, onClose, act }: { robloxId: string; name: 
         }}
       >
         <TextInput
-          label="Their HARDPVP number"
+          label="Their HARDPVP ID"
           description="Shown in their app while they are not linked yet. Only do this if you are sure it is them."
-          placeholder="#0001"
+          placeholder="#507"
           value={number}
           autoFocus
           onChange={(e) => setNumber(e.currentTarget.value)}

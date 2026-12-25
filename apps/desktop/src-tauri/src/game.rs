@@ -2,7 +2,7 @@
 //! It only looks at window positions and process names, the way any taskbar does.
 
 use crate::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State, WebviewWindow};
 
@@ -17,7 +17,24 @@ pub struct GameState {
 struct Wishes {
     menu: Option<u32>,
     talk: Option<u32>,
-    interactive: bool,
+    reach: Reach,
+}
+
+/// Which parts of the overlay the player can use. The game keeps the keyboard and everything around them.
+#[derive(Clone, Default, PartialEq, Deserialize)]
+pub struct Reach {
+    /// Left, top, width and height of every panel that takes clicks, in pixels from the game's corner.
+    panels: Vec<[i32; 4]>,
+    /// The overlay needs the keyboard, normally because the player is writing something.
+    keyboard: bool,
+}
+
+impl Reach {
+    fn covers(&self, x: i32, y: i32) -> bool {
+        self.panels
+            .iter()
+            .any(|&[left, top, w, h]| (left..left + w).contains(&x) && (top..top + h).contains(&y))
+    }
 }
 
 pub struct Watcher {
@@ -49,8 +66,8 @@ pub fn set_keys(watcher: State<'_, Watcher>, menu: String, talk: String) {
 }
 
 #[tauri::command]
-pub fn set_interactive(watcher: State<'_, Watcher>, interactive: bool) {
-    watcher.wishes.lock().unwrap().interactive = interactive;
+pub fn set_reach(watcher: State<'_, Watcher>, reach: Reach) {
+    watcher.wishes.lock().unwrap().reach = reach;
 }
 
 /// Turns a key's name from the settings page into its Windows key code.
@@ -81,7 +98,7 @@ fn key_code(name: &str) -> Option<u32> {
 
 #[cfg(windows)]
 mod platform {
-    use super::{GameState, Wishes};
+    use super::{GameState, Reach, Wishes};
     use crate::Result;
     use std::{
         sync::{Arc, Mutex},
@@ -100,14 +117,15 @@ mod platform {
             UI::{
                 Input::KeyboardAndMouse::{
                     GetAsyncKeyState, INPUT, INPUT_MOUSE, MOD_NOREPEAT, RegisterHotKey, SendInput,
-                    UnregisterHotKey,
+                    UnregisterHotKey, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
                 },
                 WindowsAndMessaging::{
-                    EnumWindows, GWL_EXSTYLE, GetClientRect, GetForegroundWindow,
-                    GetWindowLongPtrW, GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow,
-                    IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SWP_NOACTIVATE,
-                    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WM_HOTKEY,
-                    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+                    EnumWindows, GWL_EXSTYLE, GetClientRect, GetClipCursor, GetCursorPos,
+                    GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId, HWND_TOPMOST,
+                    IsIconic, IsWindow, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW,
+                    SWP_NOACTIVATE, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
+                    WM_HOTKEY, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+                    WS_EX_TRANSPARENT,
                 },
             },
         },
@@ -138,6 +156,13 @@ mod platform {
             .map_err(|e| e.to_string())
     }
 
+    /// What the overlay takes from the game at this moment.
+    #[derive(Clone, Copy, Default, PartialEq)]
+    struct Hands {
+        mouse: bool,
+        keyboard: bool,
+    }
+
     struct Loop {
         app: AppHandle,
         window: WebviewWindow,
@@ -150,7 +175,10 @@ mod platform {
         registered: bool,
         menu_down: bool,
         talking: bool,
-        interactive: bool,
+        /// Whether the panels were opened while the game held the mouse in its middle.
+        opened: bool,
+        mouse_held: bool,
+        hands: Hands,
         area: Option<(i32, i32, i32, i32)>,
     }
 
@@ -173,18 +201,22 @@ mod platform {
                 registered: false,
                 menu_down: false,
                 talking: false,
-                interactive: false,
+                opened: false,
+                mouse_held: false,
+                hands: Hands::default(),
                 area: Some((0, 0, 0, 0)),
             }
         }
 
         fn run(mut self) {
             self.place(None);
-            self.style(false);
+            let _ = self.window.set_ignore_cursor_events(true);
+            let _ = self.window.set_focusable(false);
             // Shown through Tauri, which would otherwise hide the window again with its next change of style.
             // By now it is off screen and cannot take the focus.
             let _ = self.window.show();
-            self.keep_out_of_taskbar();
+            self.style();
+            let _ = self.window.set_skip_taskbar(true);
             let (mut searched, mut placed) = (None::<Instant>, None::<Instant>);
             let due = |last: Option<Instant>, every| last.is_none_or(|at| at.elapsed() >= every);
             loop {
@@ -193,10 +225,11 @@ mod platform {
                     searched = Some(Instant::now());
                 }
                 let wishes = self.wishes.lock().unwrap().clone();
-                if due(placed, PLACE_EVERY) || wishes.interactive != self.interactive {
-                    self.follow(&wishes);
+                if due(placed, PLACE_EVERY) {
+                    self.follow();
                     placed = Some(Instant::now());
                 }
+                self.share(&wishes.reach);
                 self.listen(&wishes);
                 thread::sleep(TURN);
             }
@@ -208,7 +241,7 @@ mod platform {
             !front.is_invalid() && (front == self.overlay || Some(front) == self.game)
         }
 
-        fn follow(&mut self, wishes: &Wishes) {
+        fn follow(&mut self) {
             // SAFETY: only asks whether the handle is still a window.
             if self
                 .game
@@ -223,23 +256,47 @@ mod platform {
                 running: self.game.is_some(),
                 focused,
             });
+        }
 
-            let interactive = wishes.interactive && focused;
-            if interactive != self.interactive {
-                self.interactive = interactive;
-                self.style(interactive);
-                if interactive {
-                    // The window has to accept focus before it can be given any.
-                    thread::sleep(TURN);
-                    bring_forward(self.overlay);
-                } else if let Some(game) = self.game {
-                    // SAFETY: plain calls on window handles. A failure leaves the focus where it is.
-                    unsafe {
-                        if GetForegroundWindow() == self.overlay {
-                            let _ = SetForegroundWindow(game);
-                        }
-                    }
-                }
+        /// Divides the mouse and the keyboard between the game and the overlay.
+        fn share(&mut self, reach: &Reach) {
+            // SAFETY: takes no arguments and cannot fail.
+            let front = unsafe { GetForegroundWindow() };
+            let game = self
+                .game
+                .filter(|game| front == *game || front == self.overlay);
+            let corner = self.area.filter(|_| game.is_some());
+
+            let opened = !reach.panels.is_empty() && corner.is_some();
+            if opened != self.opened {
+                self.opened = opened;
+                self.mouse_held = opened && self.game.is_some_and(holds_mouse);
+            }
+            let keyboard = corner.is_some() && (reach.keyboard || self.mouse_held);
+            let over = corner.is_some_and(|(x, y, ..)| {
+                cursor().is_some_and(|at| reach.covers(at.x - x, at.y - y))
+            });
+            // A drag stays with whoever it started with, so turning the camera across a panel works.
+            let dragging = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON]
+                .iter()
+                .any(|button| is_down(u32::from(button.0)));
+            let keep = dragging && corner.is_some() && !reach.panels.is_empty();
+            let mouse = if keep { self.hands.mouse } else { over };
+
+            let before = std::mem::replace(&mut self.hands, Hands { mouse, keyboard });
+            if self.hands != before {
+                self.style();
+            }
+            if keyboard && !before.keyboard {
+                // The window has to accept focus before it can be given any.
+                thread::sleep(TURN);
+                bring_forward(self.overlay);
+            } else if !keyboard
+                && front == self.overlay
+                && let Some(game) = game
+            {
+                // SAFETY: a plain call on a window handle. A failure is tried again on the next turn.
+                let _ = unsafe { SetForegroundWindow(game) };
             }
         }
 
@@ -263,27 +320,33 @@ mod platform {
             }
         }
 
-        /// While not interactive, clicks fall through to the game and the overlay cannot take the focus.
-        fn style(&self, interactive: bool) {
-            let _ = self.window.set_ignore_cursor_events(!interactive);
-            let _ = self.window.set_focusable(interactive);
-            self.keep_out_of_taskbar();
-        }
-
-        /// Every change made through Tauri rewrites the window's style, so this has to follow each of them.
-        fn keep_out_of_taskbar(&self) {
+        /// Without the mouse, clicks fall through to the game. Without the keyboard, a click on a panel
+        /// leaves the focus in the game. Never in the taskbar.
+        fn style(&self) {
             let handle = self.overlay.0 as isize;
+            let Hands { mouse, keyboard } = self.hands;
             let _ = self.window.run_on_main_thread(move || {
                 let window = HWND(handle as _);
+                let through = WS_EX_TRANSPARENT | WS_EX_LAYERED;
+                let mut on = WS_EX_TOOLWINDOW;
+                let mut off = WS_EX_APPWINDOW;
+                if mouse {
+                    off |= through
+                } else {
+                    on |= through
+                }
+                if keyboard {
+                    off |= WS_EX_NOACTIVATE
+                } else {
+                    on |= WS_EX_NOACTIVATE
+                }
                 // SAFETY: changes the style of our own window, from the thread that owns it.
                 unsafe {
                     let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
-                    let style =
-                        (style | WS_EX_TOOLWINDOW.0 as isize) & !(WS_EX_APPWINDOW.0 as isize);
+                    let style = (style | on.0 as isize) & !(off.0 as isize);
                     SetWindowLongPtrW(window, GWL_EXSTYLE, style);
                 }
             });
-            let _ = self.window.set_skip_taskbar(true);
         }
 
         fn listen(&mut self, wishes: &Wishes) {
@@ -326,6 +389,25 @@ mod platform {
     fn is_down(key: u32) -> bool {
         // SAFETY: reads the state of one key.
         unsafe { GetAsyncKeyState(key as i32) < 0 }
+    }
+
+    fn cursor() -> Option<POINT> {
+        let mut at = POINT::default();
+        // SAFETY: fills a local.
+        unsafe { GetCursorPos(&mut at) }.ok().map(|()| at)
+    }
+
+    /// In first person Roblox pins the mouse to the middle of its window, below its top bar or not.
+    fn holds_mouse(game: HWND) -> bool {
+        let (Some((x, y, w, h)), Some(at)) = (client_area(game), cursor()) else {
+            return false;
+        };
+        let mut cage = RECT::default();
+        // SAFETY: fills a local.
+        let caged = unsafe { GetClipCursor(&mut cage) }.is_ok()
+            && cage.right - cage.left < w / 4
+            && cage.bottom - cage.top < h / 4;
+        caged || ((at.x - x - w / 2).abs() <= 3 && (at.y - y - h / 2).abs() <= 40)
     }
 
     fn bring_forward(window: HWND) {
@@ -441,7 +523,18 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
-    use super::key_code;
+    use super::{Reach, key_code};
+
+    #[test]
+    fn takes_the_mouse_only_on_a_panel() {
+        let reach = Reach {
+            panels: vec![[10, 20, 100, 50], [300, 0, 10, 10]],
+            ..Reach::default()
+        };
+        assert!(reach.covers(10, 20) && reach.covers(109, 69) && reach.covers(305, 5));
+        assert!(!reach.covers(110, 40) && !reach.covers(50, 70) && !reach.covers(9, 30));
+        assert!(!Reach::default().covers(0, 0));
+    }
 
     #[test]
     fn knows_the_keys_the_settings_page_offers() {

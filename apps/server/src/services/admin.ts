@@ -343,11 +343,11 @@ export class Admin {
 
   async #link(number: number, roblox: { id: string; username: string }): Promise<Outcome> {
     const doc = await this.#b.store.players.findOne({ number });
-    if (!doc) throw new UserError('no_player', `There is no HARDPVP player with number ${number}.`, 404);
-    if (doc.roblox) throw new UserError('already_linked', `Number ${number} is already linked to ${doc.roblox.username}.`, 409);
+    if (!doc) throw new UserError('no_player', `There is no HARDPVP player with ID ${number}.`, 404);
+    if (doc.roblox) throw new UserError('already_linked', `ID ${number} is already linked to ${doc.roblox.username}.`, 409);
     await this.#b.auth.linkProven(doc._id, roblox);
     this.#b.sendMe(doc._id);
-    return { detail: `${roblox.username} to number ${number}` };
+    return { detail: `${roblox.username} to ID ${number}` };
   }
   #name(doc: PlayerDoc): string {
     return this.#b.people.card(doc).name;
