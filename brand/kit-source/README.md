@@ -22,6 +22,7 @@ Run everything from an empty folder, in this order. Results go to `out/` there.
 | App ranks as emojis and role icons | `node rank_svg.cjs`, then `python rank_tiles.py` (needs Playwright) |
 | Animated divider | `python divider_gif.py` |
 | Rank climb, tape and blade dividers | `node dividers/export.cjs` (needs Playwright) |
+| RockHard Bot logo, profile and emojis | `python rockhard-bot/bot.py`, then `node rockhard-bot/shots.cjs` (needs Playwright; writes to `svg/` and `png/`) |
 | Animated banner | `python banner_gif.py` |
 | Animated icon | `python icon_render.py 512 12 icon_frames`, then `python icon_gif.py icon_frames 512` |
 
