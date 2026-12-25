@@ -159,6 +159,17 @@ Check 'Enter gives the keyboard back' (Wait-For { [W]::GetForegroundWindow() -eq
 Check 'a click beside the menu goes back to the game' (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 5)
 $got = Since { [W]::Press(0x57) }
 Check 'the game gets keys again' ($got -eq 'key W') "got: $got"
+# Going back and forth quickly. Taking a moment of Windows wrong once left the keyboard with the menu, one time in eight.
+$stuck = 0
+foreach ($round in 1..40) {
+  [W]::Click($search[0], $search[1])
+  $took = Wait-For { [W]::GetForegroundWindow() -eq $overlay } 2
+  [W]::Click($beside[0], $beside[1])
+  if ($took -and (Wait-For { [W]::GetForegroundWindow() -eq $gameWindow } 2)) { continue }
+  $stuck++
+  [W]::Press(0x70); Start-Sleep 1; [W]::Press(0x70); Start-Sleep 1
+}
+Check 'the game gets the keyboard back every time' ($stuck -eq 0) "stuck $stuck of 40"
 Check 'the open menu is not in the taskbar either' (-not (Listed $overlay))
 Check 'the menu stays over the game' ((Place $overlay) -eq (Area $gameWindow))
 [W]::Press(0x70)

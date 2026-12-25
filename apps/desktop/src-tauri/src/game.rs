@@ -137,6 +137,8 @@ mod platform {
     const TURN: Duration = Duration::from_millis(15);
     const PLACE_EVERY: Duration = Duration::from_millis(90);
     const SEARCH_EVERY: Duration = Duration::from_millis(1_000);
+    /// While the focus moves from one window to the next, Windows says for a moment that no window has it.
+    const FOCUS_MOVES: Duration = Duration::from_millis(300);
     const HOTKEY: i32 = 1;
     /// Off every screen. The overlay is parked instead of hidden, so its voice and timers keep running.
     const PARKED: i32 = -32_000;
@@ -170,6 +172,9 @@ mod platform {
         state: Arc<Mutex<GameState>>,
         wishes: Arc<Mutex<Wishes>>,
         game: Option<HWND>,
+        /// The window in front, and when Windows last named one.
+        front: HWND,
+        front_seen: Instant,
         /// The menu key we last asked Windows for, and whether we got it.
         wanted: Option<u32>,
         registered: bool,
@@ -197,6 +202,8 @@ mod platform {
                 state,
                 wishes,
                 game: None,
+                front: HWND::default(),
+                front_seen: Instant::now(),
                 wanted: None,
                 registered: false,
                 menu_down: false,
@@ -225,6 +232,7 @@ mod platform {
                     searched = Some(Instant::now());
                 }
                 let wishes = self.wishes.lock().unwrap().clone();
+                self.look();
                 if due(placed, PLACE_EVERY) {
                     self.follow();
                     placed = Some(Instant::now());
@@ -235,9 +243,21 @@ mod platform {
             }
         }
 
-        fn focused(&self) -> bool {
+        /// Finds the window in front. The short moment without one is not the player leaving: taken as that, a click
+        /// back into the game looked like a return to the menu, and the overlay took the keyboard again.
+        fn look(&mut self) {
             // SAFETY: takes no arguments and cannot fail.
             let front = unsafe { GetForegroundWindow() };
+            if !front.is_invalid() {
+                self.front_seen = Instant::now();
+            } else if self.front_seen.elapsed() < FOCUS_MOVES {
+                return;
+            }
+            self.front = front;
+        }
+
+        fn focused(&self) -> bool {
+            let front = self.front;
             !front.is_invalid() && (front == self.overlay || Some(front) == self.game)
         }
 
@@ -260,8 +280,7 @@ mod platform {
 
         /// Divides the mouse and the keyboard between the game and the overlay.
         fn share(&mut self, reach: &Reach) {
-            // SAFETY: takes no arguments and cannot fail.
-            let front = unsafe { GetForegroundWindow() };
+            let front = self.front;
             let game = self
                 .game
                 .filter(|game| front == *game || front == self.overlay);
