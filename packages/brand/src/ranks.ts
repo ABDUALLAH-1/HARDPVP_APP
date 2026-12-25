@@ -1,4 +1,6 @@
-import type { Level, Tier } from '@hardpvp/shared';
+/** The same names as in `@hardpvp/shared`, which this package does not depend on: the bot reads it too. */
+type Level = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'master' | 'hardinet';
+type Tier = 1 | 2 | 3;
 
 /**
  * The rank icons, drawn as facets on a 160 by 160 board. Every level is its own weapon or armour

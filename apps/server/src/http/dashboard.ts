@@ -1,5 +1,5 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
-import { noticePage } from './pages.ts';
+import { noticePage } from './website/pages.ts';
 
 /** The addresses of RockHard Bot. The host has one public port, so the backend passes these on (docs/adr/0005). */
 const OWNED = /^\/(?:(?:dashboard|api|assets|docs|forms|appeal|verify)(?:[/?]|$)|favicon\.svg(?:\?|$))/;

@@ -10,7 +10,9 @@ import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
 import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
-import { downloadUrl, page, privacyPage, resultPage, termsPage, wordmark } from './pages.ts';
+import { SITE_FILES, siteFile } from './website/files.ts';
+import { homePage } from './website/home.ts';
+import { downloadUrl, privacyPage, resultPage, termsPage, wordmark } from './website/pages.ts';
 
 const HEARTBEAT_MS = 25_000;
 const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
@@ -59,6 +61,8 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     reply.header('access-control-max-age', '86400');
     reply.header('x-content-type-options', 'nosniff');
     if (request.method === 'OPTIONS') return reply.status(204).send();
+    // One visit asks for some twenty of these, straight from memory. Counting them would lock out players at the same address.
+    if (request.url.startsWith(SITE_FILES)) return;
     // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
     if (!totalLimit.allow('all') || !requestLimit.allow(tokenOf(request) || request.ip)) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
   });
@@ -78,10 +82,16 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       const { type, body } = build();
       return reply.header('content-type', type).send(body);
     });
-  site('/', () => html(page(backend.status(), backend.links)));
+  site('/', () => html(homePage(backend.status(), backend.links)));
   site('/privacy', () => html(privacyPage(backend.links)));
   site('/terms', () => html(termsPage(backend.links)));
   site('/wordmark.svg', () => ({ type: 'image/svg+xml', body: wordmark }));
+  app.get<{ Params: { name: string } }>(`${SITE_FILES}:name`, (request, reply) => {
+    const file = siteFile(request.params.name);
+    if (!file) return reply.callNotFound();
+    // The address changes with the content, so a browser never has to ask again.
+    return reply.header('content-type', file.type).header('cache-control', 'public, max-age=31536000, immutable').send(file.body);
+  });
   app.get('/download', async (_request, reply) => reply.redirect(await downloadUrl(backend.config.GITHUB_REPO)));
   app.get('/health', async () => ({ ok: true, erlc: backend.status().state }));
 

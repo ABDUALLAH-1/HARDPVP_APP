@@ -142,6 +142,7 @@ export interface BarsInput {
  * One win is one bar up and one loss is one bar down, so the empty bars are the wins still to go.
  * Extra bars come only from winning streaks and from beating a side that is a whole level above.
  * Nothing is lost in Bronze, nor against a side a whole level above.
+ * The climb on the website plays by these rules too, in apps/server/src/http/website/assets/home.js.
  */
 export function barsAfter({ bars, played, streak, won, teamBars, opponentBars }: BarsInput): number {
   if (played < PLACEMENT_MATCHES) return Math.max(0, bars + (won ? PLACEMENT_WIN : -PLACEMENT_LOSS));
