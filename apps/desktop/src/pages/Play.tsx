@@ -46,7 +46,8 @@ export function Play() {
   return (
     <div className="play">
       <Lanes ladder={ladder} locked={queue !== null}>
-        {queue ? <Searching since={queue.since} /> : `${modes.join(' or ')} ${shown.ranked ? 'ranked' : 'unranked'}`}
+        {/* Only the leader's choice counts, and nobody else is told what it is before the search. */}
+        {queue ? <Searching since={queue.since} /> : leader && `${modes.join(' or ')} ${shown.ranked ? 'ranked' : 'unranked'}`}
       </Lanes>
       <div className="controls">
         <div className="choice" role="group" aria-label="Kind of match">
