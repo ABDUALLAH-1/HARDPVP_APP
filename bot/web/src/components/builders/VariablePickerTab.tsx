@@ -74,14 +74,14 @@ export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => 
               }
               toast.success(tx('Copied {token}', { token: item.token }));
             }}
-            className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface-secondary/50 p-2.5 text-start hover:border-[#3B82F6]/60"
+            className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface-secondary/50 p-2.5 text-start hover:border-accent/60"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5">
                 <Chip size="sm" variant="soft" color="accent">
                   <Chip.Label>{txListed(item.category)}</Chip.Label>
                 </Chip>
-                <code className="truncate font-mono text-xs text-[#38BDF8]">{item.token}</code>
+                <code className="truncate font-mono text-xs text-accent">{item.token}</code>
               </div>
               <p className="text-xs text-muted">{txListed(item.desc)}</p>
             </div>

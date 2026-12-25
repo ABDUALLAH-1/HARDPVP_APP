@@ -8,7 +8,7 @@ import {
   type Message,
   type PollData,
 } from 'discord.js';
-import { NIGHTBOT_BRAND } from '@nightbot/shared';
+import { BOT_BRAND } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { loadEnv } from '../../config/env.js';
 import { tr, type Text } from '../../i18n/index.js';
@@ -53,17 +53,15 @@ export interface UnifiedCommandContext {
   alwaysRespond?: boolean;
 }
 
-export function buildNightEmbed(
+export function buildBotEmbed(
   title: string,
   description: string,
-  colorHex: string = NIGHTBOT_BRAND.COLOR_PRIMARY_HEX
+  colorHex: string = BOT_BRAND.COLOR_PRIMARY_HEX
 ): EmbedBuilder {
   return new EmbedBuilder()
     .setTitle(title.slice(0, 256))
     .setDescription(description.slice(0, 4096))
-    .setColor(
-      Number.parseInt((/^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : NIGHTBOT_BRAND.COLOR_PRIMARY_HEX).slice(1), 16)
-    )
+    .setColor(Number.parseInt((/^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : BOT_BRAND.COLOR_PRIMARY_HEX).slice(1), 16))
     .setTimestamp();
 }
 
@@ -85,7 +83,7 @@ export function toReplyBody(
   if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };
   const embed = new EmbedBuilder()
     .setDescription(text.slice(0, 4096))
-    .setColor(Number.parseInt(NIGHTBOT_BRAND.COLOR_PRIMARY_HEX.slice(1), 16));
+    .setColor(Number.parseInt(BOT_BRAND.COLOR_PRIMARY_HEX.slice(1), 16));
   return { embeds: [embed], ...shared };
 }
 
@@ -139,14 +137,14 @@ export function checkModerationTarget(actor: GuildMember, target: GuildMember | 
   const guild = actor.guild;
   if (targetId === actor.id) return { text: 'You cannot use this on yourself.' };
   if (targetId === guild.ownerId) return { text: 'You cannot moderate the server owner.' };
-  if (targetId === guild.client.user?.id) return { text: 'NightBot cannot moderate itself.' };
+  if (targetId === guild.client.user?.id) return { text: 'RockHard Bot cannot moderate itself.' };
   if (!target) return null;
   if (actor.id !== guild.ownerId && target.roles.highest.position >= actor.roles.highest.position) {
     return { text: 'You cannot moderate a member whose highest role is equal to or above yours.' };
   }
   const me = guild.members.me;
   if (me && target.roles.highest.position >= me.roles.highest.position) {
-    return { text: "NightBot's highest role must be above this member's highest role." };
+    return { text: "RockHard Bot's highest role must be above this member's highest role." };
   }
   return null;
 }

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { createTranslator, SHARED_ARABIC } from '@nightbot/shared';
+import { createTranslator, SHARED_ARABIC } from '@rockhard/shared';
 import { describe, expect, it } from 'vitest';
 import {
   allStrings,

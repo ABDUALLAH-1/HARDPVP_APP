@@ -1,4 +1,4 @@
-import type { AutoSlowmodeManagedChannel } from '@nightbot/shared';
+import type { AutoSlowmodeManagedChannel } from '@rockhard/shared';
 
 export class AutoSlowmodeController {
   private readonly timestamps = new Map<string, number[]>();

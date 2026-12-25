@@ -90,7 +90,7 @@ function fakeServer(botPermissions = P.Administrator) {
     return channel;
   };
   addRole({ id, name: '@everyone', position: 0 });
-  const bot = addRole({ id: 'bot', name: 'NightBot', position: 50, managed: true });
+  const bot = addRole({ id: 'bot', name: 'RockHard Bot', position: 50, managed: true });
   const guild: any = {
     id,
     name: 'Town',
@@ -185,7 +185,7 @@ describe('restoring a server', () => {
     expect(byName(s.channels, 'ideas').type).toBe(ChannelType.GuildText);
     expect(s.calls.some((c) => c.startsWith(`put /channels/${s.chat.id}/permissions/`))).toBe(true);
     expect(s.calls.at(-1)).toBe('edit reason,systemChannel');
-    // NightBot's own settings follow to the new ids.
+    // RockHard Bot's own settings follow to the new ids.
     expect(db.moved.get(s.mod.id)).toBe(mod.id);
     expect(db.moved.get(s.rules.id)).toBe(rules.id);
   });
@@ -219,7 +219,7 @@ describe('restoring a server', () => {
     ]);
   });
 
-  it('never asks for permissions NightBot does not have, and goes on when something fails', async () => {
+  it('never asks for permissions RockHard Bot does not have, and goes on when something fails', async () => {
     const s = town(P.ManageRoles | P.ManageChannels | P.KickMembers | P.ManageMessages);
     const copy = await takeSnapshot(s.guild);
     s.roles.delete(s.mod.id);

@@ -4,7 +4,7 @@ import path from 'node:path';
 export default defineConfig({
   resolve: {
     alias: {
-      '@nightbot/shared': path.resolve(__dirname, 'shared/src/index.ts'),
+      '@rockhard/shared': path.resolve(__dirname, 'shared/src/index.ts'),
     },
   },
   test: {

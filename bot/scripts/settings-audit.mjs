@@ -69,7 +69,7 @@ export function findUnusedSettings(workspace) {
       composite: false,
       rootDir: undefined,
       baseUrl: root,
-      paths: { '@nightbot/shared': ['shared/src/index.ts'] },
+      paths: { '@rockhard/shared': ['shared/src/index.ts'] },
     }
   );
   const checker = program.getTypeChecker();

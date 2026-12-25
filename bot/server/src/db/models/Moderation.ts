@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { DISCORD_LIMITS } from '@nightbot/shared';
+import { DISCORD_LIMITS } from '@rockhard/shared';
 
 export type ModActionType =
   'warn' | 'mute' | 'unmute' | 'kick' | 'softban' | 'ban' | 'unban' | 'lock' | 'unlock' | 'quarantine' | 'unquarantine';

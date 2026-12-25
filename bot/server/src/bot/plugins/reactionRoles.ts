@@ -44,7 +44,7 @@ export function panelButtonRows(guild: Guild, entries: PanelRoleEntry[]): Action
     const role = guild.roles.cache.get(entry.roleId);
     if (!role) return [];
     const button = new ButtonBuilder()
-      .setCustomId(`nb_rr:${entry.roleId}:${idx}`)
+      .setCustomId(`rh_rr:${entry.roleId}:${idx}`)
       .setLabel((entry.label || role.name).slice(0, 80))
       .setStyle(BUTTON_STYLES[entry.style ?? ''] ?? ButtonStyle.Secondary);
     if (entry.emoji) button.setEmoji(entry.emoji);
@@ -79,7 +79,7 @@ export function panelMenuRow(guild: Guild, entries: PanelRoleEntry[], maxOne: bo
   return [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)];
 }
 
-export const MENU_ID = 'nb_rrs';
+export const MENU_ID = 'rh_rrs';
 
 /** Picking a role gives it, and picking it again takes it away. */
 export async function handleReactionRoleMenu(interaction: StringSelectMenuInteraction): Promise<void> {
@@ -159,7 +159,7 @@ async function tellMember(panel: Panel, member: GuildMember, role: Role, guild: 
 
 /**
  * Reaction roles never hand out Administrator/Manage Server roles, managed (integration) roles,
- * or roles at/above NightBot's highest role. Returns a user-facing reason when blocked.
+ * or roles at/above RockHard Bot's highest role. Returns a user-facing reason when blocked.
  */
 export function reactionRoleBlockReason(guild: Guild, role: Role): Text | null {
   if (role.managed || role.id === guild.id)
@@ -178,7 +178,7 @@ export function reactionRoleBlockReason(guild: Guild, role: Role): Text | null {
   const botTop = guild.members.me?.roles.highest.position ?? 0;
   if (role.position >= botTop) {
     return {
-      text: "NightBot's highest role must sit above **{name}** in Server Settings -> Roles.",
+      text: "RockHard Bot's highest role must sit above **{name}** in Server Settings -> Roles.",
       vars: {
         name: role.name,
       },
@@ -205,7 +205,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
   const reply = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => null);
 
   // The button must belong to a published panel that lists this role; a hand-made
-  // "nb_rr:<roleId>" button on some other message is ignored.
+  // "rh_rr:<roleId>" button on some other message is ignored.
   const panel = await ReactionRolePanelModel.findOne({
     guildId: interaction.guild.id,
     messageId: interaction.message.id,

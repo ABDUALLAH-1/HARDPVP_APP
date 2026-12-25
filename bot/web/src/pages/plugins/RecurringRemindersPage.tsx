@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -81,7 +81,7 @@ export function RecurringRemindersPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((r) => (
-          <Card key={r._id} className="nb-glow-card flex flex-col justify-between">
+          <Card key={r._id} className="rh-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base">{r.name}</Card.Title>
@@ -197,7 +197,7 @@ export function RecurringRemindersPage() {
                             })
                           }
                           className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                            on ? 'bg-accent text-white' : 'border border-border bg-surface text-muted'
+                            on ? 'bg-accent text-accent-foreground' : 'border border-border bg-surface text-muted'
                           }`}
                         >
                           {day}

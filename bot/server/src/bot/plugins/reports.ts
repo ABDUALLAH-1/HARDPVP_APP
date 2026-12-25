@@ -1,4 +1,4 @@
-import type { ReportConfig } from '@nightbot/shared';
+import type { ReportConfig } from '@rockhard/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -14,7 +14,7 @@ import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { ReportModel } from '../../db/models/Community.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
-import { buildNightEmbed, parseSnowflake, type UnifiedCommandContext } from '../commands/helpers.js';
+import { buildBotEmbed, parseSnowflake, type UnifiedCommandContext } from '../commands/helpers.js';
 import { buildModal, readModal, type ModalField } from '../modalForm.js';
 import { tr, trText, type Text } from '../../i18n/index.js';
 
@@ -105,7 +105,7 @@ export function reportFormFields(kind: ReportKind, config: ReportSettings): Moda
   return fields;
 }
 
-const FORM_PREFIX = 'nb_rep_form';
+const FORM_PREFIX = 'rh_rep_form';
 
 export const isReportForm = (customId: string) => customId.startsWith(`${FORM_PREFIX}:`);
 
@@ -273,18 +273,18 @@ export async function handleReportSubmission(ctx: UnifiedCommandContext): Promis
         }),
         tr(config, '**Latest reason:** {reason}', { reason }),
       ];
-      const embed = buildNightEmbed(
+      const embed = buildBotEmbed(
         tr(config, 'Report Queue (#{id})', { id: String(doc._id).slice(-5) }),
         lines.filter(Boolean).join('\n'),
         '#f31260'
       );
       const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-          .setCustomId(`nb_rep_resolve:${doc._id}`)
+          .setCustomId(`rh_rep_resolve:${doc._id}`)
           .setLabel(tr(config, 'Resolve'))
           .setStyle(ButtonStyle.Success),
         new ButtonBuilder()
-          .setCustomId(`nb_rep_discard:${doc._id}`)
+          .setCustomId(`rh_rep_discard:${doc._id}`)
           .setLabel(tr(config, 'Discard'))
           .setStyle(ButtonStyle.Secondary)
       );
@@ -321,7 +321,7 @@ export async function handleReportInteraction(interaction: ButtonInteraction): P
       .catch(() => null);
     return;
   }
-  const resolved = action === 'nb_rep_resolve';
+  const resolved = action === 'rh_rep_resolve';
   doc.status = resolved ? 'resolved' : 'discarded';
   doc.resolvedBy = interaction.user.id;
   await doc.save();

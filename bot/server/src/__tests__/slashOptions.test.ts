@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILT_IN_COMMANDS, COMMAND_DURATION_BOUNDS, PLUGINS_REGISTRY } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, COMMAND_DURATION_BOUNDS, PLUGINS_REGISTRY } from '@rockhard/shared';
 import type { UnifiedCommandContext } from '../bot/commands/helpers.js';
 
 const createModCase = vi.hoisted(() => vi.fn(async () => ({ caseNumber: 1 })));

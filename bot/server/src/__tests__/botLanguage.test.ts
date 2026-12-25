@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for Discord objects */
-import { COMMAND_DURATION_BOUNDS, SHARED_ARABIC } from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, SHARED_ARABIC } from '@rockhard/shared';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { allStrings, unwrappedBotTexts } from '../../../scripts/text-audit.mjs';
@@ -26,7 +26,7 @@ describe('Bot Language', () => {
     const values = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
     for (const [en, ar] of Object.entries({ ...SHARED_ARABIC, ...BOT_ARABIC })) {
       expect(values(ar), en).toEqual(values(en));
-      expect(ar, en).toMatch(/[\u0621-\u064A]|NightBot|\{\w+\}/);
+      expect(ar, en).toMatch(/[\u0621-\u064A]|RockHard Bot|\{\w+\}/);
     }
   });
 

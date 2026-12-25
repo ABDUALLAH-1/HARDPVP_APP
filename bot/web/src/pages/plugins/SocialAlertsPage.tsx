@@ -7,7 +7,7 @@ import {
   type SocialAccount,
   type SocialAlertsConfig,
   type SocialPlatform,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { SelectField, TextField } from '../../components/common/fields.js';
@@ -68,7 +68,7 @@ function AddAccount({
   };
 
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header>
         <Card.Title>{tx('Follow an Account')}</Card.Title>
       </Card.Header>
@@ -146,7 +146,7 @@ export function SocialAlertsPage() {
           </p>
           {data.accounts.length === 0 && <p className="text-sm text-muted">{tx('You follow no account yet.')}</p>}
           {data.accounts.map((account) => (
-            <Card key={account.id} className="nb-glow-card">
+            <Card key={account.id} className="rh-glow-card">
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Chip size="sm" variant="soft" color="accent">
@@ -185,7 +185,7 @@ export function SocialAlertsPage() {
               <Card.Content className="space-y-4">
                 {status.failing.includes(account.id) && (
                   <p role="alert" className="text-sm text-warning">
-                    {tx('NightBot could not check this account the last time. It keeps trying.')}
+                    {tx('RockHard Bot could not check this account the last time. It keeps trying.')}
                   </p>
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">

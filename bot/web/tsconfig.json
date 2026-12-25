@@ -13,7 +13,7 @@
     "jsx": "react-jsx",
     "strict": true,
     "paths": {
-      "@nightbot/shared": ["../shared/src/index.ts"]
+      "@rockhard/shared": ["../shared/src/index.ts"]
     }
   },
   "include": ["src"]

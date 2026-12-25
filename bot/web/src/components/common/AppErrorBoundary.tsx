@@ -23,7 +23,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-5 text-center text-foreground">
         <h1 className="text-xl font-semibold">{tx('This page failed to load')}</h1>
         <p className="max-w-sm text-sm text-muted">
-          {tx('NightBot was probably just updated. Reload the page to get the latest version.')}
+          {tx('RockHard Bot was probably just updated. Reload the page to get the latest version.')}
         </p>
         <button
           type="button"

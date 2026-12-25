@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, Input, Label } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { AutoPunishConfig, AutoPunishRule } from '@nightbot/shared';
+import type { AutoPunishConfig, AutoPunishRule } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { DurationField } from '../../components/common/fields.js';
@@ -33,7 +33,7 @@ export function AutoPunishPage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Punish...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Punishment Mode & Points Matrix')}</Card.Title>
             </Card.Header>
@@ -78,7 +78,7 @@ export function AutoPunishPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>{tx('Escalation Rules ({count})', { count: data.rules.length })}</Card.Title>
               <Button size="sm" variant="primary" onPress={addRule}>

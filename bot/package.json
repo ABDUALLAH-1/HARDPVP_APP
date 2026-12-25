@@ -1,5 +1,5 @@
 {
-  "name": "nightbot",
+  "name": "rockhard",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,13 +10,13 @@
     "web"
   ],
   "scripts": {
-    "dev:server": "npm run --workspace=@nightbot/server dev",
-    "dev:web": "npm run --workspace=@nightbot/web dev",
-    "build": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build && npm run --workspace=@nightbot/web build",
-    "build:prod": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build",
+    "dev:server": "npm run --workspace=@rockhard/server dev",
+    "dev:web": "npm run --workspace=@rockhard/web dev",
+    "build": "npm run --workspace=@rockhard/shared build && npm run --workspace=@rockhard/server build && npm run --workspace=@rockhard/web build",
+    "build:prod": "npm run --workspace=@rockhard/shared build && npm run --workspace=@rockhard/server build",
     "package": "node scripts/package-release.mjs",
     "start": "node server/dist/index.js",
-    "typecheck": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server typecheck && npm run --workspace=@nightbot/web typecheck",
+    "typecheck": "npm run --workspace=@rockhard/shared build && npm run --workspace=@rockhard/server typecheck && npm run --workspace=@rockhard/web typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",

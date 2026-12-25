@@ -6,7 +6,7 @@ import type {
   GuildCoreSettings,
   RbacAction,
   RbacEntry,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 
 export interface CommandPermissionInput {
   isBuiltIn: boolean;
@@ -210,7 +210,7 @@ export function assertRoleSafety(input: RoleSafetyInput): RoleSafetyResult {
       ok: false,
       code: 'BOT_ROLE_TOO_LOW',
       message: {
-        text: "NightBot's highest role must sit above **{name}** in Server Settings -> Roles.",
+        text: "RockHard Bot's highest role must sit above **{name}** in Server Settings -> Roles.",
         vars: { name: input.targetRole.name },
       },
     };

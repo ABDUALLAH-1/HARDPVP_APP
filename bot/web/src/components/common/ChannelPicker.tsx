@@ -14,7 +14,7 @@ function ChannelIcon({ isCategory, type }: { isCategory?: boolean; type?: number
 }
 
 interface PickerPropsBase {
-  /** `postable` is any channel NightBot can post a suggestion in: text or forum. */
+  /** `postable` is any channel RockHard Bot can post a suggestion in: text or forum. */
   filter?: 'text' | 'category' | 'forum' | 'postable' | 'voice' | 'all';
   placeholder?: string;
 }

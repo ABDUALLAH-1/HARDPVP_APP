@@ -1,11 +1,11 @@
-// Installs NightBot releases on the server. Plain Node.js on purpose: it must run before anything is installed.
+// Installs RockHard Bot releases on the server. Plain Node.js on purpose: it must run before anything is installed.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-export const ASSET_NAME = 'nightbot-release.tar.gz';
+export const ASSET_NAME = 'rockhard-release.tar.gz';
 /** Everything a release owns. .env, node_modules and backups are never touched. */
 export const MANAGED = ['deploy', 'server', 'shared', 'web', 'package.json', 'package-lock.json', 'release.json'];
 export const MAX_FAILED_STARTS = 3;
@@ -71,7 +71,7 @@ export function extractTarGz(buffer, targetDir) {
 
 async function githubFetch(url, token, accept, timeoutMs) {
   const res = await fetch(url, {
-    headers: { Accept: accept, Authorization: `Bearer ${token}`, 'User-Agent': 'nightbot-updater' },
+    headers: { Accept: accept, Authorization: `Bearer ${token}`, 'User-Agent': 'rockhard-updater' },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`GitHub answered HTTP ${res.status}`);

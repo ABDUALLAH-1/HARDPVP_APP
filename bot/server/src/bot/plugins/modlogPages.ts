@@ -1,10 +1,10 @@
-import type { ModerationConfig } from '@nightbot/shared';
+import type { ModerationConfig } from '@rockhard/shared';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { MemberNoteModel } from '../../db/models/Moderation.js';
 import { getUserCases } from '../../services/caseService.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
-import { buildNightEmbed, isMemberMod, toReplyBody, type CommandReplyPayload } from '../commands/helpers.js';
+import { buildBotEmbed, isMemberMod, toReplyBody, type CommandReplyPayload } from '../commands/helpers.js';
 import { tr, trAction, type BotText } from '../../i18n/index.js';
 
 export type ModlogsPage = ModerationConfig['defaultModlogsPage'];
@@ -72,13 +72,13 @@ export async function buildModlogsPage(
 
   const buttons = PAGES.map(([id, label]) =>
     new ButtonBuilder()
-      .setCustomId(`nb_ml:${id}:${userId}`)
+      .setCustomId(`rh_ml:${id}:${userId}`)
       .setLabel(tr(cfg, label))
       .setStyle(id === page ? ButtonStyle.Primary : ButtonStyle.Secondary)
       .setDisabled(id === page)
   );
   return {
-    embed: buildNightEmbed(title, body),
+    embed: buildBotEmbed(title, body),
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)],
   };
 }

@@ -75,15 +75,15 @@ async function runPrivately(
 
 async function routeButton(interaction: ButtonInteraction): Promise<void> {
   const id = interaction.customId;
-  if (id.startsWith('nb_rr:')) return handleReactionRoleButton(interaction);
-  if (id.startsWith('nb_ml:')) return handleModlogsButton(interaction);
+  if (id.startsWith('rh_rr:')) return handleReactionRoleButton(interaction);
+  if (id.startsWith('rh_ml:')) return handleModlogsButton(interaction);
   if (id === SUGGESTION_OPEN_ID && interaction.guild) {
     const cfg = await getGuildConfig(interaction.guild.id);
     await interaction.showModal(buildSuggestionForm(cfg.suggestions));
     return;
   }
-  if (id.startsWith('nb_sug_')) return handleSuggestionInteraction(interaction);
-  if (id.startsWith('nb_rep_')) return handleReportInteraction(interaction);
+  if (id.startsWith('rh_sug_')) return handleSuggestionInteraction(interaction);
+  if (id.startsWith('rh_rep_')) return handleReportInteraction(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
   if (isVoiceId(id)) return handleVoiceInteraction(interaction);

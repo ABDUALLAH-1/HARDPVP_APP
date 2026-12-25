@@ -11,7 +11,7 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '@rockhard/shared';
 import { SERVER_CHANNEL_TYPES, SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
 
 export function createDiscordClient(): Client {

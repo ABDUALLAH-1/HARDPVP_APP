@@ -1,4 +1,4 @@
-import { ACCOUNT_ID } from '@nightbot/shared';
+import { ACCOUNT_ID } from '@rockhard/shared';
 import { loadEnv } from '../../config/env.js';
 import { appToken, getJson, ServiceError } from './http.js';
 import { chunks, nameFrom, type FoundAccount, type LiveStatus } from './types.js';

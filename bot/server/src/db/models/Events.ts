@@ -1,4 +1,4 @@
-import type { GiveawayInput } from '@nightbot/shared';
+import type { GiveawayInput } from '@rockhard/shared';
 import mongoose, { Schema } from 'mongoose';
 
 export interface GiveawayDoc extends Pick<

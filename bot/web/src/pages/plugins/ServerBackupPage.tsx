@@ -124,7 +124,7 @@ export function ServerBackupPage() {
       />
       <div className="space-y-6 pb-10">
         {job && (
-          <Card className="nb-glow-card" role="status">
+          <Card className="rh-glow-card" role="status">
             <Card.Content className="space-y-2">
               <p className="font-medium">
                 {job.state === 'running'
@@ -146,27 +146,30 @@ export function ServerBackupPage() {
               {job.state === 'done' && (
                 <p className="text-sm text-muted">
                   {tx(
-                    'NightBot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.'
+                    'RockHard Bot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.'
                   )}
                 </p>
               )}
               {job.failed.length > 0 && (
                 <p dir="auto" className="text-sm text-warning">
-                  {tx('Discord refused these: {names}. Check the NightBot role and its permissions, then try again.', {
-                    names: job.failed.join(', '),
-                  })}
+                  {tx(
+                    'Discord refused these: {names}. Check the RockHard Bot role and its permissions, then try again.',
+                    {
+                      names: job.failed.join(', '),
+                    }
+                  )}
                 </p>
               )}
             </Card.Content>
           </Card>
         )}
 
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Header>
             <Card.Title>{tx('Saved Copies')}</Card.Title>
             <Card.Description>
               {tx(
-                'NightBot copies your server once a day and keeps the last 7 copies. A copy has the roles, channels, permissions, and settings. It does not have messages, or who had which role.'
+                'RockHard Bot copies your server once a day and keeps the last 7 copies. A copy has the roles, channels, permissions, and settings. It does not have messages, or who had which role.'
               )}
             </Card.Description>
           </Card.Header>

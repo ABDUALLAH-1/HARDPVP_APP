@@ -47,7 +47,7 @@ async function remapDocuments(
   }
 }
 
-/** A channel or role that was made again has a new id. Without this, NightBot's own settings would point nowhere. */
+/** A channel or role that was made again has a new id. Without this, RockHard Bot's own settings would point nowhere. */
 export async function remapStoredIds(guildId: string, moved: Map<string, string>): Promise<void> {
   const ids = new Map([...moved].filter(([before, after]) => before !== after));
   if (ids.size === 0) return;

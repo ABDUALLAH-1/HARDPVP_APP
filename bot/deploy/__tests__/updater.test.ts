@@ -38,7 +38,7 @@ const live = () => fs.readFileSync(path.join(root, 'server/version.txt'), 'utf8'
 const update = () => updateToLatest(root, { repo: 'o/r', token: 'secret', apiBase, install, log });
 
 beforeEach(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-deploy-'));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rh-deploy-'));
   root = path.join(tmp, 'server-root');
   writeVersion(root, 'v0', 'deps-1');
   fs.writeFileSync(path.join(root, '.env'), 'KEEP=me');
@@ -51,7 +51,7 @@ beforeEach(async () => {
       res.end(
         JSON.stringify({
           tag_name: release.tag,
-          assets: [{ name: 'nightbot-release.tar.gz', url: `${apiBase}/asset`, digest }],
+          assets: [{ name: 'rockhard-release.tar.gz', url: `${apiBase}/asset`, digest }],
         })
       );
     } else if (req.url === '/asset') res.end(release.data);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Input, Label, Switch, TextArea } from '@heroui/react';
 import { Plus, Trash2, Sun, Moon } from 'lucide-react';
-import type { EmbedPayload } from '@nightbot/shared';
+import type { EmbedPayload } from '@rockhard/shared';
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { validateEmbedDraft } from './validation.js';
 import { tx } from '../../i18n/tx.js';
@@ -24,7 +24,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
             <Input
               value={embed.authorName ?? ''}
               onChange={(e) => patch({ authorName: e.target.value })}
-              placeholder={tx('NightBot Moderation')}
+              placeholder={tx('RockHard Bot Moderation')}
             />
           </div>
           <div>
@@ -33,14 +33,14 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
               <input
                 type="color"
                 aria-label={tx('Embed Accent Color')}
-                value={embed.color || '#3b82f6'}
+                value={embed.color || '#5de0e6'}
                 onChange={(e) => patch({ color: e.target.value })}
                 className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-transparent"
               />
               <Input
-                value={embed.color ?? '#3b82f6'}
+                value={embed.color ?? '#5de0e6'}
                 onChange={(e) => patch({ color: e.target.value })}
-                placeholder="#3b82f6"
+                placeholder="#5de0e6"
               />
             </div>
           </div>
@@ -60,7 +60,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
             <Input
               value={embed.titleUrl ?? ''}
               onChange={(e) => patch({ titleUrl: e.target.value })}
-              placeholder="https://nightbot.awtadlabs.com"
+              placeholder="https://hardpvp.awtadlabs.com"
             />
           </div>
         </div>
@@ -100,7 +100,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
             <Input
               value={embed.footerText ?? ''}
               onChange={(e) => patch({ footerText: e.target.value })}
-              placeholder={tx('NightBot System')}
+              placeholder={tx('RockHard Bot System')}
             />
           </div>
           <div className="flex items-end pb-1">
@@ -210,7 +210,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
         <div className={`rounded-2xl p-4 ${previewLight ? 'discord-preview-light' : 'discord-preview-dark'}`}>
           <div
             className="rounded-lg border-s-4 bg-black/10 p-3.5 space-y-2"
-            style={{ borderInlineStartColor: embed.color || '#3b82f6' }}
+            style={{ borderInlineStartColor: embed.color || '#5de0e6' }}
           >
             {embed.authorName && <div className="text-xs font-semibold opacity-90">{embed.authorName}</div>}
             <div className="flex justify-between gap-3">

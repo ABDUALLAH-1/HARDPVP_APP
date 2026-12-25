@@ -15,8 +15,8 @@ describe('Embed & Components V2 Builder validation', () => {
           {
             type: 'button_row',
             buttons: [
-              { kind: 'link', label: 'Docs', url: 'https://nightbot.awtadlabs.com/docs' },
-              { kind: 'link', label: 'Support', url: 'https://discord.gg/nightbot' },
+              { kind: 'link', label: 'Docs', url: 'https://hardpvp.awtadlabs.com/docs' },
+              { kind: 'link', label: 'Support', url: 'https://discord.gg/rockhard' },
             ],
           },
         ],

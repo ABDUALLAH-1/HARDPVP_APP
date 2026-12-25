@@ -7,9 +7,9 @@ import {
   type TextChannel,
 } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { allowsSeveral, FormSchema, isBoxQuestion, isChoiceQuestion, type FormValidationRule } from '@nightbot/shared';
+import { allowsSeveral, FormSchema, isBoxQuestion, isChoiceQuestion, type FormValidationRule } from '@rockhard/shared';
 import { FormModel, FormResponseModel } from '../../db/models/Community.js';
-import { buildNightEmbed } from '../../bot/commands/helpers.js';
+import { buildBotEmbed } from '../../bot/commands/helpers.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { tr } from '../../i18n/index.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
@@ -152,7 +152,7 @@ function fillTemplate(text: string, vars: Record<string, string>): string {
 
 /**
  * Runs a form's approval/rejection actions. Role actions never hand out roles with
- * Administrator/Manage Server and never touch roles at or above NightBot's highest role.
+ * Administrator/Manage Server and never touch roles at or above RockHard Bot's highest role.
  * Returns true when an action already sent the respondent a DM.
  */
 async function applyFormActions(params: {
@@ -179,8 +179,8 @@ async function applyFormActions(params: {
           role.permissions.has(PermissionsBitField.Flags.Administrator) ||
           role.permissions.has(PermissionsBitField.Flags.ManageGuild);
         if (dangerous && type === 'add_roles') continue;
-        if (type === 'add_roles') await member.roles.add(role, 'NightBot form decision').catch(() => null);
-        else await member.roles.remove(role, 'NightBot form decision').catch(() => null);
+        if (type === 'add_roles') await member.roles.add(role, 'RockHard Bot form decision').catch(() => null);
+        else await member.roles.remove(role, 'RockHard Bot form decision').catch(() => null);
       }
     } else if (type === 'send_message' && act.message && act.channelId) {
       const ch = await guild.channels.fetch(act.channelId).catch(() => null);
@@ -413,7 +413,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       form: {
         _id: form._id,
         guildId: form.guildId,
-        guildName: guild?.name ?? 'NightBot Server',
+        guildName: guild?.name ?? 'RockHard Bot Server',
         guildIcon: guild?.iconURL({ size: 128 }) ?? null,
         name: form.name,
         description: form.description,
@@ -598,7 +598,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
             content: alertRoles.map((r) => `<@&${r}>`).join(' ') || undefined,
             allowedMentions: { roles: alertRoles },
             embeds: [
-              buildNightEmbed(
+              buildBotEmbed(
                 tr(cfg, 'New Form Response: {form}', { form: String(form.name) }),
                 [
                   tr(cfg, '**Applicant:** {applicant}', {

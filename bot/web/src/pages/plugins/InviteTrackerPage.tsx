@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Label } from '@heroui/react';
 import { TriangleAlert } from 'lucide-react';
-import type { InviteTrackerConfig } from '@nightbot/shared';
+import type { InviteTrackerConfig } from '@rockhard/shared';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -41,13 +41,13 @@ export function InviteTrackerPage() {
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <p>
                   {tx(
-                    'NightBot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.'
+                    'RockHard Bot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.'
                   )}
                 </p>
               </Card.Content>
             </Card>
           )}
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Log Channel')}</Label>
@@ -75,14 +75,14 @@ export function InviteTrackerPage() {
               </p>
             </Card.Content>
           </Card>
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Most Invites')}</Card.Title>
             </Card.Header>
             <Card.Content>
               {!status || status.top.length === 0 ? (
                 <p className="text-sm text-muted">
-                  {tx('Nobody has invited anyone yet. NightBot counts from the moment this plugin is on.')}
+                  {tx('Nobody has invited anyone yet. RockHard Bot counts from the moment this plugin is on.')}
                 </p>
               ) : (
                 <ol className="divide-y divide-separator">

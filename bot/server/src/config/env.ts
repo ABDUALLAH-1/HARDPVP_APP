@@ -13,6 +13,8 @@ export interface AppEnv {
   discordToken: string;
   discordClientId: string;
   discordClientSecret: string;
+  /** The one Discord server this bot serves. */
+  discordGuildId: string;
   discordRedirectUri: string;
   mongodbUri: string;
   mongodbDbName: string;
@@ -35,7 +37,7 @@ export interface AppEnv {
   };
 }
 
-export const DEFAULT_DEV_SESSION_SECRET = 'nightbot-dev-session-secret-change-in-production';
+export const DEFAULT_DEV_SESSION_SECRET = 'rockhard-dev-session-secret-change-in-production';
 const LOG_LEVELS = new Set(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
 
 // Generated once per process when production has no usable SESSION_SECRET.
@@ -53,7 +55,7 @@ export function resolveSessionSecret(raw: string | undefined, nodeEnv: string): 
   if (!warnedAboutSecret) {
     warnedAboutSecret = true;
     console.error(
-      '[NightBot] SECURITY: SESSION_SECRET is missing, too short (<32 chars) or the default value. ' +
+      '[RockHard Bot] SECURITY: SESSION_SECRET is missing, too short (<32 chars) or the default value. ' +
         'Using a random secret for this run. Set a long random SESSION_SECRET in .env.'
     );
   }
@@ -80,9 +82,10 @@ export function loadEnv(): AppEnv {
     discordToken: process.env.DISCORD_TOKEN || '',
     discordClientId: process.env.DISCORD_CLIENT_ID || '',
     discordClientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+    discordGuildId: (process.env.DISCORD_GUILD_ID || '').trim(),
     discordRedirectUri: process.env.DISCORD_REDIRECT_URI || `${publicUrl}/api/auth/callback`,
     mongodbUri: process.env.MONGODB_URI || '',
-    mongodbDbName: (process.env.MONGODB_DB_NAME || 'nightbot').trim() || 'nightbot',
+    mongodbDbName: (process.env.MONGODB_DB_NAME || 'rockhard').trim() || 'rockhard',
     mongodbDnsServers: dnsRaw
       .split(',')
       .map((s) => s.trim())
@@ -96,10 +99,10 @@ export function loadEnv(): AppEnv {
     kickClientSecret: (process.env.KICK_CLIENT_SECRET || '').trim(),
     cardMemoryLimitMb: Number(process.env.CARD_MEMORY_LIMIT_MB) || 350,
     emojis: {
-      check: process.env.NIGHTBOT_EMOJI_CHECK || '✅',
-      cross: process.env.NIGHTBOT_EMOJI_CROSS || '❌',
-      info: process.env.NIGHTBOT_EMOJI_INFO || 'ℹ️',
-      logo: process.env.NIGHTBOT_EMOJI_LOGO || '🌙',
+      check: process.env.ROCKHARD_EMOJI_CHECK || '✅',
+      cross: process.env.ROCKHARD_EMOJI_CROSS || '❌',
+      info: process.env.ROCKHARD_EMOJI_INFO || 'ℹ️',
+      logo: process.env.ROCKHARD_EMOJI_LOGO || '🪨',
     },
   };
 }
@@ -114,6 +117,8 @@ export function describeEnvProblems(env: AppEnv): string[] {
   if (!env.discordClientId)
     problems.push('DISCORD_CLIENT_ID is not set: login, invite links and slash commands will not work.');
   if (!env.discordClientSecret) problems.push('DISCORD_CLIENT_SECRET is not set: dashboard login will fail.');
+  if (!/^\d{17,21}$/.test(env.discordGuildId))
+    problems.push('DISCORD_GUILD_ID is not a server id: the dashboard has no server to open.');
   if (!env.mongodbUri) problems.push('MONGODB_URI is not set: nothing will be saved.');
   if (env.nodeEnv === 'production' && !env.publicUrl.startsWith('https://')) {
     problems.push('PUBLIC_URL is not https in production: session cookies will not be marked Secure.');

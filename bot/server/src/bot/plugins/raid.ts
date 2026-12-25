@@ -44,7 +44,7 @@ export async function handleRaidJoin(member: GuildMember, cfg: GuildConfigDoc): 
       title: tr(cfg, 'Raid detected'),
       description: tr(
         cfg,
-        '{count} accounts joined within {seconds} seconds. NightBot removes them and everyone who joins until {minutes} minutes after the last wave. Real people can join again after that.',
+        '{count} accounts joined within {seconds} seconds. RockHard Bot removes them and everyone who joins until {minutes} minutes after the last wave. Real people can join again after that.',
         { count: remove.length, seconds: settings.windowSec, minutes: settings.quietMinutes }
       ),
       urgent: true,
@@ -67,7 +67,9 @@ export async function closeFinishedRaids(client: Client, now = Date.now()): Prom
       description: [
         tr(cfg, '**Removed accounts:** {count}', { count: raid.removed }),
         raid.failed > 0 &&
-          tr(cfg, '**Could not be removed:** {count}. Check that NightBot may kick members.', { count: raid.failed }),
+          tr(cfg, '**Could not be removed:** {count}. Check that RockHard Bot may kick members.', {
+            count: raid.failed,
+          }),
         tr(cfg, '**Started:** <t:{time}:f>', { time: Math.floor(raid.startedAt / 1000) }),
         tr(cfg, '**Last wave:** <t:{time}:f>', { time: Math.floor(raid.lastWaveAt / 1000) }),
       ]

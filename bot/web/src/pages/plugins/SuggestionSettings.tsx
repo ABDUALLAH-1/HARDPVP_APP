@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, Input, Label } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import { DISCORD_LIMITS, type SuggestionsConfig } from '@nightbot/shared';
+import { DISCORD_LIMITS, type SuggestionsConfig } from '@rockhard/shared';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
 import { SelectField, SwitchField, TextField } from '../../components/common/fields.js';
@@ -48,7 +48,7 @@ function FormFields({ data, onChange }: SettingsProps) {
   };
 
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row items-center justify-between">
         <Card.Title>{tx('Form Questions ({count}/{max})', { count: data.modalFields.length, max })}</Card.Title>
         <AddQuestionButton {...questions} max={max} />
@@ -155,7 +155,7 @@ function ActionFields(props: {
 
 function ReviewButtons({ data, onChange, columns }: SettingsProps) {
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row items-center justify-between">
         <Card.Title>{tx('Review Buttons ({count}/5)', { count: data.reviewButtons.length })}</Card.Title>
         {data.reviewButtons.length < 5 && (
@@ -243,7 +243,7 @@ export function SuggestionSettings(props: SettingsProps) {
 
   return (
     <>
-      <Card className="nb-glow-card">
+      <Card className="rh-glow-card">
         <Card.Content className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label>{tx('Suggestions Channel (Text or Forum)')}</Label>
@@ -302,7 +302,7 @@ export function SuggestionSettings(props: SettingsProps) {
       />
 
       {data.allowMemberVoting && (
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Header>
             <Card.Title>{tx('Vote Buttons')}</Card.Title>
           </Card.Header>
@@ -323,7 +323,7 @@ export function SuggestionSettings(props: SettingsProps) {
 
       <ReviewButtons {...props} />
 
-      <Card className="nb-glow-card">
+      <Card className="rh-glow-card">
         <Card.Header>
           <Card.Title>{tx('Who and What Is Blocked')}</Card.Title>
         </Card.Header>

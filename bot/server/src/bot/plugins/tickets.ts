@@ -11,7 +11,7 @@ import {
   type ModalSubmitInteraction,
   type TextChannel,
 } from 'discord.js';
-import type { TicketPanel } from '@nightbot/shared';
+import type { TicketPanel } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import type { TicketDoc } from '../../db/models/Tickets.js';
 import { tr } from '../../i18n/index.js';
@@ -33,12 +33,12 @@ import {
 } from '../../services/ticketService.js';
 import { buildModal, readModal, type ModalField } from '../modalForm.js';
 
-const OPEN_PREFIX = 'nb_tk_open:';
-const QUESTIONS_PREFIX = 'nb_tk_form:';
-const CLOSE_FORM_ID = 'nb_tk_close_form';
+const OPEN_PREFIX = 'rh_tk_open:';
+const QUESTIONS_PREFIX = 'rh_tk_form:';
+const CLOSE_FORM_ID = 'rh_tk_close_form';
 
 /** Everything Tickets puts on buttons and forms starts like this. */
-export const isTicketId = (customId: string) => customId.startsWith('nb_tk_');
+export const isTicketId = (customId: string) => customId.startsWith('rh_tk_');
 
 export function describeOpeningProblem(cfg: GuildConfigDoc, problem: OpeningProblem): string {
   switch (problem.error) {
@@ -53,7 +53,7 @@ export function describeOpeningProblem(cfg: GuildConfigDoc, problem: OpeningProb
     case 'full':
       return tr(cfg, 'There are too many open tickets right now. Please try again later.');
     case 'refused':
-      return tr(cfg, 'NightBot could not make the ticket. Please tell the staff to check its permissions.');
+      return tr(cfg, 'RockHard Bot could not make the ticket. Please tell the staff to check its permissions.');
   }
 }
 
@@ -61,13 +61,13 @@ export function describeCloseProblem(cfg: GuildConfigDoc, result: CloseResult): 
   if (result.ok) {
     return result.channelDeleted
       ? null
-      : tr(cfg, 'The ticket is closed, but NightBot could not delete this channel. Please delete it yourself.');
+      : tr(cfg, 'The ticket is closed, but RockHard Bot could not delete this channel. Please delete it yourself.');
   }
   return result.error === 'closing'
     ? tr(cfg, 'This ticket is already being closed.')
     : tr(
         cfg,
-        'NightBot could not save the conversation, so the ticket stays open. Staff can check the transcript channel on the dashboard under Tickets.'
+        'RockHard Bot could not save the conversation, so the ticket stays open. Staff can check the transcript channel on the dashboard under Tickets.'
       );
 }
 

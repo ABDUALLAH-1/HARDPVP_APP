@@ -1,6 +1,6 @@
 import { PermissionsBitField, type Client, type Guild, type GuildMember } from 'discord.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { DashboardPageKey, RbacAction } from '@nightbot/shared';
+import type { DashboardPageKey, RbacAction } from '@rockhard/shared';
 import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
@@ -38,7 +38,7 @@ declare module 'fastify' {
 }
 
 export async function resolveOptionalAuthUser(req: FastifyRequest): Promise<AuthenticatedUser | undefined> {
-  const cookieToken = req.cookies?.nb_session;
+  const cookieToken = req.cookies?.rh_session;
   const authHdr = req.headers.authorization;
   const bearer = authHdr?.startsWith('Bearer ') ? authHdr.slice(7).trim() : undefined;
   const sessionId = cookieToken || bearer;
@@ -135,7 +135,7 @@ export async function runGuildRbacCheck(
 
   const guild = discordClient.guilds.cache.get(guildId);
   if (!guild) {
-    return void reply.code(404).send({ error: 'GUILD_NOT_CONNECTED', message: 'NightBot is not in this server.' });
+    return void reply.code(404).send({ error: 'GUILD_NOT_CONNECTED', message: 'RockHard Bot is not in this server.' });
   }
 
   const cfg = await getGuildConfig(guildId);

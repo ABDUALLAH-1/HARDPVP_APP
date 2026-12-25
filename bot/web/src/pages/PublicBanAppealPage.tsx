@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Switch, toast } from '@heroui/react';
 import { AppShell } from '../components/layout/AppShell.js';
-import type { BanAppealConfig } from '@nightbot/shared';
+import type { BanAppealConfig } from '@rockhard/shared';
 import { SwitchField } from '../components/common/fields.js';
 import { QuestionInput, type Answer } from '../components/forms/QuestionInput.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
@@ -68,14 +68,14 @@ export function PublicBanAppealPage() {
         ) : !data ? (
           <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
         ) : submitted ? (
-          <Card className="nb-glow-card p-6 text-center space-y-2">
+          <Card className="rh-glow-card p-6 text-center space-y-2">
             <Card.Title className="text-xl text-emerald-400">{tx('Ban Appeal Submitted')}</Card.Title>
             <p className="text-sm text-muted">
               {tx('Staff in {name} will review your appeal shortly.', { name: data.guild.name })}
             </p>
           </Card>
         ) : (
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             {data.config.appearance.bannerUrl && (
               <img
                 src={data.config.appearance.bannerUrl}
@@ -96,7 +96,7 @@ export function PublicBanAppealPage() {
               {!data.viewer ? (
                 <div className="text-center space-y-3 py-6">
                   <p className="text-sm text-muted">
-                    {tx('Authenticate with Discord so NightBot can verify your ban status.')}
+                    {tx('Authenticate with Discord so RockHard Bot can verify your ban status.')}
                   </p>
                   <Button
                     variant="primary"

@@ -10,7 +10,7 @@ describe('web app serving', () => {
   let dir: string;
 
   beforeAll(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-web-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rh-web-'));
     fs.mkdirSync(path.join(dir, 'assets'));
     fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><div id="root"></div>');
     fs.writeFileSync(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1)');
@@ -39,7 +39,7 @@ describe('web app serving', () => {
   });
 
   it('serves index.html for app routes and makes browsers revalidate it', async () => {
-    for (const url of ['/', '/servers', '/dashboard/1/automod']) {
+    for (const url of ['/dashboard', '/docs', '/dashboard/1/automod']) {
       const res = await app.inject({ url });
       expect(res.statusCode).toBe(200);
       expect(res.headers['content-type']).toContain('text/html');

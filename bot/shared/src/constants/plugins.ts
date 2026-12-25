@@ -50,7 +50,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.settings.name',
     defaultName: 'Core Settings',
     descriptionKey: 'plugins.settings.desc',
-    defaultDescription: "Configure NightBot's prefix, global exclusions, per-server profile, and dashboard access.",
+    defaultDescription: "Configure RockHard Bot's prefix, global exclusions, per-server profile, and dashboard access.",
     category: 'core',
     icon: 'Settings',
     hasCreateEditDelete: false,

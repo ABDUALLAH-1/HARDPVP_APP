@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { CustomCommandSchema } from '@nightbot/shared';
+import { CustomCommandSchema } from '@rockhard/shared';
 import { describe, expect, it } from 'vitest';
 import { cooldownKey } from '../bot/plugins/customCommands.js';
 import { wasJustPublished } from '../bot/wireEvents.js';

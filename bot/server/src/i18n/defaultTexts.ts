@@ -1,4 +1,4 @@
-import type { Language } from '@nightbot/shared';
+import type { Language } from '@rockhard/shared';
 import { SuggestionColumnModel } from '../db/models/Community.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from './index.js';

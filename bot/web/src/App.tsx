@@ -4,8 +4,7 @@ import { I18nProvider } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { tx } from './i18n/tx.js';
 
-const LandingPage = lazy(() => import('./pages/LandingPage.js').then((m) => ({ default: m.LandingPage })));
-const ServersPage = lazy(() => import('./pages/ServersPage.js').then((m) => ({ default: m.ServersPage })));
+const EntryPage = lazy(() => import('./pages/EntryPage.js').then((m) => ({ default: m.EntryPage })));
 const DocsPage = lazy(() => import('./pages/DocsPage.js').then((m) => ({ default: m.DocsPage })));
 const PublicFormPage = lazy(() => import('./pages/PublicFormPage.js').then((m) => ({ default: m.PublicFormPage })));
 const PublicBanAppealPage = lazy(() =>
@@ -88,13 +87,12 @@ export function App() {
       <Suspense
         fallback={
           <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">
-            {tx('Loading NightBot...')}
+            {tx('Loading RockHard Bot...')}
           </div>
         }
       >
         <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/servers" element={<ServersPage />} />
+          <Route path="/dashboard" element={<EntryPage />} />
           <Route path="/docs" element={<DocsPage />} />
           <Route path="/forms/:formId" element={<PublicFormPage />} />
           <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
@@ -131,7 +129,7 @@ export function App() {
           <Route path="/dashboard/:guildId/voice" element={<VoicePage />} />
           <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
     </I18nProvider>

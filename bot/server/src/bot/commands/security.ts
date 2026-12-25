@@ -3,7 +3,7 @@ import { tr, trText, type BotText } from '../../i18n/index.js';
 import { resolvePresetReason } from '../../services/caseService.js';
 import { quarantineMember, releaseMember, type QuarantineResult } from '../../services/quarantineService.js';
 import {
-  buildNightEmbed,
+  buildBotEmbed,
   checkModerationTarget,
   isMemberAdmin,
   parseSnowflake,
@@ -15,7 +15,7 @@ const REFUSED: Record<Extract<QuarantineResult, { ok: false }>['error'], BotText
   owner: 'You cannot moderate the server owner.',
   bot: 'A bot cannot be put in quarantine. Kick it instead.',
   already: 'This member is already in quarantine.',
-  refused: 'NightBot cannot act on this member. Move the NightBot role above theirs and check its permissions.',
+  refused: 'RockHard Bot cannot act on this member. Move the RockHard Bot role above theirs and check its permissions.',
 };
 
 async function add(ctx: UnifiedCommandContext, args: string[]): Promise<void> {
@@ -51,7 +51,7 @@ async function add(ctx: UnifiedCommandContext, args: string[]): Promise<void> {
       ? done
       : `${done}\n${tr(
           config,
-          '⚠️ They still have power, because NightBot cannot take away everything: {roles}. Remove that yourself.',
+          '⚠️ They still have power, because RockHard Bot cannot take away everything: {roles}. Remove that yourself.',
           { roles: result.stuckRoles.map((name) => `**${name}**`).join(', ') || tr(config, 'Unknown') }
         )}`
   );
@@ -112,7 +112,7 @@ async function list(ctx: UnifiedCommandContext): Promise<void> {
     .limit(20)
     .lean<QuarantineDoc[]>();
   await ctx.reply({
-    embed: buildNightEmbed(
+    embed: buildBotEmbed(
       tr(config, 'In quarantine ({count})', { count: held.length }),
       held
         .map((q) => `<@${q.userId}> <t:${Math.floor(new Date(q.createdAt).getTime() / 1000)}:R> · ${q.reason}`)

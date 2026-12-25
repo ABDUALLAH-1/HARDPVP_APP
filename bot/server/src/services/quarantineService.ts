@@ -21,7 +21,7 @@ export interface QuarantineActor {
 }
 
 export type QuarantineResult =
-  /** `held` is false when a role NightBot cannot touch still gives the member power. */
+  /** `held` is false when a role RockHard Bot cannot touch still gives the member power. */
   | { ok: true; caseNumber: number; held: boolean; stuckRoles: string[] }
   | { ok: false; error: 'owner' | 'bot' | 'already' | 'refused' };
 

@@ -8,7 +8,7 @@ import {
   type GuildChannel,
   type GuildMember,
 } from 'discord.js';
-import type { LoggingEventKey } from '@nightbot/shared';
+import type { LoggingEventKey } from '@rockhard/shared';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { findRecentAuditEntry } from '../../services/auditLog.js';
 import { isTemporaryVoice } from '../../services/tempVoice.js';

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { COMMAND_DURATION_BOUNDS, parseDuration, type DurationBounds } from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, parseDuration, type DurationBounds } from '@rockhard/shared';
 import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
@@ -16,7 +16,7 @@ import {
 } from '../../services/caseService.js';
 import { buildModlogsPage } from '../plugins/modlogPages.js';
 import {
-  buildNightEmbed,
+  buildBotEmbed,
   checkModerationTarget,
   isMemberAdmin,
   parseSnowflake,
@@ -85,7 +85,7 @@ function parseLeadingDurationAndReason(
   return { durationMs: parsed.durationMs, reasonText: parsed.remainder.trim() };
 }
 
-/** The "NightBot is thinking..." reply of a slash command, which purge and clean must not delete. */
+/** The "RockHard Bot is thinking..." reply of a slash command, which purge and clean must not delete. */
 async function pendingReplyId(ctx: UnifiedCommandContext): Promise<string | null> {
   const reply = await ctx.interaction?.fetchReply().catch(() => null);
   return reply?.id ?? null;
@@ -167,7 +167,7 @@ export async function sendModLogEntry(
     await ch
       .send({
         embeds: [
-          buildNightEmbed(
+          buildBotEmbed(
             tr(ctx.config, 'Case #{caseNumber} • {action}', { caseNumber, action: trAction(ctx.config, action) }),
             tr(
               ctx.config,
@@ -280,7 +280,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       if (!member.moderatable && !member.manageable) {
         await ctx.reply(
-          tr(ctx.config, 'NightBot cannot mute this member due to role hierarchy or missing permissions.')
+          tr(ctx.config, 'RockHard Bot cannot mute this member due to role hierarchy or missing permissions.')
         );
         return true;
       }
@@ -426,7 +426,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         }
       }
       if (!member.kickable) {
-        await ctx.reply(tr(ctx.config, 'NightBot cannot kick this member due to role hierarchy.'));
+        await ctx.reply(tr(ctx.config, 'RockHard Bot cannot kick this member due to role hierarchy.'));
         return true;
       }
       if (config.moderation.requireReasons && tokens.length < 2) {
@@ -475,7 +475,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
           return true;
         }
         if (targetMember && !targetMember.bannable) {
-          await ctx.reply(tr(ctx.config, 'NightBot cannot ban this member due to role hierarchy.'));
+          await ctx.reply(tr(ctx.config, 'RockHard Bot cannot ban this member due to role hierarchy.'));
           return true;
         }
       }
@@ -632,7 +632,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         await ctx.reply(tr(ctx.config, 'No channels currently have active timed locks.'));
       } else {
         await ctx.reply({
-          embed: buildNightEmbed(
+          embed: buildBotEmbed(
             tr(ctx.config, 'Locked Channels'),
             locks
               .map((l) =>
@@ -722,7 +722,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       const ownReplyId = await pendingReplyId(ctx);
-      // One extra, because the command message (or NightBot's pending reply) is among the latest messages.
+      // One extra, because the command message (or RockHard Bot's pending reply) is among the latest messages.
       const fetched = await (ch as TextChannel).messages.fetch({ limit: Math.min(100, (countMatch ?? 100) + 1) });
       const cutoff =
         timeParsed && !timeParsed.error ? Date.now() - timeParsed.durationMs : Date.now() - 14 * 86_400_000;
@@ -776,7 +776,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         )
         .slice(0, limit);
       const res = botMsgs.length > 0 ? await (ch as TextChannel).bulkDelete(botMsgs, true) : null;
-      await ctx.reply(tr(ctx.config, 'Deleted **{count}** of NightBot’s messages.', { count: res?.size ?? 0 }));
+      await ctx.reply(tr(ctx.config, 'Deleted **{count}** of RockHard Bot’s messages.', { count: res?.size ?? 0 }));
       return true;
     }
 
@@ -791,7 +791,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Case #{caseNumber} ({action})', {
             caseNumber: doc.caseNumber,
             action: trAction(ctx.config, doc.action),
@@ -900,7 +900,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
           })
         );
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Moderation Statistics'),
           tr(
             ctx.config,
@@ -929,7 +929,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Active Moderations ({count})', { count: active.length }),
           active
             .map((c) => `**#${c.caseNumber}** ${trAction(ctx.config, c.action)} — <@${c.targetId}> (${c.reason})`)
@@ -1019,7 +1019,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Notes for {userId} ({count})', { userId, count: notes.length }),
           notes
             .map((n) =>
@@ -1061,7 +1061,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         matched.length > 0
           ? matched.map((p) => `\`${p.shortcut}\` -> ${p.reason}`).join('\n')
           : tr(ctx.config, 'No preset reasons configured.');
-      await ctx.reply({ embed: buildNightEmbed(tr(ctx.config, 'Moderation Presets'), text) });
+      await ctx.reply({ embed: buildBotEmbed(tr(ctx.config, 'Moderation Presets'), text) });
       return true;
     }
 
@@ -1078,7 +1078,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Invite: {code}', { code: invite.code }),
           tr(
             ctx.config,

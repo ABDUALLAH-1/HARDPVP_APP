@@ -4,7 +4,7 @@ import { BanAppealModel } from '../../db/models/Community.js';
 import { GuildConfigModel, type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { ModCaseModel } from '../../db/models/Moderation.js';
 import { UserSessionModel } from '../../db/models/System.js';
-import { buildNightEmbed } from '../../bot/commands/helpers.js';
+import { buildBotEmbed } from '../../bot/commands/helpers.js';
 import { loadEnv } from '../../config/env.js';
 import { tr } from '../../i18n/index.js';
 import { appealAppearance } from '../../services/appealPage.js';
@@ -245,7 +245,7 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
             content: alertRoles.map((r) => `<@&${r}>`).join(' ') || undefined,
             allowedMentions: { roles: alertRoles },
             embeds: [
-              buildNightEmbed(
+              buildBotEmbed(
                 tr(cfg, 'New Ban Appeal Submitted'),
                 tr(
                   cfg,

@@ -6,7 +6,7 @@ import {
   parseDuration,
   type AutomodFilterKey,
   type DurationBounds,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { tr, trDuration, trListed, trText, type HasLanguage, type Text } from '../../i18n/index.js';
 
 type SlashOptionType = 'user' | 'channel' | 'role' | 'string' | 'integer' | 'boolean';
@@ -200,7 +200,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   case: { options: [caseNumber], toArgs: (v) => ({ args: [String(v.case ?? 'last')] }) },
   clean: {
     options: [
-      { name: 'count', description: 'How many NightBot messages (default 25)', type: 'integer', min: 1, max: 100 },
+      { name: 'count', description: 'How many RockHard Bot messages (default 25)', type: 'integer', min: 1, max: 100 },
     ],
     toArgs: pick('count'),
   },
@@ -345,7 +345,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
 
   // Admin
   addrole: {
-    options: [text('name', 'Role name', true, 100), text('color', 'Hex color, e.g. #3b82f6', false, 7)],
+    options: [text('name', 'Role name', true, 100), text('color', 'Hex color, e.g. #5de0e6', false, 7)],
     toArgs: pick('name', 'color'),
   },
   dashboard: {
@@ -396,10 +396,10 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   roles: { options: [text('query', 'Filter by role name')], toArgs: pick('query') },
   say: {
     options: [
-      text('message', 'What NightBot should say', true, 2000),
+      text('message', 'What RockHard Bot should say', true, 2000),
       channel('Where to send it (default: here)'),
       { name: 'embed', description: 'Send it as an embed', type: 'boolean' },
-      text('color', 'Embed color, e.g. #3b82f6', false, 7),
+      text('color', 'Embed color, e.g. #5de0e6', false, 7),
     ],
     toArgs: (v, channelId) => ({
       args: [

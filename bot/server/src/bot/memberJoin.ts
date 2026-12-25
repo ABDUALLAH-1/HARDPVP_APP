@@ -9,7 +9,7 @@ import { handleRaidJoin } from './plugins/raid.js';
 import { handleMemberWelcomeJoin } from './plugins/welcome.js';
 
 const reportInviteProblem = (err: unknown): null => {
-  console.error('[NightBot] Invite Tracker error:', err);
+  console.error('[RockHard Bot] Invite Tracker error:', err);
   return null;
 };
 

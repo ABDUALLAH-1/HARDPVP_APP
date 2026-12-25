@@ -9,7 +9,7 @@ describe('API Portal helpers (Forms & Ban Appeal)', () => {
     expect(validateFormAnswer('42.5', 'whole_number')).toBe(false);
     expect(validateFormAnswer('42.5', 'decimal_number')).toBe(true);
     expect(validateFormAnswer('-5', 'positive_number')).toBe(false);
-    expect(validateFormAnswer('https://nightbot.app', 'url')).toBe(true);
+    expect(validateFormAnswer('https://rockhard.app', 'url')).toBe(true);
     expect(validateFormAnswer('HelloWorld', 'letters_only')).toBe(true);
     expect(validateFormAnswer('Hello World', 'letters_spaces_only')).toBe(true);
     expect(validateFormAnswer('abc123', 'letters_numbers_only')).toBe(true);

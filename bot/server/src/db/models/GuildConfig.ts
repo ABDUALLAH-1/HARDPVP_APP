@@ -1,6 +1,6 @@
 import mongoose, { Schema, type HydratedDocument } from 'mongoose';
 import {
-  NIGHTBOT_BRAND,
+  BOT_BRAND,
   PLUGINS_REGISTRY,
   type AntiNukeConfig,
   type AutomodConfig,
@@ -24,7 +24,7 @@ import {
   type TicketsConfig,
   type VoiceConfig,
   type WelcomeConfig,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 
 function buildDefaultFilters(): AutomodConfig['filters'] {
   const base = {
@@ -140,7 +140,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
-        prefix: NIGHTBOT_BRAND.DEFAULT_PREFIX,
+        prefix: BOT_BRAND.DEFAULT_PREFIX,
         enablePrefixCommands: true,
         ignoredChannels: [],
         ignoredRoles: [],
@@ -206,7 +206,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
           title: 'Appeal Your Ban — {server.name}',
           description: 'Estimated turnaround: {appealTurnover} day(s).',
           submitLabel: 'Submit Appeal',
-          accentColor: '#3B82F6',
+          accentColor: '#5DE0E6',
         },
         questions: [],
       }),
@@ -307,7 +307,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
               embed: {
                 title: 'Need help?',
                 description: 'Press the button below to talk to the staff of **{server.name}** in private.',
-                color: '#3B82F6',
+                color: '#5DE0E6',
               },
             },
           },
@@ -320,7 +320,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     ticketPanelPosts: { type: Schema.Types.Mixed },
     giveaways: {
       type: Schema.Types.Mixed,
-      default: () => ({ managerRoles: [], dmWinners: true, color: '#3B82F6' }),
+      default: () => ({ managerRoles: [], dmWinners: true, color: '#5DE0E6' }),
     },
     socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
     voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
@@ -335,7 +335,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
           embed: {
             title: 'Welcome! One quick check',
             description: 'Press the button below to show that you are a real person and open **{server.name}**.',
-            color: '#3B82F6',
+            color: '#5DE0E6',
           },
         },
         promptButtonLabel: 'I am a real person',
@@ -358,7 +358,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
           embed: {
             title: 'New Suggestion',
             description: '{suggestion}',
-            color: '#3B82F6',
+            color: '#5DE0E6',
             footerText: 'Status: {suggestion.status}',
             timestamp: true,
           },

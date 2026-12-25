@@ -25,7 +25,7 @@ export function ResponsiveTable<T extends { id?: string; _id?: string }>({
   }
 
   return (
-    <div className="nb-table-container" tabIndex={0} role="region" aria-label={caption}>
+    <div className="rh-table-container" tabIndex={0} role="region" aria-label={caption}>
       {/* Desktop horizontal table */}
       <table className="hidden md:table w-full border-collapse text-start text-sm">
         <caption className="sr-only">{caption}</caption>

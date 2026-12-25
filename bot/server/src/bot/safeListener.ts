@@ -7,6 +7,6 @@ export function safeListener<A extends unknown[]>(
   fn: (...args: A) => Promise<unknown>
 ): (...args: A) => void {
   return (...args: A) => {
-    fn(...args).catch((err) => console.error(`[NightBot] ${name} handler error:`, err));
+    fn(...args).catch((err) => console.error(`[RockHard Bot] ${name} handler error:`, err));
   };
 }

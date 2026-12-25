@@ -1,7 +1,7 @@
 import { normalizeArabic } from '../utils/arabic.js';
 
 /**
- * Ready-made Arabic names for typed commands, such as `n!حظر`. They always work, whatever the Bot Language.
+ * Ready-made Arabic names for typed commands, such as `h!حظر`. They always work, whatever the Bot Language.
  * The first name of each command is the one shown on the dashboard. Slash commands stay in English,
  * because Discord has no Arabic for them.
  */

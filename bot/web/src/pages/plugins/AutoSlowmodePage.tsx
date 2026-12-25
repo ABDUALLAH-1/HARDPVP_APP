@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { AutoSlowmodeManagedChannel } from '@nightbot/shared';
+import type { AutoSlowmodeManagedChannel } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -48,7 +48,7 @@ export function AutoSlowmodePage() {
           </div>
 
           {data.channels.map((ch, idx) => (
-            <Card key={idx} className="nb-glow-card">
+            <Card key={idx} className="rh-glow-card">
               <Card.Content className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 items-end">
                 <div>
                   <Label>{tx('Channel')}</Label>

@@ -1,4 +1,4 @@
-import type { ModerationPresetReason } from '@nightbot/shared';
+import type { ModerationPresetReason } from '@rockhard/shared';
 import { allocateCaseNumber } from '../db/models/GuildConfig.js';
 import { ModCaseModel, type ModActionType, type ModCaseDoc } from '../db/models/Moderation.js';
 

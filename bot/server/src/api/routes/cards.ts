@@ -1,4 +1,4 @@
-import { WelcomeCardSchema } from '@nightbot/shared';
+import { WelcomeCardSchema } from '@rockhard/shared';
 import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { CardBackgroundModel } from '../../db/models/Cards.js';
@@ -20,7 +20,7 @@ const backgroundsInUse = (cfg: GuildConfigDoc): string[] =>
 const cannotDraw = (reply: FastifyReply) =>
   reply.code(503).send({
     error: 'CARDS_UNAVAILABLE',
-    message: 'NightBot cannot draw cards right now. It sends text instead until it can.',
+    message: 'RockHard Bot cannot draw cards right now. It sends text instead until it can.',
   });
 
 export async function registerCardRoutes(app: FastifyInstance, discordClient: Client) {

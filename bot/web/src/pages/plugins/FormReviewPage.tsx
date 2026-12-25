@@ -53,7 +53,7 @@ export function FormReviewPage() {
       <div className="space-y-4">
         <h1 className="text-2xl font-bold">{tx('Form Responses ({count})', { count: responses.length })}</h1>
         {responses.map((r) => (
-          <Card key={r._id} className="nb-glow-card">
+          <Card key={r._id} className="rh-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
               <div>
                 <Card.Title className="text-base">

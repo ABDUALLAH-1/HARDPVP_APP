@@ -63,8 +63,7 @@ const TEXT_ATTRIBUTES = /^(label|hint|placeholder|title|aria-label|alt|caption|d
 const SHOWN_CALLS = /^(toast\.\w+|setLoadError|errors\.push|(window\.)?confirm)$/;
 const hasWords = (text) => /[A-Za-z]{2,}/.test(text.replace(/\{[^}]*\}|https?:\S+|\S+\.(com|gg)\S*/g, ''));
 /** Names and samples that are the same in every language. */
-const SAME_EVERYWHERE =
-  /^(NightBot|Night|Bot|TM|All In One|Discord Bot|AR|EN|Ctrl K|English|HTTP X1|nb_\S+|my-community|rules|#\S+|\/|\.\w+)$/;
+const SAME_EVERYWHERE = /^(RockHard Bot|AR|EN|Ctrl K|English|HTTP X1|rh_\S+|my-community|rules|#\S+|\/|\.\w+)$/;
 
 /** Dashboard texts that are shown without `tx`. */
 export function unwrappedTexts(dir) {
@@ -165,7 +164,7 @@ export function serverMessages(dirs) {
 }
 
 const BOT_OUTPUT =
-  /(^|\.)(reply|send|followUp|editReply|update|edit|setLabel|setTitle|setDescription|setPlaceholder|refuse|privately|buildNightEmbed|buildModal|toReplyBody|post|emitGuildLog|addFields)$/;
+  /(^|\.)(reply|send|followUp|editReply|update|edit|setLabel|setTitle|setDescription|setPlaceholder|refuse|privately|buildBotEmbed|buildModal|toReplyBody|post|emitGuildLog|addFields)$/;
 
 /** Bot texts that go to Discord without `tr`. */
 export function unwrappedBotTexts(dirs) {
@@ -178,7 +177,7 @@ export function unwrappedBotTexts(dirs) {
       const text = sample(node);
       const words = text.replace(/`[^`]*`|X1/g, '');
       const readable = /[A-Za-z]{2,}[^A-Za-z]+[A-Za-z]{2,}|\*\*[A-Za-z]|^[A-Z][a-z]{2,}/.test(words);
-      if (!readable || /^nb_|\.txt$/.test(text)) return true;
+      if (!readable || text === 'RockHard Bot' || /^rh_|\.txt$/.test(text)) return true;
       let child = node;
       for (let p = node.parent; p && !ts.isBlock(p); child = p, p = p.parent) {
         if (ts.isBinaryExpression(p) && /^[=!]==?$/.test(p.operatorToken.getText())) return true;

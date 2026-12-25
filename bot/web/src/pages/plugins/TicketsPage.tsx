@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Card, Tabs, toast } from '@heroui/react';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { TicketsConfig } from '@nightbot/shared';
+import type { TicketsConfig } from '@rockhard/shared';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { ResponsiveTable, type TableColumnDef } from '../../components/common/ResponsiveTable.js';
 import { AppShell } from '../../components/layout/AppShell.js';
@@ -143,7 +143,7 @@ export function TicketsPage() {
           <Card.Content className="flex items-start gap-2 text-sm">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <p>
-              {tx('NightBot needs these permissions for tickets: {permissions}.', {
+              {tx('RockHard Bot needs these permissions for tickets: {permissions}.', {
                 permissions: missing.map(txListed).join(', '),
               })}
             </p>

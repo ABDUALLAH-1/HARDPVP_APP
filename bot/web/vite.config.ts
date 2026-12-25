@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      '@nightbot/shared': path.resolve(__dirname, '../shared/src/index.ts'),
+      '@rockhard/shared': path.resolve(__dirname, '../shared/src/index.ts'),
       '@': path.resolve(__dirname, './src'),
     },
   },

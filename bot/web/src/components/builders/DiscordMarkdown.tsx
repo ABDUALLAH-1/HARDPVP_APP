@@ -27,7 +27,7 @@ function renderInlineSegments(text: string): React.ReactNode[] {
       );
     } else if (tok.startsWith('{') && tok.endsWith('}')) {
       nodes.push(
-        <span key={keyIdx++} className="rounded bg-[#006FEE]/20 px-1 py-0.5 font-mono text-[0.85em] text-[#38BDF8]">
+        <span key={keyIdx++} className="rounded bg-accent/20 px-1 py-0.5 font-mono text-[0.85em] text-accent">
           {tok}
         </span>
       );
@@ -39,7 +39,7 @@ function renderInlineSegments(text: string): React.ReactNode[] {
       );
     } else if (tok.startsWith('http')) {
       nodes.push(
-        <a key={keyIdx++} href={tok} target="_blank" rel="noreferrer" className="text-[#38BDF8] underline">
+        <a key={keyIdx++} href={tok} target="_blank" rel="noreferrer" className="text-accent underline">
           {tok}
         </a>
       );

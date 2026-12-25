@@ -45,8 +45,8 @@ describe('Reaction Roles', () => {
       { roleId: 'gone' },
     ]).map((r) => r.toJSON() as unknown as { components: Array<Record<string, unknown>> });
     expect(rows[0]!.components).toMatchObject([
-      { label: 'Red', style: ButtonStyle.Danger, custom_id: 'nb_rr:r1:0' },
-      { label: 'Join Blue', custom_id: 'nb_rr:r2:1' },
+      { label: 'Red', style: ButtonStyle.Danger, custom_id: 'rh_rr:r1:0' },
+      { label: 'Join Blue', custom_id: 'rh_rr:r2:1' },
     ]);
   });
 
@@ -66,7 +66,7 @@ describe('Reaction Roles', () => {
       send: async (t: string) => void dms.push(t),
     };
     await handleReactionRoleButton({
-      customId: 'nb_rr:r1:0',
+      customId: 'rh_rr:r1:0',
       user: { id: 'u' },
       message: { id: 'm' },
       reply: async () => null,
@@ -118,9 +118,9 @@ describe('/modlogs pages', () => {
       components![0] as { toJSON: () => { components: Array<{ custom_id: string; disabled?: boolean }> } }
     ).toJSON();
     expect(row.components.map((c) => [c.custom_id, Boolean(c.disabled)])).toEqual([
-      ['nb_ml:overview:u', false],
-      ['nb_ml:modlogs:u', false],
-      ['nb_ml:notes:u', true],
+      ['rh_ml:overview:u', false],
+      ['rh_ml:modlogs:u', false],
+      ['rh_ml:notes:u', true],
     ]);
   });
 });

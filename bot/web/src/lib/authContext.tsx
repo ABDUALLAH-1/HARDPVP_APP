@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DashboardPageKey, GuildCoreSettings, PluginId, RbacAction } from '@nightbot/shared';
-import { applyDocumentLanguage, type NightBotLang } from '../i18n/index.js';
+import type { DashboardPageKey, GuildCoreSettings, PluginId, RbacAction } from '@rockhard/shared';
+import { applyDocumentLanguage, getInitialLanguage, type DashboardLang } from '../i18n/index.js';
 import { apiFetch } from './api.js';
 
 export interface AuthUser {
@@ -12,14 +12,11 @@ export interface AuthUser {
   scopes: string[];
 }
 
-export interface AccessibleGuild {
+/** The one Discord server the bot serves, as this person sees it. */
+export interface HomeServer {
   id: string;
-  name: string;
-  icon: string | null;
-  owner: boolean;
   botPresent: boolean;
-  canManage: boolean;
-  memberCount?: number;
+  canOpen: boolean;
 }
 
 export interface GuildChannelItem {
@@ -86,9 +83,6 @@ export interface GuildSummary {
 }
 
 export interface UserPreferences {
-  pinnedGuildIds: string[];
-  lastGuildId: string | null;
-  showQuickReturn: boolean;
   language: 'en' | 'ar';
   theme: 'dark' | 'light';
 }
@@ -97,27 +91,25 @@ interface AuthContextValue {
   loading: boolean;
   authenticated: boolean;
   user: AuthUser | null;
-  guilds: AccessibleGuild[];
+  server: HomeServer | null;
   preferences: UserPreferences;
   theme: 'dark' | 'light';
-  lang: NightBotLang;
+  lang: DashboardLang;
   activeGuildId: string | null;
   guildSummary: GuildSummary | null;
   guildLoading: boolean;
   setActiveGuildId: (guildId: string | null) => void;
   refreshAuth: () => Promise<void>;
+  logout: () => Promise<void>;
   refreshGuildSummary: (guildId?: string) => Promise<void>;
   toggleTheme: () => void;
-  setLanguage: (lang: NightBotLang) => void;
+  setLanguage: (lang: DashboardLang) => void;
   updatePreferences: (patch: Partial<UserPreferences>) => Promise<void>;
   hasPagePerm: (page: DashboardPageKey, action: RbacAction) => boolean;
 }
 
 const DEFAULT_PREFS: UserPreferences = {
-  pinnedGuildIds: [],
-  lastGuildId: null,
-  showQuickReturn: true,
-  language: 'en',
+  language: getInitialLanguage(),
   theme: 'dark',
 };
 
@@ -128,7 +120,7 @@ function applyThemeToDom(theme: 'dark' | 'light') {
   document.documentElement.classList.remove('dark', 'light');
   document.documentElement.classList.add(theme);
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('nightbot_theme', theme);
+  localStorage.setItem('rockhard_theme', theme);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -136,13 +128,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [guilds, setGuilds] = useState<AccessibleGuild[]>([]);
+  const [server, setServer] = useState<HomeServer | null>(null);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFS);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('nightbot_theme') : null;
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('rockhard_theme') : null;
     return saved === 'light' ? 'light' : 'dark';
   });
-  const [lang, setLangState] = useState<NightBotLang>(() => (i18n.language === 'ar' ? 'ar' : 'en'));
+  const [lang, setLangState] = useState<DashboardLang>(() => (i18n.language === 'ar' ? 'ar' : 'en'));
   const [activeGuildId, setActiveGuildId] = useState<string | null>(null);
   const [guildSummary, setGuildSummary] = useState<GuildSummary | null>(null);
   const [guildLoading, setGuildLoading] = useState(false);
@@ -156,15 +148,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await apiFetch<{
         authenticated: boolean;
         user: AuthUser | null;
-        guilds: AccessibleGuild[];
+        server: HomeServer | null;
         preferences: UserPreferences | null;
       }>('/api/v1/auth/me', { silent: true });
 
       setAuthenticated(Boolean(data.authenticated));
       setUser(data.user ?? null);
-      setGuilds(data.guilds ?? []);
+      setServer(data.server ?? null);
       if (data.preferences) {
-        setPreferences(data.preferences);
+        setPreferences((prev) => ({ ...prev, ...data.preferences }));
         if (data.preferences.theme) setTheme(data.preferences.theme);
         if (data.preferences.language) {
           setLangState(data.preferences.language);
@@ -234,7 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [theme, updatePreferences]);
 
   const setLanguage = useCallback(
-    (nextLang: NightBotLang) => {
+    (nextLang: DashboardLang) => {
       setLangState(nextLang);
       applyDocumentLanguage(nextLang);
       void i18n.changeLanguage(nextLang);
@@ -242,6 +234,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     [i18n, updatePreferences]
   );
+
+  const logout = useCallback(async () => {
+    await apiFetch('/api/v1/auth/logout', { method: 'POST', silent: true }).catch(() => null);
+    window.location.href = '/dashboard';
+  }, []);
 
   const hasPagePerm = useCallback(
     (page: DashboardPageKey, action: RbacAction): boolean => {
@@ -257,7 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         authenticated,
         user,
-        guilds,
+        server,
         preferences,
         theme,
         lang,
@@ -266,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         guildLoading,
         setActiveGuildId,
         refreshAuth,
+        logout,
         refreshGuildSummary,
         toggleTheme,
         setLanguage,

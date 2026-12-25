@@ -10,10 +10,10 @@ function createBaseCtx(overrides: Partial<VariableContext> = {}): VariableContex
       iconURL: 'https://cdn.example/icon.png',
       bannerURL: 'https://cdn.example/banner.png',
       splashURL: null,
-      prefix: 'n!',
+      prefix: 'h!',
       shardId: 0,
       memberCount: 21,
-      description: 'Official NightBot Server',
+      description: 'Official RockHard Bot Server',
       defaultNotifications: 'All Messages',
       ownerUsername: 'owneruser',
       ownerId: '100000000000000001',
@@ -62,7 +62,7 @@ function createBaseCtx(overrides: Partial<VariableContext> = {}): VariableContex
       parentName: 'Community',
       parentId: '567944505173606400',
       rateLimitPerUser: 10,
-      topic: 'Run NightBot commands here!',
+      topic: 'Run RockHard Bot commands here!',
       createdAtMs: 1650000000000,
     },
     user: {
@@ -118,7 +118,7 @@ function createBaseCtx(overrides: Partial<VariableContext> = {}): VariableContex
           id: '512498820035117076',
           name: 'Moderators',
           mention: '<@&512498820035117076>',
-          colorHex: '#3b82f6',
+          colorHex: '#5de0e6',
           iconURL: null,
           position: 10,
           memberCount: 12,
@@ -144,7 +144,7 @@ describe('VariableEngine', () => {
       '{1.user.username} -> {2.channel.name} -> {3.role.color} :: {4+}',
       createBaseCtx()
     );
-    expect(spaceRes.text).toBe('targetuser -> general -> #3b82f6 :: extra words');
+    expect(spaceRes.text).toBe('targetuser -> general -> #5de0e6 :: extra words');
 
     const pipeRes = await resolveVariables(
       '{splitArgsWithPipe}User={1} | Reason={2} | Evidence={3+}',

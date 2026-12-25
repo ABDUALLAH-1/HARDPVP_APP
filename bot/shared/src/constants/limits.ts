@@ -39,12 +39,12 @@ export const DISCORD_LIMITS = {
   AUTOMOD_INFRACTION_WINDOW_SECONDS: 300, // 5 minutes
 } as const;
 
-export const NIGHTBOT_BRAND = {
-  NAME: 'NightBot',
-  COLOR_PRIMARY_HEX: '#3B82F6',
-  COLOR_ACCENT_HEX: '#38BDF8',
+export const BOT_BRAND = {
+  NAME: 'RockHard Bot',
+  COLOR_PRIMARY_HEX: '#5DE0E6',
+  COLOR_ACCENT_HEX: '#004AAD',
   COLOR_SUCCESS_HEX: '#17C964',
   COLOR_WARNING_HEX: '#F5A524',
   COLOR_DANGER_HEX: '#F31260',
-  DEFAULT_PREFIX: 'n!',
+  DEFAULT_PREFIX: 'h!',
 } as const;

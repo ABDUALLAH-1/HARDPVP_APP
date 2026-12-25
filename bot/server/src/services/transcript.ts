@@ -116,9 +116,9 @@ const fileSize = (bytes: number) =>
 const STYLE = `body{margin:0;background:#0b0b0d;color:#e4e4e7;font:15px/1.5 system-ui,sans-serif}
 main{max-width:820px;margin:auto;padding:24px 16px}h1{font-size:22px;margin:0}header p,time,.note{color:#a1a1aa;font-size:13px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;font-size:14px}dt{color:#a1a1aa}dd{margin:0}
-article{border-top:1px solid #27272a;padding:10px 0}.bot{color:#60a5fa}
-.text{white-space:pre-wrap;overflow-wrap:anywhere}.extra{border-inline-start:3px solid #3b82f6;padding-inline-start:10px;margin-top:6px}
-a{color:#60a5fa}bdi{unicode-bidi:isolate}`;
+article{border-top:1px solid #27272a;padding:10px 0}.bot{color:#5de0e6}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}.extra{border-inline-start:3px solid #5de0e6;padding-inline-start:10px;margin-top:6px}
+a{color:#5de0e6}bdi{unicode-bidi:isolate}`;
 
 /**
  * One file that works on its own. Its content policy blocks scripts, pictures and everything else from

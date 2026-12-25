@@ -120,7 +120,7 @@ describe('stream alerts', () => {
     expect(s.posted).toHaveLength(2);
   });
 
-  it('close the old one and announce the new one after NightBot was off', async () => {
+  it('close the old one and announce the new one after RockHard Bot was off', async () => {
     const s = setup();
     await alerts.announceStream(s.follower, live(), T0);
     await alerts.announceStream(s.follower, live({ id: 's9', startedAt: T0 + 300 * MIN }), T0 + 305 * MIN);

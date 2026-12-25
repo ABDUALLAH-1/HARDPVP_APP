@@ -1,4 +1,4 @@
-import type { FormDefinition } from '@nightbot/shared';
+import type { FormDefinition } from '@rockhard/shared';
 
 type FormActions = FormDefinition['approvalActions'];
 

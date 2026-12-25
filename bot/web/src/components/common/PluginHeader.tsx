@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, Switch, toast } from '@heroui/react';
 import { BookOpen } from 'lucide-react';
-import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
+import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { apiFetch } from '../../lib/api.js';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';

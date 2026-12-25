@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useParams } from 'react-router-dom';
-import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
+import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import {
   Activity,
   AudioLines,

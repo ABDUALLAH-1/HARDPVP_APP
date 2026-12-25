@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { SlidersHorizontal, Terminal } from 'lucide-react';
-import { ARABIC_COMMAND_NAMES, type CommandMeta, type CommandOverrideConfig } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, type CommandMeta, type CommandOverrideConfig } from '@rockhard/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
 import { MultiRolePicker } from '../components/common/RolePicker.js';
@@ -148,7 +148,7 @@ export function CommandsPage() {
                 onClick={() => setCat(key)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                   cat === key
-                    ? 'bg-accent text-white'
+                    ? 'bg-accent text-accent-foreground'
                     : 'border border-border bg-surface text-muted hover:text-foreground'
                 }`}
               >
@@ -171,7 +171,7 @@ export function CommandsPage() {
             {filtered.map((entry) => {
               const checked = selected.has(entry.meta.name);
               return (
-                <Card key={entry.meta.name} className="nb-glow-card flex flex-col justify-between">
+                <Card key={entry.meta.name} className="rh-glow-card flex flex-col justify-between">
                   <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <input

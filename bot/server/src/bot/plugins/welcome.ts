@@ -1,6 +1,6 @@
 import { tr } from '../../i18n/index.js';
 import type { GuildMember, PartialGuildMember, TextChannel } from 'discord.js';
-import type { MessagePayload, WelcomeCard, WelcomeMessageItem } from '@nightbot/shared';
+import type { MessagePayload, WelcomeCard, WelcomeMessageItem } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { attachCard, hasContent } from '../../services/cardMessage.js';
 import { drawableName } from '../../services/cardText.js';

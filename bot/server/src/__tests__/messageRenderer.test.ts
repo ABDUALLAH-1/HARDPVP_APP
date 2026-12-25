@@ -11,7 +11,7 @@ const minimalCtx: VariableContext = {
     iconURL: null,
     bannerURL: null,
     splashURL: null,
-    prefix: 'n!',
+    prefix: 'h!',
     shardId: 0,
     memberCount: 5,
     description: null,
@@ -37,7 +37,7 @@ describe('renderMessagePayload', () => {
         embed: {
           title: 'Welcome to {server.name}',
           description: 'Rules below',
-          color: '#3b82f6',
+          color: '#5de0e6',
           fields: [{ name: 'Rule 1', value: 'Be kind', inline: true }],
           timestamp: true,
         },
@@ -58,7 +58,7 @@ describe('renderMessagePayload', () => {
         componentsV2: [
           {
             type: 'container',
-            accentColor: '#006fee',
+            accentColor: '#5de0e6',
             spoiler: true,
             items: [
               { type: 'text_display', content: '## Header for {server.name}' },

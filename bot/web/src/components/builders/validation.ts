@@ -4,7 +4,7 @@ import {
   type ComponentsV2Button,
   type ComponentsV2InnerBlock,
   type EmbedPayload,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { tx } from '../../i18n/tx.js';
 
 function isValidHttpUrl(val?: string): boolean {

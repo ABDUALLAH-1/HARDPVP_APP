@@ -6,10 +6,10 @@ import {
   type PartialMessage,
   type TextChannel,
 } from 'discord.js';
-import type { LoggingEventKey } from '@nightbot/shared';
+import type { LoggingEventKey } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { MessageCacheModel } from '../../db/models/System.js';
-import { buildNightEmbed } from '../commands/helpers.js';
+import { buildBotEmbed } from '../commands/helpers.js';
 import { tr } from '../../i18n/index.js';
 
 const MESSAGE_LOG_EVENTS: LoggingEventKey[] = ['messageDelete', 'messageEdit', 'bulkMessageDelete'];
@@ -116,9 +116,9 @@ export async function emitGuildLog(params: {
           .padStart(6, '0')}`
       : evCfg.colorMode === 'specific' && evCfg.embedColor
         ? evCfg.embedColor
-        : '#3b82f6';
+        : '#5de0e6';
 
-  await (ch as TextChannel).send({ embeds: [buildNightEmbed(title, description, colorHex)], files }).catch(() => null);
+  await (ch as TextChannel).send({ embeds: [buildBotEmbed(title, description, colorHex)], files }).catch(() => null);
 }
 
 export function logCommandUse(use: {

@@ -115,7 +115,7 @@ describe('right-click Report Message', () => {
     configure({ askReason: true });
     const { interaction: i, calls } = interaction('message');
     await routeInteraction(i);
-    expect(calls).toEqual(['form nb_rep_form:message:444444444444444444:chat']);
+    expect(calls).toEqual(['form rh_rep_form:message:444444444444444444:chat']);
   });
 
   it('reports straight away otherwise, visible only to the reporter', async () => {
@@ -153,7 +153,7 @@ describe('/suggest', () => {
     configure({}, { submissionStyle: 'modal', modalFields });
     const { interaction: i, calls } = interaction('slash', { commandName: 'suggest', options });
     await routeInteraction(i);
-    expect(calls).toEqual(['form nb_sug_form']);
+    expect(calls).toEqual(['form rh_sug_form']);
   });
 
   it('answers right away when it does not', async () => {

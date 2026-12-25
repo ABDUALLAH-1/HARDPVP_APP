@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, Label } from '@heroui/react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
-import { isBoxQuestion, isChoiceQuestion } from '@nightbot/shared';
+import { isBoxQuestion, isChoiceQuestion } from '@rockhard/shared';
 import { withType, type EditableQuestion } from '../../lib/formDraft.js';
 import { NumberField, SelectField, SwitchField, TextField } from '../common/fields.js';
 import { TagInput } from '../common/TagInput.js';
@@ -31,7 +31,7 @@ export function QuestionEditor<Q extends EditableQuestion>(props: {
         const isBox = isBoxQuestion(q.type);
 
         return (
-          <Card key={q.id} className="nb-glow-card">
+          <Card key={q.id} className="rh-glow-card">
             <Card.Content className="space-y-3">
               <div className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]">
                 <TextField

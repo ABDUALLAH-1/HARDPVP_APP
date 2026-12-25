@@ -1,5 +1,5 @@
 import { ChannelType, type Client, type Guild } from 'discord.js';
-import type { VoiceCounter } from '@nightbot/shared';
+import type { VoiceCounter } from '@rockhard/shared';
 import { getGuildConfig } from './guildConfigCache.js';
 import { noteRename, renameBlockedUntil } from './renameBudget.js';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SuggestionsConfig } from '@nightbot/shared';
+import type { SuggestionsConfig } from '@rockhard/shared';
 import { addReviewButton, removeReviewButton, updateReviewAction, updateReviewButton } from '../lib/reviewButtons.js';
 
 const empty = { reviewButtons: [], actions: [] } as unknown as SuggestionsConfig;

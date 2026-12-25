@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Card, Chip, Switch, toast } from '@heroui/react';
 import { Activity, Blocks, Gavel, Lightbulb, Users } from 'lucide-react';
-import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
+import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
@@ -35,7 +35,7 @@ export function DashboardHome() {
         <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
       ) : !guildSummary ? (
         <Card className="p-6 text-center text-sm text-muted">
-          {tx('Could not load server dashboard. Ensure NightBot is in this server and you have permissions.')}
+          {tx('Could not load server dashboard. Ensure RockHard Bot is in this server and you have permissions.')}
         </Card>
       ) : (
         <div className="space-y-8">
@@ -79,7 +79,7 @@ export function DashboardHome() {
                 color: 'text-amber-400',
               },
             ].map((kpi) => (
-              <Card key={kpi.label} className="nb-glow-card">
+              <Card key={kpi.label} className="rh-glow-card">
                 <Card.Content className="flex flex-row items-center justify-between p-4">
                   <div>
                     <p className="text-xs font-medium text-muted">{kpi.label}</p>
@@ -106,7 +106,7 @@ export function DashboardHome() {
                 const path =
                   plugin.id === 'settings' ? `/dashboard/${guildId}/settings` : `/dashboard/${guildId}/${plugin.slug}`;
                 return (
-                  <Card key={plugin.id} className="nb-glow-card flex flex-col justify-between">
+                  <Card key={plugin.id} className="rh-glow-card flex flex-col justify-between">
                     <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
                       <div>
                         <Link to={path} className="font-semibold text-base hover:text-accent transition-colors">

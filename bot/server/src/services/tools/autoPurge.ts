@@ -51,7 +51,7 @@ async function run(client: Client, now: number): Promise<void> {
       const me = guild.members.me;
       if (!me || !channel.permissionsFor(me)?.has([...NEEDED_TO_PURGE])) continue;
       await purge(channel as TextChannel, now).catch((err) =>
-        console.warn(`[NightBot] Could not purge a channel in ${guild.id}:`, err?.message ?? err)
+        console.warn(`[RockHard Bot] Could not purge a channel in ${guild.id}:`, err?.message ?? err)
       );
     }
   }

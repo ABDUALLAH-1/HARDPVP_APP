@@ -205,7 +205,7 @@ describe('the Invite Tracker', () => {
     expect(await tracker.creditInvite(v, db.cfg)).toMatchObject({ code: 'town', inviterId: null });
   });
 
-  it('keeps working, without guessing, when NightBot may not see invites, and does not ask all the time', async () => {
+  it('keeps working, without guessing, when RockHard Bot may not see invites, and does not ask all the time', async () => {
     const s = setup();
     s.guild.invites.fetch.mockRejectedValue(new Error('Missing Permissions'));
     const now = Date.now();

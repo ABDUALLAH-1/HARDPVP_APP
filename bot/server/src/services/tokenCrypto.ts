@@ -12,7 +12,7 @@ let cachedKey: { secret: string; key: Buffer } | null = null;
 function encryptionKey(): Buffer {
   const secret = loadEnv().sessionSecret;
   if (cachedKey?.secret !== secret) {
-    const key = Buffer.from(crypto.hkdfSync('sha256', secret, 'nightbot', 'oauth-token-encryption:v1', 32));
+    const key = Buffer.from(crypto.hkdfSync('sha256', secret, 'rockhard', 'oauth-token-encryption:v1', 32));
     cachedKey = { secret, key };
   }
   return cachedKey.key;

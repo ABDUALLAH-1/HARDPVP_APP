@@ -113,7 +113,7 @@ function setup() {
     core: { language: 'en' },
     enabledPlugins: { giveaways: true },
     moderation: { moderatorRoles: [] },
-    giveaways: { managerRoles: ['300000000000000009'], dmWinners: true, color: '#3b82f6' },
+    giveaways: { managerRoles: ['300000000000000009'], dmWinners: true, color: '#5de0e6' },
   };
   const members = new Map<string, any>();
   const dms: any[] = [];
@@ -162,7 +162,7 @@ function setup() {
     const replies: any[] = [];
     await handleGiveawayButton({
       guild,
-      customId: `nb_gw_${kind}:${giveawayId}`,
+      customId: `rh_gw_${kind}:${giveawayId}`,
       user: { id: id(n) },
       deferReply: async () => null,
       editReply: async (body: any) => void replies.push(typeof body === 'string' ? { content: body } : body),

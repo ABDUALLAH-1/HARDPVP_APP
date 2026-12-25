@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
-import { AUTO_REPLY_TRIGGERS, type MessagePayload } from '@nightbot/shared';
+import { AUTO_REPLY_TRIGGERS, type MessagePayload } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -83,7 +83,7 @@ export function AutoReplyPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
-          <Card key={item._id} className="nb-glow-card flex flex-col justify-between">
+          <Card key={item._id} className="rh-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between">
                 <Card.Title className="text-base">{item.name}</Card.Title>

@@ -86,7 +86,7 @@ export async function noteInvite(member: GuildMember, cfg: GuildConfigDoc): Prom
 }
 
 /**
- * Makes NightBot read the counts anew. Needed whenever joins went by without being looked up, or the next
+ * Makes RockHard Bot read the counts anew. Needed whenever joins went by without being looked up, or the next
  * member would be credited to one of those invites: in a Raid, and after losing the connection to Discord.
  */
 export function forgetInviteCounts(guildId?: string): void {
@@ -128,7 +128,7 @@ export async function creditInvite(member: GuildMember, cfg: GuildConfigDoc): Pr
         ? tr(cfg, '**Invited by:** <@{user}> with `{code}`', { user: inviterId, code: code ?? '?' })
         : code
           ? tr(cfg, '**Joined with:** the address of the server (`{code}`)', { code })
-          : tr(cfg, '**Invited by:** NightBot could not tell.'),
+          : tr(cfg, '**Invited by:** RockHard Bot could not tell.'),
       isFake
         ? inviterId === member.id
           ? tr(cfg, 'This does not count, because they invited themselves.')

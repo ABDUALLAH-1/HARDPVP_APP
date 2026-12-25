@@ -1,4 +1,4 @@
-const RELOAD_KEY = 'nb-chunk-reload-at';
+const RELOAD_KEY = 'rh-chunk-reload-at';
 const RELOAD_COOLDOWN_MS = 30_000;
 
 const CHUNK_ERROR_PATTERN =

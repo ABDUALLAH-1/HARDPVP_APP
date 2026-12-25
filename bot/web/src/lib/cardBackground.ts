@@ -1,4 +1,4 @@
-import { CARD_SIZE } from '@nightbot/shared';
+import { CARD_SIZE } from '@rockhard/shared';
 
 const { WIDTH, HEIGHT } = CARD_SIZE;
 

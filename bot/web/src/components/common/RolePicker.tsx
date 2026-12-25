@@ -78,7 +78,7 @@ export function SingleRolePicker({
                   />
                   <span className="truncate">{role.name}</span>
                   {role.aboveBot && (
-                    <span title={tx('Role sits above NightBot')}>
+                    <span title={tx('Role sits above RockHard Bot')}>
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                     </span>
                   )}
@@ -137,7 +137,7 @@ export function MultiRolePicker({
               <Chip key={id} size="sm" variant="soft" color="accent" className="gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: !role || role.color === '#000000' ? '#3B82F6' : role.color }}
+                  style={{ backgroundColor: !role || role.color === '#000000' ? '#5DE0E6' : role.color }}
                 />
                 <Chip.Label>@{role?.name ?? id}</Chip.Label>
                 <button type="button" onClick={() => toggleId(id)} aria-label={tx('Remove')}>

@@ -12,15 +12,15 @@ import {
 describe('Shared Zod schemas', () => {
   it('validates guild core settings defaults cleanly', () => {
     const parsed = GuildCoreSettingsSchema.parse({});
-    expect(parsed.prefix).toBe('n!');
+    expect(parsed.prefix).toBe('h!');
     expect(parsed.enablePrefixCommands).toBe(true);
     expect(parsed.ignoredChannels).toEqual([]);
   });
 
   it('validates embed payload limits and rejects >25 fields', () => {
     const ok = EmbedPayloadSchema.safeParse({
-      title: 'NightBot',
-      color: '#006fee',
+      title: 'RockHard Bot',
+      color: '#5de0e6',
       fields: [{ name: 'A', value: 'B', inline: true }],
     });
     expect(ok.success).toBe(true);
@@ -35,7 +35,7 @@ describe('Shared Zod schemas', () => {
     const ok = ComponentsV2MessageSchema.safeParse([
       {
         type: 'container',
-        accentColor: '#3b82f6',
+        accentColor: '#5de0e6',
         spoiler: false,
         items: [
           { type: 'text_display', content: '## Rules' },

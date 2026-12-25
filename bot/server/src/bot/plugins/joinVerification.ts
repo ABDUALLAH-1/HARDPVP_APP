@@ -24,7 +24,7 @@ import { createVerificationToken } from '../../services/verificationLink.js';
 import { reactionRoleBlockReason } from './reactionRoles.js';
 import { admitMember } from '../memberJoin.js';
 
-export const JOIN_CHECK_ID = 'nb_jv_start';
+export const JOIN_CHECK_ID = 'rh_jv_start';
 const HOUR_MS = 3_600_000;
 
 const verifiedRole = (guild: Guild, cfg: GuildConfigDoc): Role | null =>
@@ -106,7 +106,7 @@ export async function passJoinVerification(member: GuildMember, cfg: GuildConfig
       await log(
         tr(cfg, 'Could not let a member in'),
         ALERT_COLORS.danger,
-        blocked ? trText(cfg, blocked) : tr(cfg, 'Check that NightBot may manage roles.')
+        blocked ? trText(cfg, blocked) : tr(cfg, 'Check that RockHard Bot may manage roles.')
       );
       return 'cannot_give';
     }
@@ -164,7 +164,7 @@ export async function handleJoinCheckButton(interaction: ButtonInteraction): Pro
     done: tr(cfg, 'You are in! Welcome to **{server}**.', { server: guild.name }),
     already: tr(cfg, 'You already passed the check.'),
     off: tr(cfg, 'Join Verification is off in this server.'),
-    cannot_give: tr(cfg, 'NightBot could not give you the role. Please tell the staff.'),
+    cannot_give: tr(cfg, 'RockHard Bot could not give you the role. Please tell the staff.'),
   };
   await interaction.editReply(answers[outcome]);
 }

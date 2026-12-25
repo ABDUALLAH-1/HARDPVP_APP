@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Chip, Label, Tabs, TextArea, toast } from '@heroui/react';
 import { ExternalLink, Plus, RotateCcw, Trash2, Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { GIVEAWAY_LIMITS, type GiveawayInput, type GiveawaysConfig } from '@nightbot/shared';
+import { GIVEAWAY_LIMITS, type GiveawayInput, type GiveawaysConfig } from '@rockhard/shared';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { ConfirmModal } from '../../components/common/ConfirmModal.js';
 import { ColorField, DurationField, NumberField, SwitchField, TextField } from '../../components/common/fields.js';
@@ -65,7 +65,7 @@ function NewGiveaway({ guildId, onStarted }: { guildId: string; onStarted: () =>
   };
 
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header>
         <Card.Title>{tx('New Giveaway')}</Card.Title>
       </Card.Header>
@@ -387,7 +387,7 @@ export function GiveawaysPage() {
           {loading || !data ? (
             <p className="py-10 text-center text-sm text-muted">{tx('Loading Giveaways...')}</p>
           ) : (
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Content className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <Label>{tx('Roles That Can Run Giveaways')}</Label>

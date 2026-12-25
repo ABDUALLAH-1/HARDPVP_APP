@@ -18,21 +18,21 @@ describe('right-click Ban and Mute', () => {
     expect(ids('ban', { requireReasons: true })).toEqual(['duration', 'reason*']);
     expect(ids('mute', { requireMuteDuration: true })).toEqual(['duration*', 'reason']);
     const form = buildModerationForm('ban', '1', config({ requireReasons: true }))!.toJSON();
-    expect(form).toMatchObject({ custom_id: 'nb_mod:ban:1', title: 'حظر العضو' });
+    expect(form).toMatchObject({ custom_id: 'rh_mod:ban:1', title: 'حظر العضو' });
   });
 
   it('are turned back into the command that was asked for', () => {
     const fields = { getTextInputValue: (id: string) => ({ duration: '2h', reason: 'سبام متكرر' })[id] ?? '' };
     const read = (customId: string) =>
       readModerationForm({ customId, fields } as never, config({ requireReasons: true }));
-    expect(read('nb_mod:mute:123')).toEqual({
+    expect(read('rh_mod:mute:123')).toEqual({
       command: 'mute',
       args: ['123', 'سبام', 'متكرر'],
       explicitDuration: '2h',
     });
-    expect(read('nb_mod:ban:123')?.command).toBe('ban');
-    expect(read('nb_mod:kick:123')).toBeNull();
-    expect(read('nb_other')).toBeNull();
+    expect(read('rh_mod:ban:123')?.command).toBe('ban');
+    expect(read('rh_mod:kick:123')).toBeNull();
+    expect(read('rh_other')).toBeNull();
   });
 });
 

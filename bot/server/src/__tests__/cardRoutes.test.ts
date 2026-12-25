@@ -103,8 +103,8 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: any) =>
-  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { nb_session: 's' }, payload });
-const style = { backgroundColor: '#112233', accentColor: '#3b82f6', textColor: '#ffffff' };
+  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { rh_session: 's' }, payload });
+const style = { backgroundColor: '#112233', accentColor: '#5de0e6', textColor: '#ffffff' };
 const card = { enabled: true, title: 'Hi {user}', subtitle: '#{server.members}', style };
 
 describe('card previews', () => {

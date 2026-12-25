@@ -99,7 +99,7 @@ describe('automatic punishments', () => {
     ['kick', { present: false }],
     ['softban', { bannable: false }],
     ['perm_ban', { bannable: false }],
-  ])('%s records nothing when NightBot cannot do it (%o)', async (action, can) => {
+  ])('%s records nothing when RockHard Bot cannot do it (%o)', async (action, can) => {
     const { run, log } = setup(can);
     expect(await run(action)).toBe(false);
     expect(log).toEqual([]);

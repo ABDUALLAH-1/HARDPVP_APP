@@ -1,7 +1,7 @@
-import { AUTO_REPLY_TRIGGERS, AutoReplySchema } from '@nightbot/shared';
+import { AUTO_REPLY_TRIGGERS, AutoReplySchema } from '@rockhard/shared';
 import { EmbedBuilder } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildNightEmbed, toReplyBody } from '../bot/commands/helpers.js';
+import { buildBotEmbed, toReplyBody } from '../bot/commands/helpers.js';
 import { matchesAutoReplyRule, type AutoReplyEventContext } from '../bot/plugins/autoReply.js';
 import { resolveLogChannelId } from '../bot/plugins/logging.js';
 import { handleMemberWelcomeLeave, noteBan } from '../bot/plugins/welcome.js';
@@ -145,8 +145,8 @@ describe('"respond with embeds"', () => {
 
 describe('colors and log routing', () => {
   it('a mistyped color falls back instead of breaking the message', () => {
-    expect(buildNightEmbed('t', 'd', '#12').data.color).toBe(0x3b82f6);
-    expect(buildNightEmbed('t', 'd', '#ff0000').data.color).toBe(0xff0000);
+    expect(buildBotEmbed('t', 'd', '#12').data.color).toBe(0x5de0e6);
+    expect(buildBotEmbed('t', 'd', '#ff0000').data.color).toBe(0xff0000);
   });
 
   it('events go to the default channel again once separate channels are switched off', () => {

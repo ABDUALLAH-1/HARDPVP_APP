@@ -205,7 +205,7 @@ export function planRestore(saved: ServerSnapshot, now: CurrentServer): RestoreP
 
 /**
  * Where roles that were made again belong: right above the closest role that was below them.
- * `today` lists the roles NightBot can move, from the bottom up.
+ * `today` lists the roles RockHard Bot can move, from the bottom up.
  */
 export function placeRoles(
   saved: SavedRole[],

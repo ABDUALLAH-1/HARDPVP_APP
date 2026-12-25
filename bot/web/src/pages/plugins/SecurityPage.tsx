@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Label, toast } from '@heroui/react';
 import { Lock, Send, TriangleAlert, Unlock } from 'lucide-react';
-import type { AntiNukeConfig, SecurityConfig } from '@nightbot/shared';
+import type { AntiNukeConfig, SecurityConfig } from '@rockhard/shared';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField, SwitchField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -98,7 +98,7 @@ export function SecurityPage() {
             <Card className="border border-warning/40 bg-warning/10" role="alert">
               <Card.Header className="flex flex-row items-center gap-2">
                 <TriangleAlert className="h-5 w-5 shrink-0 text-warning" />
-                <Card.Title>{tx('NightBot cannot protect everything yet')}</Card.Title>
+                <Card.Title>{tx('RockHard Bot cannot protect everything yet')}</Card.Title>
               </Card.Header>
               <Card.Content className="space-y-2 text-sm">
                 {health.missingPermissions.length > 0 && (
@@ -111,7 +111,7 @@ export function SecurityPage() {
                 {health.rolesOutOfReach.length > 0 && (
                   <p>
                     {tx(
-                      'People with these roles cannot be stopped, because the roles are not below the NightBot role: {roles}. In Discord, open Server Settings, then Roles, and drag NightBot to the top.',
+                      'People with these roles cannot be stopped, because the roles are not below the RockHard Bot role: {roles}. In Discord, open Server Settings, then Roles, and drag RockHard Bot to the top.',
                       { roles: health.rolesOutOfReach.join(', ') }
                     )}
                   </p>
@@ -120,7 +120,7 @@ export function SecurityPage() {
             </Card>
           )}
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Alerts')}</Card.Title>
             </Card.Header>
@@ -139,7 +139,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Raid Protection')}</Card.Title>
               <Card.Description>
@@ -181,7 +181,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <Card.Title>{tx('Honeypot Channel')}</Card.Title>
@@ -217,7 +217,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-2">
               <div>
                 <Card.Title>{tx('Anti-Nuke')}</Card.Title>
@@ -281,7 +281,7 @@ export function SecurityPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('In Quarantine ({count})', { count: status.quarantined.length })}</Card.Title>
               <Card.Description>

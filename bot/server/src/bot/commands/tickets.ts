@@ -70,7 +70,7 @@ export async function executeTicketCommand(ctx: UnifiedCommandContext): Promise<
     return true;
   }
   if (!(await setTicketAccess(channel, userId, action === 'add'))) {
-    await say(tr(config, 'Discord refused. Check that NightBot may manage roles and channels.'));
+    await say(tr(config, 'Discord refused. Check that RockHard Bot may manage roles and channels.'));
     return true;
   }
   await say(

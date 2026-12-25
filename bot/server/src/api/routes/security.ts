@@ -1,6 +1,6 @@
 import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AntiNukeConfigSchema } from '@nightbot/shared';
+import { AntiNukeConfigSchema } from '@rockhard/shared';
 import { postHoneypotNotice } from '../../bot/plugins/honeypot.js';
 import { needsJoinVerification, passJoinVerification, postJoinPrompt } from '../../bot/plugins/joinVerification.js';
 import { loadEnv } from '../../config/env.js';
@@ -66,7 +66,7 @@ function releaseProblem(result: Extract<ReleaseResult, { ok: false }>): { error:
     case 'refused':
       return {
         error: 'BOT_ROLE_TOO_LOW',
-        message: 'Discord refused. Move the NightBot role above theirs and check its permissions.',
+        message: 'Discord refused. Move the RockHard Bot role above theirs and check its permissions.',
       };
   }
 }
@@ -147,7 +147,11 @@ export async function registerSecurityRoutes(app: FastifyInstance, discordClient
       try {
         await postHoneypotNotice(channel, cfg);
       } catch {
-        return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
+        return badRequest(
+          reply,
+          'CANNOT_POST',
+          "RockHard Bot can't post in that channel. Check its permissions there."
+        );
       }
       return { ok: true };
     }
@@ -174,7 +178,11 @@ export async function registerSecurityRoutes(app: FastifyInstance, discordClient
       try {
         await postJoinPrompt(guild, channel, cfg);
       } catch {
-        return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
+        return badRequest(
+          reply,
+          'CANNOT_POST',
+          "RockHard Bot can't post in that channel. Check its permissions there."
+        );
       }
       await log(req, 'Posted the Join Verification message', false);
       return { ok: true };
@@ -234,7 +242,7 @@ export async function registerSecurityRoutes(app: FastifyInstance, discordClient
     if (outcome === 'cannot_give' || outcome === 'off') {
       return reply.code(409).send({
         error: 'CANNOT_GIVE_ROLE',
-        message: 'NightBot could not let you in. Please tell the staff of the server.',
+        message: 'RockHard Bot could not let you in. Please tell the staff of the server.',
       });
     }
     return { ok: true };

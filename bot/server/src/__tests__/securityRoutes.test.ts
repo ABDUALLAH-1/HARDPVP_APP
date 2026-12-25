@@ -104,7 +104,7 @@ async function app() {
     const res = await server.inject({
       method,
       url: path.startsWith('/api') ? path : `/api/v1/guilds/${GUILD}${path}`,
-      cookies: { nb_session: 's' },
+      cookies: { rh_session: 's' },
       ...(payload ? { payload } : {}),
     });
     return { status: res.statusCode, body: res.json() as any };

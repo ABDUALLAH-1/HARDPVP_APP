@@ -50,7 +50,7 @@ describe('ghost mentions', () => {
   });
 });
 
-describe("NightBot's own deletions", () => {
+describe("RockHard Bot's own deletions", () => {
   it('are remembered briefly so they are never blamed on the author', () => {
     markOwnDeletion('m1', 1_000);
     expect(isOwnDeletion('m1', 2_000)).toBe(true);

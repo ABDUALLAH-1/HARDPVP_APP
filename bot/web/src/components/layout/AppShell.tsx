@@ -19,8 +19,8 @@ export function AppShell({ children, showSidebar = false }: { children: React.Re
 
   useEffect(() => {
     const handler = () => setPaletteOpen(true);
-    window.addEventListener('nb-open-palette', handler);
-    return () => window.removeEventListener('nb-open-palette', handler);
+    window.addEventListener('rh-open-palette', handler);
+    return () => window.removeEventListener('rh-open-palette', handler);
   }, []);
 
   return (
@@ -48,7 +48,7 @@ export function AppShell({ children, showSidebar = false }: { children: React.Re
           <Drawer.Content placement="left" className="w-72 bg-overlay p-0">
             <Drawer.Dialog>
               <Drawer.Header className="border-b border-border px-4 py-3">
-                <Drawer.Heading className="text-base font-bold">{tx('NightBot Menu')}</Drawer.Heading>
+                <Drawer.Heading className="text-base font-bold">{tx('RockHard Bot Menu')}</Drawer.Heading>
               </Drawer.Header>
               <Drawer.Body className="overflow-y-auto p-1">
                 <Sidebar onNavigate={() => setMobileNavOpen(false)} />

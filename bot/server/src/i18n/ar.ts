@@ -1,4 +1,4 @@
-/** Arabic for everything NightBot writes in Discord, keyed by the English text. */
+/** Arabic for everything RockHard Bot writes in Discord, keyed by the English text. */
 export const BOT_ARABIC = {
   '\n**Duration:** {time}': '\n**المدة:** {time}',
   '\n**Moderator:** {authorTag}': '\n**المشرف:** {authorTag}',
@@ -47,8 +47,8 @@ export const BOT_ARABIC = {
   '**Display Name:** {displayName}\n**Account Created:** <t:{time}:R>\n**Joined Server:** {time2}\n**Roles ({count}):** {value}':
     '**الاسم المعروض:** {displayName}\n**إنشاء الحساب:** <t:{time}:R>\n**دخول السيرفر:** {time2}\n**الرتب ({count}):** {value}',
   '**Expires:** {when}': '**ينتهي:** {when}',
-  '**Gateway:** Operational ({ping}ms)\n**Database:** Connected\n**Active Servers:** {guildsCount}\n**Dashboard:** {publicUrl}':
-    '**الاتصال:** يعمل ({ping}ms)\n**قاعدة البيانات:** متصلة\n**السيرفرات النشطة:** {guildsCount}\n**لوحة التحكم:** {publicUrl}',
+  '**Gateway:** Operational ({ping}ms)\n**Database:** Connected\n**Dashboard:** {publicUrl}':
+    '**الاتصال:** يعمل ({ping}ms)\n**قاعدة البيانات:** متصلة\n**لوحة التحكم:** {publicUrl}',
   '**Icon** changed': 'تغيرت **الأيقونة**',
   '**ID:** `{role}`\n**Color:** {hexColor}\n**Members:** {count}\n**Position:** {position}\n**Hoisted:** {hoist}\n**Mentionable:** {mentionable}':
     '**الآيدي:** `{role}`\n**اللون:** {hexColor}\n**الأعضاء:** {count}\n**الترتيب:** {position}\n**ظهور منفصل:** {hoist}\n**قابلة للمنشن:** {mentionable}',
@@ -67,8 +67,8 @@ export const BOT_ARABIC = {
   '**Permissions changed for:** {names}': '**تغيرت الصلاحيات لـ:** {names}',
   '**Permissions:** {changes}': '**الصلاحيات:** {changes}',
   '**Points:** {points}': '**النقاط:** {points}',
-  '**Prefix:** `{prefix}`\n**Servers:** {count}\n**Dashboard:** {publicUrl}/dashboard/{guild}\n**Documentation:** {publicUrl}/docs':
-    '**البادئة:** `{prefix}`\n**السيرفرات:** {count}\n**لوحة التحكم:** {publicUrl}/dashboard/{guild}\n**الشرح:** {publicUrl}/docs',
+  '**Prefix:** `{prefix}`\n**Dashboard:** {publicUrl}/dashboard/{guild}\n**Documentation:** {publicUrl}/docs':
+    '**البادئة:** `{prefix}`\n**لوحة التحكم:** {publicUrl}/dashboard/{guild}\n**الشرح:** {publicUrl}/docs',
   '**Reason:** {reason}': '**السبب:** {reason}',
   '**Reports:** {count}': '**البلاغات:** {count}',
   '**Roles:** {changes}': '**الرتب:** {changes}',
@@ -142,7 +142,7 @@ export const BOT_ARABIC = {
   'Banned <@{targetId}>{duration} (Case #{caseNumber}).': 'تم حظر <@{targetId}>{duration} (حالة #{caseNumber}).',
   'Blocked file type .{ext}': 'نوع ملف ممنوع ‎.{ext}',
   'Blocked word detected': 'كلمة ممنوعة',
-  'Browse all NightBot guides & plugin docs: {publicUrl}/docs': 'كل شروحات NightBot وإضافاته: {publicUrl}/docs',
+  'Browse all RockHard Bot guides & plugin docs: {publicUrl}/docs': 'كل شروحات RockHard Bot وإضافاته: {publicUrl}/docs',
   'Cannot configure slowmode on this channel.': 'لا يمكن ضبط الوضع البطيء في هذه القناة.',
   'Case #{caseNumber} ({action})': 'حالة #{caseNumber} ({action})',
   'Case #{caseNumber} • {action}': 'حالة #{caseNumber} • {action}',
@@ -164,7 +164,7 @@ export const BOT_ARABIC = {
   'Custom command': 'أمر مخصص',
   'Deleted **{count}** messages in <#{channel}>.': 'عدد الرسائل المحذوفة في <#{channel}>: **{count}**.',
   'Deleted **{count}** messages.': 'عدد الرسائل المحذوفة: **{count}**.',
-  'Deleted **{count}** of NightBot’s messages.': 'عدد رسائل NightBot المحذوفة: **{count}**.',
+  'Deleted **{count}** of RockHard Bot’s messages.': 'عدد رسائل RockHard Bot المحذوفة: **{count}**.',
   'Deleted **1** message.': 'تم حذف رسالة **واحدة**.',
   'Deleted a message that mentioned {names}': 'حذف رسالة فيها منشن: {names}',
   'Deleted by {user}': 'تم الحذف بواسطة {user}',
@@ -223,24 +223,25 @@ export const BOT_ARABIC = {
   never: 'لا ينتهي',
   'New Ban Appeal Submitted': 'طلب فك حظر جديد',
   'New Form Response: {form}': 'إجابة جديدة على النموذج: {form}',
-  'NightBot — All-in-One Discord Platform': 'NightBot — منصة ديسكورد متكاملة',
-  'NightBot cannot ban this member due to role hierarchy.': 'لا يستطيع NightBot حظر هذا العضو بسبب ترتيب الرتب.',
-  'NightBot cannot change that member’s nickname due to role hierarchy.':
-    'لا يستطيع NightBot تغيير لقب هذا العضو بسبب ترتيب الرتب.',
-  'NightBot cannot kick this member due to role hierarchy.': 'لا يستطيع NightBot طرد هذا العضو بسبب ترتيب الرتب.',
-  'NightBot cannot moderate itself.': 'لا يستطيع NightBot معاقبة نفسه.',
-  'NightBot cannot mute this member due to role hierarchy or missing permissions.':
-    'لا يستطيع NightBot كتم هذا العضو بسبب ترتيب الرتب أو نقص الصلاحيات.',
-  'NightBot Commands ({count})': 'أوامر NightBot ({count})',
-  'NightBot Dashboard: {value}': 'لوحة تحكم NightBot: {value}',
-  'NightBot Diagnostics': 'فحص NightBot',
-  'NightBot Plugins ({count})': 'إضافات NightBot ({count})',
-  'NightBot System Status': 'حالة نظام NightBot',
-  'NightBot uptime: **{time}**': 'مدة تشغيل NightBot: **{time}**',
-  "NightBot's highest role must be above this member's highest role.":
-    'يجب أن تكون أعلى رتبة لدى NightBot فوق أعلى رتبة لدى هذا العضو.',
-  "NightBot's highest role must sit above **{name}** in Server Settings -> Roles.":
-    'يجب أن تكون أعلى رتبة لدى NightBot فوق **{name}** في إعدادات السيرفر ← الرتب.',
+  'RockHard Bot cannot ban this member due to role hierarchy.':
+    'لا يستطيع RockHard Bot حظر هذا العضو بسبب ترتيب الرتب.',
+  'RockHard Bot cannot change that member’s nickname due to role hierarchy.':
+    'لا يستطيع RockHard Bot تغيير لقب هذا العضو بسبب ترتيب الرتب.',
+  'RockHard Bot cannot kick this member due to role hierarchy.':
+    'لا يستطيع RockHard Bot طرد هذا العضو بسبب ترتيب الرتب.',
+  'RockHard Bot cannot moderate itself.': 'لا يستطيع RockHard Bot معاقبة نفسه.',
+  'RockHard Bot cannot mute this member due to role hierarchy or missing permissions.':
+    'لا يستطيع RockHard Bot كتم هذا العضو بسبب ترتيب الرتب أو نقص الصلاحيات.',
+  'RockHard Bot Commands ({count})': 'أوامر RockHard Bot ({count})',
+  'RockHard Bot Dashboard: {value}': 'لوحة تحكم RockHard Bot: {value}',
+  'RockHard Bot Diagnostics': 'فحص RockHard Bot',
+  'RockHard Bot Plugins ({count})': 'إضافات RockHard Bot ({count})',
+  'RockHard Bot System Status': 'حالة نظام RockHard Bot',
+  'RockHard Bot uptime: **{time}**': 'مدة تشغيل RockHard Bot: **{time}**',
+  "RockHard Bot's highest role must be above this member's highest role.":
+    'يجب أن تكون أعلى رتبة لدى RockHard Bot فوق أعلى رتبة لدى هذا العضو.',
+  "RockHard Bot's highest role must sit above **{name}** in Server Settings -> Roles.":
+    'يجب أن تكون أعلى رتبة لدى RockHard Bot فوق **{name}** في إعدادات السيرفر ← الرتب.',
   'No active Automod filter triggered on that sample.': 'لم يتدخل أي فلتر مفعل على هذا النص.',
   'No active moderation cases.': 'لا توجد عقوبات سارية.',
   'No cached text available.': 'لا يوجد نص محفوظ.',
@@ -264,7 +265,7 @@ export const BOT_ARABIC = {
   off: 'معطل',
   'Only moderators can look at modlogs.': 'سجل العقوبات متاح للمشرفين فقط.',
   'Only server administrators can change the prefix.': 'تغيير البادئة متاح لإداريي السيرفر فقط.',
-  'Open NightBot Dashboard: {value}': 'فتح لوحة تحكم NightBot: {value}',
+  'Open RockHard Bot Dashboard: {value}': 'فتح لوحة تحكم RockHard Bot: {value}',
   'Open the suggestion form': 'فتح نموذج الاقتراح',
   Overview: 'نظرة عامة',
   'Overview for {userId}': 'نظرة عامة على {userId}',
@@ -282,7 +283,7 @@ export const BOT_ARABIC = {
   'Protected member/role mention': 'منشن لعضو أو رتبة محمية',
   'Provide a custom emoji or a role with an icon.': 'يرجى كتابة إيموجي مخصص أو رتبة لها أيقونة.',
   'Provide a Discord invite code or URL.': 'يرجى كتابة رمز أو رابط دعوة ديسكورد.',
-  'Provide a message for NightBot to say.': 'يرجى كتابة الرسالة التي سيرسلها NightBot.',
+  'Provide a message for RockHard Bot to say.': 'يرجى كتابة الرسالة التي سيرسلها RockHard Bot.',
   'Provide a message URL or message ID to quote.': 'يرجى كتابة رابط الرسالة أو الآيدي الخاص بها لاقتباسها.',
   'Provide a new reason for the case.': 'يرجى كتابة سبب جديد للحالة.',
   'Provide a valid user ID to unban.': 'يرجى كتابة آيدي صحيح لفك الحظر.',
@@ -318,8 +319,8 @@ export const BOT_ARABIC = {
     'حماية الرتب: لدى **{name}** صلاحية المسؤول أو إدارة السيرفر، ولا يمكن للأعضاء أخذها بأنفسهم.',
   'Role: {name}': 'الرتبة: {name}',
   'Scam phrase detected': 'عبارة احتيال',
-  'Search NightBot Docs for `{q}`: {publicUrl}/docs?q={value}':
-    'البحث في شرح NightBot عن `{q}`: {publicUrl}/docs?q={value}',
+  'Search RockHard Bot Docs for `{q}`: {publicUrl}/docs?q={value}':
+    'البحث في شرح RockHard Bot عن `{q}`: {publicUrl}/docs?q={value}',
   'Sent {count} messages within {seconds} seconds': 'إرسال {count} من الرسائل خلال {seconds} من الثواني',
   'Server **{name}** is running on Shard **#{shardId}** of **{total}** ({value}ms).':
     'السيرفر **{name}** يعمل على الشارد **#{shardId}** من أصل **{total}** ({value}ms).',
@@ -334,7 +335,7 @@ export const BOT_ARABIC = {
   SOFTBAN: 'طرد مع حذف الرسائل',
   'Softbanned <@{targetId}> (Case #{caseNumber}).': 'تم طرد <@{targetId}> مع حذف رسائله (حالة #{caseNumber}).',
   'Specify a case number or user to void cases for.': 'يرجى كتابة رقم حالة أو تحديد مستخدم لإلغاء حالاته.',
-  'Specify a member (or NightBot) to rename.': 'يرجى تحديد عضو (أو NightBot) لتغيير لقبه.',
+  'Specify a member (or RockHard Bot) to rename.': 'يرجى تحديد عضو (أو RockHard Bot) لتغيير لقبه.',
   'Specify a user to mute.': 'يرجى تحديد مستخدم لكتمه.',
   'Specify a user to unmute.': 'يرجى تحديد مستخدم لفك كتمه.',
   'Specify a user to view notes for.': 'يرجى تحديد مستخدم لعرض ملاحظاته.',
@@ -393,7 +394,7 @@ export const BOT_ARABIC = {
   'Unmuted <@{targetUserId}> (Case #{caseNumber}).': 'تم فك كتم <@{targetUserId}> (حالة #{caseNumber}).',
   'Updated <#{ch}> ({prop}).': 'تم تعديل <#{ch}> ({prop}).',
   'Updated Case **#{caseNumber}** reason to: {newReason}': 'تم تغيير سبب الحالة **#{caseNumber}** إلى: {newReason}',
-  'Updated NightBot prefix to `{next}`.': 'تم تغيير بادئة NightBot إلى `{next}`.',
+  'Updated RockHard Bot prefix to `{next}`.': 'تم تغيير بادئة RockHard Bot إلى `{next}`.',
   'Updated note `{noteId}` for <@{userId}>.': 'تم تعديل الملاحظة `{noteId}` للعضو <@{userId}>.',
   'Updated role **{name}** ({sub}).': 'تم تعديل الرتبة **{name}** ({sub}).',
   Upvote: 'تأييد',
@@ -444,19 +445,19 @@ export const BOT_ARABIC = {
   Planned: 'مخطط له',
   Implemented: 'تم التنفيذ',
   'Duration (e.g. 1h or 7d)': 'المدة (مثال: 1h أو 7d)',
-  '⚠️ **NightBot cannot stop people with these roles**, because they are not below its own: {roles}. Move the NightBot role to the top of the role list.':
-    '⚠️ **لا يستطيع NightBot إيقاف أصحاب هذه الرتب** لأنها ليست تحت رتبته: {roles}. يرجى نقل رتبة NightBot إلى أعلى قائمة الرتب.',
+  '⚠️ **RockHard Bot cannot stop people with these roles**, because they are not below its own: {roles}. Move the RockHard Bot role to the top of the role list.':
+    '⚠️ **لا يستطيع RockHard Bot إيقاف أصحاب هذه الرتب** لأنها ليست تحت رتبته: {roles}. يرجى نقل رتبة RockHard Bot إلى أعلى قائمة الرتب.',
   'This member is in quarantine. Use `quarantine release` to let them out.':
     'هذا العضو معزول. لإخراجه يرجى استخدام `quarantine release`.',
   'A bot cannot be put in quarantine. Kick it instead.': 'لا يمكن عزل البوتات. يمكن طرد البوت بدلًا من ذلك.',
   'This member is already in quarantine.': 'هذا العضو معزول من قبل.',
-  'NightBot cannot act on this member. Move the NightBot role above theirs and check its permissions.':
-    'لا يستطيع NightBot التعامل مع هذا العضو. يرجى نقل رتبة NightBot فوق رتبته والتأكد من الصلاحيات.',
+  'RockHard Bot cannot act on this member. Move the RockHard Bot role above theirs and check its permissions.':
+    'لا يستطيع RockHard Bot التعامل مع هذا العضو. يرجى نقل رتبة RockHard Bot فوق رتبته والتأكد من الصلاحيات.',
   'The Security plugin is off in this server.': 'إضافة الحماية معطلة في هذا السيرفر.',
   '<@{user}> is in quarantine (Case #{number}). Their roles are saved for later.':
     'تم عزل <@{user}> (حالة #{number}). رتبه محفوظة إلى حين إخراجه.',
-  '⚠️ They still have power, because NightBot cannot take away everything: {roles}. Remove that yourself.':
-    '⚠️ ما زالت لديه صلاحيات، لأن NightBot لا يستطيع إزالة كل شيء: {roles}. يرجى إزالتها يدويًا.',
+  '⚠️ They still have power, because RockHard Bot cannot take away everything: {roles}. Remove that yourself.':
+    '⚠️ ما زالت لديه صلاحيات، لأن RockHard Bot لا يستطيع إزالة كل شيء: {roles}. يرجى إزالتها يدويًا.',
   'Released from quarantine': 'إخراج من العزل',
   '<@{user}> was released and has their roles back.': 'تم إخراج <@{user}> من العزل وإعادة رتبه.',
   '<@{user}> was released. They are not in the server, so their old roles are gone.':
@@ -475,14 +476,14 @@ export const BOT_ARABIC = {
   'Webhook changes: {count}': 'تغييرات الويب هوك: {count}',
   'They are not in the server any more.': 'لم يعد في السيرفر.',
   'Anti-nuke': 'الحماية من التخريب',
-  'NightBot kicked this bot. Add it again only if you trust it.':
-    'طرد NightBot هذا البوت. لا تتم إعادته إلا إذا كان موثوقًا.',
+  'RockHard Bot kicked this bot. Add it again only if you trust it.':
+    'طرد RockHard Bot هذا البوت. لا تتم إعادته إلا إذا كان موثوقًا.',
   'Anti-nuke: too many destructive actions': 'الحماية من التخريب: إجراءات مدمرة كثيرة',
   'They are in quarantine (Case #{number}). Only the server owner can release them.':
     'تم عزله (حالة #{number}). لا يخرجه إلا مالك السيرفر.',
   'They were already in quarantine.': 'كان معزولًا من قبل.',
-  '**NightBot could not stop them**, because its role is not above theirs. Take away their roles yourself now, then move the NightBot role to the top of the role list.':
-    '**لم يتمكن NightBot من إيقافه** لأن رتبته ليست فوق رتبة هذا الشخص. يرجى إزالة رتبه يدويًا الآن، ثم نقل رتبة NightBot إلى أعلى قائمة الرتب.',
+  '**RockHard Bot could not stop them**, because its role is not above theirs. Take away their roles yourself now, then move the RockHard Bot role to the top of the role list.':
+    '**لم يتمكن RockHard Bot من إيقافه** لأن رتبته ليست فوق رتبة هذا الشخص. يرجى إزالة رتبه يدويًا الآن، ثم نقل رتبة RockHard Bot إلى أعلى قائمة الرتب.',
   'Anti-nuke alarm in {server}': 'إنذار تخريب في {server}',
   '<@{user}> (`{user}`) reached the limit: {total} destructive actions within {time}.':
     'وصل <@{user}> (`{user}`) إلى الحد: {total} من الإجراءات المدمرة خلال {time}.',
@@ -491,10 +492,10 @@ export const BOT_ARABIC = {
   'Wrote in the Honeypot Channel': 'كتب في القناة الفخ',
   'Honeypot Channel caught an account': 'القناة الفخ كشفت حسابًا',
   '**User:** <@{user}> ({username})': '**المستخدم:** <@{user}> ({username})',
-  'NightBot deleted their messages from the last day and removed them. They can join again.':
-    'حذف NightBot رسائل هذا الحساب من آخر يوم وأزاله من السيرفر. يمكنه الدخول من جديد.',
-  '**NightBot could not remove them.** Check that its role is above theirs and that it may ban members.':
-    '**لم يتمكن NightBot من إزالة هذا الحساب.** يرجى التأكد من أن رتبته فوق رتبة الحساب ومن صلاحية حظر الأعضاء.',
+  'RockHard Bot deleted their messages from the last day and removed them. They can join again.':
+    'حذف RockHard Bot رسائل هذا الحساب من آخر يوم وأزاله من السيرفر. يمكنه الدخول من جديد.',
+  '**RockHard Bot could not remove them.** Check that its role is above theirs and that it may ban members.':
+    '**لم يتمكن RockHard Bot من إزالة هذا الحساب.** يرجى التأكد من أن رتبته فوق رتبة الحساب ومن صلاحية حظر الأعضاء.',
   '⚠️ Do not write here': '⚠️ يرجى عدم الكتابة هنا',
   'This channel catches hacked accounts. Anyone who writes here is removed from the server automatically.':
     'هذه القناة تكشف الحسابات المخترقة. كل من يكتب هنا تتم إزالته من السيرفر تلقائيًا.',
@@ -503,7 +504,7 @@ export const BOT_ARABIC = {
   'Could not remove an unverified member': 'تعذرت إزالة عضو لم يكمل التحقق',
   'Passed Join Verification': 'أكمل التحقق عند الدخول',
   'Could not let a member in': 'تعذر إدخال أحد الأعضاء',
-  'Check that NightBot may manage roles.': 'يرجى التأكد من أن NightBot يستطيع إدارة الرتب.',
+  'Check that RockHard Bot may manage roles.': 'يرجى التأكد من أن RockHard Bot يستطيع إدارة الرتب.',
   'I am a real person': 'أنا شخص حقيقي',
   'The website check is not set up yet. Please tell the staff.': 'التحقق عبر الموقع غير جاهز بعد. يرجى إبلاغ الإدارة.',
   'Open the check': 'فتح صفحة التحقق',
@@ -512,16 +513,16 @@ export const BOT_ARABIC = {
   'You are in! Welcome to **{server}**.': 'تم إدخالك! أهلًا بك في **{server}**.',
   'You already passed the check.': 'سبق أن أكملت التحقق.',
   'Join Verification is off in this server.': 'التحقق عند الدخول معطل في هذا السيرفر.',
-  'NightBot could not give you the role. Please tell the staff.':
-    'لم يتمكن NightBot من إعطائك الرتبة. يرجى إبلاغ الإدارة.',
+  'RockHard Bot could not give you the role. Please tell the staff.':
+    'لم يتمكن RockHard Bot من إعطائك الرتبة. يرجى إبلاغ الإدارة.',
   'Raid protection': 'الحماية من الغارات',
   'Raid detected': 'تم اكتشاف غارة',
-  '{count} accounts joined within {seconds} seconds. NightBot removes them and everyone who joins until {minutes} minutes after the last wave. Real people can join again after that.':
-    'عدد الحسابات التي دخلت خلال {seconds} من الثواني: {count}. يزيلها NightBot مع كل من يدخل إلى أن تمر {minutes} من الدقائق على آخر موجة. يمكن للأعضاء الحقيقيين الدخول بعد ذلك.',
+  '{count} accounts joined within {seconds} seconds. RockHard Bot removes them and everyone who joins until {minutes} minutes after the last wave. Real people can join again after that.':
+    'عدد الحسابات التي دخلت خلال {seconds} من الثواني: {count}. يزيلها RockHard Bot مع كل من يدخل إلى أن تمر {minutes} من الدقائق على آخر موجة. يمكن للأعضاء الحقيقيين الدخول بعد ذلك.',
   'Raid over': 'انتهت الغارة',
   '**Removed accounts:** {count}': '**الحسابات التي تمت إزالتها:** {count}',
-  '**Could not be removed:** {count}. Check that NightBot may kick members.':
-    '**تعذرت إزالتها:** {count}. يرجى التأكد من أن NightBot يستطيع طرد الأعضاء.',
+  '**Could not be removed:** {count}. Check that RockHard Bot may kick members.':
+    '**تعذرت إزالتها:** {count}. يرجى التأكد من أن RockHard Bot يستطيع طرد الأعضاء.',
   '**Started:** <t:{time}:f>': '**البداية:** <t:{time}:f>',
   '**Last wave:** <t:{time}:f>': '**آخر موجة:** <t:{time}:f>',
   Quarantine: 'عزل',
@@ -533,7 +534,7 @@ export const BOT_ARABIC = {
   'Server settings': 'إعدادات السيرفر',
   QUARANTINE: 'عزل',
   UNQUARANTINE: 'إخراج من العزل',
-  'NightBot settings': 'إعدادات NightBot',
+  'RockHard Bot settings': 'إعدادات RockHard Bot',
   'The Honeypot Channel in {server} switched itself off': 'توقفت القناة الفخ في {server} تلقائيًا',
   'It removed {count} accounts within {minutes} minutes. Is <#{channel}> really a trap that no real member uses? If it is, turn it on again on the dashboard under Security.':
     'أزالت {count} من الحسابات خلال {minutes} من الدقائق. هل <#{channel}> قناة فخ فعلًا ولا يستخدمها أي عضو حقيقي؟ إذا كانت كذلك فيمكن تفعيلها من جديد في لوحة التحكم ضمن الحماية.',
@@ -568,13 +569,13 @@ export const BOT_ARABIC = {
     'فتحت عدة تذاكر خلال الساعة الماضية. يرجى المحاولة لاحقًا.',
   'There are too many open tickets right now. Please try again later.':
     'عدد التذاكر المفتوحة كبير جدًا الآن. يرجى المحاولة لاحقًا.',
-  'NightBot could not make the ticket. Please tell the staff to check its permissions.':
-    'لم يتمكن NightBot من فتح التذكرة. يرجى إبلاغ الإدارة للتأكد من صلاحياته.',
-  'The ticket is closed, but NightBot could not delete this channel. Please delete it yourself.':
-    'تم إغلاق التذكرة، لكن NightBot لم يتمكن من حذف القناة. يرجى حذفها يدويًا.',
+  'RockHard Bot could not make the ticket. Please tell the staff to check its permissions.':
+    'لم يتمكن RockHard Bot من فتح التذكرة. يرجى إبلاغ الإدارة للتأكد من صلاحياته.',
+  'The ticket is closed, but RockHard Bot could not delete this channel. Please delete it yourself.':
+    'تم إغلاق التذكرة، لكن RockHard Bot لم يتمكن من حذف القناة. يرجى حذفها يدويًا.',
   'This ticket is already being closed.': 'جارٍ إغلاق هذه التذكرة بالفعل.',
-  'NightBot could not save the conversation, so the ticket stays open. Staff can check the transcript channel on the dashboard under Tickets.':
-    'لم يتمكن NightBot من حفظ المحادثة، لذلك تبقى التذكرة مفتوحة. يمكن للإدارة التأكد من قناة حفظ المحادثات في لوحة التحكم ضمن التذاكر.',
+  'RockHard Bot could not save the conversation, so the ticket stays open. Staff can check the transcript channel on the dashboard under Tickets.':
+    'لم يتمكن RockHard Bot من حفظ المحادثة، لذلك تبقى التذكرة مفتوحة. يمكن للإدارة التأكد من قناة حفظ المحادثات في لوحة التحكم ضمن التذاكر.',
   'Your ticket is ready: <#{channel}>': 'تذكرتك جاهزة: <#{channel}>',
   'Tickets are off in this server.': 'التذاكر معطلة في هذا السيرفر.',
   'This kind of ticket does not exist any more.': 'لم يعد هذا النوع من التذاكر موجودًا.',
@@ -592,8 +593,8 @@ export const BOT_ARABIC = {
   'This is their ticket. Close it instead.': 'هذه التذكرة تخص هذا العضو. يمكن إغلاقها بدلًا من ذلك.',
   'They are staff here, so they can see this ticket anyway.':
     'هذا العضو من الإدارة هنا، لذلك يستطيع رؤية التذكرة في كل الأحوال.',
-  'Discord refused. Check that NightBot may manage roles and channels.':
-    'رفض ديسكورد ذلك. يرجى التأكد من أن NightBot يملك صلاحية إدارة الرتب والقنوات.',
+  'Discord refused. Check that RockHard Bot may manage roles and channels.':
+    'رفض ديسكورد ذلك. يرجى التأكد من أن RockHard Bot يملك صلاحية إدارة الرتب والقنوات.',
   '<@{user}> can now see this ticket.': 'يستطيع <@{user}> الآن رؤية هذه التذكرة.',
   '<@{user}> can no longer see this ticket.': 'لم يعد <@{user}> يستطيع رؤية هذه التذكرة.',
   'That member is not in this server.': 'هذا العضو ليس في هذا السيرفر.',
@@ -625,8 +626,8 @@ export const BOT_ARABIC = {
   'Leave the giveaway': 'الانسحاب من السحب',
   'You cannot post in that channel.': 'لا يمكنك النشر في تلك القناة.',
   'There are already {count} giveaways running.': 'يوجد بالفعل {count} من السحوبات الجارية.',
-  "NightBot can't post in that channel. Check its permissions there.":
-    'لا يستطيع NightBot النشر في تلك القناة. يرجى التأكد من صلاحياته فيها.',
+  "RockHard Bot can't post in that channel. Check its permissions there.":
+    'لا يستطيع RockHard Bot النشر في تلك القناة. يرجى التأكد من صلاحياته فيها.',
   'Giveaway #{number} started in <#{channel}>.': 'بدأ السحب #{number} في <#{channel}>.',
   '**#{number}** {prize} · ends <t:{time}:R> · <#{channel}>':
     '**#{number}** {prize} · ينتهي <t:{time}:R> · <#{channel}>',
@@ -654,7 +655,7 @@ export const BOT_ARABIC = {
   'New member': 'عضو جديد',
   '**Invited by:** <@{user}> with `{code}`': '**الداعي:** <@{user}> بالرابط `{code}`',
   '**Joined with:** the address of the server (`{code}`)': '**طريقة الدخول:** رابط السيرفر المخصص (`{code}`)',
-  '**Invited by:** NightBot could not tell.': '**الداعي:** لم يتمكن NightBot من معرفته.',
+  '**Invited by:** RockHard Bot could not tell.': '**الداعي:** لم يتمكن RockHard Bot من معرفته.',
   'This does not count, because they invited themselves.': 'لا تُحتسب هذه الدعوة، لأن العضو دعا نفسه.',
   'This does not count, because the account is only {days} days old.':
     'لا تُحتسب هذه الدعوة، لأن عمر الحساب بالأيام {days} فقط.',
@@ -677,8 +678,8 @@ export const BOT_ARABIC = {
   'Take over': 'استلام القناة',
   'Temporary channel is empty': 'القناة المؤقتة فارغة',
   'Temporary channel for {name}': 'قناة مؤقتة لـ {name}',
-  'Discord refused. Check that NightBot may manage channels, manage roles, and move members.':
-    'رفض ديسكورد ذلك. يرجى التأكد من أن NightBot يملك صلاحيات إدارة القنوات وإدارة الرتب ونقل الأعضاء.',
+  'Discord refused. Check that RockHard Bot may manage channels, manage roles, and move members.':
+    'رفض ديسكورد ذلك. يرجى التأكد من أن RockHard Bot يملك صلاحيات إدارة القنوات وإدارة الرتب ونقل الأعضاء.',
   'Locked. Use "Let someone in" to invite people.': 'تم القفل. استخدم زر "السماح لشخص" لإدخال الآخرين.',
   'Unlocked.': 'تم فتح القفل.',
   'Hidden. Only people you let in can see it.': 'تم الإخفاء. لا يراها إلا من تسمح له.',

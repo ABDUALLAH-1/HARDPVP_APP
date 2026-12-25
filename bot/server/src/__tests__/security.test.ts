@@ -129,7 +129,7 @@ describe('anti-nuke', () => {
     expect(state.quarantined).toHaveLength(1);
   });
 
-  it('never counts the owner, NightBot itself, or a server that has it off', async () => {
+  it('never counts the owner, RockHard Bot itself, or a server that has it off', async () => {
     const s = setup();
     await act(s, OWNER, 20);
     await act(s, '888', 20);

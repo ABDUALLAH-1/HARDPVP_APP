@@ -4,7 +4,7 @@ import {
   type ButtonStyleName,
   type MessagePayload,
   type SuggestionsConfig,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -32,9 +32,9 @@ import { buildModal, readModal, type ModalAnswer, type ModalFile } from '../moda
 import { findBadWord } from './automodEngine.js';
 import { tr, type HasLanguage } from '../../i18n/index.js';
 
-export const SUGGESTION_OPEN_ID = 'nb_sug_open';
-const FORM_ID = 'nb_sug_form';
-const REASON_PREFIX = 'nb_sug_reason';
+export const SUGGESTION_OPEN_ID = 'rh_sug_open';
+const FORM_ID = 'rh_sug_form';
+const REASON_PREFIX = 'rh_sug_reason';
 const reasonField = (config: HasLanguage) =>
   ({ id: 'reason', type: 'paragraph', label: tr(config, 'Reason'), required: true }) as const;
 
@@ -105,8 +105,8 @@ function suggestionRows(
       return button.emoji ? b.setEmoji(button.emoji) : b;
     };
     addRow([
-      vote('nb_sug_up', cfg.upvoteButton, tr(config, 'Upvote'), s.upvoters.length),
-      vote('nb_sug_down', cfg.downvoteButton, tr(config, 'Downvote'), s.downvoters.length),
+      vote('rh_sug_up', cfg.upvoteButton, tr(config, 'Upvote'), s.upvoters.length),
+      vote('rh_sug_down', cfg.downvoteButton, tr(config, 'Downvote'), s.downvoters.length),
     ]);
   }
 
@@ -120,7 +120,7 @@ function suggestionRows(
         if (rb.emoji) btn.setEmoji(rb.emoji);
         if (rb.style === 'link' && rb.linkUrl) return btn.setStyle(ButtonStyle.Link).setURL(rb.linkUrl);
         const style = rb.style === 'link' ? ButtonStyle.Secondary : toDiscordButtonStyle(rb.style);
-        return btn.setStyle(style).setCustomId(`nb_sug_act:${n}:${rb.actionId || rb.id}`);
+        return btn.setStyle(style).setCustomId(`rh_sug_act:${n}:${rb.actionId || rb.id}`);
       })
   );
   return rows;
@@ -288,7 +288,7 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
       messageId = (await (channel as TextChannel).send(message as never)).id;
     }
   } catch (err) {
-    console.error(`[NightBot] Could not post a suggestion in guild ${guild.id}:`, err);
+    console.error(`[RockHard Bot] Could not post a suggestion in guild ${guild.id}:`, err);
     return refuse(
       tr(config, "I couldn't post your suggestion. Please tell the staff to check my permissions in that channel.")
     );
@@ -361,7 +361,7 @@ export async function reviewSuggestion(
   const cleared = isV2(updated) ? {} : { content: updated.content ?? null, embeds: updated.embeds ?? [] };
   await interaction
     .update({ ...updated, ...cleared, allowedMentions: { parse: [] } } as never)
-    .catch((err) => console.error('[NightBot] Could not update a suggestion message:', err));
+    .catch((err) => console.error('[RockHard Bot] Could not update a suggestion message:', err));
 
   if (!own) return;
   if (action.messageMode === 'send_original' || (action.messageMode === 'edit_original' && stuckInV2)) {
@@ -392,11 +392,11 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
   if (!doc) return void (await privately(interaction, tr(config, 'Suggestion not found.')));
   const cfg = config.suggestions;
 
-  if (kind === 'nb_sug_up' || kind === 'nb_sug_down') {
+  if (kind === 'rh_sug_up' || kind === 'rh_sug_down') {
     const uid = interaction.user.id;
     const toggle = (list: string[]) => (list.includes(uid) ? list.filter((id) => id !== uid) : [...list, uid]);
     const without = (list: string[]) => list.filter((id) => id !== uid);
-    if (kind === 'nb_sug_up') {
+    if (kind === 'rh_sug_up') {
       doc.upvoters = toggle(doc.upvoters);
       doc.downvoters = without(doc.downvoters);
     } else {
@@ -407,8 +407,8 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     const components = relabelButtons(
       interaction.message.components.map((c) => c.toJSON() as unknown as RawComponent),
       {
-        [`nb_sug_up:${doc.suggestionNumber}`]: voteLabel(cfg.upvoteButton, tr(config, 'Upvote'), doc.upvoters.length),
-        [`nb_sug_down:${doc.suggestionNumber}`]: voteLabel(
+        [`rh_sug_up:${doc.suggestionNumber}`]: voteLabel(cfg.upvoteButton, tr(config, 'Upvote'), doc.upvoters.length),
+        [`rh_sug_down:${doc.suggestionNumber}`]: voteLabel(
           cfg.downvoteButton,
           tr(config, 'Downvote'),
           doc.downvoters.length
@@ -419,7 +419,7 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     return;
   }
 
-  if (kind !== 'nb_sug_act') return;
+  if (kind !== 'rh_sug_act') return;
   if (!(await mayReview(interaction, cfg, actionId))) {
     return void (await privately(interaction, tr(config, 'You do not have permission to review suggestions.')));
   }

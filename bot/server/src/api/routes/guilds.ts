@@ -1,6 +1,6 @@
 import { ChannelType, PermissionsBitField, type Client } from 'discord.js';
 import type { FastifyInstance } from 'fastify';
-import { DASHBOARD_PAGE_KEYS, PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
+import { DASHBOARD_PAGE_KEYS, PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { ModCaseModel } from '../../db/models/Moderation.js';
 import { BanAppealModel, SuggestionModel } from '../../db/models/Community.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';

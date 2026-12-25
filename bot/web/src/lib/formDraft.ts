@@ -1,4 +1,4 @@
-import { isChoiceQuestion, type FormDefinition, type FormQuestion } from '@nightbot/shared';
+import { isChoiceQuestion, type FormDefinition, type FormQuestion } from '@rockhard/shared';
 import { tx } from '../i18n/tx.js';
 
 /** The parts of a question that Forms and Ban Appeals share. */

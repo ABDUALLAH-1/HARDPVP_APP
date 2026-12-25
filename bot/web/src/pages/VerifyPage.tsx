@@ -4,7 +4,7 @@ import { Button, Card } from '@heroui/react';
 import { CircleCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../components/layout/AppShell.js';
-import type { NightBotLang } from '../i18n/index.js';
+import type { DashboardLang } from '../i18n/index.js';
 import { useServerLanguage } from '../i18n/useServerLanguage.js';
 import { tx } from '../i18n/tx.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
@@ -13,7 +13,7 @@ import { loadTurnstile } from '../lib/turnstile.js';
 interface VerifyInfo {
   guild: { name: string; iconUrl: string | null };
   username: string;
-  language: NightBotLang;
+  language: DashboardLang;
   siteKey: string;
   passed: boolean;
 }
@@ -92,7 +92,7 @@ export function VerifyPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-md py-10">
-        <Card className="nb-glow-card p-6 text-center">
+        <Card className="rh-glow-card p-6 text-center">
           {!info ? (
             <p className={problem ? 'text-sm text-amber-400' : 'text-sm text-muted'}>
               {problem ?? t('common.loading')}

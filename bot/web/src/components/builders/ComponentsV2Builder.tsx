@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Chip, Input, Label, TextArea, toast } from '@heroui/react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } from '@nightbot/shared';
+import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } from '@rockhard/shared';
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { countComponentsV2Stats, validateComponentsV2Message } from './validation.js';
 import { SingleRolePicker } from '../common/RolePicker.js';
@@ -25,9 +25,9 @@ export function ComponentsV2Builder({
       ...blocks,
       {
         type: 'container',
-        accentColor: '#006fee',
+        accentColor: '#5de0e6',
         spoiler: false,
-        items: [{ type: 'text_display', content: tx('## NightBot Announcement\nCustomize this block.') }],
+        items: [{ type: 'text_display', content: tx('## RockHard Bot Announcement\nCustomize this block.') }],
       },
     ]);
 
@@ -149,7 +149,7 @@ export function ComponentsV2Builder({
                       ? undefined
                       : {
                           kind: 'button',
-                          button: { kind: 'link', label: tx('Open Link'), url: 'https://nightbot.awtadlabs.com' },
+                          button: { kind: 'link', label: tx('Open Link'), url: 'https://hardpvp.awtadlabs.com' },
                         },
                 })
               }
@@ -209,7 +209,7 @@ export function ComponentsV2Builder({
               onPress={() =>
                 updateItem({
                   ...item,
-                  items: [...item.items, { url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }],
+                  items: [...item.items, { url: 'https://placehold.co/600x300/0f1624/38bdf8?text=RockHard Bot' }],
                 })
               }
             >
@@ -254,7 +254,7 @@ export function ComponentsV2Builder({
                   ...item,
                   buttons: [
                     ...item.buttons,
-                    { kind: 'link', label: tx('Docs'), url: 'https://nightbot.awtadlabs.com/docs' },
+                    { kind: 'link', label: tx('Docs'), url: 'https://hardpvp.awtadlabs.com/docs' },
                   ],
                 })
               }
@@ -329,7 +329,7 @@ export function ComponentsV2Builder({
             type="button"
             size="sm"
             variant="secondary"
-            onPress={() => addInnerToTop({ type: 'text_display', content: tx('Hello from NightBot!') })}
+            onPress={() => addInnerToTop({ type: 'text_display', content: tx('Hello from RockHard Bot!') })}
           >
             {tx('+ Text Display')}
           </Button>
@@ -340,7 +340,7 @@ export function ComponentsV2Builder({
             onPress={() =>
               addInnerToTop({
                 type: 'button_row',
-                buttons: [{ kind: 'link', label: tx('Website'), url: 'https://nightbot.awtadlabs.com' }],
+                buttons: [{ kind: 'link', label: tx('Website'), url: 'https://hardpvp.awtadlabs.com' }],
               })
             }
           >
@@ -351,14 +351,14 @@ export function ComponentsV2Builder({
         <div className="space-y-3">
           {blocks.map((block, idx) =>
             block.type === 'container' ? (
-              <div key={idx} className="rounded-2xl border border-[#3B82F6]/35 bg-surface-secondary/30 p-3.5 space-y-3">
+              <div key={idx} className="rounded-2xl border border-accent/35 bg-surface-secondary/30 p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#38BDF8]">{tx('CONTAINER #{idx}', { idx: idx + 1 })}</span>
+                    <span className="text-xs font-bold text-accent">{tx('CONTAINER #{idx}', { idx: idx + 1 })}</span>
                     <input
                       type="color"
                       aria-label={tx('Container Accent Color')}
-                      value={block.accentColor || '#006fee'}
+                      value={block.accentColor || '#5de0e6'}
                       onChange={(e) => {
                         const copy = [...blocks];
                         copy[idx] = { ...block, accentColor: e.target.value };
@@ -451,7 +451,7 @@ export function ComponentsV2Builder({
                           ...block.items,
                           {
                             type: 'media_gallery',
-                            items: [{ url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }],
+                            items: [{ url: 'https://placehold.co/600x300/0f1624/38bdf8?text=RockHard Bot' }],
                           },
                         ],
                       };
@@ -487,7 +487,7 @@ export function ComponentsV2Builder({
                           ...block.items,
                           {
                             type: 'button_row',
-                            buttons: [{ kind: 'link', label: tx('Visit'), url: 'https://nightbot.awtadlabs.com' }],
+                            buttons: [{ kind: 'link', label: tx('Visit'), url: 'https://hardpvp.awtadlabs.com' }],
                           },
                         ],
                       };
@@ -535,7 +535,7 @@ export function ComponentsV2Builder({
                 <div
                   key={i}
                   className="rounded-xl border border-white/10 border-s-4 bg-[#313338] p-4 space-y-3"
-                  style={{ borderInlineStartColor: b.accentColor || '#006fee' }}
+                  style={{ borderInlineStartColor: b.accentColor || '#5de0e6' }}
                 >
                   {b.items.map((item, j) => (
                     <PreviewInner key={j} item={item} />

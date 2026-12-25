@@ -1,4 +1,4 @@
-import type { SocialAccount } from '@nightbot/shared';
+import type { SocialAccount } from '@rockhard/shared';
 import { ComponentType, EmbedBuilder, MessageFlags, type MessageCreateOptions } from 'discord.js';
 import { tr, trDuration, type HasLanguage } from '../../i18n/index.js';
 import { renderMessagePayload } from '../messageRenderer.js';

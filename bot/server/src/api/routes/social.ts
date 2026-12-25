@@ -1,4 +1,4 @@
-import { SOCIAL_PLATFORMS, SocialAlertsConfigSchema } from '@nightbot/shared';
+import { SOCIAL_PLATFORMS, SocialAlertsConfigSchema } from '@rockhard/shared';
 import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { tr } from '../../i18n/index.js';
@@ -45,7 +45,7 @@ export async function registerSocialRoutes(app: FastifyInstance, discordClient: 
         if (!account) return badRequest(reply, 'NOT_FOUND', 'No account was found with this name.');
         return { account };
       } catch (err) {
-        console.warn(`[NightBot] Could not look up a ${known} account:`, err instanceof Error ? err.message : err);
+        console.warn(`[RockHard Bot] Could not look up a ${known} account:`, err instanceof Error ? err.message : err);
         return badRequest(reply, 'SERVICE_DOWN', 'The service did not answer. Try again in a few minutes.');
       }
     }
@@ -81,7 +81,11 @@ export async function registerSocialRoutes(app: FastifyInstance, discordClient: 
       try {
         await channel.send(body);
       } catch {
-        return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
+        return badRequest(
+          reply,
+          'CANNOT_POST',
+          "RockHard Bot can't post in that channel. Check its permissions there."
+        );
       }
       await recordUsageLog({
         guildId: guild.id,

@@ -27,11 +27,11 @@ import {
 } from '../../services/tempVoice.js';
 import { buildModal, readModal, type ModalField } from '../modalForm.js';
 
-const PICK = 'nb_vc_pick:';
-const FORM = 'nb_vc_form:';
+const PICK = 'rh_vc_pick:';
+const FORM = 'rh_vc_form:';
 
 /** Everything on buttons, lists and forms of Temporary Channels starts like this. */
-export const isVoiceId = (customId: string) => customId.startsWith('nb_vc');
+export const isVoiceId = (customId: string) => customId.startsWith('rh_vc');
 
 type VoiceInteraction = ButtonInteraction | ModalSubmitInteraction | UserSelectMenuInteraction;
 

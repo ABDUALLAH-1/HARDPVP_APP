@@ -1,4 +1,4 @@
-import { BUILT_IN_COMMANDS, PLUGINS_REGISTRY } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, PLUGINS_REGISTRY } from '@rockhard/shared';
 import { tx, txListed } from '../i18n/tx.js';
 
 export interface DocArticle {
@@ -13,19 +13,25 @@ const guideDocs = (): DocArticle[] => [
   {
     slug: 'getting-started',
     category: 'getting-started',
-    title: tx('Getting Started with NightBot'),
-    summary: tx('Invite NightBot, configure role hierarchy, prefix, and explore unlocked all-in-one features.'),
+    title: tx('Getting started'),
+    summary: tx('Put the bot in its place, run Setup, then change whatever you like.'),
     sections: [
       {
-        heading: tx('Invite & Role Hierarchy'),
+        heading: tx('Role order'),
         body: tx(
-          'Drag NightBot’s managed role above any moderation, muted, welcome, or reaction roles in Server Settings -> Roles so hierarchy actions succeed reliably.'
+          'In Discord, open Server Settings, then Roles, and drag the RockHard Bot role to the top. It cannot act on anyone whose role is above it.'
         ),
       },
       {
-        heading: tx('No Paywalls'),
+        heading: tx('Setup'),
         body: tx(
-          'Every plugin, custom bot profile option, unlimited forms, and Suggestions Kanban board are unlocked out of the box.'
+          'Setup shows which of your channels and roles it will use and which ones are missing. Nothing is made until you confirm.'
+        ),
+      },
+      {
+        heading: tx('Changing the defaults'),
+        body: tx(
+          'Every plugin arrives configured. Edit it on its page, or use Back to original to undo your changes to that page.'
         ),
       },
     ],
@@ -34,14 +40,14 @@ const guideDocs = (): DocArticle[] => [
     slug: 'command-palette',
     category: 'guides',
     title: tx('Quick Search Command Palette (Ctrl+K)'),
-    summary: tx('Jump across servers, plugins, dashboard actions, settings, and docs from anywhere.'),
+    summary: tx('Jump across plugins, dashboard actions, settings, and docs from anywhere.'),
     sections: [
       {
         heading: tx('Search Prefixes'),
         body: tx(
-          'Open with Ctrl+K (or Cmd+K) and prefix your query: * for Servers, > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.'
+          'Open with Ctrl+K (or Cmd+K) and prefix your query: > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.'
         ),
-        code: '*community   >dark mode   /automod   #log channel   ?variables',
+        code: '>dark mode   /automod   #log channel   ?variables',
       },
     ],
   },

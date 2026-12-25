@@ -38,7 +38,7 @@ const baseSettings = {
     duplicatedText: { action: 'delete' as const, maxRepeatedChars: 6 },
     emojiSpam: { action: 'delete' as const, maxEmojis: 5 },
     antiMention: { action: 'delete_warn' as const, vipUsers: ['vip1'], vipRoles: ['vip_role'] },
-    links: { action: 'delete' as const, mode: 'allowlist' as const, domains: ['youtube.com', 'nightbot.app'] },
+    links: { action: 'delete' as const, mode: 'allowlist' as const, domains: ['youtube.com', 'rockhard.app'] },
     files: { action: 'delete' as const, blockedExtensions: ['exe', 'bat'] },
     newlines: { action: 'delete' as const, maxNewlines: 6 },
     massMentions: { action: 'delete_warn' as const, maxMentions: 4 },

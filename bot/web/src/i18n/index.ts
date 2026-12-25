@@ -3,11 +3,11 @@ import { initReactI18next } from 'react-i18next';
 import en from './en.json';
 import ar from './ar.json';
 
-export type NightBotLang = 'en' | 'ar';
+export type DashboardLang = 'en' | 'ar';
 
-const STORAGE_KEY = 'nightbot_lang';
+const STORAGE_KEY = 'rockhard_lang';
 
-export function applyDocumentLanguage(lang: NightBotLang): void {
+export function applyDocumentLanguage(lang: DashboardLang): void {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -17,12 +17,12 @@ export function applyDocumentLanguage(lang: NightBotLang): void {
   }
 }
 
-export function getInitialLanguage(): NightBotLang {
+export function getInitialLanguage(): DashboardLang {
   if (typeof localStorage !== 'undefined') {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') return saved;
   }
-  return 'en';
+  return typeof navigator !== 'undefined' && navigator.language?.startsWith('ar') ? 'ar' : 'en';
 }
 
 const initialLang = getInitialLanguage();

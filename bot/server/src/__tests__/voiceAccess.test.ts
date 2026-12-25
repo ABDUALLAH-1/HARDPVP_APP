@@ -65,7 +65,7 @@ describe('who gets into a Temporary Channel', () => {
     expect(can(list, 'owner', ['member'], P.Connect)).toBe(true);
   });
 
-  it('only uses permissions NightBot has itself', () => {
+  it('only uses permissions RockHard Bot has itself', () => {
     const mine = P.ViewChannel | P.Connect | P.ManageChannels;
     const list = voiceOverwrites(access({ base: [role('member', P.Connect | P.Stream, P.UseSoundboard)] }), {
       ...around,

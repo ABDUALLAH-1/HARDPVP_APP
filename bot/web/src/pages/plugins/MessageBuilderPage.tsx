@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, toast } from '@heroui/react';
 import { Edit, Plus, Send, Trash2 } from 'lucide-react';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -30,7 +30,7 @@ const newMessage = (): SavedMsgDoc => ({
     componentsV2: [
       {
         type: 'container',
-        accentColor: '#006fee',
+        accentColor: '#5de0e6',
         items: [{ type: 'text_display', content: tx('## Server Information\nWrite your message here.') }],
       },
     ],
@@ -90,7 +90,7 @@ export function MessageBuilderPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((m) => (
-          <Card key={m._id} className="nb-glow-card flex flex-col justify-between">
+          <Card key={m._id} className="rh-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base truncate">{m.name}</Card.Title>

@@ -59,8 +59,8 @@ describe('Latin pieces inside Arabic', () => {
     'With --silent or {c!...}': 'مع --silent أو {c!...}',
   });
 
-  it('keep their order, so `n!` is not shown as `!n`', () => {
-    expect(say('ar', 'Prefix is `{prefix}`.', { prefix: 'n!' })).toBe(`البادئة ${LRI}\`n!\`${PDI}.`);
+  it('keep their order, so `h!` is not shown as `!n`', () => {
+    expect(say('ar', 'Prefix is `{prefix}`.', { prefix: 'h!' })).toBe(`البادئة ${LRI}\`h!\`${PDI}.`);
     expect(say('ar', 'Use /say, #general or .exe')).toBe(
       `استخدم ${LRI}/say${PDI} أو ${LRI}#general${PDI} أو ${LRI}.exe${PDI}`
     );
@@ -77,7 +77,7 @@ describe('Latin pieces inside Arabic', () => {
     const text = say('ar', '<#{channel}> case #{number}\n```\n{code}\n```', vars);
     expect(text).toBe('<#1> حالة #2\n```\nx\n```');
     expect(say('ar', 'See {url}/docs', vars)).toBe('راجع https://a.b/docs');
-    expect(say('en', 'Prefix is `{prefix}`.', { prefix: 'n!' })).toBe('Prefix is `n!`.');
+    expect(say('en', 'Prefix is `{prefix}`.', { prefix: 'h!' })).toBe('Prefix is `h!`.');
   });
 });
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Chip, Input, Label, Switch, Tabs, toast } from '@heroui/react';
 import { Check, Copy, Plus, X } from 'lucide-react';
-import { APPEAL_QUESTION_TYPES, type BanAppealConfig } from '@nightbot/shared';
+import { APPEAL_QUESTION_TYPES, type BanAppealConfig } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -93,7 +93,7 @@ export function BanAppealPage() {
 
           <Tabs.Panel id="queue" className="space-y-3">
             {appeals.map((a) => (
-              <Card key={a._id} className="nb-glow-card">
+              <Card key={a._id} className="rh-glow-card">
                 <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                   <div>
                     <Card.Title className="text-base">{a.userTag || a.userId}</Card.Title>
@@ -138,7 +138,7 @@ export function BanAppealPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="settings" className="space-y-6">
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Content className="grid gap-4 sm:grid-cols-2">
                 <Switch isSelected={data.enabled} onChange={(enabled) => setData({ ...data, enabled })}>
                   <Switch.Content>
@@ -240,7 +240,7 @@ export function BanAppealPage() {
               </Card.Content>
             </Card>
 
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Header>
                 <Card.Title>{tx('Page Appearance')}</Card.Title>
               </Card.Header>
@@ -280,14 +280,14 @@ export function BanAppealPage() {
                     id="appeal-accent"
                     type="color"
                     className="block h-9 w-16 cursor-pointer rounded-lg border border-field-border bg-transparent"
-                    value={data.appearance.accentColor ?? '#3b82f6'}
+                    value={data.appearance.accentColor ?? '#5de0e6'}
                     onChange={(e) => setAppearance({ accentColor: e.target.value })}
                   />
                 </div>
               </Card.Content>
             </Card>
 
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Header className="flex flex-row items-center justify-between">
                 <Card.Title>{tx('Appeal Questions ({count})', { count: data.questions.length })}</Card.Title>
                 <Button

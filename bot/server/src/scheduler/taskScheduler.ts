@@ -1,5 +1,5 @@
 import type { Client, TextChannel } from 'discord.js';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { RecurringReminderModel } from '../db/models/Automation.js';
 import { ModCaseModel } from '../db/models/Moderation.js';
@@ -107,11 +107,11 @@ export class TaskScheduler {
       // Not waited for: web services can be slow.
       [
         'social alerts',
-        () => void checkSocialAlerts(client).catch((err) => console.error('[NightBot] Social alerts failed:', err)),
+        () => void checkSocialAlerts(client).catch((err) => console.error('[RockHard Bot] Social alerts failed:', err)),
       ],
       [
         'auto-purge',
-        () => void runAutoPurge(client).catch((err) => console.error('[NightBot] Auto-purge failed:', err)),
+        () => void runAutoPurge(client).catch((err) => console.error('[RockHard Bot] Auto-purge failed:', err)),
       ],
       ['slash custom commands', () => void syncAllSlashCommands(client)],
       ['backups', () => runDailyBackups(client)],
@@ -122,7 +122,7 @@ export class TaskScheduler {
           await run();
         } catch (err) {
           // One job that fails must not keep the others from running.
-          console.error(`[NightBot Scheduler] The job "${name}" failed:`, err);
+          console.error(`[RockHard Bot Scheduler] The job "${name}" failed:`, err);
         }
       }
     } finally {
@@ -307,7 +307,7 @@ export class TaskScheduler {
         rem.nextRunAt = nextRunAt;
         await rem.save();
       } catch (err) {
-        console.error('[NightBot Reminder] Failed sending reminder:', err);
+        console.error('[RockHard Bot Reminder] Failed sending reminder:', err);
         rem.nextRunAt = nextRunAt;
         await rem.save();
       }

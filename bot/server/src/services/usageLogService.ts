@@ -1,4 +1,4 @@
-import { DISCORD_LIMITS } from '@nightbot/shared';
+import { DISCORD_LIMITS } from '@rockhard/shared';
 import { UsageLogModel } from '../db/models/System.js';
 
 export type UsageLogKind = 'dashboard' | 'command';

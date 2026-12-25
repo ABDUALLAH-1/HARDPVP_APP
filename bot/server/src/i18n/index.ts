@@ -5,7 +5,7 @@ import {
   type GuildCoreSettings,
   type Language,
   type TextVars,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { BOT_ARABIC } from './ar.js';
 
 const dictionary = { ...SHARED_ARABIC, ...BOT_ARABIC };

@@ -106,7 +106,7 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: any) =>
-  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { nb_session: 's' }, payload });
+  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { rh_session: 's' }, payload });
 const input = {
   channelId: CHANNEL,
   prize: 'Nitro',
@@ -167,7 +167,7 @@ describe('the Giveaways page', () => {
 });
 
 describe('Invite Tracker', () => {
-  it('shows names, and says when NightBot cannot see invites', async () => {
+  it('shows names, and says when RockHard Bot cannot see invites', async () => {
     expect((await call('GET', '/invite-tracker')).json()).toEqual({
       canSeeInvites: false,
       top: [{ userId: USER, name: 'Sara', count: 7 }],

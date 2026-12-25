@@ -7,7 +7,7 @@ import { requireGuildRbac } from '../middleware/auth.js';
 
 const PAGE_SIZE = 25;
 
-/** What NightBot needs to run Tickets, by the name Discord shows. */
+/** What RockHard Bot needs to run Tickets, by the name Discord shows. */
 const NEEDED: Array<[bigint, string]> = [
   [PermissionFlagsBits.ManageChannels, 'Manage Channels'],
   [PermissionFlagsBits.ManageRoles, 'Manage Roles'],
@@ -89,13 +89,13 @@ export async function registerTicketRoutes(app: FastifyInstance, discordClient: 
         return { result };
       } catch (err) {
         console.warn(
-          `[NightBot] Could not post a ticket panel in ${guildId}:`,
+          `[RockHard Bot] Could not post a ticket panel in ${guildId}:`,
           err instanceof Error ? err.message : err
         );
         return reply.code(400).send({
           error: 'CANNOT_POST',
           message:
-            "Discord refused this message. Check NightBot's permissions in that channel, and the emojis on the buttons.",
+            "Discord refused this message. Check RockHard Bot's permissions in that channel, and the emojis on the buttons.",
         });
       }
     }

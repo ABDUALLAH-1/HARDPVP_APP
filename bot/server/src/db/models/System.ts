@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { DISCORD_LIMITS } from '@nightbot/shared';
+import { DISCORD_LIMITS } from '@rockhard/shared';
 
 const scheduledTaskSchema = new Schema(
   {
@@ -86,10 +86,8 @@ export const UserSessionModel = mongoose.models.UserSession || mongoose.model('U
 const userPreferenceSchema = new Schema(
   {
     _id: { type: String, required: true },
-    pinnedGuildIds: { type: [String], default: [] },
-    lastGuildId: { type: String, default: null },
-    showQuickReturn: { type: Boolean, default: true },
-    language: { type: String, enum: ['en', 'ar'], default: 'en' },
+    // Unset until they choose: the dashboard then follows their browser.
+    language: { type: String, enum: ['en', 'ar'] },
     theme: { type: String, enum: ['dark', 'light'], default: 'dark' },
   },
   { timestamps: true, collection: 'user_preferences' }

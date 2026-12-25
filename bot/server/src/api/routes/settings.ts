@@ -6,7 +6,7 @@ import {
   GuildCoreSettingsSchema,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { translateDefaultColumns, translateDefaultTexts } from '../../i18n/defaultTexts.js';
 import { languageOf } from '../../i18n/index.js';
 import { applyBotGuildProfile } from '../../services/botProfileService.js';

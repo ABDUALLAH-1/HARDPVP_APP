@@ -130,7 +130,7 @@ function setup(creator: any = {}) {
   const press = async (m: any, channel: any, action: string, extra: any = {}) => {
     const replies: any[] = [];
     const kind = extra.kind ?? 'button';
-    const prefix = { button: 'nb_vc:', form: 'nb_vc_form:', pick: 'nb_vc_pick:' }[kind as 'button'];
+    const prefix = { button: 'rh_vc:', form: 'rh_vc_form:', pick: 'rh_vc_pick:' }[kind as 'button'];
     await buttons.handleVoiceInteraction({
       guild,
       channelId: channel.id,
@@ -335,7 +335,7 @@ describe('the buttons', () => {
 
   it('rename, but not with blocked words, and only as often as Discord allows', async () => {
     const s = await start();
-    expect((await s.press(s.sara, s.channel, 'rename')).modal.custom_id).toBe('nb_vc_form:rename');
+    expect((await s.press(s.sara, s.channel, 'rename')).modal.custom_id).toBe('rh_vc_form:rename');
     const to = (value: string) => s.press(s.sara, s.channel, 'rename', { kind: 'form', value }).then((r) => r.content);
     expect(await to('so r.u.d.e')).toMatch(/not allowed/);
     expect(await to('   ')).toBe('Write a name.');

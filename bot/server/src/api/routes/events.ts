@@ -1,4 +1,4 @@
-import { GiveawayInputSchema } from '@nightbot/shared';
+import { GiveawayInputSchema } from '@rockhard/shared';
 import { PermissionFlagsBits, type Client, type Guild } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { GiveawayModel, type GiveawayDoc } from '../../db/models/Events.js';
@@ -83,7 +83,11 @@ export async function registerEventRoutes(app: FastifyInstance, discordClient: C
         case 'too_many':
           return badRequest(reply, 'TOO_MANY', 'There are already too many giveaways running. End one first.');
         case 'refused':
-          return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
+          return badRequest(
+            reply,
+            'CANNOT_POST',
+            "RockHard Bot can't post in that channel. Check its permissions there."
+          );
       }
     }
     await log(req, `Started giveaway #${result.giveaway.number}`);

@@ -1,7 +1,7 @@
-import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, findArabicCommand, PLUGINS_REGISTRY } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, findArabicCommand, PLUGINS_REGISTRY } from '@rockhard/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import { loadEnv } from '../../config/env.js';
-import { buildNightEmbed, type UnifiedCommandContext } from './helpers.js';
+import { buildBotEmbed, type UnifiedCommandContext } from './helpers.js';
 import { languageOf, tr, trDuration, trListed, type BotText } from '../../i18n/index.js';
 
 const CATEGORY_NAMES: Record<string, BotText> = {
@@ -31,7 +31,9 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
     }
 
     case 'uptime': {
-      await ctx.reply(tr(config, 'NightBot uptime: **{time}**', { time: trDuration(config, process.uptime() * 1000) }));
+      await ctx.reply(
+        tr(config, 'RockHard Bot uptime: **{time}**', { time: trDuration(config, process.uptime() * 1000) })
+      );
       return true;
     }
 
@@ -50,16 +52,14 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
     }
 
     case 'status': {
-      const guildsCount = guild.client.guilds.cache.size;
       const ping = Math.max(0, Math.round(guild.client.ws.ping));
       await ctx.reply({
-        embed: buildNightEmbed(
-          tr(config, 'NightBot System Status'),
-          tr(
-            config,
-            '**Gateway:** Operational ({ping}ms)\n**Database:** Connected\n**Active Servers:** {guildsCount}\n**Dashboard:** {publicUrl}',
-            { ping, guildsCount, publicUrl: env.publicUrl }
-          )
+        embed: buildBotEmbed(
+          tr(config, 'RockHard Bot System Status'),
+          tr(config, '**Gateway:** Operational ({ping}ms)\n**Database:** Connected\n**Dashboard:** {publicUrl}', {
+            ping,
+            publicUrl: env.publicUrl,
+          })
         ),
       });
       return true;
@@ -67,14 +67,13 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
 
     case 'info': {
       await ctx.reply({
-        embed: buildNightEmbed(
-          tr(config, 'NightBot — All-in-One Discord Platform'),
+        embed: buildBotEmbed(
+          'RockHard Bot',
           tr(
             config,
-            '**Prefix:** `{prefix}`\n**Servers:** {count}\n**Dashboard:** {publicUrl}/dashboard/{guild}\n**Documentation:** {publicUrl}/docs',
+            '**Prefix:** `{prefix}`\n**Dashboard:** {publicUrl}/dashboard/{guild}\n**Documentation:** {publicUrl}/docs',
             {
               prefix: config.core.prefix,
-              count: guild.client.guilds.cache.size,
               publicUrl: env.publicUrl,
               guild: guild.id,
             }
@@ -96,7 +95,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
           `${config.enabledPlugins?.[p.id] ? '🟢' : '⚫'} **${trListed(config, p.defaultName)}** — ${trListed(config, p.defaultDescription)}`
       );
       await ctx.reply({
-        embed: buildNightEmbed(tr(config, 'NightBot Plugins ({count})', { count: rows.length }), rows.join('\n')),
+        embed: buildBotEmbed(tr(config, 'RockHard Bot Plugins ({count})', { count: rows.length }), rows.join('\n')),
       });
       return true;
     }
@@ -105,7 +104,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const q = args.join(' ').trim().toLowerCase();
       if (!q) {
         await ctx.reply(
-          tr(config, 'Browse all NightBot guides & plugin docs: {publicUrl}/docs', { publicUrl: env.publicUrl })
+          tr(config, 'Browse all RockHard Bot guides & plugin docs: {publicUrl}/docs', { publicUrl: env.publicUrl })
         );
         return true;
       }
@@ -120,7 +119,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         );
       } else {
         await ctx.reply(
-          tr(config, 'Search NightBot Docs for `{q}`: {publicUrl}/docs?q={value}', {
+          tr(config, 'Search RockHard Bot Docs for `{q}`: {publicUrl}/docs?q={value}', {
             q,
             publicUrl: env.publicUrl,
             value: encodeURIComponent(q),
@@ -140,7 +139,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
                 .map((c) => `\`${config.core.prefix}${c.name}\` — ${c.description || tr(config, 'Custom command')}`)
                 .join('\n')
             : tr(config, 'No custom commands enabled in this server.');
-        await ctx.reply({ embed: buildNightEmbed(tr(config, 'Custom Commands'), list) });
+        await ctx.reply({ embed: buildBotEmbed(tr(config, 'Custom Commands'), list) });
         return true;
       }
 
@@ -149,7 +148,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         const cmd = BUILT_IN_COMMANDS.find((c) => c.name === wanted || c.defaultAliases.includes(wanted));
         if (cmd) {
           await ctx.reply({
-            embed: buildNightEmbed(
+            embed: buildBotEmbed(
               tr(config, 'Command: {prefix}{name}', { prefix: config.core.prefix, name: cmd.name }),
               tr(
                 config,
@@ -168,7 +167,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         const byCat = BUILT_IN_COMMANDS.filter((c) => c.category === query);
         if (byCat.length > 0) {
           await ctx.reply({
-            embed: buildNightEmbed(
+            embed: buildBotEmbed(
               tr(config, 'Commands: {category} ({count})', {
                 category: tr(config, CATEGORY_NAMES[query]!),
                 count: byCat.length,
@@ -188,8 +187,8 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         })
         .join('\n\n');
       await ctx.reply({
-        embed: buildNightEmbed(
-          tr(config, 'NightBot Commands ({count})', { count: BUILT_IN_COMMANDS.length }),
+        embed: buildBotEmbed(
+          tr(config, 'RockHard Bot Commands ({count})', { count: BUILT_IN_COMMANDS.length }),
           tr(config, '{summary}\n\nUse `{prefix}help <command>` for detailed usage or visit {publicUrl}/docs', {
             summary,
             prefix: config.core.prefix,

@@ -1,5 +1,24 @@
 /** Arabic for the dashboard's texts and the server's messages, keyed by the English text. */
 export const UI_ARABIC = {
+  'Put the bot in its place, run Setup, then change whatever you like.':
+    'ضع البوت في مكانه، ثم شغّل الإعداد، ثم غيّر ما تريد.',
+  'Role order': 'ترتيب الرتب',
+  'In Discord, open Server Settings, then Roles, and drag the RockHard Bot role to the top. It cannot act on anyone whose role is above it.':
+    'افتح إعدادات السيرفر في ديسكورد، ثم الرتب، واسحب رتبة RockHard Bot إلى الأعلى. لا يستطيع البوت التعامل مع من تكون رتبته أعلى منه.',
+  'Setup shows which of your channels and roles it will use and which ones are missing. Nothing is made until you confirm.':
+    'يعرض الإعداد القنوات والرتب الموجودة التي سيستخدمها، وما ينقص منها. لا يُنشأ شيء قبل موافقتك.',
+  'Changing the defaults': 'تغيير الإعدادات الجاهزة',
+  'Every plugin arrives configured. Edit it on its page, or use Back to original to undo your changes to that page.':
+    'كل إضافة جاهزة من البداية. يمكنك تعديلها من صفحتها، أو العودة إلى الأصل للتراجع عن تعديلاتك في تلك الصفحة.',
+  'Discord login failed. Please try again.': 'تعذر تسجيل الدخول بديسكورد. حاول مرة أخرى.',
+  'The dashboard of the HARDPVP Discord server. It opens for staff who sign in with Discord.':
+    'لوحة تحكم سيرفر HARDPVP في ديسكورد. تفتح للإدارة بعد تسجيل الدخول بحساب ديسكورد.',
+  '{name} has no access to this dashboard. Ask the server owner to add you in Settings.':
+    'لا يملك {name} صلاحية لدخول هذه اللوحة. اطلب من مالك السيرفر إضافتك من الإعدادات.',
+  'Use another account': 'استخدام حساب آخر',
+  'RockHard Bot is not in the Discord server yet. Add it, then reload this page.':
+    'لم يدخل RockHard Bot سيرفر ديسكورد بعد. أضفه، ثم أعد تحميل هذه الصفحة.',
+  'Add to Discord': 'إضافة إلى ديسكورد',
   ' • Quiz Score: {quizScore}/{maxScore}': ' • درجة الاختبار: {quizScore}/{maxScore}',
   '"{field}" must be {wanted}.': 'قيمة "{field}" غير صحيحة. المطلوب: {wanted}.',
   '"{field}" must be a {type}.': 'نوع "{field}" غير صحيح. المطلوب: {type}.',
@@ -34,7 +53,7 @@ export const UI_ARABIC = {
   '/modlogs Opens On': 'الصفحة الأولى في /modlogs',
   '## Choose Your Server Roles\nClick a button below to toggle your roles.':
     '## اختر رتبك في السيرفر\nاضغط على زر أدناه لأخذ الرتبة أو إزالتها.',
-  '## NightBot Announcement\nCustomize this block.': '## إعلان من NightBot\nيمكنك تعديل هذا النص.',
+  '## RockHard Bot Announcement\nCustomize this block.': '## إعلان من RockHard Bot\nيمكنك تعديل هذا النص.',
   '## Server Information\nWrite your message here.': '## معلومات السيرفر\nاكتب رسالتك هنا.',
   '+ Add Role Mapping': '+ إضافة رتبة',
   '+ Add role RBAC entry...': '+ إضافة صلاحيات لرتبة...',
@@ -51,9 +70,6 @@ export const UI_ARABIC = {
   '+ Text Display': '+ نص',
   '0 means no limit.': '0 يعني بلا حد.',
   '18 Anti-Bypass Filters': '18 فلترًا ضد التحايل',
-  '2,481 members': '2,481 عضوًا',
-  '42 words, leetspeak on': '42 كلمة، مع كشف التحايل',
-  '5 messages in 4s': '5 رسائل خلال 4 ثوانٍ',
   'A board can have at most 20 columns.': 'الحد الأقصى لأعمدة اللوحة هو 20.',
   'A color I pick': 'لون أختاره بنفسي',
   'A number I set': 'رقم أحدده بنفسي',
@@ -100,13 +116,11 @@ export const UI_ARABIC = {
   'Allow Anonymous Reports': 'السماح بالبلاغات المجهولة',
   'Allow Answers Without Logging In': 'السماح بالإجابة دون تسجيل الدخول',
   'Allow Appealing Temporary Bans': 'السماح بالطلبات للحظر المؤقت',
-  'Allow own server': 'السماح بدعوة السيرفر نفسه',
   'Allow Purging Pinned Messages': 'السماح بحذف الرسائل المثبتة عند المسح',
   'Allow Re-Appealing After Cooldown': 'السماح بطلب جديد بعد مدة',
   'Allow Several Choices': 'السماح بعدة خيارات',
   'Allowed Days of Week': 'أيام الأسبوع المسموحة',
   'Allowlist Only (All Subdomains Included)': 'السماح بمواقع محددة فقط (مع نطاقاتها الفرعية)',
-  'Allowlist: 3 domains': 'المسموح: 3 مواقع',
   'Also Allow Their Own Words': 'السماح أيضًا بكتابة سبب آخر',
   "Also Block Automod's Bad Words": 'منع الكلمات الممنوعة في الإشراف التلقائي أيضًا',
   'Also Ping the Manager Roles': 'تنبيه رتب المديرين أيضًا',
@@ -133,13 +147,11 @@ export const UI_ARABIC = {
   Approved: 'مقبول',
   'Approved or Rejected status': 'النتيجة: مقبول أو مرفوض',
   'Approved response on "{name}"': 'قبول إجابة على "{name}"',
-  'Arab Gamers': 'Arab Gamers',
   Arguments: 'كلمات الأمر',
   'Ask the Reviewer for a Reason': 'طلب السبب من المراجع',
   'Assigned Roles ({count})': 'الرتب ({count})',
-  'Authenticate with Discord so NightBot can verify your ban status.':
-    'سجّل الدخول عبر ديسكورد ليتأكد NightBot من حظرك.',
-  'Authenticate with Discord to view your servers and permissions.': 'سجّل الدخول عبر ديسكورد لعرض سيرفراتك وصلاحياتك.',
+  'Authenticate with Discord so RockHard Bot can verify your ban status.':
+    'سجّل الدخول عبر ديسكورد ليتأكد RockHard Bot من حظرك.',
   'Author Name': 'اسم الكاتب',
   'Author name exceeds {EMBED_MAX_AUTHOR_NAME} characters.': 'اسم الكاتب أطول من {EMBED_MAX_AUTHOR_NAME} حرف.',
   'Auto Punish escalation triggered': 'تصعيد تلقائي للعقوبة',
@@ -154,15 +166,12 @@ export const UI_ARABIC = {
   'Automod Log Channel': 'قناة سجل الإشراف التلقائي',
   'Autoroles & Screening': 'الرتب التلقائية وفحص الأعضاء',
   'Average of past reviews': 'متوسط المراجعات السابقة',
-  'Bad words': 'الكلمات الممنوعة',
   Ban: 'حظر',
-  'Ban appeal': 'طلب فك الحظر',
   'Ban Appeal Submitted': 'تم إرسال طلب فك الحظر',
   'Ban appeal submitted!': 'تم إرسال طلب فك الحظر!',
   'Ban Departure': 'عند الحظر',
   'Ban Message Delete Days (0-7)': 'أيام حذف الرسائل عند الحظر (0-7)',
   'Ban Reason: {banReasonSnapshot}': 'سبب الحظر: {banReasonSnapshot}',
-  'Ban verified with Discord': 'تم التحقق من الحظر عبر ديسكورد',
   'Banner Image Link': 'رابط صورة البانر',
   Bans: 'مرات الحظر',
   'Behavior Toggles': 'خيارات السلوك',
@@ -210,7 +219,7 @@ export const UI_ARABIC = {
   'Chars: {bold}': 'الأحرف: {bold}',
   'Check "{field}": {problem}': 'راجع "{field}": {problem}',
   Choices: 'الخيارات',
-  'Choose a channel NightBot can send messages in.': 'اختر قناة يستطيع NightBot إرسال الرسائل فيها.',
+  'Choose a channel RockHard Bot can send messages in.': 'اختر قناة يستطيع RockHard Bot إرسال الرسائل فيها.',
   'Choose...': 'اختر...',
   'Clear channel': 'إزالة القناة',
   'Close Automatically': 'الإغلاق التلقائي',
@@ -261,8 +270,8 @@ export const UI_ARABIC = {
   'Core & Exclusions': 'الأساسيات والاستثناءات',
   'Core Variables': 'المتغيرات الأساسية',
   'Correct Answers': 'الإجابات الصحيحة',
-  'Could not load server dashboard. Ensure NightBot is in this server and you have permissions.':
-    'تعذر تحميل لوحة التحكم. تأكد من وجود NightBot في السيرفر ومن صلاحياتك.',
+  'Could not load server dashboard. Ensure RockHard Bot is in this server and you have permissions.':
+    'تعذر تحميل لوحة التحكم. تأكد من وجود RockHard Bot في السيرفر ومن صلاحياتك.',
   'Count as a Ghost Mention When Deleted Within (Seconds)': 'يُحسب منشنًا مخفيًا عند الحذف خلال (ثوانٍ)',
   'Count Threshold': 'العدد المطلوب',
   Create: 'إنشاء',
@@ -324,7 +333,6 @@ export const UI_ARABIC = {
   Disabled: 'معطل',
   'Disabled plugin "{plugin}"': 'تعطيل إضافة "{plugin}"',
   'Discord Account Must Be This Old (Days)': 'أقل عمر لحساب ديسكورد (بالأيام)',
-  'Discord invites': 'دعوات ديسكورد',
   'Discord rejected the bot profile update: {problem}': 'رفض ديسكورد تحديث ملف البوت: {problem}',
   'Discord timestamp of account creation': 'تاريخ إنشاء الحساب بتنسيق ديسكورد',
   'DM Members When Their Role Changes': 'إبلاغ العضو برسالة خاصة عند تغير رتبته',
@@ -342,8 +350,6 @@ export const UI_ARABIC = {
   'Drag & drop suggestions between custom columns on the Suggestions Kanban board, link auto-move review actions, configure Slash or 5-field Modal submissions, and enforce phrase exclusions.':
     'سحب الاقتراحات بين أعمدة تحددها أنت، وربط أزرار المراجعة بنقل البطاقات، واستقبال الاقتراحات عبر أمر أو نموذج من 5 أسئلة، ومنع عبارات محددة.',
   'Drag card': 'سحب البطاقة',
-  'Drag NightBot’s managed role above any moderation, muted, welcome, or reaction roles in Server Settings -> Roles so hierarchy actions succeed reliably.':
-    'ضع رتبة NightBot فوق رتب الإشراف والكتم والترحيب ورتب التفاعل من إعدادات السيرفر ← الرتب، حتى يتمكن من تنفيذ كل الإجراءات.',
   'Duration (Minutes)': 'المدة (بالدقائق)',
   'Dynamic Variable Reference': 'دليل المتغيرات',
   Edit: 'تعديل',
@@ -373,8 +379,6 @@ export const UI_ARABIC = {
   Events: 'الفعاليات',
   'Events & Scoped Variables': 'متغيرات الفعاليات والإضافات',
   'Every {intervalValue} {intervalUnit}': 'كل {intervalValue} {intervalUnit}',
-  'Every plugin, custom bot profile option, unlimited forms, and Suggestions Kanban board are unlocked out of the box.':
-    'كل الإضافات وتخصيص ملف البوت والنماذج غير المحدودة ولوحة الاقتراحات متاحة للجميع بلا اشتراك.',
   'Every reaction role entry needs a valid roleId.': 'يجب اختيار رتبة لكل عنصر في لوحة الرتب.',
   'Exactly as the member would pick or type it': 'تمامًا كما سيختارها العضو أو يكتبها',
   'Exempt Roles (Cannot Be Reported)': 'الرتب التي لا يمكن الإبلاغ عنها',
@@ -391,7 +395,6 @@ export const UI_ARABIC = {
   'Fill in a pop-up form': 'تعبئة نموذج منبثق',
   'Filter cards...': 'البحث في البطاقات...',
   'Filter variables (e.g. user, form, events)...': 'البحث في المتغيرات (مثال: user أو form أو events)...',
-  'Filters run on every new and edited message.': 'تعمل الفلاتر على كل رسالة جديدة أو معدلة.',
   'Fine-grained View/Create/Edit/Delete RBAC per page with Manager Roles, Sync Links, and Owner Lock.':
     'تحديد صلاحيات العرض والإنشاء والتعديل والحذف لكل صفحة، مع رتب المديرين والربط بين القواعد وقفل اللوحة للمالك.',
   'First board column': 'أول عمود في اللوحة',
@@ -410,7 +413,6 @@ export const UI_ARABIC = {
   'Full reason text...': 'نص السبب كاملًا...',
   'Fully Managed Velocity': 'تحكم كامل حسب سرعة الرسائل',
   'Getting started': 'البداية',
-  'Getting Started with NightBot': 'البدء مع NightBot',
   'Give Roles': 'إعطاء رتب',
   'Global Automod Settings & Repeat Offender': 'الإعدادات العامة وتكرار المخالفات',
   'Globally Ignored Channels': 'القنوات المتجاهلة في كل السيرفر',
@@ -422,7 +424,7 @@ export const UI_ARABIC = {
   'Guides for every plugin, command, and variable.': 'شروحات لكل إضافة وأمر ومتغير.',
   Heading: 'عنوان',
   'Hello {user}!': 'مرحبًا {user}!',
-  'Hello from NightBot!': 'مرحبًا من NightBot!',
+  'Hello from RockHard Bot!': 'مرحبًا من RockHard Bot!',
   'Hi {user}!': 'أهلًا {user}!',
   'High End Label': 'وصف أعلى درجة',
   'Hint Inside the Box': 'تلميح داخل الخانة',
@@ -430,7 +432,6 @@ export const UI_ARABIC = {
   Hours: 'ساعات',
   'How Members Submit': 'طريقة إرسال الاقتراح',
   'https://... image URL': 'رابط الصورة ‎https://...',
-  "I read the rules and it won't happen again.": 'قرأت القوانين ولن يتكرر ذلك.',
   'Ignore Bots for Regular Autoroles': 'استثناء البوتات من رتب الأعضاء',
   'Ignored Categories': 'التصنيفات المتجاهلة',
   'Ignored Channels': 'القنوات المتجاهلة',
@@ -459,10 +460,6 @@ export const UI_ARABIC = {
   'intervalValue must be a whole number between 1 and 1000.': 'يجب أن تكون مدة التكرار رقمًا صحيحًا بين 1 و1000.',
   'Invalid JSON array': 'قائمة JSON غير صالحة',
   'Invalid permission entry.': 'قاعدة الصلاحيات غير صالحة.',
-  'Invite & Role Hierarchy': 'الإضافة وترتيب الرتب',
-  'Invite NightBot to server': 'إضافة NightBot إلى السيرفر',
-  'Invite NightBot, configure role hierarchy, prefix, and explore unlocked all-in-one features.':
-    'إضافة NightBot وترتيب رتبته وضبط البادئة والتعرف على كل المميزات.',
   'Isolated Admin Log Channel': 'قناة السجل المنفصلة',
   'it cannot be empty': 'لا يمكن تركه فارغًا',
   'it has characters that are not allowed here': 'فيه رموز غير مسموحة هنا',
@@ -471,7 +468,7 @@ export const UI_ARABIC = {
   'it must be at most {count}': 'يجب ألا يزيد على {count}',
   'Join Welcome': 'ترحيب عند الدخول',
   'Join, Goodbye & Ban Messages ({count})': 'رسائل الدخول والمغادرة والحظر ({count})',
-  'Jump across servers, plugins, dashboard actions, settings, and docs from anywhere.':
+  'Jump across plugins, dashboard actions, settings, and docs from anywhere.':
     'الانتقال بين السيرفرات والإضافات والإعدادات والشروحات من أي مكان.',
   'Kanban Board & Custom Review Actions': 'لوحة الاقتراحات وأزرار المراجعة',
   'keep at most {count}': 'الحد الأقصى {count} من العناصر',
@@ -488,7 +485,6 @@ export const UI_ARABIC = {
   'Limits per member cannot be checked for these.': 'لا يمكن تطبيق حدود كل عضو على هذه الإجابات.',
   Link: 'الرابط',
   'Link URL': 'رابط',
-  Links: 'الروابط',
   Live: 'منشورة',
   'Live Components V2 Preview': 'معاينة مباشرة للرسالة',
   'Live Discord Embed Preview': 'معاينة مباشرة للإيمبد',
@@ -500,12 +496,11 @@ export const UI_ARABIC = {
   'Loading Form Editor...': 'جارٍ تحميل محرر النماذج...',
   'Loading Logging configuration...': 'جارٍ تحميل السجلات...',
   'Loading Moderation settings...': 'جارٍ تحميل إعدادات الإشراف...',
-  'Loading NightBot...': 'جارٍ تحميل NightBot...',
+  'Loading RockHard Bot...': 'جارٍ تحميل RockHard Bot...',
   'Loading Report configuration...': 'جارٍ تحميل البلاغات...',
   'Loading Suggestions config...': 'جارٍ تحميل الاقتراحات...',
   'Loading Welcome settings...': 'جارٍ تحميل الترحيب...',
   'Lock Dashboard to Server Owner Only': 'قفل لوحة التحكم لمالك السيرفر فقط',
-  'Log actions to': 'تسجيل الإجراءات في',
   'Log These Changes': 'تسجيل هذه التغييرات',
   Login: 'تسجيل الدخول',
   'Login with Discord required.': 'يجب تسجيل الدخول عبر ديسكورد.',
@@ -515,7 +510,6 @@ export const UI_ARABIC = {
   'Manager Roles (Full Dashboard Access)': 'رتب المديرين (دخول كامل للوحة التحكم)',
   'managerRoles must be a list of role IDs.': 'يجب أن يكون managerRoles قائمة من آيديات الرتب.',
   'Map all scheduled server events': 'عرض كل الفعاليات المجدولة',
-  'Mass mentions': 'المنشن الجماعي',
   'Max Characters Allowed': 'أقصى عدد أحرف',
   'Mentions the triggering user (@user)': 'منشن للعضو (@user)',
   Message: 'الرسالة',
@@ -543,7 +537,6 @@ export const UI_ARABIC = {
   Mon: 'الاثنين',
   months: 'أشهر',
   Months: 'أشهر',
-  'More than 6 mentions': 'أكثر من 6 منشنات',
   'Move Board Card To': 'نقل البطاقة إلى',
   'Move column': 'نقل إلى عمود',
   'Move down': 'نقل للأسفل',
@@ -570,27 +563,23 @@ export const UI_ARABIC = {
   'New text line': 'سطر جديد',
   'Newest first': 'الأحدث أولًا',
   'Nickname or global display name': 'اللقب أو الاسم المعروض',
-  'NightBot Active': 'NightBot موجود',
-  'NightBot blue': 'أزرق NightBot',
-  "NightBot can't post in that channel. Check its permissions there.":
-    'لا يستطيع NightBot النشر في هذه القناة. يرجى التأكد من صلاحياته فيها.',
-  'NightBot Documentation': 'شروحات NightBot',
-  'NightBot is not in this server.': 'NightBot ليس في هذا السيرفر.',
-  'NightBot Menu': 'قائمة NightBot',
-  'NightBot Moderation': 'إشراف NightBot',
-  'NightBot Share Code': 'رمز مشاركة NightBot',
-  'NightBot System': 'نظام NightBot',
-  'NightBot was probably just updated. Reload the page to get the latest version.':
-    'الأغلب أن NightBot تحدّث للتو. أعد تحميل الصفحة للحصول على آخر إصدار.',
-  'NightBot, All In One Discord Bot': 'NightBot، بوت ديسكورد متكامل',
+  'RockHard Bot blue': 'أزرق RockHard Bot',
+  "RockHard Bot can't post in that channel. Check its permissions there.":
+    'لا يستطيع RockHard Bot النشر في هذه القناة. يرجى التأكد من صلاحياته فيها.',
+  'RockHard Bot Documentation': 'شروحات RockHard Bot',
+  'RockHard Bot is not in this server.': 'RockHard Bot ليس في هذا السيرفر.',
+  'RockHard Bot Menu': 'قائمة RockHard Bot',
+  'RockHard Bot Moderation': 'إشراف RockHard Bot',
+  'RockHard Bot Share Code': 'رمز مشاركة RockHard Bot',
+  'RockHard Bot System': 'نظام RockHard Bot',
+  'RockHard Bot was probably just updated. Reload the page to get the latest version.':
+    'الأغلب أن RockHard Bot تحدّث للتو. أعد تحميل الصفحة للحصول على آخر إصدار.',
   'No items found.': 'لا توجد عناصر.',
-  'No Paywalls': 'كل شيء مجاني',
   'No reason provided': 'لم يُذكر سبب',
   'No-Permission Message (Optional)': 'رسالة عدم وجود صلاحية (اختيارية)',
   'Non-Appealable Ban Reason Snippets': 'أسباب حظر لا يمكن الاعتراض عليها',
   None: 'بدون',
   'noPermissionMessage must be text.': 'يجب أن تكون رسالة عدم وجود صلاحية نصًا.',
-  'Not Added': 'غير مضاف',
   'Not specified': 'غير محدد',
   Notes: 'الملاحظات',
   'Nothing to fill in': 'لا يحتاج إلى تعبئة',
@@ -615,10 +604,9 @@ export const UI_ARABIC = {
   Open: 'مفتوح',
   'Open Link': 'فتح الرابط',
   'Open navigation': 'فتح القائمة',
-  'Open NightBot documentation for {name}': 'فتح شرح {name}',
-  'Open server dashboard': 'فتح لوحة تحكم السيرفر',
-  'Open with Ctrl+K (or Cmd+K) and prefix your query: * for Servers, > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.':
-    'افتح البحث بـ Ctrl+K (أو Cmd+K) وابدأ بأحد الرموز: * للسيرفرات، > للألوان واللغة، / للإضافات، # للإعدادات، ? للشروحات.',
+  'Open RockHard Bot documentation for {name}': 'فتح شرح {name}',
+  'Open with Ctrl+K (or Cmd+K) and prefix your query: > for Theme/Language Actions, / for Plugins, # for Settings, or ? for Documentation.':
+    'افتح البحث بـ Ctrl+K (أو Cmd+K) وابدأ بأحد الرموز: > للألوان واللغة، / للإضافات، # للإعدادات، ? للشروحات.',
   'Opens a link': 'فتح رابط',
   'Option {number}': 'الخيار {number}',
   Options: 'خيارات',
@@ -699,7 +687,6 @@ export const UI_ARABIC = {
   Reason: 'السبب',
   'Reason must be 1-1024 characters.': 'يجب أن يكون السبب من 1 إلى 1024 حرفًا.',
   'Recent 50 dashboard & command execution audit logs': 'آخر 50 عملية من لوحة التحكم والأوامر',
-  'Recent cases': 'آخر الحالات',
   'Recorded Ban Reason:': 'سبب الحظر المسجل:',
   'Recurring Reminder': 'تذكير متكرر',
   Red: 'أحمر',
@@ -753,7 +740,7 @@ export const UI_ARABIC = {
   'Role "{role}" has Administrator/Manage Server permissions. Only server administrators can configure it.':
     'لدى الرتبة "{role}" صلاحية المسؤول أو إدارة السيرفر، لذلك لا يمكن لغير الإداريين استخدامها هنا.',
   'Role "{role}" is at or above your highest role.': 'الرتبة "{role}" مساوية لأعلى رتبة لديك أو فوقها.',
-  'Role sits above NightBot': 'هذه الرتبة أعلى من رتبة NightBot',
+  'Role sits above RockHard Bot': 'هذه الرتبة أعلى من رتبة RockHard Bot',
   'Role Toggle': 'إعطاء رتبة أو إزالتها',
   'Role-Based Dashboard Access': 'دخول لوحة التحكم حسب الرتب',
   'roles must be a list of up to 25 entries.': 'يجب أن تكون roles قائمة من 25 عنصرًا كحد أقصى.',
@@ -763,7 +750,6 @@ export const UI_ARABIC = {
   'Rules Reminder': 'تذكير بالقوانين',
   'Run up to 5 nested built-in commands': 'تنفيذ حتى 5 أوامر جاهزة داخل الأمر',
   Sat: 'السبت',
-  Save: 'حفظ',
   'Save Command': 'حفظ الأمر',
   'Save Draft': 'حفظ المسودة',
   'Save Panel': 'حفظ اللوحة',
@@ -812,8 +798,6 @@ export const UI_ARABIC = {
   Softban: 'طرد مع حذف الرسائل',
   Softbans: 'مرات الطرد مع حذف الرسائل',
   'Something went wrong. Please try again.': 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
-  Spam: 'السبام',
-  'Spamming invites in #general': 'نشر روابط دعوات في #general',
   'Splits args on | instead of spaces': 'تقسيم الكلمات بعلامة | بدل المسافات',
   'Staff Application': 'طلب انضمام للإدارة',
   'Staff Approve or Reject Responses': 'موافقة الإدارة على الإجابات أو رفضها',
@@ -824,7 +808,6 @@ export const UI_ARABIC = {
   'Sticky if not bottom': 'إذا لم تكن آخر رسالة',
   'Sticky mode: {autoDeleteMode}': 'حذف الرسالة السابقة: {autoDeleteMode}',
   'Strip & Restore Roles on Role Mute': 'سحب الرتب عند الكتم وإعادتها بعده',
-  'Submit appeal': 'إرسال الطلب',
   'Submit Button Text': 'نص زر الإرسال',
   'Submitted form name': 'اسم النموذج المرسل',
   'Submitted suggestion text': 'نص الاقتراح',
@@ -879,7 +862,6 @@ export const UI_ARABIC = {
   'Thumbnail Accessory': 'صورة مصغرة بجانب النص',
   'Thumbnail image URL': 'رابط الصورة المصغرة',
   'Thumbnail URL': 'رابط الصورة المصغرة',
-  'Timeout 10m': 'تايم أوت 10 دقائق',
   Title: 'العنوان',
   'Title exceeds {EMBED_MAX_TITLE} characters.': 'العنوان أطول من {EMBED_MAX_TITLE} حرف.',
   'Title URL': 'رابط العنوان',
@@ -888,7 +870,7 @@ export const UI_ARABIC = {
   To: 'إلى',
   'Today at 12:00 PM': 'اليوم 12:00 م',
   Toggle: 'أخذ وإزالة',
-  'Toggle NightBot dashboard color theme': 'تغيير ألوان لوحة التحكم',
+  'Toggle RockHard Bot dashboard color theme': 'تغيير ألوان لوحة التحكم',
   'Too many requests. Please slow down.': 'طلبات كثيرة جدًا. يرجى الانتظار قليلًا.',
   'Total embed characters ({total}) exceed {EMBED_TOTAL_CHARS}.':
     'مجموع أحرف الإيمبد ({total}) يتجاوز {EMBED_TOTAL_CHARS}.',
@@ -951,15 +933,13 @@ export const UI_ARABIC = {
   'Welcome to {server.name}': 'مرحبًا بك في {server.name}',
   'Welcome to **{server.name}**!': 'مرحبًا بك في **{server.name}**!',
   'What is your age and time zone?': 'كم عمرك وما منطقتك الزمنية؟',
-  'What NightBot writes in Discord. Default messages change with it; messages you edited stay the same.':
-    'اللغة التي يكتب بها NightBot في ديسكورد. تتغير معها الرسائل الجاهزة، وتبقى الرسائل التي عدلتها كما هي.',
+  'What RockHard Bot writes in Discord. Default messages change with it; messages you edited stay the same.':
+    'اللغة التي يكتب بها RockHard Bot في ديسكورد. تتغير معها الرسائل الجاهزة، وتبقى الرسائل التي عدلتها كما هي.',
   'When Approved': 'عند القبول',
   'When Rejected': 'عند الرفض',
   'Who and What Is Blocked': 'الممنوعون والعبارات الممنوعة',
   'Who Can Answer': 'من يمكنه الإجابة',
   'Who reviewed it (review actions only)': 'من راجع الاقتراح (أزرار المراجعة فقط)',
-  'Why should we unban you?': 'لماذا يجب أن نفك حظرك؟',
-  'Why were you banned?': 'لماذا تم حظرك؟',
   'Why would you like to help moderate this community?': 'لماذا ترغب في المساعدة في إدارة هذا المجتمع؟',
   Wildcard: 'في أي مكان من الرسالة',
   'Window (Seconds)': 'المدة (بالثواني)',
@@ -976,7 +956,7 @@ export const UI_ARABIC = {
   'Your answers are too long.': 'إجاباتك طويلة جدًا.',
   'Your code has expired. Please start again.': 'انتهت صلاحية الرمز. يرجى البدء من جديد.',
   'Your Discord account must be {days} day(s) old.': 'حسابك في ديسكورد جديد جدًا. العمر المطلوب بالأيام: {days}.',
-  'youtube.com, nightbot.awtadlabs.com...': 'youtube.com, nightbot.awtadlabs.com...',
+  'youtube.com, hardpvp.awtadlabs.com...': 'youtube.com, hardpvp.awtadlabs.com...',
   '1 hour': 'ساعة',
   '1 day': 'يوم',
   'Custom message': 'رسالة مخصصة',
@@ -1034,10 +1014,10 @@ export const UI_ARABIC = {
   'Posted the warning': 'تم نشر التحذير',
   'Released, and gave the roles back': 'تم الإخراج من العزل وإعادة الرتب',
   'Loading Security...': 'جارٍ تحميل الحماية...',
-  'NightBot cannot protect everything yet': 'لا يستطيع NightBot حماية كل شيء بعد',
+  'RockHard Bot cannot protect everything yet': 'لا يستطيع RockHard Bot حماية كل شيء بعد',
   'Missing permissions: {permissions}.': 'الصلاحيات الناقصة: {permissions}.',
-  'People with these roles cannot be stopped, because the roles are not below the NightBot role: {roles}. In Discord, open Server Settings, then Roles, and drag NightBot to the top.':
-    'لا يمكن إيقاف أصحاب هذه الرتب: {roles}. السبب أنها ليست تحت رتبة NightBot. من إعدادات السيرفر في ديسكورد، افتح الرتب واسحب رتبة NightBot إلى الأعلى.',
+  'People with these roles cannot be stopped, because the roles are not below the RockHard Bot role: {roles}. In Discord, open Server Settings, then Roles, and drag RockHard Bot to the top.':
+    'لا يمكن إيقاف أصحاب هذه الرتب: {roles}. السبب أنها ليست تحت رتبة RockHard Bot. من إعدادات السيرفر في ديسكورد، افتح الرتب واسحب رتبة RockHard Bot إلى الأعلى.',
   Alerts: 'التنبيهات',
   'Security Log Channel': 'قناة سجل الحماية',
   'Roles to Ping in an Emergency': 'رتب يتم تنبيهها في الطوارئ',
@@ -1078,11 +1058,11 @@ export const UI_ARABIC = {
   'Rebuilding: {done} of {total}': 'إعادة البناء: {done} من {total}',
   'The last restore is finished': 'انتهت آخر عملية استعادة',
   'Restore progress': 'تقدم الاستعادة',
-  'Discord refused these: {names}. Check the NightBot role and its permissions, then try again.':
-    'رفض ديسكورد ما يلي: {names}. يرجى التأكد من رتبة NightBot وصلاحياته ثم المحاولة مرة أخرى.',
+  'Discord refused these: {names}. Check the RockHard Bot role and its permissions, then try again.':
+    'رفض ديسكورد ما يلي: {names}. يرجى التأكد من رتبة RockHard Bot وصلاحياته ثم المحاولة مرة أخرى.',
   'Saved Copies': 'النسخ المحفوظة',
-  'NightBot copies your server once a day and keeps the last 7 copies. A copy has the roles, channels, permissions, and settings. It does not have messages, or who had which role.':
-    'ينسخ NightBot سيرفرك مرة كل يوم ويحتفظ بآخر 7 نسخ. تحتوي النسخة على الرتب والقنوات والصلاحيات والإعدادات، ولا تحتوي على الرسائل أو رتب كل عضو.',
+  'RockHard Bot copies your server once a day and keeps the last 7 copies. A copy has the roles, channels, permissions, and settings. It does not have messages, or who had which role.':
+    'ينسخ RockHard Bot سيرفرك مرة كل يوم ويحتفظ بآخر 7 نسخ. تحتوي النسخة على الرتب والقنوات والصلاحيات والإعدادات، ولا تحتوي على الرسائل أو رتب كل عضو.',
   'Turn this plugin on to start the daily copies.': 'فعّل هذه الإضافة لبدء النسخ اليومي.',
   'No copies yet.': 'لا توجد نسخ بعد.',
   Daily: 'يومية',
@@ -1124,8 +1104,8 @@ export const UI_ARABIC = {
   'You cannot release yourself.': 'لا يمكنك إخراج نفسك من العزل.',
   'They had the role "{role}", which you cannot give. Ask someone with a higher role.':
     'كانت لديه الرتبة "{role}"، وليست لديك صلاحية إعطائها. يرجى طلب ذلك من صاحب رتبة أعلى.',
-  'Discord refused. Move the NightBot role above theirs and check its permissions.':
-    'رفض ديسكورد ذلك. يرجى نقل رتبة NightBot فوق رتبته والتأكد من الصلاحيات.',
+  'Discord refused. Move the RockHard Bot role above theirs and check its permissions.':
+    'رفض ديسكورد ذلك. يرجى نقل رتبة RockHard Bot فوق رتبته والتأكد من الصلاحيات.',
   'Pick and save a honeypot channel first.': 'اختر القناة الفخ واحفظ أولًا.',
   'Pick a channel and a role, then save, before posting.': 'اختر قناة ورتبة ثم احفظ قبل النشر.',
   'This link does not work any more. Go back to Discord and press the button again.':
@@ -1133,8 +1113,8 @@ export const UI_ARABIC = {
   'You are not in this server any more. Join it again first.': 'لم تعد في هذا السيرفر. يرجى دخوله من جديد أولًا.',
   'The check did not work. Please try again.': 'لم ينجح التحقق. يرجى المحاولة مرة أخرى.',
   'The check is not available right now. Try again in a minute.': 'التحقق غير متاح الآن. يرجى المحاولة بعد دقيقة.',
-  'NightBot could not let you in. Please tell the staff of the server.':
-    'لم يتمكن NightBot من إدخالك. يرجى إبلاغ إدارة السيرفر.',
+  'RockHard Bot could not let you in. Please tell the staff of the server.':
+    'لم يتمكن RockHard Bot من إدخالك. يرجى إبلاغ إدارة السيرفر.',
   'Turn this plugin on first.': 'فعّل هذه الإضافة أولًا.',
   'A restore is already running.': 'توجد عملية استعادة جارية.',
   'The website check needs the Cloudflare Turnstile keys in the .env file of the bot first.':
@@ -1146,8 +1126,8 @@ export const UI_ARABIC = {
   'Made a server backup by hand': 'نسخ السيرفر يدويًا',
   'Started restoring a server backup': 'بدء استعادة نسخة من السيرفر',
   'Deleted a server backup': 'حذف نسخة من السيرفر',
-  'NightBot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.':
-    'إعدادات NightBot تستخدم الآن القنوات والرتب الجديدة. الرسائل ليست جزءًا من النسخة، لذلك يرجى نشر لوحاتك من جديد، مثل رتب التفاعل أو رسالة التحقق.',
+  'RockHard Bot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.':
+    'إعدادات RockHard Bot تستخدم الآن القنوات والرتب الجديدة. الرسائل ليست جزءًا من النسخة، لذلك يرجى نشر لوحاتك من جديد، مثل رتب التفاعل أو رسالة التحقق.',
   'Closing and Access': 'الإغلاق والوصول',
   'Transcript Channel': 'قناة حفظ المحادثات',
   'The conversation of every closed ticket is posted here. Pick a channel only staff can see.':
@@ -1202,8 +1182,8 @@ export const UI_ARABIC = {
   Older: 'الأقدم',
   'Updated the panel': 'تم تحديث اللوحة',
   'Posted the panel': 'تم نشر اللوحة',
-  'NightBot needs these permissions for tickets: {permissions}.':
-    'يحتاج NightBot إلى هذه الصلاحيات للتذاكر: {permissions}.',
+  'RockHard Bot needs these permissions for tickets: {permissions}.':
+    'يحتاج RockHard Bot إلى هذه الصلاحيات للتذاكر: {permissions}.',
   Setup: 'الإعداد',
   'Loading Tickets...': 'جارٍ تحميل التذاكر...',
   'View Channels': 'عرض القنوات',
@@ -1214,8 +1194,8 @@ export const UI_ARABIC = {
   'Pick a channel for this panel and save before posting.': 'اختر قناة لهذه اللوحة واحفظ قبل النشر.',
   'Pick at least one ticket type for this panel and save before posting.':
     'اختر نوعًا واحدًا على الأقل لهذه اللوحة واحفظ قبل النشر.',
-  "Discord refused this message. Check NightBot's permissions in that channel, and the emojis on the buttons.":
-    'رفض ديسكورد هذه الرسالة. يرجى التأكد من صلاحيات NightBot في تلك القناة ومن الإيموجي على الأزرار.',
+  "Discord refused this message. Check RockHard Bot's permissions in that channel, and the emojis on the buttons.":
+    'رفض ديسكورد هذه الرسالة. يرجى التأكد من صلاحيات RockHard Bot في تلك القناة ومن الإيموجي على الأزرار.',
   'Posted a ticket panel': 'نشر لوحة تذاكر',
   'This file is not a picture your browser can open.': 'هذا الملف ليس صورة يستطيع متصفحك فتحها.',
   Background: 'الخلفية',
@@ -1231,8 +1211,8 @@ export const UI_ARABIC = {
   'A picture with the avatar and name of the member.': 'صورة فيها صورة العضو واسمه.',
   'Big Text': 'النص الكبير',
   'Small Text': 'النص الصغير',
-  'NightBot cannot draw cards right now. It sends text instead until it can.':
-    'لا يستطيع NightBot رسم البطاقات الآن، ويرسل نصًا بدلًا منها إلى أن يستطيع.',
+  'RockHard Bot cannot draw cards right now. It sends text instead until it can.':
+    'لا يستطيع RockHard Bot رسم البطاقات الآن، ويرسل نصًا بدلًا منها إلى أن يستطيع.',
   'There are too many pictures. Remove one from a card, save, and try again in an hour.':
     'عدد الصور كبير جدًا. أزل صورة من إحدى البطاقات واحفظ، ثم حاول مرة أخرى بعد ساعة.',
   'This picture cannot be used. Please try another one.': 'لا يمكن استخدام هذه الصورة. يرجى تجربة صورة أخرى.',
@@ -1275,15 +1255,15 @@ export const UI_ARABIC = {
   'For the /giveaway command. Moderators always can.': 'لاستخدام أمر /giveaway. المشرفون يستطيعون ذلك دائمًا.',
   'Tell Winners in a DM Too': 'إخبار الفائزين في رسالة خاصة أيضًا',
   'Loading the Invite Tracker...': 'جارٍ تحميل متتبع الدعوات...',
-  'NightBot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.':
-    'يحتاج NightBot إلى صلاحية إدارة السيرفر لرؤية الدعوات. حتى ذلك الوقت لا يمكنه معرفة من دعا كل عضو.',
+  'RockHard Bot needs the permission Manage Server to see invites. Until then it cannot tell who invited whom.':
+    'يحتاج RockHard Bot إلى صلاحية إدارة السيرفر لرؤية الدعوات. حتى ذلك الوقت لا يمكنه معرفة من دعا كل عضو.',
   'Shows who invited each new member.': 'تعرض من دعا كل عضو جديد.',
   'Younger accounts count as fake and give no credit.': 'الحسابات الأحدث من ذلك تُعد وهمية ولا تُحتسب.',
   'An invite stops counting when the member leaves. In your join message you can write {inviter} for who invited them, and {uses} for how many people that is now.':
     'تتوقف الدعوة عن الاحتساب عند مغادرة العضو. يمكنك في رسالة الترحيب كتابة {inviter} لذكر الداعي و {uses} لعدد من دعاهم حتى الآن.',
   'Most Invites': 'الأكثر دعوة للأعضاء',
-  'Nobody has invited anyone yet. NightBot counts from the moment this plugin is on.':
-    'لم يدعُ أحد أي عضو بعد. يبدأ NightBot العد من لحظة تفعيل هذه الإضافة.',
+  'Nobody has invited anyone yet. RockHard Bot counts from the moment this plugin is on.':
+    'لم يدعُ أحد أي عضو بعد. يبدأ RockHard Bot العد من لحظة تفعيل هذه الإضافة.',
   'Who invited the new member (join message, Invite Tracker on)':
     'من دعا العضو الجديد (في رسالة الترحيب، عند تفعيل متتبع الدعوات)',
   'How many people the inviter brought in': 'عدد من دعاهم صاحب الدعوة',
@@ -1345,8 +1325,8 @@ export const UI_ARABIC = {
   'Members with a role': 'أصحاب رتبة معينة',
   'Move Members': 'نقل الأعضاء',
   Connect: 'الاتصال',
-  'Discord refused. Check that NightBot may manage channels and roles.':
-    'رفض ديسكورد ذلك. يرجى التأكد من أن NightBot يملك صلاحية إدارة القنوات والرتب.',
+  'Discord refused. Check that RockHard Bot may manage channels and roles.':
+    'رفض ديسكورد ذلك. يرجى التأكد من أن RockHard Bot يملك صلاحية إدارة القنوات والرتب.',
   'Made a voice channel': 'إنشاء قناة صوتية',
   'The name of a counter needs {count} where the number goes.': 'يحتاج اسم العداد إلى {count} في مكان الرقم.',
   '{creator} posted a new video: **{title}**\n{url}': 'نشر {creator} مقطعًا جديدًا: **{title}**\n{url}',
@@ -1364,8 +1344,8 @@ export const UI_ARABIC = {
   'You follow no account yet.': 'لا تتابع أي حساب بعد.',
   'Send a Test': 'إرسال تجربة',
   'Stop following {name}': 'إيقاف متابعة {name}',
-  'NightBot could not check this account the last time. It keeps trying.':
-    'لم يتمكن NightBot من فحص هذا الحساب في المرة الأخيرة، وسيستمر في المحاولة.',
+  'RockHard Bot could not check this account the last time. It keeps trying.':
+    'لم يتمكن RockHard Bot من فحص هذا الحساب في المرة الأخيرة، وسيستمر في المحاولة.',
   'Without a channel, nothing is posted.': 'بدون قناة لن يتم نشر أي شيء.',
   'You can write {creator}, {title}, {url}, and for streams {category}.':
     'يمكنك كتابة {creator} و {title} و {url}، وللبثوث {category}.',
@@ -1399,6 +1379,6 @@ export const UI_ARABIC = {
   'Only server administrators can change auto-purge.': 'لا يغيّر المسح التلقائي إلا إداريو السيرفر.',
   'A slash command name needs small letters, numbers, - or _ only.':
     'اسم أمر السلاش يقبل الأحرف الصغيرة والأرقام و - أو _ فقط.',
-  'NightBot already has a slash command with this name.': 'يوجد لدى NightBot أمر سلاش بهذا الاسم.',
+  'RockHard Bot already has a slash command with this name.': 'يوجد لدى RockHard Bot أمر سلاش بهذا الاسم.',
   'A server can have 50 slash custom commands.': 'الحد الأقصى 50 أمر سلاش مخصصًا لكل سيرفر.',
 } as const satisfies Record<string, string>;

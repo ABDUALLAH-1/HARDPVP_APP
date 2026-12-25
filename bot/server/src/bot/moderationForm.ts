@@ -6,7 +6,7 @@ import { buildModal, readModal, type ModalField } from './modalForm.js';
 type FormCommand = 'ban' | 'mute';
 type Settings = Pick<GuildConfigDoc, 'core' | 'moderation'>;
 
-const FORM_ID = /^nb_mod:(ban|mute):(\d+)$/;
+const FORM_ID = /^rh_mod:(ban|mute):(\d+)$/;
 
 export function moderationFormFields(command: FormCommand, config: Settings): ModalField[] {
   const { requireReasons, requireMuteDuration } = config.moderation;
@@ -26,7 +26,7 @@ export function buildModerationForm(command: string, targetId: string, config: S
   if (command !== 'ban' && command !== 'mute') return null;
   const fields = moderationFormFields(command, config);
   if (!fields.some((field) => field.required)) return null;
-  return buildModal(`nb_mod:${command}:${targetId}`, tr(config, command === 'ban' ? 'Ban User' : 'Mute User'), fields);
+  return buildModal(`rh_mod:${command}:${targetId}`, tr(config, command === 'ban' ? 'Ban User' : 'Mute User'), fields);
 }
 
 /** The submitted form as the command it stands for, or null when it is another form. */

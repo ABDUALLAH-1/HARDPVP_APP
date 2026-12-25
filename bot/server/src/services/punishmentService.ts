@@ -1,4 +1,4 @@
-import type { AutoPunishRule } from '@nightbot/shared';
+import type { AutoPunishRule } from '@rockhard/shared';
 import type { Guild } from 'discord.js';
 import { safeApplyTimeout } from '../bot/plugins/automodEngine.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
@@ -13,8 +13,8 @@ const DEFAULT_BAN_MS = 86_400_000;
 const SOFTBAN_DELETE_SECONDS = 86_400;
 
 /**
- * Carries out a punishment NightBot decided on itself (Automod repeat offenders, Auto Punish) and
- * records its Case. Returns false, with no Case, when NightBot is not able to do it.
+ * Carries out a punishment RockHard Bot decided on itself (Automod repeat offenders, Auto Punish) and
+ * records its Case. Returns false, with no Case, when RockHard Bot is not able to do it.
  */
 export async function applyAutomaticPunishment(input: {
   guild: Guild;
@@ -85,7 +85,7 @@ export async function applyAutomaticPunishment(input: {
       }
     }
   } catch (err) {
-    console.error(`[NightBot] Automatic ${action} failed in guild ${guild.id}:`, err);
+    console.error(`[RockHard Bot] Automatic ${action} failed in guild ${guild.id}:`, err);
     return false;
   }
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Label, toast } from '@heroui/react';
 import { Send, TriangleAlert } from 'lucide-react';
-import type { JoinVerificationConfig } from '@nightbot/shared';
+import type { JoinVerificationConfig } from '@rockhard/shared';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField, SelectField, SwitchField, TextField } from '../../components/common/fields.js';
@@ -37,7 +37,7 @@ export function JoinVerificationPage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Join Verification...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('How to Set It Up')}</Card.Title>
             </Card.Header>
@@ -55,7 +55,7 @@ export function JoinVerificationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 label={tx('The Check')}
@@ -108,7 +108,7 @@ export function JoinVerificationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <SwitchField
                 label={tx('Remove People Who Never Check In')}
@@ -128,7 +128,7 @@ export function JoinVerificationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <Card.Title>{tx('The Message')}</Card.Title>
               <Button

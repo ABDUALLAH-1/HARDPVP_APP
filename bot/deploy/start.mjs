@@ -1,4 +1,4 @@
-// Entry point on the server (`node .`): installs a newer release if there is one, then starts NightBot.
+// Entry point on the server (`node .`): installs a newer release if there is one, then starts RockHard Bot.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,7 +19,7 @@ function deploySettings() {
   const read = (name) => (process.env[name] ?? file[name] ?? '').trim();
   return {
     token: read('DEPLOY_GITHUB_TOKEN'),
-    repo: read('DEPLOY_GITHUB_REPO') || 'abduallah-1/nightbot',
+    repo: read('DEPLOY_GITHUB_REPO') || 'abduallah-1/HARDPVP_APP',
     apiBase: read('DEPLOY_GITHUB_API') || undefined,
   };
 }

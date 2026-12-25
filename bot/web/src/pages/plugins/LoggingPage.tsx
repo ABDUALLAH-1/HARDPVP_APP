@@ -8,7 +8,7 @@ import {
   type LoggingConfig,
   type LoggingEventConfig,
   type LoggingEventKey,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -20,7 +20,7 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx, txListed, txOptions } from '../../i18n/tx.js';
 
 const COLOR_MODES = [
-  ['default', 'NightBot blue'],
+  ['default', 'RockHard Bot blue'],
   ['specific', 'A color I pick'],
   ['random', 'Random'],
 ] as const;
@@ -75,7 +75,7 @@ function EventOptions({
           {config.colorMode === 'specific' && (
             <TextField
               label={tx('Color Code')}
-              placeholder="#3b82f6"
+              placeholder="#5de0e6"
               maxLength={7}
               value={config.embedColor ?? ''}
               onChange={(embedColor) => onChange({ embedColor })}
@@ -118,7 +118,7 @@ export function LoggingPage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Logging configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Default Log Channel')}</Label>
@@ -178,7 +178,7 @@ export function LoggingPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>{tx('Private Channel Log Isolation Rules')}</Card.Title>
               <Button
@@ -252,7 +252,7 @@ export function LoggingPage() {
                 {LOG_EVENTS.filter((ev) => ev.group === group.id).map((ev) => {
                   const cfg = data.events[ev.key] ?? { enabled: false };
                   return (
-                    <Card key={ev.key} className="nb-glow-card">
+                    <Card key={ev.key} className="rh-glow-card">
                       <Card.Content className="space-y-3 p-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-sm">{txListed(ev.label)}</span>

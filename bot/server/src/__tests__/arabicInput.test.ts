@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for Discord objects */
-import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, CustomCommandSchema, findArabicCommand } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, CustomCommandSchema, findArabicCommand } from '@rockhard/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ cfg: {} as any, custom: null as string | null }));

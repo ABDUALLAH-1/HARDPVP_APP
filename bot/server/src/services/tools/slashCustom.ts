@@ -1,4 +1,4 @@
-import { BUILT_IN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS } from '@rockhard/shared';
 import {
   ApplicationCommandType,
   InteractionContextType,
@@ -19,7 +19,7 @@ export function slashNameProblem(name: string): string | null {
   if (!SLASH_NAME.test(name) || name !== name.toLowerCase()) {
     return 'A slash command name needs small letters, numbers, - or _ only.';
   }
-  return taken.has(name) ? 'NightBot already has a slash command with this name.' : null;
+  return taken.has(name) ? 'RockHard Bot already has a slash command with this name.' : null;
 }
 
 interface Row {
@@ -77,7 +77,7 @@ export function syncSlashCommands(guild: Guild): Promise<void> {
   // One at a time per server, so an older list cannot land after a newer one.
   const next = (running.get(guild.id) ?? Promise.resolve())
     .then(() => syncGuild(guild))
-    .catch((err) => console.warn(`[NightBot] Could not set slash commands in ${guild.id}:`, err?.message ?? err));
+    .catch((err) => console.warn(`[RockHard Bot] Could not set slash commands in ${guild.id}:`, err?.message ?? err));
   running.set(guild.id, next);
   return next;
 }

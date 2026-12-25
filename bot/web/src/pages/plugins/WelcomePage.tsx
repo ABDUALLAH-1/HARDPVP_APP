@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import { CARD_TEXT_LIMITS, type WelcomeCard, type WelcomeConfig, type WelcomeMessageItem } from '@nightbot/shared';
+import { CARD_TEXT_LIMITS, type WelcomeCard, type WelcomeConfig, type WelcomeMessageItem } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { CardStyleEditor, DEFAULT_CARD_STYLE } from '../../components/common/CardStyleEditor.js';
@@ -73,7 +73,7 @@ export function WelcomePage() {
         embed: {
           title: tx('Welcome to {server.name}'),
           description: tx('You are our #{server.membersSuffix} member!'),
-          color: '#3b82f6',
+          color: '#5de0e6',
         },
         allowMentions: true,
       },
@@ -88,7 +88,7 @@ export function WelcomePage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Welcome settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Autoroles & Screening')}</Card.Title>
             </Card.Header>
@@ -142,7 +142,7 @@ export function WelcomePage() {
           </div>
 
           {data.messages.map((item, idx) => (
-            <Card key={item.id} className="nb-glow-card">
+            <Card key={item.id} className="rh-glow-card">
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <select

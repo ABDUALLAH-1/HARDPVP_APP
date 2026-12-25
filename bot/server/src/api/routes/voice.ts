@@ -6,7 +6,7 @@ import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
 
-/** What NightBot needs for voice channels, by the name Discord shows. */
+/** What RockHard Bot needs for voice channels, by the name Discord shows. */
 const NEEDED: Array<[bigint, string]> = [
   [PermissionFlagsBits.ManageChannels, 'Manage Channels'],
   [PermissionFlagsBits.ManageRoles, 'Manage Roles'],
@@ -69,7 +69,7 @@ export async function registerVoiceRoutes(app: FastifyInstance, discordClient: C
       } catch {
         return reply.code(400).send({
           error: 'CANNOT_CREATE',
-          message: 'Discord refused. Check that NightBot may manage channels and roles.',
+          message: 'Discord refused. Check that RockHard Bot may manage channels and roles.',
         });
       }
     }

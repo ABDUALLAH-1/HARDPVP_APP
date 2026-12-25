@@ -1,5 +1,5 @@
 import type { Message } from 'discord.js';
-import type { AutoReplyTriggerType, MessagePayload } from '@nightbot/shared';
+import type { AutoReplyTriggerType, MessagePayload } from '@rockhard/shared';
 import { AutoReplyModel } from '../../db/models/Automation.js';
 import { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';

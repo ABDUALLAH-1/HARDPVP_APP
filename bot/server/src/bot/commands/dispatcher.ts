@@ -9,7 +9,7 @@ import {
   type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, findArabicCommand } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, findArabicCommand } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
@@ -152,7 +152,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   const cfg = await getGuildConfig(message.guild.id);
   if (!cfg.core.enablePrefixCommands) return false;
 
-  const prefix = cfg.core.prefix || 'n!';
+  const prefix = cfg.core.prefix || 'h!';
   if (!message.content.startsWith(prefix)) return false;
 
   const body = message.content.slice(prefix.length).trim();
@@ -325,7 +325,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
   const form = commandForm(commandName, built.args, cfg);
   if (form) {
-    // A form can only be opened instead of "NightBot is thinking…". Submitting it runs all permission checks.
+    // A form can only be opened instead of "RockHard Bot is thinking…". Submitting it runs all permission checks.
     await interaction.showModal(form);
     return;
   }
@@ -373,7 +373,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
   const handled = await executeBuiltInCommand(ctx);
   if (!responded) {
-    // Never leave "NightBot is thinking…" hanging.
+    // Never leave "RockHard Bot is thinking…" hanging.
     await interaction
       .editReply({ content: handled ? tr(ctx.config, 'Done.') : tr(ctx.config, 'This command is not available.') })
       .catch(() => null);

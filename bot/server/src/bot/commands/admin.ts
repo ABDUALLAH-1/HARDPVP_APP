@@ -1,12 +1,12 @@
 import { PermissionsBitField, type TextChannel } from 'discord.js';
-import { PLUGINS_REGISTRY, type AutomodFilterKey } from '@nightbot/shared';
+import { PLUGINS_REGISTRY, type AutomodFilterKey } from '@rockhard/shared';
 import { evaluateAutomodMessage, type AutomodRuntimeState } from '../plugins/automodEngine.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { assertRoleSafety } from '../../services/permissionService.js';
 import { securityHealth } from '../../services/securityHealth.js';
 import { countDestructiveAction } from '../plugins/antiNuke.js';
 import {
-  buildNightEmbed,
+  buildBotEmbed,
   dashboardUrlForGuild,
   isMemberAdmin,
   parseSnowflake,
@@ -42,14 +42,14 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         return true;
       }
       await updateGuildConfig(guild.id, { $set: { 'core.prefix': next } });
-      await ctx.reply(tr(config, 'Updated NightBot prefix to `{next}`.', { next }));
+      await ctx.reply(tr(config, 'Updated RockHard Bot prefix to `{next}`.', { next }));
       return true;
     }
 
     case 'dashboard': {
       const q = args.join(' ').trim().toLowerCase();
       if (!q) {
-        await ctx.reply(tr(config, 'Open NightBot Dashboard: {value}', { value: dashboardUrlForGuild(guild.id) }));
+        await ctx.reply(tr(config, 'Open RockHard Bot Dashboard: {value}', { value: dashboardUrlForGuild(guild.id) }));
         return true;
       }
       const match = PLUGINS_REGISTRY.find((p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q));
@@ -59,7 +59,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
               defaultName: trListed(config, match.defaultName),
               value: dashboardUrlForGuild(guild.id, `/${match.slug}`),
             })
-          : tr(config, 'NightBot Dashboard: {value}', { value: dashboardUrlForGuild(guild.id) })
+          : tr(config, 'RockHard Bot Dashboard: {value}', { value: dashboardUrlForGuild(guild.id) })
       );
       return true;
     }
@@ -71,8 +71,8 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       if (!me?.permissions.has(PermissionsBitField.Flags.ManageMessages)) missing.push(tr(config, 'Manage Messages'));
       const enabledCount = Object.values(config.enabledPlugins ?? {}).filter(Boolean).length;
       await ctx.reply({
-        embed: buildNightEmbed(
-          tr(config, 'NightBot Diagnostics'),
+        embed: buildBotEmbed(
+          tr(config, 'RockHard Bot Diagnostics'),
           `${tr(
             config,
             '**Bot Highest Role Position:** {botHighestPos}\n**Enabled Plugins:** {enabledCount}/{count}\n**Missing Core Permissions:** {value}',
@@ -86,7 +86,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
             health.rolesOutOfReach.length > 0
               ? `\n${tr(
                   config,
-                  '⚠️ **NightBot cannot stop people with these roles**, because they are not below its own: {roles}. Move the NightBot role to the top of the role list.',
+                  '⚠️ **RockHard Bot cannot stop people with these roles**, because they are not below its own: {roles}. Move the RockHard Bot role to the top of the role list.',
                   { roles: health.rolesOutOfReach.slice(0, 20).join(', ') }
                 )}`
               : ''
@@ -101,7 +101,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         .map((id) => (guild.roles.cache.has(id) ? `<@&${id}>` : `\`${id}\``))
         .join(', ');
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(config, 'Configured Moderator Roles'),
           roles || tr(config, 'No explicit moderator roles configured yet.')
         ),
@@ -112,12 +112,12 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
     case 'nick': {
       const target = await resolveGuildMember(guild, args[0]);
       if (!target) {
-        await ctx.reply(tr(config, 'Specify a member (or NightBot) to rename.'));
+        await ctx.reply(tr(config, 'Specify a member (or RockHard Bot) to rename.'));
         return true;
       }
       const nextNick = args.slice(1).join(' ').trim() || null;
       if (!target.manageable) {
-        await ctx.reply(tr(config, 'NightBot cannot change that member’s nickname due to role hierarchy.'));
+        await ctx.reply(tr(config, 'RockHard Bot cannot change that member’s nickname due to role hierarchy.'));
         return true;
       }
       await target.setNickname(nextNick, tr(config, 'Changed by {user}', { user: ctx.authorTag }));
@@ -246,7 +246,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         .slice(0, 25)
         .map((r) => `<@&${r.id}> (${r.members.size})`);
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(config, 'Server Roles ({count})', { count: guild.roles.cache.size - 1 }),
           list.join('\n') || tr(config, 'None matched.')
         ),
@@ -263,7 +263,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       }
       const mems = [...role.members.values()].slice(0, 30).map((m) => `<@${m.id}> (${m.user.username})`);
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(config, 'Members in {name} ({count})', { name: role.name, count: role.members.size }),
           mems.join('\n') || tr(config, 'No members.')
         ),
@@ -315,7 +315,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
 
     case 'say': {
       let useEmbed = false;
-      let colorHex = '#3b82f6';
+      let colorHex = '#5de0e6';
       let targetChId = ctx.channelId;
       const rest: string[] = [];
       for (let i = 0; i < args.length; i++) {
@@ -332,14 +332,14 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       }
       const msg = rest.join(' ').trim();
       if (!msg) {
-        await ctx.reply(tr(config, 'Provide a message for NightBot to say.'));
+        await ctx.reply(tr(config, 'Provide a message for RockHard Bot to say.'));
         return true;
       }
       const ch = await guild.channels.fetch(targetChId).catch(() => null);
       if (ch && ch.isTextBased() && !ch.isDMBased()) {
         await ch.send(
           useEmbed
-            ? { embeds: [buildNightEmbed('', msg, colorHex).setTitle(null)] }
+            ? { embeds: [buildBotEmbed('', msg, colorHex).setTitle(null)] }
             : { content: msg, allowedMentions: { parse: ['users', 'roles'] } }
         );
       }

@@ -137,7 +137,7 @@ function setup(over: any = {}, types: any[] = [type()]) {
         c.sent.push(m);
         history.push({
           id: m.id,
-          author: { id: BOT, username: 'NightBot', bot: true },
+          author: { id: BOT, username: 'RockHard Bot', bot: true },
           member: null,
           createdTimestamp: Date.now(),
           editedTimestamp: null,
@@ -248,7 +248,7 @@ function setup(over: any = {}, types: any[] = [type()]) {
     };
     return handleTicketInteraction(i).then(() => ({ text: replies.map((r) => r.content).join('|'), replies, modals }));
   };
-  const open = (userId = SARA, typeId = 'support') => interact('button', `nb_tk_open:${typeId}`, userId);
+  const open = (userId = SARA, typeId = 'support') => interact('button', `rh_tk_open:${typeId}`, userId);
   const command = async (channel: any, member: any, text: string) => {
     const replies: string[] = [];
     await executeTicketCommand({
@@ -288,7 +288,7 @@ beforeEach(() => {
 });
 
 describe('opening a Ticket', () => {
-  it('makes a channel only the member, the staff, and NightBot can see', async () => {
+  it('makes a channel only the member, the staff, and RockHard Bot can see', async () => {
     const s = setup({}, [type({ categoryId: CATEGORY })]);
     const { text } = await s.open();
     const channel = s.ticketChannel();
@@ -336,9 +336,9 @@ describe('opening a Ticket', () => {
     const s = setup({}, [type({ questions })]);
     const { modals, text } = await s.open();
     expect(text).toBe('');
-    expect(modals[0]).toMatchObject({ custom_id: 'nb_tk_form:support', title: 'Support' });
+    expect(modals[0]).toMatchObject({ custom_id: 'rh_tk_form:support', title: 'Support' });
     expect(db.tickets).toEqual([]);
-    await s.interact('form', 'nb_tk_form:support', SARA, { fields: { getTextInputValue: () => '@everyone #55' } });
+    await s.interact('form', 'rh_tk_form:support', SARA, { fields: { getTextInputValue: () => '@everyone #55' } });
     const [first] = s.ticketChannel().sent;
     expect(first.embeds[1].toJSON().description).toBe('**Your order?**\n@everyone #55');
     expect(first.content).not.toContain('everyone');
@@ -347,7 +347,7 @@ describe('opening a Ticket', () => {
   it('posts very long answers one by one, so Discord does not refuse the message', async () => {
     const questions = [1, 2, 3, 4, 5].map((n) => ({ id: `q${n}`, type: 'paragraph', label: `Q${n}`, required: true }));
     const s = setup({}, [type({ questions })]);
-    await s.interact('form', 'nb_tk_form:support', SARA, { fields: { getTextInputValue: () => 'x'.repeat(2000) } });
+    await s.interact('form', 'rh_tk_form:support', SARA, { fields: { getTextInputValue: () => 'x'.repeat(2000) } });
     expect(s.ticketChannel().sent).toHaveLength(6);
     for (const m of s.ticketChannel().sent) {
       const size = m.embeds.reduce((sum: number, e: any) => sum + JSON.stringify(e.toJSON()).length, 0);
@@ -362,7 +362,7 @@ describe('opening a Ticket', () => {
         throw new Error('no such field');
       },
     };
-    const { text } = await s.interact('form', 'nb_tk_form:support', SARA, { fields });
+    const { text } = await s.interact('form', 'rh_tk_form:support', SARA, { fields });
     expect(text).toBe('The questions have changed. Please press the button again.');
     expect(db.tickets).toEqual([]);
   });
@@ -425,7 +425,7 @@ describe('claiming', () => {
     const s = setup();
     await s.open();
     const channel = s.ticketChannel();
-    const press = (userId: string) => s.interact('button', 'nb_tk_claim', userId, { channel });
+    const press = (userId: string) => s.interact('button', 'rh_tk_claim', userId, { channel });
     expect((await press(SARA)).text).toBe('Only staff can claim a ticket.');
     expect((await press(STAFF)).text).toBe(`<@${STAFF}> now handles this ticket.`);
     expect(channel.edits.at(-1).components[0].toJSON().components[0].label).toBe('Handled by helper');
@@ -439,14 +439,14 @@ describe('claiming', () => {
 
 describe('closing', () => {
   const close = (s: ReturnType<typeof setup>, userId: string, channel: any, reason = '') =>
-    s.interact('form', 'nb_tk_close_form', userId, { channel, fields: { getTextInputValue: () => reason } });
+    s.interact('form', 'rh_tk_close_form', userId, { channel, fields: { getTextInputValue: () => reason } });
 
   it('asks for a reason, saves the conversation for staff and member, then deletes the channel', async () => {
     const s = setup();
     await s.open();
     const channel = s.ticketChannel();
     channel.write(SARA, 'my secret problem');
-    expect((await s.interact('button', 'nb_tk_close', SARA, { channel })).modals).toHaveLength(1);
+    expect((await s.interact('button', 'rh_tk_close', SARA, { channel })).modals).toHaveLength(1);
     expect(channel.deleted).toBe(false);
     await close(s, STAFF, channel, 'solved');
     const [record] = s.log.sent;
@@ -498,7 +498,7 @@ describe('closing', () => {
     await s.open();
     const channel = s.ticketChannel();
     for (const who of [SARA, OTHER]) {
-      expect((await s.interact('button', 'nb_tk_close', who, { channel })).text).toBe(
+      expect((await s.interact('button', 'rh_tk_close', who, { channel })).text).toBe(
         'Only staff can close this ticket.'
       );
       expect((await close(s, who, channel)).text).toBe('Only staff can close this ticket.');
@@ -573,7 +573,7 @@ describe('Tickets that end in another way', () => {
     expect((await s.open()).text).toMatch(/ready/);
   });
 
-  it('works the same when NightBot was offline, and after a crash while closing or opening', async () => {
+  it('works the same when RockHard Bot was offline, and after a crash while closing or opening', async () => {
     const s = setup({}, [type(), type({ id: 'b' }), type({ id: 'c' })]);
     await s.open();
     await s.open(SARA, 'b');
@@ -627,7 +627,7 @@ describe('ticket panels', () => {
     const channel = s.addChannel({ name: 'help' });
     expect(await postTicketPanel(s.guild, channel, db.cfg, panel())).toBe('posted');
     const buttons = channel.sent[0].components[0].toJSON().components;
-    expect(buttons.map((b: any) => b.custom_id)).toEqual(['nb_tk_open:support', 'nb_tk_open:other']);
+    expect(buttons.map((b: any) => b.custom_id)).toEqual(['rh_tk_open:support', 'rh_tk_open:other']);
     expect(await postTicketPanel(s.guild, channel, db.cfg, panel())).toBe('updated');
     expect(channel.sent).toHaveLength(1);
   });

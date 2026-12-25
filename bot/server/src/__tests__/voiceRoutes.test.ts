@@ -83,10 +83,10 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: any) =>
-  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { nb_session: 's' }, payload });
+  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { rh_session: 's' }, payload });
 
 describe('the Voice page', () => {
-  it('shows what is open and what NightBot is missing', async () => {
+  it('shows what is open and what RockHard Bot is missing', async () => {
     state.open = [
       { channelId: CHANNEL, ownerId: USER, locked: true, hidden: false },
       { channelId: 'gone', ownerId: USER },

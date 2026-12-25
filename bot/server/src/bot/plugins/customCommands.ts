@@ -1,6 +1,6 @@
 import { tr, trDuration } from '../../i18n/index.js';
 import type { Message, MessageCreateOptions } from 'discord.js';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';

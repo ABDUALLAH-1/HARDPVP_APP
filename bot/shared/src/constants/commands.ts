@@ -20,7 +20,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'docs',
     category: 'information',
-    description: 'Search and link directly to NightBot documentation articles.',
+    description: 'Search and link directly to RockHard Bot documentation articles.',
     defaultAliases: [],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -30,7 +30,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'help',
     category: 'information',
-    description: 'View NightBot command categories, command help, or custom commands.',
+    description: 'View RockHard Bot command categories, command help, or custom commands.',
     defaultAliases: ['commands', 'cmds'],
     defaultPermission: 'everyone',
     canDisable: false,
@@ -40,7 +40,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'info',
     category: 'information',
-    description: 'Display NightBot version, guild statistics, and quick links.',
+    description: 'Display RockHard Bot version, guild statistics, and quick links.',
     defaultAliases: ['botinfo', 'about'],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -50,7 +50,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'ping',
     category: 'information',
-    description: 'Check NightBot gateway latency in seconds or milliseconds.',
+    description: 'Check RockHard Bot gateway latency in seconds or milliseconds.',
     defaultAliases: ['latency'],
     defaultPermission: 'everyone',
     canDisable: false,
@@ -60,7 +60,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'plugins',
     category: 'information',
-    description: 'List NightBot plugins for this server and filter enabled or disabled plugins.',
+    description: 'List RockHard Bot plugins for this server and filter enabled or disabled plugins.',
     defaultAliases: [],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -80,7 +80,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'status',
     category: 'information',
-    description: 'Show current operational status of NightBot, Database, and Gateway.',
+    description: 'Show current operational status of RockHard Bot, Database, and Gateway.',
     defaultAliases: [],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -90,7 +90,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'uptime',
     category: 'information',
-    description: 'Check how long NightBot has been online continuously.',
+    description: 'Check how long RockHard Bot has been online continuously.',
     defaultAliases: ['up'],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -124,7 +124,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'clean',
     category: 'moderation',
-    description: 'Clean recent NightBot messages from the current channel.',
+    description: 'Clean recent RockHard Bot messages from the current channel.',
     defaultAliases: [],
     defaultPermission: 'moderator',
     canDisable: true,
@@ -152,7 +152,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     canDisable: true,
     pluginId: 'moderation',
     usages: ['inviteinfo <invite>'],
-    examples: ['inviteinfo discord.gg/nightbot'],
+    examples: ['inviteinfo discord.gg/rockhard'],
   },
   {
     name: 'kick',
@@ -179,7 +179,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'locked',
     category: 'moderation',
-    description: 'View channels currently locked by NightBot.',
+    description: 'View channels currently locked by RockHard Bot.',
     defaultAliases: [],
     defaultPermission: 'moderator',
     canDisable: true,
@@ -415,12 +415,12 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     defaultPermission: 'admin',
     canDisable: true,
     usages: ['addrole <name> [hexColor]'],
-    examples: ['addrole VIP #3b82f6'],
+    examples: ['addrole VIP #5de0e6'],
   },
   {
     name: 'dashboard',
     category: 'admin',
-    description: 'Generate a direct link to the NightBot web dashboard or a specific plugin.',
+    description: 'Generate a direct link to the RockHard Bot web dashboard or a specific plugin.',
     defaultAliases: ['plugin', 'dash'],
     defaultPermission: 'admin',
     canDisable: true,
@@ -440,7 +440,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'diagnose',
     category: 'admin',
-    description: 'Diagnose NightBot permissions, channel access, and plugin configuration.',
+    description: 'Diagnose RockHard Bot permissions, channel access, and plugin configuration.',
     defaultAliases: ['botbroke', 'checkwhatibroke'],
     defaultPermission: 'admin',
     canDisable: false,
@@ -491,7 +491,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'nick',
     category: 'admin',
-    description: 'Change or reset a member’s or NightBot’s server nickname.',
+    description: 'Change or reset a member’s or RockHard Bot’s server nickname.',
     defaultAliases: ['nickname'],
     defaultPermission: 'admin',
     canDisable: true,
@@ -501,7 +501,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'prefix',
     category: 'admin',
-    description: 'View or update NightBot’s server text prefix.',
+    description: 'View or update RockHard Bot’s server text prefix.',
     defaultAliases: [],
     defaultPermission: 'everyone',
     canDisable: true,
@@ -532,12 +532,12 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'say',
     category: 'admin',
-    description: 'Send a plain or embedded message as NightBot to current or target channel.',
+    description: 'Send a plain or embedded message as RockHard Bot to current or target channel.',
     defaultAliases: ['echo'],
     defaultPermission: 'admin',
     canDisable: true,
     usages: ['say [-e|-i] [-c #hex] [channel] <message>'],
-    examples: ['say Hello!', 'say -e -c #3b82f6 #announcements Server update!'],
+    examples: ['say Hello!', 'say -e -c #5de0e6 #announcements Server update!'],
   },
   {
     name: 'testfilter',
@@ -580,7 +580,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     defaultPermission: 'everyone',
     canDisable: true,
     usages: ['enlarge <emoji|role>'],
-    examples: ['enlarge :nightbot:'],
+    examples: ['enlarge :rockhard:'],
   },
   {
     name: 'membercount',

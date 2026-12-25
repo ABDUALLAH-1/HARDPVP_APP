@@ -23,7 +23,7 @@ const POWERFUL = [
 
 export interface SecurityHealth {
   missingPermissions: BotText[];
-  /** Powerful roles NightBot cannot take away, because they are not below its own. */
+  /** Powerful roles RockHard Bot cannot take away, because they are not below its own. */
   rolesOutOfReach: string[];
 }
 

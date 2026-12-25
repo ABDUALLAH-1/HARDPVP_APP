@@ -7,7 +7,7 @@ import {
   type AutomodConfig,
   type AutomodFilterConfig,
   type AutomodFilterKey,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -44,7 +44,7 @@ export function AutomodPage() {
       ) : (
         <div className="space-y-6 pb-20">
           {/* Global Settings */}
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Global Automod Settings & Repeat Offender')}</Card.Title>
             </Card.Header>
@@ -171,7 +171,7 @@ export function AutomodPage() {
               const cfg = data.filters[item.key];
               const isOff = !cfg || cfg.action === 'disabled';
               return (
-                <Card key={item.key} className="nb-glow-card flex flex-col justify-between">
+                <Card key={item.key} className="rh-glow-card flex flex-col justify-between">
                   <Card.Header className="pb-2">
                     <div className="flex items-start justify-between gap-2">
                       <Card.Title className="text-base">{txListed(item.label)}</Card.Title>
@@ -308,7 +308,7 @@ export function AutomodPage() {
                       <TagInput
                         values={activeFilter.domains ?? []}
                         onChange={(domains) => updateFilter(editingKey, { domains })}
-                        placeholder={tx('youtube.com, nightbot.awtadlabs.com...')}
+                        placeholder={tx('youtube.com, hardpvp.awtadlabs.com...')}
                       />
                     </div>
                   </div>

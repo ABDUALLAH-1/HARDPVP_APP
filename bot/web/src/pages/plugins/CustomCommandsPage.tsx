@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, TextArea, toast } from '@heroui/react';
 import { Download, Edit, Plus, Trash2, Upload } from 'lucide-react';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -136,7 +136,7 @@ export function CustomCommandsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {commands.map((cmd) => (
-          <Card key={cmd._id} className="nb-glow-card flex flex-col justify-between">
+          <Card key={cmd._id} className="rh-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono font-bold text-accent">{cmd.name}</span>
@@ -339,12 +339,12 @@ export function CustomCommandsPage() {
               <Modal.Heading>{tx('Import Shared Command')}</Modal.Heading>
             </Modal.Header>
             <Modal.Body className="space-y-2">
-              <Label>{tx('NightBot Share Code')}</Label>
+              <Label>{tx('RockHard Bot Share Code')}</Label>
               <TextArea
                 rows={2}
                 value={importCode}
                 onChange={(e) => setImportCode(e.target.value)}
-                placeholder="nb_a1b2c3d4e5"
+                placeholder="rh_a1b2c3d4e5"
               />
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2">

@@ -1,4 +1,4 @@
-import { ACCOUNT_ID } from '@nightbot/shared';
+import { ACCOUNT_ID } from '@rockhard/shared';
 import { getText, ServiceError } from './http.js';
 import { nameFrom, type FoundAccount, type Video } from './types.js';
 

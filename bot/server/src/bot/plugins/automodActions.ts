@@ -1,4 +1,4 @@
-import { AUTOMOD_FILTERS, type AutomodFilterKey } from '@nightbot/shared';
+import { AUTOMOD_FILTERS, type AutomodFilterKey } from '@rockhard/shared';
 import { AuditLogEvent, type Message, type PartialMessage, type TextChannel } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { AutomodInfractionModel } from '../../db/models/Moderation.js';
@@ -7,7 +7,7 @@ import { createModCase } from '../../services/caseService.js';
 import { isOwnDeletion, markOwnDeletion } from '../../services/ownDeletions.js';
 import { applyAutomaticPunishment } from '../../services/punishmentService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
-import { buildNightEmbed, isMemberMod } from '../commands/helpers.js';
+import { buildBotEmbed, isMemberMod } from '../commands/helpers.js';
 import {
   evaluateAutomodMessage,
   evaluateGhostMention,
@@ -112,7 +112,7 @@ async function logHit(message: Message, cfg: GuildConfigDoc, hit: AutomodHit): P
   if (automodLogId) {
     const ch = await guild.channels.fetch(automodLogId).catch(() => null);
     if (ch?.isTextBased() && !ch.isDMBased()) {
-      await ch.send({ embeds: [buildNightEmbed(title, description, '#f5a524')] }).catch(() => null);
+      await ch.send({ embeds: [buildBotEmbed(title, description, '#f5a524')] }).catch(() => null);
     }
   }
   const loggingId = resolveLogChannelId(cfg, 'discordAutomodActionExecution', message.channel.id);
@@ -201,7 +201,7 @@ async function wasDeletedByModerator(message: Message): Promise<boolean> {
 }
 
 export async function runGhostMentionCheck(message: Message | PartialMessage, cfg: GuildConfigDoc): Promise<void> {
-  // A message NightBot never saw has no mentions to look at.
+  // A message RockHard Bot never saw has no mentions to look at.
   if (message.partial || !message.guild || !cfg.enabledPlugins?.automod || isOwnDeletion(message.id)) return;
   const member = message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
   if (!member) return;

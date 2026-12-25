@@ -35,7 +35,7 @@ export function DocsPage() {
               <BookOpen className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-2xl font-bold">{tx('NightBot Documentation')}</h1>
+              <h1 className="text-2xl font-bold">{tx('RockHard Bot Documentation')}</h1>
               <p className="text-sm text-muted">{tx('Guides for every plugin, command, and variable.')}</p>
             </div>
           </div>
@@ -56,7 +56,7 @@ export function DocsPage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                   activeCategory === cat
-                    ? 'bg-accent text-white'
+                    ? 'bg-accent text-accent-foreground'
                     : 'bg-surface border border-border text-muted hover:text-foreground'
                 }`}
               >
@@ -68,7 +68,7 @@ export function DocsPage() {
 
         <div className="space-y-4">
           {filtered.map((doc) => (
-            <Card key={doc.slug} id={doc.slug} className="nb-glow-card">
+            <Card key={doc.slug} id={doc.slug} className="rh-glow-card">
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                 <Card.Title className="text-lg">{doc.title}</Card.Title>
                 <Chip size="sm" variant="soft" color="accent">

@@ -35,7 +35,7 @@ const render = (messages: TranscriptMessage[], cfg: typeof en | typeof ar = en, 
 
 describe('the Transcript file', () => {
   it('shows who wrote what and when', () => {
-    const html = render([message(), message({ authorName: 'NightBot', bot: true, content: 'Hi sara' })]);
+    const html = render([message(), message({ authorName: 'RockHard Bot', bot: true, content: 'Hi sara' })]);
     expect(html).toContain('Ticket #7: Support');
     expect(html).toContain('sara');
     expect(html).toContain('Hi sara');
@@ -54,7 +54,7 @@ describe('the Transcript file', () => {
     expect(title).not.toMatch(/<script|<b>|<i>|<u>/);
   });
 
-  it('shows bold text, which NightBot uses for the questions', () => {
+  it('shows bold text, which RockHard Bot uses for the questions', () => {
     const html = render([message({ content: '**Which <role>?** a * b ** c' })]);
     expect(html).toContain('<b>Which &lt;role&gt;?</b> a * b ** c');
   });

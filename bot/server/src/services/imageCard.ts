@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { CARD_SIZE, type ImageCardStyle } from '@nightbot/shared';
+import { CARD_SIZE, type ImageCardStyle } from '@rockhard/shared';
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import { loadEnv } from '../config/env.js';
 import { CardBackgroundModel, type CardBackgroundDoc } from '../db/models/Cards.js';
@@ -40,7 +40,7 @@ function loadLibrary(): Promise<Library | null> {
       return canvas;
     })
     .catch((err) => {
-      console.warn('[NightBot] Image cards are off, the picture library does not work here:', err);
+      console.warn('[RockHard Bot] Image cards are off, the picture library does not work here:', err);
       return null;
     });
   return libraryLoad;
@@ -67,7 +67,7 @@ async function inTurn(draw: (canvas: Library) => Promise<Buffer>): Promise<Buffe
   try {
     return await turn;
   } catch (err) {
-    console.warn('[NightBot] Could not draw an image card:', err instanceof Error ? err.message : err);
+    console.warn('[RockHard Bot] Could not draw an image card:', err instanceof Error ? err.message : err);
     return null;
   } finally {
     waiting--;

@@ -1,4 +1,4 @@
-# NightBot
+# RockHard Bot
 
 A Discord moderation and community bot with a web dashboard (moderation, automod, auto-punish,
 custom commands, forms, ban appeals, reaction roles, reminders, suggestions, starboard, Roblox verification).
@@ -12,7 +12,7 @@ custom commands, forms, ban appeals, reaction roles, reminders, suggestions, sta
 ## Requirements
 
 - Node.js 22+
-- A MongoDB database (Atlas works; `MONGODB_DB_NAME` keeps NightBot in its own database)
+- A MongoDB database (Atlas works; `MONGODB_DB_NAME` keeps RockHard Bot in its own database)
 - A Discord application with a bot user
 
 ## Discord application setup
@@ -29,10 +29,10 @@ Copy `.env.example` to `.env` and fill it in. The important values:
 | Variable | Notes |
 |---|---|
 | `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | From the Developer Portal |
-| `PUBLIC_URL` | e.g. `https://nightbot.awtadlabs.com`; also the only origin allowed by CORS |
+| `PUBLIC_URL` | e.g. `https://hardpvp.awtadlabs.com`; also the only origin allowed by CORS |
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`. Above this, NightBot sends text instead of image cards |
+| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`. Above this, RockHard Bot sends text instead of image cards |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
@@ -41,10 +41,10 @@ Copy `.env.example` to `.env` and fill it in. The important values:
 Join Verification can send new members to a check on your website. It needs two free keys from Cloudflare Turnstile:
 
 1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open **Turnstile**, and add a widget.
-2. Add the hostname of `PUBLIC_URL`, for example `nightbot.awtadlabs.com`, and choose the **Managed** mode.
+2. Add the hostname of `PUBLIC_URL`, for example `hardpvp.awtadlabs.com`, and choose the **Managed** mode.
 3. Put the site key in `TURNSTILE_SITE_KEY` and the secret key in `TURNSTILE_SECRET_KEY` in `.env`, then restart.
 
-NightBot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
+RockHard Bot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
 script, on that page only.
 
 ### Twitch and Kick alerts (optional)
@@ -57,7 +57,7 @@ Social Alerts needs no key for YouTube.
 - **Kick:** in your Kick account settings, open **Developer**, create an app, and put its client ID and secret in
   `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
 
-Restart NightBot after changing `.env`.
+Restart RockHard Bot after changing `.env`.
 
 ## Development
 
@@ -79,7 +79,7 @@ npm run format:check   # npm run format fixes it
 ## Deploy (Awtad)
 
 Every push to `main` that passes CI publishes a GitHub Release with the compiled app
-(`nightbot-release.tar.gz`; no source and no `.env`). When the server starts, `deploy/start.mjs` installs the latest
+(`rockhard-release.tar.gz`; no source and no `.env`). When the server starts, `deploy/start.mjs` installs the latest
 release if it is newer, then starts the bot. **So a deploy is: merge to `main`, wait for the release, restart the server.**
 
 **One-time setup on the server**
@@ -87,7 +87,7 @@ release if it is newer, then starts the bot. **So a deploy is: merge to `main`, 
 1. On GitHub, create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that can access only
    this repository, with **Contents: Read-only**.
 2. Add `DEPLOY_GITHUB_TOKEN=<token>` to the server's `.env`.
-3. Upload `nightbot-release.tar.gz` from the latest release to the server root, extract it there, and restart.
+3. Upload `rockhard-release.tar.gz` from the latest release to the server root, extract it there, and restart.
    The startup command stays `node .`.
 
 Without the token the server just runs the version it has, and step 3 is also how to deploy by hand
@@ -107,34 +107,34 @@ Backups cover the app files only. Keep your own copy of `.env`; the bot's data l
 
 Test a release before it reaches your members:
 
-1. Create a second application, such as "NightBot Test", in the Discord Developer Portal and invite it to a private server.
-2. Run it with its own `.env`: its own `DISCORD_*` values and **its own `MONGODB_DB_NAME`**, for example `nightbot_test`.
+1. Create a second application, such as "RockHard Bot Test", in the Discord Developer Portal and invite it to a private server.
+2. Run it with its own `.env`: its own `DISCORD_*` values and **its own `MONGODB_DB_NAME`**, for example `rockhard_test`.
    Never point it at the live database.
 
-## Data NightBot keeps
+## Data RockHard Bot keeps
 
 - Copies of messages are stored only in servers where Logging is on with a message event switched on, for 5 days.
 - When a server removes the bot, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
 
 Server backups hold roles, channels, permissions, and settings: the last 7 daily copies and the last one made by hand.
 They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
-For a ticket, NightBot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
+For a ticket, RockHard Bot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
 posted as a file in the channel staff picked, and sent to the member.
 
-With Levels on, NightBot stores each member's XP, and their name and avatar address for the leaderboard. XP is kept when a
+With Levels on, RockHard Bot stores each member's XP, and their name and avatar address for the leaderboard. XP is kept when a
 member leaves, so they can continue later; staff can reset it with `/xp reset`. Uploaded card backgrounds are stored as
 small copies without hidden data, and deleted when no card uses them.
 
 Birthdays are stored as a day and a month, never the year, and deleted when the member leaves. Giveaway entries are
 deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
 
-For a temporary voice channel, NightBot stores who owns it and who was let in or kicked, until the channel is deleted.
+For a temporary voice channel, RockHard Bot stores who owns it and who was let in or kicked, until the channel is deleted.
 
-For AFK and highlights, NightBot stores the AFK reason and each member's words, until they remove them or leave.
+For AFK and highlights, RockHard Bot stores the AFK reason and each member's words, until they remove them or leave.
 
 ## Permissions model
 
-- **View Audit Log** lets NightBot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.
+- **View Audit Log** lets RockHard Bot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.
   Without it, logs still work but leave the name out.
 
 - **Bot commands:** each built-in command has a level in `shared/src/constants/commands.ts`

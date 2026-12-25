@@ -22,7 +22,7 @@ import type {
   ComponentsV2Button,
   ComponentsV2InnerBlock,
   MessagePayload,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { resolveVariables, type VariableContext } from './variableEngine.js';
 
 function parseHexColor(hex?: string): number | undefined {
@@ -61,9 +61,9 @@ async function buildDiscordButton(
     const resolvedUrl = (await resolveVariables(btn.url, ctx)).text;
     builder.setStyle(ButtonStyle.Link).setURL(resolvedUrl);
   } else if (btn.kind === 'role' && btn.roleId) {
-    builder.setStyle(mapButtonStyle(btn.style)).setCustomId(`nb_rr:${btn.roleId}:${fallbackIdx}`);
+    builder.setStyle(mapButtonStyle(btn.style)).setCustomId(`rh_rr:${btn.roleId}:${fallbackIdx}`);
   } else {
-    const id = btn.interactionId || `nb_act:${fallbackIdx}`;
+    const id = btn.interactionId || `rh_act:${fallbackIdx}`;
     builder.setStyle(mapButtonStyle(btn.style)).setCustomId(id);
   }
   return builder;
@@ -273,7 +273,7 @@ export async function renderMessagePayload(
   if (payload.interactionButton?.label) {
     const btnLabel = (await resolveVariables(payload.interactionButton.label, ctx)).text;
     const btn = new ButtonBuilder()
-      .setCustomId('nb_msg_interact')
+      .setCustomId('rh_msg_interact')
       .setLabel(btnLabel)
       .setStyle(mapButtonStyle(payload.interactionButton.style));
     if (payload.interactionButton.emoji) btn.setEmoji(payload.interactionButton.emoji);

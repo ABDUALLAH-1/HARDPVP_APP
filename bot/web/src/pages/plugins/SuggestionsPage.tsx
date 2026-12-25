@@ -10,7 +10,7 @@ import {
 } from '@dnd-kit/core';
 import { Button, Chip, Input, Tabs, toast } from '@heroui/react';
 import { GripVertical, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
-import type { SuggestionsConfig } from '@nightbot/shared';
+import type { SuggestionsConfig } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';

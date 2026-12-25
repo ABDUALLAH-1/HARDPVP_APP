@@ -1,7 +1,7 @@
 import React from 'react';
 import { Input, Label, TextArea } from '@heroui/react';
 import { AlertTriangle, Info, OctagonAlert } from 'lucide-react';
-import { allowsSeveral, isBoxQuestion } from '@nightbot/shared';
+import { allowsSeveral, isBoxQuestion } from '@rockhard/shared';
 import type { EditableQuestion } from '../../lib/formDraft.js';
 import { tx } from '../../i18n/tx.js';
 

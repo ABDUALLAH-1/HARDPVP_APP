@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { ModerationConfig } from '@nightbot/shared';
+import type { ModerationConfig } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -33,7 +33,7 @@ export function ModerationPage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Moderation settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Modlog Channel')}</Label>
@@ -113,7 +113,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Behavior Toggles')}</Card.Title>
             </Card.Header>
@@ -147,7 +147,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <Card.Title>{tx('Auto-Purge')}</Card.Title>
@@ -211,7 +211,7 @@ export function ModerationPage() {
             </Card.Content>
           </Card>
 
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Header>
               <Card.Title>{tx('Preset Reason Shortcuts ({count})', { count: data.presetReasons.length })}</Card.Title>
             </Card.Header>

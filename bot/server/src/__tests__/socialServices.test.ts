@@ -36,7 +36,7 @@ describe('what staff type', () => {
     expect(nameFrom('two words', ['kick.com'])).toBeNull();
   });
 
-  it('never makes NightBot visit another address', async () => {
+  it('never makes RockHard Bot visit another address', async () => {
     await expect(getText('https://evil.com/x')).rejects.toThrow('Not an allowed address');
     await expect(getText('http://www.youtube.com/x')).rejects.toThrow('Not an allowed address');
     serve([]);

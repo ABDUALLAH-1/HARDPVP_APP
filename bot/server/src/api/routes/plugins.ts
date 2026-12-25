@@ -19,7 +19,7 @@ import {
   type DashboardPageKey,
   type MessagePayload,
   type RbacAction,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import {
   AutoReplyModel,
   CommandCategoryModel,

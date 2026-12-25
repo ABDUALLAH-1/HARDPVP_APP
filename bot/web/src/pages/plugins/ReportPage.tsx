@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Input, Label, Switch } from '@heroui/react';
-import type { ReportConfig } from '@nightbot/shared';
+import type { ReportConfig } from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -21,7 +21,7 @@ export function ReportPage() {
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Report configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
-          <Card className="nb-glow-card">
+          <Card className="rh-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{tx('Report Queue Channel')}</Label>

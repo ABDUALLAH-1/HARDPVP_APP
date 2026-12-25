@@ -1,4 +1,4 @@
-import type { FormValidationRule } from '@nightbot/shared';
+import type { FormValidationRule } from '@rockhard/shared';
 
 export function validateFormAnswer(answer: string, rule: FormValidationRule, param?: string): boolean {
   const val = String(answer ?? '').trim();

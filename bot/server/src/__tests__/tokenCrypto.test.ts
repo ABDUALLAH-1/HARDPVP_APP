@@ -50,7 +50,7 @@ describe('OAuth token encryption', () => {
   it('treats a session with an unreadable token as logged out', async () => {
     const session = { _id: 'sess-1', userId: 'u', username: 'n', expiresAt: new Date(Date.now() + 60_000) };
     const findById = vi.spyOn(UserSessionModel, 'findById');
-    const req = { cookies: { nb_session: 'sess-1' }, headers: {} } as never;
+    const req = { cookies: { rh_session: 'sess-1' }, headers: {} } as never;
 
     findById.mockReturnValue({
       lean: async () => ({ ...session, accessToken: encryptToken('tok', 'sess-1') }),

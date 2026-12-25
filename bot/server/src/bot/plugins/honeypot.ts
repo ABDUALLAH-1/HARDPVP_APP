@@ -55,7 +55,7 @@ export async function handleHoneypotMessage(message: Message, cfg: GuildConfigDo
   if (removing.has(key)) return true;
   removing.add(key);
   try {
-    // Must go first: NightBot cannot write to someone it shares no server with.
+    // Must go first: RockHard Bot cannot write to someone it shares no server with.
     await author
       .send(
         tr(
@@ -79,10 +79,10 @@ export async function handleHoneypotMessage(message: Message, cfg: GuildConfigDo
         tr(cfg, '**User:** <@{user}> ({username})', { user: author.id, username: author.username }),
         message.content && tr(cfg, '**Content:** {excerpt}', { excerpt: message.content.slice(0, 500) }),
         removed
-          ? tr(cfg, 'NightBot deleted their messages from the last day and removed them. They can join again.')
+          ? tr(cfg, 'RockHard Bot deleted their messages from the last day and removed them. They can join again.')
           : tr(
               cfg,
-              '**NightBot could not remove them.** Check that its role is above theirs and that it may ban members.'
+              '**RockHard Bot could not remove them.** Check that its role is above theirs and that it may ban members.'
             ),
       ]
         .filter(Boolean)

@@ -5,7 +5,7 @@ export async function createCommandExport(
   sourceCommandId: string | undefined,
   payload: Record<string, unknown>
 ): Promise<string> {
-  const code = `nb_${crypto.randomBytes(5).toString('hex')}`;
+  const code = `rh_${crypto.randomBytes(5).toString('hex')}`;
   await CommandExportModel.create({ code, sourceCommandId, payload });
   return code;
 }

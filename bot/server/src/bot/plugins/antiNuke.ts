@@ -50,7 +50,7 @@ async function stopPerson(guild: Guild, cfg: GuildConfigDoc, userId: string): Pr
       .kick(tr(cfg, 'Anti-nuke'))
       .then(() => true)
       .catch(() => false);
-    if (kicked) return { ok: true, text: tr(cfg, 'NightBot kicked this bot. Add it again only if you trust it.') };
+    if (kicked) return { ok: true, text: tr(cfg, 'RockHard Bot kicked this bot. Add it again only if you trust it.') };
   } else {
     const result = await quarantineMember({
       guild,
@@ -76,14 +76,14 @@ async function stopPerson(guild: Guild, cfg: GuildConfigDoc, userId: string): Pr
     ok: false,
     text: tr(
       cfg,
-      '**NightBot could not stop them**, because its role is not above theirs. Take away their roles yourself now, then move the NightBot role to the top of the role list.'
+      '**RockHard Bot could not stop them**, because its role is not above theirs. Take away their roles yourself now, then move the RockHard Bot role to the top of the role list.'
     ),
   };
 }
 
 /**
  * Counts a destructive action. Called for Discord's audit log, and for bans, kicks and role deletions
- * someone makes through NightBot: the audit log would only name NightBot for those.
+ * someone makes through RockHard Bot: the audit log would only name RockHard Bot for those.
  */
 export async function countDestructiveAction(
   guild: Guild,

@@ -8,7 +8,7 @@ import {
   FORM_VALIDATION_RULES,
   type FormDefinition,
   type FormQuestion,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
@@ -36,7 +36,7 @@ function DecisionActions(props: {
     props.onChange(writeFormActions(next));
   };
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header>
         <Card.Title>{props.title}</Card.Title>
       </Card.Header>
@@ -212,7 +212,7 @@ export function FormEditorPage() {
           </Button>
         </div>
 
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <TextField
               label={tx('Form Title')}
@@ -286,7 +286,7 @@ export function FormEditorPage() {
           extras={(q, update) => <AnswerRules question={q} isQuiz={rules.isQuiz} update={update} />}
         />
 
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Header>
             <Card.Title>{tx('Who Can Answer')}</Card.Title>
           </Card.Header>
@@ -328,7 +328,7 @@ export function FormEditorPage() {
           </Card.Content>
         </Card>
 
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Header>
             <Card.Title>{tx('Close Automatically')}</Card.Title>
           </Card.Header>
@@ -366,7 +366,7 @@ export function FormEditorPage() {
           </Card.Content>
         </Card>
 
-        <Card className="nb-glow-card">
+        <Card className="rh-glow-card">
           <Card.Header>
             <Card.Title>{tx('Review and Quiz')}</Card.Title>
           </Card.Header>

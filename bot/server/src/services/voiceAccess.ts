@@ -8,7 +8,7 @@ export interface VoiceSurroundings {
   everyoneId: string;
   botId: string;
   moderatorRoleIds: string[];
-  /** What NightBot may do in the server, or null when it is an administrator. */
+  /** What RockHard Bot may do in the server, or null when it is an administrator. */
   botPermissions: bigint | null;
 }
 
@@ -41,7 +41,7 @@ export function voiceOverwrites(access: Access, around: VoiceSurroundings): Over
   for (const id of allowedIds) change(id, OverwriteType.Member, ViewChannel | Connect, 0n);
   for (const id of bannedIds) change(id, OverwriteType.Member, 0n, Connect);
   change(ownerId, OverwriteType.Member, ViewChannel | Connect | Speak, 0n);
-  // Without this NightBot would lose sight of hidden channels, and could never delete them.
+  // Without this RockHard Bot would lose sight of hidden channels, and could never delete them.
   change(
     botId,
     OverwriteType.Member,

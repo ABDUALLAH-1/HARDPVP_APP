@@ -23,7 +23,7 @@ export const LOG_EVENT_GROUPS: ReadonlyArray<{ id: LogEventGroup; label: string 
   { id: 'automod', label: 'Automod' },
 ];
 
-/** Every event NightBot can log. The dashboard and the bot both read this list. */
+/** Every event RockHard Bot can log. The dashboard and the bot both read this list. */
 export const LOG_EVENTS: readonly LogEventMeta[] = [
   { key: 'messageDelete', label: 'Message Deleted', group: 'message' },
   { key: 'messageEdit', label: 'Message Edited', group: 'message' },

@@ -1,4 +1,4 @@
-// Packs the compiled app into release/nightbot-release.tar.gz. Run `npm run build` first.
+// Packs the compiled app into release/rockhard-release.tar.gz. Run `npm run build` first.
 // Usage: node scripts/package-release.mjs [tag]
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -28,7 +28,7 @@ for (const file of ['server/package.json', 'shared/package.json'])
 const lock = readJson('package-lock.json').packages;
 const dependencies = Object.fromEntries(
   Object.keys(readJson('server/package.json').dependencies).map((name) => {
-    if (name === '@nightbot/shared') return [name, 'file:./shared'];
+    if (name === '@rockhard/shared') return [name, 'file:./shared'];
     const installed = lock[`server/node_modules/${name}`] ?? lock[`node_modules/${name}`];
     return [name, installed.version];
   })
@@ -48,7 +48,7 @@ const lockHash = crypto
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
 writeJson('release.json', { tag: process.argv[2] ?? 'local', commit, dependencies: lockHash });
 
-const archive = path.join(out, 'nightbot-release.tar.gz');
+const archive = path.join(out, 'rockhard-release.tar.gz');
 execFileSync('tar', ['--format=ustar', '-czf', archive, '-C', staging, ...fs.readdirSync(staging)]);
 fs.rmSync(staging, { recursive: true, force: true });
 console.log(`${path.relative(root, archive)} (${Math.round(fs.statSync(archive).size / 1024)} KB)`);

@@ -100,11 +100,11 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: any) =>
-  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { nb_session: 's' }, payload });
+  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { rh_session: 's' }, payload });
 const patch = (tickets: any) => call('PATCH', '/config/tickets', tickets);
 
 describe('the Tickets page', () => {
-  it('lists Tickets page by page and says what NightBot is missing', async () => {
+  it('lists Tickets page by page and says what RockHard Bot is missing', async () => {
     state.tickets = Array.from({ length: 26 }, (_, i) => ({
       _id: `t${i}`,
       number: i,

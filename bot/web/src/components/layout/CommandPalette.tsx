@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input, Modal, toast } from '@heroui/react';
-import { BookOpen, Command, Moon, Server, Settings, Sparkles } from 'lucide-react';
-import { PLUGINS_REGISTRY } from '@nightbot/shared';
+import { BookOpen, Command, Moon, Settings, Sparkles } from 'lucide-react';
+import { PLUGINS_REGISTRY } from '@rockhard/shared';
 import { useAuth } from '../../lib/authContext.js';
 import { parsePaletteQuery } from './paletteParser.js';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { tx, txListed } from '../../i18n/tx.js';
 
 interface PaletteItem {
   id: string;
-  group: 'servers' | 'actions' | 'plugins' | 'settings' | 'docs';
+  group: 'actions' | 'plugins' | 'settings' | 'docs';
   title: string;
   subtitle: string;
   path?: string;
@@ -18,7 +18,7 @@ interface PaletteItem {
 }
 
 export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const { guilds, activeGuildId, toggleTheme, setLanguage, lang, theme } = useAuth();
+  const { activeGuildId, toggleTheme, setLanguage, lang, theme } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [raw, setRaw] = useState('');
@@ -29,7 +29,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (isOpen) onClose();
-        else window.dispatchEvent(new CustomEvent('nb-open-palette'));
+        else window.dispatchEvent(new CustomEvent('rh-open-palette'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -40,7 +40,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
 
   const allItems = useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = [];
-    const base = activeGuildId ? `/dashboard/${activeGuildId}` : '/servers';
+    const base = activeGuildId ? `/dashboard/${activeGuildId}` : '/dashboard';
 
     for (const p of PLUGINS_REGISTRY) {
       const name = txListed(p.defaultName);
@@ -49,24 +49,14 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         group: 'plugins',
         title: name,
         subtitle: txListed(p.defaultDescription),
-        path: activeGuildId ? (p.id === 'settings' ? `${base}/settings` : `${base}/${p.slug}`) : '/servers',
+        path: activeGuildId ? (p.id === 'settings' ? `${base}/settings` : `${base}/${p.slug}`) : '/dashboard',
       });
       items.push({
         id: `doc-${p.slug}`,
         group: 'docs',
         title: tx('Docs: {name}', { name }),
-        subtitle: tx('Open NightBot documentation for {name}', { name }),
+        subtitle: tx('Open RockHard Bot documentation for {name}', { name }),
         path: `/docs#${p.slug}`,
-      });
-    }
-
-    for (const g of guilds) {
-      items.push({
-        id: `srv-${g.id}`,
-        group: 'servers',
-        title: g.name,
-        subtitle: g.botPresent ? tx('Open server dashboard') : tx('Invite NightBot to server'),
-        path: g.botPresent ? `/dashboard/${g.id}` : `/api/v1/invite?guildId=${g.id}`,
       });
     }
 
@@ -76,27 +66,27 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         group: 'settings',
         title: t('nav.settings'),
         subtitle: tx('Prefix, ignored channels, bot profile, RBAC permissions'),
-        path: activeGuildId ? `${base}/settings` : '/servers',
+        path: activeGuildId ? `${base}/settings` : '/dashboard',
       },
       {
         id: 'set-commands',
         group: 'settings',
         title: t('nav.commands'),
         subtitle: tx('Built-in command permissions & bulk edit'),
-        path: activeGuildId ? `${base}/commands` : '/servers',
+        path: activeGuildId ? `${base}/commands` : '/dashboard',
       },
       {
         id: 'set-logs',
         group: 'settings',
         title: t('nav.usageLogs'),
         subtitle: tx('Recent 50 dashboard & command execution audit logs'),
-        path: activeGuildId ? `${base}/usage-logs` : '/servers',
+        path: activeGuildId ? `${base}/usage-logs` : '/dashboard',
       },
       {
         id: 'act-theme',
         group: 'actions',
         title: theme === 'dark' ? tx('Switch to Light Mode') : tx('Switch to Dark Mode'),
-        subtitle: tx('Toggle NightBot dashboard color theme'),
+        subtitle: tx('Toggle RockHard Bot dashboard color theme'),
         run: () => {
           toggleTheme();
           onClose();
@@ -122,7 +112,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
     );
 
     return items;
-  }, [activeGuildId, guilds, lang, onClose, setLanguage, t, theme, toggleTheme]);
+  }, [activeGuildId, lang, onClose, setLanguage, t, theme, toggleTheme]);
 
   const filtered = useMemo(() => {
     const q = parsed.query.toLowerCase();
@@ -146,9 +136,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
       return;
     }
     if (item.path) {
-      if (item.path.startsWith('/api/')) {
-        window.location.href = item.path;
-      } else if (newTab) {
+      if (newTab) {
         window.open(item.path, '_blank', 'noopener,noreferrer');
       } else {
         navigate(item.path);
@@ -158,7 +146,6 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
   };
 
   const iconForGroup = (group: PaletteItem['group']) => {
-    if (group === 'servers') return <Server className="h-4 w-4 text-accent" />;
     if (group === 'actions') return <Sparkles className="h-4 w-4 text-amber-400" />;
     if (group === 'docs') return <BookOpen className="h-4 w-4 text-emerald-400" />;
     if (group === 'settings') return <Settings className="h-4 w-4 text-accent" />;
@@ -228,7 +215,6 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
           </Modal.Body>
           <Modal.Footer className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-4 py-2.5 text-[11px] text-muted">
             <div className="flex flex-wrap gap-2">
-              <span>{t('palette.hintServers')}</span>
               <span>{t('palette.hintActions')}</span>
               <span>{t('palette.hintPlugins')}</span>
               <span>{t('palette.hintSettings')}</span>

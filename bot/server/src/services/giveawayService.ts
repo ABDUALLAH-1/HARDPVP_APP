@@ -1,4 +1,4 @@
-import { GIVEAWAY_LIMITS, type GiveawayInput } from '@nightbot/shared';
+import { GIVEAWAY_LIMITS, type GiveawayInput } from '@rockhard/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -11,15 +11,15 @@ import {
   type GuildMember,
   type GuildTextBasedChannel,
 } from 'discord.js';
-import { buildNightEmbed, isMemberMod } from '../bot/commands/helpers.js';
+import { buildBotEmbed, isMemberMod } from '../bot/commands/helpers.js';
 import { GiveawayEntryModel, GiveawayModel, type GiveawayDoc } from '../db/models/Events.js';
 import { allocateGiveawayNumber, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from '../i18n/index.js';
 import { getGuildConfig } from './guildConfigCache.js';
 import { drawOrder } from './giveawayDraw.js';
 
-export const GIVEAWAY_ENTER = 'nb_gw_enter:';
-export const GIVEAWAY_LEAVE = 'nb_gw_leave:';
+export const GIVEAWAY_ENTER = 'rh_gw_enter:';
+export const GIVEAWAY_LEAVE = 'rh_gw_leave:';
 const DAY_MS = 86_400_000;
 /** Entries are needed for rerolls, so they stay this long after the end. */
 const KEEP_ENTRIES_MS = 30 * DAY_MS;
@@ -66,7 +66,7 @@ function giveawayEmbed(cfg: GuildConfigDoc, giveaway: GiveawayDoc): EmbedBuilder
             tr(cfg, '**Entries:** {count}', { count: entryCount }),
             tr(cfg, '**Ended:** <t:{time}:R>', { time: seconds(endedAt ?? endsAt) }),
           ];
-  return buildNightEmbed(
+  return buildBotEmbed(
     `🎁 ${giveaway.prize}`,
     [description, description && '', ...facts].filter((line, i) => line || i > 0).join('\n'),
     status === 'running' ? cfg.giveaways.color : '#71717a'
@@ -126,7 +126,7 @@ export async function startGiveaway(
     await GiveawayModel.updateOne({ _id: giveaway._id }, { $set: { messageId: sent.id } });
     return { giveaway };
   } catch (err) {
-    console.warn(`[NightBot] Could not post a giveaway in ${guild.id}:`, err instanceof Error ? err.message : err);
+    console.warn(`[RockHard Bot] Could not post a giveaway in ${guild.id}:`, err instanceof Error ? err.message : err);
     await GiveawayModel.deleteOne({ _id: giveaway._id });
     return { error: 'refused' };
   }
@@ -336,7 +336,7 @@ export async function cancelGiveaway(guild: Guild, cfg: GuildConfigDoc, id: Give
   return true;
 }
 
-/** Ends every giveaway whose time is up, also after NightBot was offline. */
+/** Ends every giveaway whose time is up, also after RockHard Bot was offline. */
 export async function endDueGiveaways(client: Client): Promise<void> {
   const due = await GiveawayModel.find({
     status: 'running',
@@ -351,7 +351,7 @@ export async function endDueGiveaways(client: Client): Promise<void> {
     const guild = client.guilds.cache.get(guildId);
     if (!guild?.available) continue;
     await endGiveaway(guild, _id).catch((err) =>
-      console.warn(`[NightBot] Could not draw a giveaway in ${guildId}, trying again soon:`, err?.message ?? err)
+      console.warn(`[RockHard Bot] Could not draw a giveaway in ${guildId}, trying again soon:`, err?.message ?? err)
     );
   }
 }

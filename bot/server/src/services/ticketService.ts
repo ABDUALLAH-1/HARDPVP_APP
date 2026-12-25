@@ -11,8 +11,8 @@ import {
   type OverwriteData,
   type TextChannel,
 } from 'discord.js';
-import type { TicketType } from '@nightbot/shared';
-import { buildNightEmbed, isMemberAdmin, isMemberMod, moderatorRoleIds } from '../bot/commands/helpers.js';
+import type { TicketType } from '@rockhard/shared';
+import { buildBotEmbed, isMemberAdmin, isMemberMod, moderatorRoleIds } from '../bot/commands/helpers.js';
 import type { ModalAnswer, ModalFile } from '../bot/modalForm.js';
 import { allocateTicketNumber, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { TicketModel, type TicketDoc } from '../db/models/Tickets.js';
@@ -20,8 +20,8 @@ import { tr, trDuration } from '../i18n/index.js';
 import { collectMessages, renderTranscript } from './transcript.js';
 import { resolveVariables } from './variableEngine.js';
 
-export const TICKET_CLAIM_ID = 'nb_tk_claim';
-export const TICKET_CLOSE_ID = 'nb_tk_close';
+export const TICKET_CLAIM_ID = 'rh_tk_claim';
+export const TICKET_CLOSE_ID = 'rh_tk_close';
 
 /** A Discord server can hold 500 channels, so Tickets must never be able to fill it. */
 const MAX_OPEN = 100;
@@ -181,13 +181,13 @@ async function postOpening(
   const first = await channel.send({
     content: [`<@${member.id}>`, ...roles.map((id) => `<@&${id}>`)].join(' '),
     embeds: [
-      buildNightEmbed(title, text || title),
-      ...(joined && fits ? [buildNightEmbed(tr(cfg, 'Answers'), joined)] : []),
+      buildBotEmbed(title, text || title),
+      ...(joined && fits ? [buildBotEmbed(tr(cfg, 'Answers'), joined)] : []),
     ],
     components: [ticketButtons(cfg, null)],
     allowedMentions: { users: [member.id], roles },
   });
-  if (!fits) for (const a of given) await channel.send({ embeds: [buildNightEmbed(a.label, a.answer)] });
+  if (!fits) for (const a of given) await channel.send({ embeds: [buildBotEmbed(a.label, a.answer)] });
   if (files.length > 0) {
     // The links Discord gives for uploaded answers stop working, so the files are posted again.
     await channel.send({ files: files.map((f) => ({ attachment: f.url, name: f.name })) }).catch(() =>
@@ -237,7 +237,7 @@ export async function openTicket(input: {
     await TicketModel.updateOne({ _id: ticket._id }, { $set: { messageId } });
     return { channelId: channel.id };
   } catch (err) {
-    console.warn(`[NightBot] Could not open a ticket in ${guild.id}:`, err instanceof Error ? err.message : err);
+    console.warn(`[RockHard Bot] Could not open a ticket in ${guild.id}:`, err instanceof Error ? err.message : err);
     await TicketModel.deleteOne({ _id: ticket._id });
     await channel?.delete().catch(() => null);
     return { error: 'refused' };
@@ -333,7 +333,7 @@ async function saveTranscript(
       tr(cfg, '**Open for:** {time}', { time: trDuration(cfg, Date.now() - ticket.createdAt.getTime()) }),
     ];
     const sent = await target.send({
-      embeds: [buildNightEmbed(title, lines.filter(Boolean).join('\n'))],
+      embeds: [buildBotEmbed(title, lines.filter(Boolean).join('\n'))],
       files,
       allowedMentions: { parse: [] },
     });
@@ -382,7 +382,7 @@ export async function closeTicket(input: {
     saved = await saveTranscript(closer.guild, cfg, ticket, channel, closer, reason);
   } catch (err) {
     console.warn(
-      `[NightBot] Could not save the transcript of ticket ${ticket.number} in ${ticket.guildId}:`,
+      `[RockHard Bot] Could not save the transcript of ticket ${ticket.number} in ${ticket.guildId}:`,
       err instanceof Error ? err.message : err
     );
     await TicketModel.updateOne({ _id: ticket._id }, { $set: { closingAt: null } });

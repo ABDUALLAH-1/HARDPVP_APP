@@ -94,7 +94,7 @@ export async function runDailyBackups(client: Client, now = Date.now()): Promise
     const guild = client.guilds.cache.get(_id);
     if (!guild?.available) continue;
     await createBackup(guild, 'daily', null).catch((err) =>
-      console.error(`[NightBot] Could not back up server ${_id}:`, err)
+      console.error(`[RockHard Bot] Could not back up server ${_id}:`, err)
     );
   }
 }
@@ -161,7 +161,10 @@ async function restore(
     try {
       await work();
     } catch (err) {
-      console.warn(`[NightBot] Restore in ${guild.id}: "${name}" failed:`, err instanceof Error ? err.message : err);
+      console.warn(
+        `[RockHard Bot] Restore in ${guild.id}: "${name}" failed:`,
+        err instanceof Error ? err.message : err
+      );
       if (job.failed.length < 50) job.failed.push(name);
     }
     job.done++;
@@ -231,7 +234,7 @@ async function restore(
     });
   }
 
-  await step(tr(cfg, 'NightBot settings'), () => remapStoredIds(guild.id, new Map([...roleIds, ...channelIds])));
+  await step(tr(cfg, 'RockHard Bot settings'), () => remapStoredIds(guild.id, new Map([...roleIds, ...channelIds])));
 
   await step(tr(cfg, 'Server settings'), async () => {
     const { server } = snapshot;
@@ -288,7 +291,7 @@ export async function startRestore(
     const [plan, cfg] = await Promise.all([planFor(guild, snapshot), getGuildConfig(guild.id)]);
     job.total = plan.roles.length + (plan.roles.length > 0 ? 1 : 0) + plan.channels.length + plan.overwrites.length + 2;
     void restore(guild, cfg, snapshot, plan, job, withSettings)
-      .catch((err) => console.error(`[NightBot] Restore failed in ${guild.id}:`, err))
+      .catch((err) => console.error(`[RockHard Bot] Restore failed in ${guild.id}:`, err))
       .finally(() => {
         job.state = 'done';
       });

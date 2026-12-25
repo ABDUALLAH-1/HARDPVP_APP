@@ -1,6 +1,6 @@
 import type { Guild, Message } from 'discord.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
-import { buildNightEmbed } from '../bot/commands/helpers.js';
+import { buildBotEmbed } from '../bot/commands/helpers.js';
 
 export const ALERT_COLORS = { danger: '#f31260', warning: '#f5a524', ok: '#17c964' } as const;
 
@@ -13,7 +13,7 @@ export interface SecurityAlert {
 }
 
 export const alertEmbed = ({ title, description, color }: SecurityAlert) =>
-  buildNightEmbed(title, description.slice(0, 4000), color ?? ALERT_COLORS.danger);
+  buildBotEmbed(title, description.slice(0, 4000), color ?? ALERT_COLORS.danger);
 
 /** Posts an alert in a log channel. Returns the message, so it can be updated when more is known. */
 export async function postAlert(

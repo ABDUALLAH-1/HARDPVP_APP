@@ -1,4 +1,4 @@
-import type { SuggestionsConfig } from '@nightbot/shared';
+import type { SuggestionsConfig } from '@rockhard/shared';
 import { tx } from '../i18n/tx.js';
 
 type ReviewButton = SuggestionsConfig['reviewButtons'][number];

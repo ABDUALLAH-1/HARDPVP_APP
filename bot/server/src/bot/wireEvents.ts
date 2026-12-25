@@ -8,6 +8,7 @@ import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from 
 import { forgetTempVoice, handleVoiceMove } from '../services/tempVoice.js';
 import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
+import { leaveIfStranger } from './homeServer.js';
 import { isMemberMod } from './commands/helpers.js';
 import { routeInteraction } from './interactionRouter.js';
 import { handleMemberJoin, handleScreeningPassed } from './memberJoin.js';
@@ -39,7 +40,7 @@ type FlaggedMessage = {
 /** Publishing an announcement arrives as an edit that adds the "crossposted" flag. */
 export function wasJustPublished(before: FlaggedMessage, after: FlaggedMessage): boolean {
   if (!after.flags?.has(MessageFlags.Crossposted)) return false;
-  // For a message NightBot never saw, an edit time means it was published earlier and is now being edited.
+  // For a message RockHard Bot never saw, an edit time means it was published earlier and is now being edited.
   if (before.partial) return after.editedTimestamp === null;
   return !before.flags?.has(MessageFlags.Crossposted);
 }
@@ -78,7 +79,7 @@ export function wireBotEvents(client: Client): void {
         const deletedByAutomod = await runAutomodOnMessage(message, cfg);
         if (deletedByAutomod) return;
 
-        const note = (what: string) => (err: unknown) => console.error(`[NightBot] ${what} failed:`, err);
+        const note = (what: string) => (err: unknown) => console.error(`[RockHard Bot] ${what} failed:`, err);
         // Before the commands, so that setting AFK is not ended by its own message.
         await handleAfkMessage(message, cfg).catch(note('AFK'));
         const handledCmd = await handlePrefixMessage(message);
@@ -87,7 +88,7 @@ export function wireBotEvents(client: Client): void {
           void handleHighlights(message, cfg).catch(note('Highlights'));
         }
       } catch (err) {
-        console.error('[NightBot] MessageCreate error:', err);
+        console.error('[RockHard Bot] MessageCreate error:', err);
       }
     })
   );
@@ -366,11 +367,12 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.GuildCreate,
     safeListener('GuildCreate', async (guild) => {
+      if (await leaveIfStranger(guild)) return;
       // Make sure a config document exists as soon as the bot joins.
       await getGuildConfig(guild.id);
       await markGuildsServed([guild.id], client.user!.id);
       await cancelGuildDataDeletion([guild.id]);
-      console.log(`[NightBot] Joined guild ${guild.name} (${guild.id})`);
+      console.log(`[RockHard Bot] Joined guild ${guild.name} (${guild.id})`);
     })
   );
 
@@ -379,7 +381,7 @@ export function wireBotEvents(client: Client): void {
     safeListener('GuildDelete', async (guild) => {
       invalidateGuildConfig(guild.id);
       await scheduleGuildDataDeletion(guild.id, client.user!.id);
-      console.log(`[NightBot] Removed from guild ${guild.id}; its data is deleted in 30 days`);
+      console.log(`[RockHard Bot] Removed from guild ${guild.id}; its data is deleted in 30 days`);
     })
   );
 

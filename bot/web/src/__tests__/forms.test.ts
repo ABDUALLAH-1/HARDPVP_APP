@@ -4,7 +4,7 @@ import {
   FORM_QUESTION_TYPES,
   FORM_VALIDATION_RULES,
   FormSchema,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { describe, expect, it } from 'vitest';
 import { readFormActions, writeFormActions } from '../lib/formActions.js';
 import { newForm, newQuestion, withType } from '../lib/formDraft.js';

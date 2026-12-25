@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
 import { APPEAL_QUESTION_TYPES, FORM_QUESTION_TYPES, FORM_VALIDATION_RULES } from '../constants/forms.js';
-import { DISCORD_LIMITS, NIGHTBOT_BRAND } from '../constants/limits.js';
+import { DISCORD_LIMITS, BOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
 
@@ -133,7 +133,7 @@ export const MessagePayloadSchema = z.object({
 });
 
 export const GuildCoreSettingsSchema = z.object({
-  prefix: z.string().min(1).max(10).default(NIGHTBOT_BRAND.DEFAULT_PREFIX),
+  prefix: z.string().min(1).max(10).default(BOT_BRAND.DEFAULT_PREFIX),
   enablePrefixCommands: z.boolean().default(true),
   ignoredChannels: z.array(z.string()).default([]),
   ignoredRoles: z.array(z.string()).default([]),
@@ -253,7 +253,7 @@ export const FormSchema = z.object({
   theme: z
     .object({
       backgroundColor: z.string().default('#05070B'),
-      accentColor: z.string().default('#3B82F6'),
+      accentColor: z.string().default('#5DE0E6'),
       fontStyle: z.enum(['sans', 'serif', 'mono']).default('sans'),
       bannerUrl: urlString.optional(),
       showProgressBar: z.boolean().default(true),
@@ -261,7 +261,7 @@ export const FormSchema = z.object({
     })
     .default({
       backgroundColor: '#05070B',
-      accentColor: '#3B82F6',
+      accentColor: '#5DE0E6',
       fontStyle: 'sans',
       showProgressBar: true,
       shuffleQuestions: false,

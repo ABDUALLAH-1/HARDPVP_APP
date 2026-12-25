@@ -24,7 +24,7 @@ function toPattern(template: string): { regex: RegExp; names: string[] } {
 }
 
 /**
- * Marks Latin pieces such as `n!`, /say or .exe as left-to-right. Without it, their first or last sign
+ * Marks Latin pieces such as `h!`, /say or .exe as left-to-right. Without it, their first or last sign
  * jumps to the other side in an Arabic line. The marks are invisible and stay outside of code.
  */
 const isolateLatin = (arabic: string): string =>

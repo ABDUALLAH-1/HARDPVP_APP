@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { AuditLogEvent, Events, PermissionsBitField } from 'discord.js';
-import { LOG_EVENTS, type LoggingEventKey } from '@nightbot/shared';
+import { LOG_EVENTS, type LoggingEventKey } from '@rockhard/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ cfg: {} as Record<string, unknown> }));

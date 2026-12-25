@@ -1,14 +1,14 @@
 import dns from 'node:dns';
 import mongoose, { type ConnectOptions } from 'mongoose';
 
-export function ensureNightbotDbName(rawDbName?: string): string {
+export function ensureDbName(rawDbName?: string): string {
   const trimmed = (rawDbName ?? '').trim();
-  return trimmed.length > 0 ? trimmed : 'nightbot';
+  return trimmed.length > 0 ? trimmed : 'rockhard';
 }
 
-export function resolveNightbotDbOptions(dbName: string): ConnectOptions {
+export function resolveDbOptions(dbName: string): ConnectOptions {
   return {
-    dbName: ensureNightbotDbName(dbName),
+    dbName: ensureDbName(dbName),
     maxPoolSize: 15,
     minPoolSize: 2,
     serverSelectionTimeoutMS: 10_000,
@@ -40,17 +40,17 @@ export async function applyDnsFallbackIfNeeded<T>(
   return deps.retryConnect();
 }
 
-export async function connectNightbotDb(
+export async function connectDb(
   uri: string,
-  dbName = 'nightbot',
+  dbName = 'rockhard',
   dnsServers: string[] = ['1.1.1.1', '8.8.8.8']
 ): Promise<typeof mongoose> {
   if (!uri.trim()) {
-    throw new Error('MONGODB_URI is required to connect to isolated NightBot database.');
+    throw new Error('MONGODB_URI is required to connect to isolated RockHard Bot database.');
   }
 
-  const isolatedDbName = ensureNightbotDbName(dbName);
-  const options = resolveNightbotDbOptions(isolatedDbName);
+  const isolatedDbName = ensureDbName(dbName);
+  const options = resolveDbOptions(isolatedDbName);
 
   try {
     return await mongoose.connect(uri, options);
@@ -66,7 +66,7 @@ export function isDbConnected(): boolean {
   return mongoose.connection.readyState === 1;
 }
 
-export async function disconnectNightbotDb(): Promise<void> {
+export async function disconnectDb(): Promise<void> {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }

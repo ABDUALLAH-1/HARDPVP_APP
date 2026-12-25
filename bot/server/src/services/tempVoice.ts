@@ -1,4 +1,4 @@
-import { VOICE_LIMITS, type VoiceCreator } from '@nightbot/shared';
+import { VOICE_LIMITS, type VoiceCreator } from '@rockhard/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -13,7 +13,7 @@ import {
   type VoiceChannel,
   type VoiceState,
 } from 'discord.js';
-import { buildNightEmbed, isMemberMod, moderatorRoleIds } from '../bot/commands/helpers.js';
+import { buildBotEmbed, isMemberMod, moderatorRoleIds } from '../bot/commands/helpers.js';
 import { findBadWord } from '../bot/plugins/automodEngine.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { TempVoiceModel, type SavedAccess, type TempVoiceDoc } from '../db/models/Voice.js';
@@ -30,10 +30,10 @@ const COOLDOWN_MS = 10_000;
 /** Discord reports a channel that was just made or deleted a moment later or earlier than it answers. */
 const REMEMBER_MS = 60_000;
 
-export const VOICE_BUTTON = 'nb_vc:';
+export const VOICE_BUTTON = 'rh_vc:';
 export type VoiceAction = 'rename' | 'limit' | 'lock' | 'hide' | 'letin' | 'kick' | 'handover' | 'claim';
 
-/** Channels made by NightBot, so logs can leave them out. */
+/** Channels made by RockHard Bot, so logs can leave them out. */
 const own = new Set<string>();
 const beingMade = new Map<string, number>();
 const makingKey = (guildId: string, name: string) => `${guildId}:${name}`;
@@ -80,7 +80,7 @@ function panel(cfg: GuildConfigDoc, doc: TempVoiceDoc) {
     tr(cfg, 'The channel is deleted when everyone has left. Moderators can always join.'),
   ];
   return {
-    embeds: [buildNightEmbed(tr(cfg, 'Your own channel'), lines.filter((l) => l !== false).join('\n'))],
+    embeds: [buildBotEmbed(tr(cfg, 'Your own channel'), lines.filter((l) => l !== false).join('\n'))],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button('rename', tr(cfg, 'Rename')),
@@ -175,7 +175,10 @@ async function make(member: GuildMember, creator: VoiceCreator, lobby: VoiceBase
       .catch(() => null);
     if (sent) await TempVoiceModel.updateOne({ channelId: channel.id }, { $set: { panelId: sent.id } });
   } catch (err) {
-    console.warn(`[NightBot] Took back a temporary channel in ${guild.id}:`, err instanceof Error ? err.message : err);
+    console.warn(
+      `[RockHard Bot] Took back a temporary channel in ${guild.id}:`,
+      err instanceof Error ? err.message : err
+    );
     await removeChannel(guild, channel.id, cfg);
   }
 }
@@ -260,7 +263,7 @@ export async function reconcileTempVoice(client: Client): Promise<void> {
       for (const member of humans(lobby).values()) {
         // Not waited for: someone may have to wait for their turn, and the other jobs must go on.
         void openFor(member, creator, lobby, cfg).catch((err) =>
-          console.warn('[NightBot] Could not make a temporary channel:', err)
+          console.warn('[RockHard Bot] Could not make a temporary channel:', err)
         );
       }
     }
@@ -285,7 +288,7 @@ export const canControl = (member: GuildMember, doc: TempVoiceDoc, cfg: GuildCon
   doc.ownerId === member.id || isMemberMod(member, cfg);
 
 const NO_RIGHTS: Text = {
-  text: 'Discord refused. Check that NightBot may manage channels, manage roles, and move members.',
+  text: 'Discord refused. Check that RockHard Bot may manage channels, manage roles, and move members.',
 };
 
 /** Applies the permissions and then saves the change, so the record never says more than what is true. */
@@ -301,7 +304,7 @@ async function changeAccess(
     await channel.permissionOverwrites.set(access);
   } catch (err) {
     console.warn(
-      `[NightBot] Could not change a temporary channel in ${doc.guildId}:`,
+      `[RockHard Bot] Could not change a temporary channel in ${doc.guildId}:`,
       err instanceof Error ? err.message : err
     );
     return false;

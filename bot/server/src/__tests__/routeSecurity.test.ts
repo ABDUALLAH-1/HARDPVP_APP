@@ -96,7 +96,7 @@ function grant(pages: Record<string, Record<string, boolean>>) {
   state.entries = [{ id: 'e1', targetType: 'user', targetId: USER_ID, pages }];
 }
 
-const cookies = { nb_session: 'sess' };
+const cookies = { rh_session: 'sess' };
 
 describe('dashboard route security', () => {
   beforeEach(() => {

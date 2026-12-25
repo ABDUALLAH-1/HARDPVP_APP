@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Chip, Label, TextArea } from '@heroui/react';
 import { ChevronDown, Plus, Send, Trash2 } from 'lucide-react';
-import { TICKET_LIMITS, type TicketPanel, type TicketsConfig, type TicketType } from '@nightbot/shared';
+import { TICKET_LIMITS, type TicketPanel, type TicketsConfig, type TicketType } from '@rockhard/shared';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
@@ -27,7 +27,7 @@ const newId = (prefix: string) => `${prefix}_${Date.now()}`;
 
 function GeneralCard({ data, onChange }: SettingsProps) {
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header>
         <Card.Title>{tx('Closing and Access')}</Card.Title>
       </Card.Header>
@@ -174,7 +174,7 @@ function TypesCard({ data, onChange }: SettingsProps) {
     });
 
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Ticket Types')}</Card.Title>
@@ -264,7 +264,7 @@ function PanelsCard({
     });
 
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Panels')}</Card.Title>

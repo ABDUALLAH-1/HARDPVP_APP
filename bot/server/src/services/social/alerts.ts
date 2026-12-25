@@ -1,4 +1,4 @@
-import type { SocialAccount, SocialPlatform } from '@nightbot/shared';
+import type { SocialAccount, SocialPlatform } from '@rockhard/shared';
 import type { Client, Guild, MessageEditOptions } from 'discord.js';
 import { SocialStateModel, type SocialStateDoc } from '../../db/models/Social.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
@@ -19,7 +19,7 @@ const CHECK_EVERY: Record<SocialPlatform, number> = {
 const OFFLINE_CHECKS = 2;
 /** A new stream this soon after the last one is the same one carrying on, and pings nobody again. */
 const SAME_STREAM_MS = 10 * MINUTE_MS;
-/** Videos older than this are never announced, for example after NightBot was off for a long time. */
+/** Videos older than this are never announced, for example after RockHard Bot was off for a long time. */
 const VIDEO_MAX_AGE_MS = 24 * 60 * MINUTE_MS;
 const REMEMBERED_VIDEOS = 50;
 const VIDEOS_AT_ONCE = 3;
@@ -49,7 +49,7 @@ async function send({ guild, cfg, account }: Follower, content: AlertContent): P
   const channel = await channelOf(guild, account.channelId);
   if (!channel) return null;
   const sent = await channel.send(await buildAlert(cfg, guild, account, content)).catch((err) => {
-    console.warn(`[NightBot] Could not post a social alert in ${guild.id}:`, err?.message ?? err);
+    console.warn(`[RockHard Bot] Could not post a social alert in ${guild.id}:`, err?.message ?? err);
     return null;
   });
   return sent?.id ?? null;
@@ -139,7 +139,7 @@ export async function announceStream(follower: Follower, stream: Stream | null, 
     await edit(follower, state!, content);
     return;
   }
-  // The last one ended while nobody was looking, for example while NightBot was off.
+  // The last one ended while nobody was looking, for example while RockHard Bot was off.
   if (state?.live) {
     const last = { title: state.title, category: state.category, startedAt: state.startedAt?.getTime() ?? now };
     await edit(follower, state, contentOf(account, last, null, state.seenAt ?? new Date(now)));
@@ -187,13 +187,15 @@ function noteResult(platform: SocialPlatform, accountId: string, ok: boolean, er
   if (ok) failures.delete(key);
   else if (!failures.has(key)) {
     failures.set(key, Date.now());
-    console.warn(`[NightBot] Cannot check ${key}:`, err instanceof Error ? err.message : err);
+    console.warn(`[RockHard Bot] Cannot check ${key}:`, err instanceof Error ? err.message : err);
   }
 }
 
 async function deliver(followers: Follower[], work: (f: Follower) => Promise<void>): Promise<void> {
   for (const follower of followers) {
-    await work(follower).catch((err) => console.error(`[NightBot] Social alert in ${follower.guild.id} failed:`, err));
+    await work(follower).catch((err) =>
+      console.error(`[RockHard Bot] Social alert in ${follower.guild.id} failed:`, err)
+    );
   }
 }
 

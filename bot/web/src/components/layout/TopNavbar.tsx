@@ -3,10 +3,8 @@ import { Link } from 'react-router-dom';
 import { Button } from '@heroui/react';
 import { BookOpen, Globe, LogOut, Menu, Moon, Search, Sun, User } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
-import { NightBotLogo } from '../NightBotLogo.js';
-import { ServerSwitcher } from './ServerSwitcher.js';
+import { BotLogo } from '../BotLogo.js';
 import { useTranslation } from 'react-i18next';
-import { apiFetch } from '../../lib/api.js';
 import { tx } from '../../i18n/tx.js';
 
 export function TopNavbar({
@@ -18,16 +16,9 @@ export function TopNavbar({
   onToggleMobileNav?: () => void;
   showSidebarToggle?: boolean;
 }) {
-  const { authenticated, user, theme, toggleTheme, lang, setLanguage, refreshAuth } = useAuth();
+  const { authenticated, user, theme, toggleTheme, lang, setLanguage, logout } = useAuth();
   const { t } = useTranslation();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-
-  const handleLogout = async () => {
-    await apiFetch('/api/v1/auth/logout', { method: 'POST', silent: true });
-    setUserMenuOpen(false);
-    await refreshAuth();
-    window.location.href = '/';
-  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
@@ -45,14 +36,9 @@ export function TopNavbar({
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <Link to="/" className="shrink-0">
-            <NightBotLogo size={30} showText />
+          <Link to="/dashboard" className="shrink-0">
+            <BotLogo />
           </Link>
-          {authenticated && (
-            <div className="hidden sm:block">
-              <ServerSwitcher />
-            </div>
-          )}
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -117,16 +103,9 @@ export function TopNavbar({
 
               {userMenuOpen && (
                 <div className="absolute end-0 z-50 mt-2 w-52 rounded-2xl border border-border bg-overlay p-1.5 shadow-2xl">
-                  <Link
-                    to="/servers"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm hover:bg-surface-secondary"
-                  >
-                    {t('nav.servers')}
-                  </Link>
                   <button
                     type="button"
-                    onClick={() => void handleLogout()}
+                    onClick={() => void logout()}
                     className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-red-400 hover:bg-red-500/10"
                   >
                     <LogOut className="h-4 w-4" />

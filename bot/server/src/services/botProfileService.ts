@@ -62,7 +62,7 @@ export async function fetchImageAsDataUri(rawUrl: string): Promise<string> {
 }
 
 /**
- * Sets NightBot's per-server avatar, banner and bio. `undefined` leaves a field unchanged,
+ * Sets RockHard Bot's per-server avatar, banner and bio. `undefined` leaves a field unchanged,
  * an empty string resets it to the global profile. Failures are returned as warnings.
  */
 export async function applyBotGuildProfile(

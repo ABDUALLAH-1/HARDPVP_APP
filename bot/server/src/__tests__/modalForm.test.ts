@@ -12,7 +12,7 @@ const field = (over: Partial<ModalField>): ModalField => ({
 const options = (n: number) => Array.from({ length: n }, (_, i) => `Option ${i + 1}`);
 type Json = { title: string; components: Array<{ label: string; component: Record<string, unknown> }> };
 const build = (fields: ModalField[], prefill?: string) =>
-  buildModal('nb_x', 'Title', fields, prefill).toJSON() as unknown as Json;
+  buildModal('rh_x', 'Title', fields, prefill).toJSON() as unknown as Json;
 const kind = (f: ModalField) => build([f]).components[0]!.component.type;
 
 describe('pop-up forms', () => {
@@ -40,7 +40,7 @@ describe('pop-up forms', () => {
 
   it("fits long names and too many fields into Discord's limits", () => {
     const json = buildModal(
-      'nb_x',
+      'rh_x',
       'T'.repeat(100),
       Array.from({ length: 8 }, (_, i) => field({ id: `f${i}`, label: 'L'.repeat(100) }))
     ).toJSON() as unknown as Json;

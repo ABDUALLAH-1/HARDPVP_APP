@@ -55,7 +55,7 @@ export function FormsListPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {forms.map((f) => (
-          <Card key={f._id} className="nb-glow-card flex flex-col justify-between">
+          <Card key={f._id} className="rh-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-start justify-between gap-2">
                 <Card.Title className="text-base">{f.name}</Card.Title>

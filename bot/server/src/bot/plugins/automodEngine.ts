@@ -1,4 +1,4 @@
-import { normalizeArabic, type AutomodAction, type AutomodFilterKey } from '@nightbot/shared';
+import { normalizeArabic, type AutomodAction, type AutomodFilterKey } from '@rockhard/shared';
 import type { BotText, Text } from '../../i18n/index.js';
 
 export interface AutomodFilterSettings {

@@ -1,11 +1,11 @@
 import { setAfk } from '../../services/tools/afk.js';
 import { HIGHLIGHT_LIMITS, saveWords, wordsOf } from '../../services/tools/highlights.js';
-import { COMMAND_DURATION_BOUNDS, parseDuration } from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, parseDuration } from '@rockhard/shared';
 import type { TextChannel } from 'discord.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { handleSuggestionSubmission } from '../plugins/suggestions.js';
 import { handleReportSubmission } from '../plugins/reports.js';
-import { buildNightEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
+import { buildBotEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 import { tr, yesNo } from '../../i18n/index.js';
 
 export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise<boolean> {
@@ -66,7 +66,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         await ctx.reply(
           icon
             ? {
-                embed: buildNightEmbed(
+                embed: buildBotEmbed(
                   tr(ctx.config, '{name} Icon', { name: guild.name }),
                   tr(ctx.config, '[Download Icon]({icon})', { icon })
                 ).setImage(icon),
@@ -78,7 +78,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const target = (await resolveGuildMember(guild, args[0])) ?? member;
       const url = target.displayAvatarURL({ size: 1024 });
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, "{username}'s Avatar", { username: target.user.username }),
           tr(ctx.config, '[Open Full Size]({url})', { url })
         ).setImage(url),
@@ -96,7 +96,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         .map((e) => `${e.toString()} \`:${e.name}:\``)
         .join(' ');
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Server Emojis ({count})', { count: emojis.length }),
           text || tr(ctx.config, 'No matching custom emojis.')
         ),
@@ -111,9 +111,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         const ext = emojiMatch[1] ? 'gif' : 'png';
         const url = `https://cdn.discordapp.com/emojis/${emojiMatch[3]}.${ext}?size=512`;
         await ctx.reply({
-          embed: buildNightEmbed(`:${emojiMatch[2]}:`, tr(ctx.config, '[Download Emoji]({url})', { url })).setImage(
-            url
-          ),
+          embed: buildBotEmbed(`:${emojiMatch[2]}:`, tr(ctx.config, '[Download Emoji]({url})', { url })).setImage(url),
         });
         return true;
       }
@@ -121,7 +119,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const role = roleId ? guild.roles.cache.get(roleId) : null;
       if (role?.iconURL()) {
         await ctx.reply({
-          embed: buildNightEmbed(
+          embed: buildBotEmbed(
             tr(ctx.config, '{name} Icon', { name: role.name }),
             tr(ctx.config, 'Role Icon')
           ).setImage(role.iconURL()!),
@@ -136,7 +134,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const total = guild.memberCount;
       const bots = guild.members.cache.filter((m) => m.user.bot).size;
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, '{name} Member Count', { name: guild.name }),
           tr(ctx.config, '**Total Members:** {total}\n**Cached Humans:** {value}\n**Cached Bots:** {bots}', {
             total,
@@ -150,7 +148,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
 
     case 'serverinfo': {
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           guild.name,
           tr(
             ctx.config,
@@ -178,7 +176,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         .slice(0, 15)
         .map((r) => `<@&${r.id}>`);
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           `${target.user.username} (${target.id})`,
           tr(
             ctx.config,
@@ -208,7 +206,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Role: {name}', { name: role.name }),
           tr(
             ctx.config,
@@ -245,7 +243,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         return true;
       }
       await ctx.reply({
-        embed: buildNightEmbed(
+        embed: buildBotEmbed(
           tr(ctx.config, 'Quoted from #{channel}', { channel: 'name' in ch && ch.name ? ch.name : ch.id }),
           tr(ctx.config, '{content}\n\n[Jump to Message]({url})', {
             content: msg.content || tr(ctx.config, '[Embed/Attachment]'),
@@ -269,7 +267,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
           .limit(10)
           .lean();
         await ctx.reply({
-          embed: buildNightEmbed(
+          embed: buildBotEmbed(
             tr(ctx.config, 'Your Active Reminders'),
             list.length > 0
               ? list

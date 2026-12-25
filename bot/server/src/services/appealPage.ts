@@ -1,4 +1,4 @@
-import type { BanAppealConfig } from '@nightbot/shared';
+import type { BanAppealConfig } from '@rockhard/shared';
 import type { Guild } from 'discord.js';
 import { BanAppealModel } from '../db/models/Community.js';
 import { resolveVariables } from './variableEngine.js';

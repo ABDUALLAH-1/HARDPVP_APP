@@ -1,20 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { resolveNightbotDbOptions, ensureNightbotDbName, applyDnsFallbackIfNeeded } from '../db/connection.js';
+import { resolveDbOptions, ensureDbName, applyDnsFallbackIfNeeded } from '../db/connection.js';
 
 describe('MongoDB isolated connection', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('always binds an isolated database name defaulting to nightbot', () => {
-    expect(ensureNightbotDbName(undefined)).toBe('nightbot');
-    expect(ensureNightbotDbName('')).toBe('nightbot');
-    expect(ensureNightbotDbName('  nightbot_prod  ')).toBe('nightbot_prod');
+  it('always binds an isolated database name defaulting to rockhard', () => {
+    expect(ensureDbName(undefined)).toBe('rockhard');
+    expect(ensureDbName('')).toBe('rockhard');
+    expect(ensureDbName('  rockhard_prod  ')).toBe('rockhard_prod');
   });
 
   it('constructs mongoose ConnectOptions with isolated dbName and safe pool limits', () => {
-    const opts = resolveNightbotDbOptions('nightbot');
-    expect(opts.dbName).toBe('nightbot');
+    const opts = resolveDbOptions('rockhard');
+    expect(opts.dbName).toBe('rockhard');
     expect(opts.maxPoolSize).toBeGreaterThanOrEqual(5);
     expect(opts.serverSelectionTimeoutMS).toBeGreaterThanOrEqual(5000);
   });

@@ -103,7 +103,7 @@ export interface GuildCoreSettings {
   restrictSayToMods: boolean;
   useDiscordReply: boolean;
   respondWithEmbeds: boolean;
-  /** The Bot Language: what NightBot writes in Discord. */
+  /** The Bot Language: what RockHard Bot writes in Discord. */
   language: Language;
   botProfile: {
     nickname: string;

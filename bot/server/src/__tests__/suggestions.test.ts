@@ -109,7 +109,7 @@ describe('submitting a suggestion', () => {
     await submit({ sug: { newSuggestionMessage: v2 } });
     const json = JSON.stringify(sent[0]!.components);
     expect(json).toContain('Idea: Add a music night');
-    expect(json).toContain('nb_sug_up:7');
+    expect(json).toContain('rh_sug_up:7');
     expect(sent[0]!.flags).toBe(MessageFlags.IsComponentsV2);
     expect(sent[0]!.content).toBeUndefined();
   });
@@ -183,14 +183,14 @@ describe('vote buttons', () => {
       { type: ComponentType.TextDisplay, content: 'Idea' },
       {
         type: ComponentType.ActionRow,
-        components: [{ type: 2, style: ButtonStyle.Success, custom_id: 'nb_sug_up:7', label: 'Up (0)' }],
+        components: [{ type: 2, style: ButtonStyle.Success, custom_id: 'rh_sug_up:7', label: 'Up (0)' }],
       },
     ];
-    expect(relabelButtons(before, { 'nb_sug_up:7': 'Up (1)' })).toEqual([
+    expect(relabelButtons(before, { 'rh_sug_up:7': 'Up (1)' })).toEqual([
       { type: ComponentType.TextDisplay, content: 'Idea' },
       {
         type: ComponentType.ActionRow,
-        components: [{ type: 2, style: ButtonStyle.Success, custom_id: 'nb_sug_up:7', label: 'Up (1)' }],
+        components: [{ type: 2, style: ButtonStyle.Success, custom_id: 'rh_sug_up:7', label: 'Up (1)' }],
       },
     ]);
   });
@@ -247,7 +247,7 @@ describe('reviewing a suggestion', () => {
     await review({});
     expect(store.doc).toMatchObject({ status: 'Approved', reviewedBy: 'boss' });
     expect(updates[0]!.embeds[0].data.footer.text).toBe('Status: Approved');
-    expect(JSON.stringify(updates[0]!.components)).toContain('nb_sug_up:7');
+    expect(JSON.stringify(updates[0]!.components)).toContain('rh_sug_up:7');
   });
 
   it('removes the buttons when asked to', async () => {

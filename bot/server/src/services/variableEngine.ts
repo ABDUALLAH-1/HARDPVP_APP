@@ -1,4 +1,4 @@
-import { DISCORD_LIMITS, parseDuration } from '@nightbot/shared';
+import { DISCORD_LIMITS, parseDuration } from '@rockhard/shared';
 
 export type VariableScope =
   | 'custom_command'
@@ -172,7 +172,7 @@ function formatIsoOrEmpty(ms?: number | null): string {
   return `<t:${Math.floor(ms / 1000)}:F>`;
 }
 
-/** Members choose these names themselves, so they must not be able to ping everyone through NightBot. */
+/** Members choose these names themselves, so they must not be able to ping everyone through RockHard Bot. */
 const withoutPings = (name: string) => name.replace(/@(?=everyone|here)/gi, '@\u200b').replace(/<(?=[@#])/g, '<\u200b');
 
 function lookupUserField(user: UserVar | undefined, prop: string | undefined): string | undefined {

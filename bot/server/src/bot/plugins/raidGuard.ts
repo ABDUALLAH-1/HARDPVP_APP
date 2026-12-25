@@ -1,4 +1,4 @@
-import type { SecurityConfig } from '@nightbot/shared';
+import type { SecurityConfig } from '@rockhard/shared';
 
 export interface Raid {
   startedAt: number;

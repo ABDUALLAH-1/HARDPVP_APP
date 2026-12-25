@@ -1,4 +1,4 @@
-import type { AutoPunishConfig, AutoPunishRule } from '@nightbot/shared';
+import type { AutoPunishConfig, AutoPunishRule } from '@rockhard/shared';
 
 export interface AutoPunishCaseInput {
   action: 'warn' | 'mute' | 'unmute' | 'kick' | 'softban' | 'ban' | 'unban' | 'lock' | 'unlock';

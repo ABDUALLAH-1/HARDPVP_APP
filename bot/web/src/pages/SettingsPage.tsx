@@ -9,7 +9,7 @@ import {
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
   type RbacEntry,
-} from '@nightbot/shared';
+} from '@rockhard/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
@@ -123,7 +123,7 @@ export function SettingsPage() {
           </Tabs.ListContainer>
 
           <Tabs.Panel id="core" className="space-y-4">
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Content className="grid gap-5 sm:grid-cols-2 p-5">
                 <div className="space-y-1.5">
                   <Label>{tx('Text Command Prefix')}</Label>
@@ -137,7 +137,7 @@ export function SettingsPage() {
                 <SelectField
                   label={tx('Bot Language')}
                   hint={tx(
-                    'What NightBot writes in Discord. Default messages change with it; messages you edited stay the same.'
+                    'What RockHard Bot writes in Discord. Default messages change with it; messages you edited stay the same.'
                   )}
                   value={core.language ?? 'en'}
                   options={[
@@ -219,13 +219,13 @@ export function SettingsPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="profile" className="space-y-4">
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Content className="grid gap-4 sm:grid-cols-2 p-5">
                 <div className="space-y-1.5">
                   <Label>{tx('Custom Bot Nickname')}</Label>
                   <Input
                     value={core.botProfile.nickname}
-                    placeholder="NightBot"
+                    placeholder="RockHard Bot"
                     onChange={(e) => setCore({ ...core, botProfile: { ...core.botProfile, nickname: e.target.value } })}
                   />
                 </div>
@@ -263,7 +263,7 @@ export function SettingsPage() {
           </Tabs.Panel>
 
           <Tabs.Panel id="permissions" className="space-y-4">
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-accent" />

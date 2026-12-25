@@ -40,23 +40,23 @@ export const SHARED_ARABIC = {
     'حذف عدة رسائل حسب العدد أو الوقت أو النوع أو حتى رسالة محددة.',
   'Bulk Message Delete (.txt transcript)': 'حذف رسائل جماعي (مع نسخة .txt)',
   Category: 'التصنيف',
-  'Change or reset a member’s or NightBot’s server nickname.': 'تغيير لقب عضو أو لقب NightBot أو إعادة ضبطه.',
+  'Change or reset a member’s or RockHard Bot’s server nickname.': 'تغيير لقب عضو أو لقب RockHard Bot أو إعادة ضبطه.',
   'Channel Created': 'إنشاء قناة',
   'Channel Deleted': 'حذف قناة',
   'Channel Updated': 'تحديث قناة',
   Channels: 'القنوات',
-  'Check how long NightBot has been online continuously.': 'عرض مدة عمل NightBot دون انقطاع.',
-  'Check NightBot gateway latency in seconds or milliseconds.': 'قياس سرعة استجابة NightBot.',
+  'Check how long RockHard Bot has been online continuously.': 'عرض مدة عمل RockHard Bot دون انقطاع.',
+  'Check RockHard Bot gateway latency in seconds or milliseconds.': 'قياس سرعة استجابة RockHard Bot.',
   'Checkboxes (pick several)': 'مربعات اختيار (عدة خيارات)',
-  'Clean recent NightBot messages from the current channel.': 'تنظيف رسائل NightBot الأخيرة من هذه القناة.',
+  'Clean recent RockHard Bot messages from the current channel.': 'تنظيف رسائل RockHard Bot الأخيرة من هذه القناة.',
   'Collect ideas via /suggest or modals, vote, review with actions, and track on a Kanban board.':
     'اجمع الأفكار عبر /suggest أو نموذج، مع التصويت والمراجعة والمتابعة على لوحة كانبان.',
   'Collect, review, and automatically process ban appeals directly on your web portal.':
     'استقبال طلبات فك الحظر ومراجعتها ومعالجتها مباشرة من موقعك.',
   Color: 'اللون',
   'Command Used': 'استخدام أمر',
-  "Configure NightBot's prefix, global exclusions, per-server profile, and dashboard access.":
-    'اضبط بادئة NightBot والاستثناءات العامة وملف البوت في السيرفر وصلاحيات لوحة التحكم.',
+  "Configure RockHard Bot's prefix, global exclusions, per-server profile, and dashboard access.":
+    'اضبط بادئة RockHard Bot والاستثناءات العامة وملف البوت في السيرفر وصلاحيات لوحة التحكم.',
   'Contains...': 'يحتوي على...',
   'Core Settings': 'الإعدادات الأساسية',
   'Create a new server role with optional hex color.': 'إنشاء رتبة جديدة مع لون اختياري.',
@@ -70,15 +70,16 @@ export const SHARED_ARABIC = {
   Description: 'الوصف',
   'Design, save, publish, and live-edit reusable Embed and Components V2 messages.':
     'صمّم رسائل إيمبد و Components V2 واحفظها وانشرها وعدّلها بعد النشر.',
-  'Diagnose NightBot permissions, channel access, and plugin configuration.':
-    'فحص صلاحيات NightBot ووصوله للقنوات وإعدادات الإضافات.',
+  'Diagnose RockHard Bot permissions, channel access, and plugin configuration.':
+    'فحص صلاحيات RockHard Bot ووصوله للقنوات وإعدادات الإضافات.',
   'Digits only': 'أرقام فقط',
   'Discord AutoMod Rule Created': 'إنشاء قاعدة AutoMod في ديسكورد',
   'Discord AutoMod Rule Deleted': 'حذف قاعدة AutoMod في ديسكورد',
   'Discord AutoMod Rule Updated': 'تحديث قاعدة AutoMod في ديسكورد',
   'Discord ID': 'معرّف ديسكورد',
   'Discord Invite': 'دعوة ديسكورد',
-  'Display NightBot version, guild statistics, and quick links.': 'عرض إصدار NightBot وإحصاءات السيرفرات وروابط سريعة.',
+  'Display RockHard Bot version, guild statistics, and quick links.':
+    'عرض إصدار RockHard Bot وإحصاءات السيرفرات وروابط سريعة.',
   'Display total, human, and bot member counts in the server.': 'عرض عدد الأعضاء والبوتات في السيرفر.',
   'Does not contain...': 'لا يحتوي على...',
   Dropdown: 'قائمة منسدلة',
@@ -96,8 +97,8 @@ export const SHARED_ARABIC = {
   'Ends with...': 'ينتهي بـ...',
   'Enlarge any custom emoji or role icon to full resolution.': 'تكبير أي إيموجي مخصص أو أيقونة رتبة بالحجم الكامل.',
   Forms: 'النماذج',
-  'Generate a direct link to the NightBot web dashboard or a specific plugin.':
-    'رابط مباشر إلى لوحة تحكم NightBot أو إضافة محددة.',
+  'Generate a direct link to the RockHard Bot web dashboard or a specific plugin.':
+    'رابط مباشر إلى لوحة تحكم RockHard Bot أو إضافة محددة.',
   Icon: 'الأيقونة',
   'Image Attachment': 'صورة مرفقة',
   'Info Box': 'صندوق معلومات',
@@ -125,8 +126,8 @@ export const SHARED_ARABIC = {
     'عرض كل رتب السيرفر مع عدد الأعضاء أو تصفيتها.',
   'List members matching role inclusions, "and" combinations, or "not" exclusions.':
     'عرض الأعضاء حسب الرتب مع شروط and و not.',
-  'List NightBot plugins for this server and filter enabled or disabled plugins.':
-    'عرض إضافات NightBot في هذا السيرفر مع تصفية المفعّل أو المعطّل.',
+  'List RockHard Bot plugins for this server and filter enabled or disabled plugins.':
+    'عرض إضافات RockHard Bot في هذا السيرفر مع تصفية المفعّل أو المعطّل.',
   'Lock the current or target channel/thread optionally for a set duration.':
     'قفل هذه القناة أو قناة أخرى، مع مدة اختيارية.',
   Logging: 'السجلات',
@@ -185,17 +186,18 @@ export const SHARED_ARABIC = {
   'Scheduled Event Created': 'إنشاء فعالية مجدولة',
   'Scheduled Event Deleted': 'حذف فعالية مجدولة',
   'Scheduled Event Updated': 'تحديث فعالية مجدولة',
-  'Search and link directly to NightBot documentation articles.': 'البحث في شروحات NightBot وفتح مقالاته مباشرة.',
+  'Search and link directly to RockHard Bot documentation articles.':
+    'البحث في شروحات RockHard Bot وفتح مقالاته مباشرة.',
   'Search, inspect, or list all server custom emojis and slot usage.':
     'البحث في إيموجي السيرفر وعرضه وعدد الأماكن المتبقية.',
-  'Send a plain or embedded message as NightBot to current or target channel.':
-    'إرسال رسالة عادية أو إيمبد باسم NightBot.',
+  'Send a plain or embedded message as RockHard Bot to current or target channel.':
+    'إرسال رسالة عادية أو إيمبد باسم RockHard Bot.',
   Server: 'السيرفر',
   'Server Boost': 'بوست للسيرفر',
   'Server Updated': 'تحديث السيرفر',
   'Short Answer': 'إجابة قصيرة',
-  'Show current operational status of NightBot, Database, and Gateway.':
-    'عرض حالة NightBot وقاعدة البيانات والاتصال بديسكورد.',
+  'Show current operational status of RockHard Bot, Database, and Gateway.':
+    'عرض حالة RockHard Bot وقاعدة البيانات والاتصال بديسكورد.',
   'Show shard ID and WebSocket latency for the current server.': 'عرض رقم الشارد وسرعة الاتصال لهذا السيرفر.',
   'Shown separately': 'الظهور بشكل منفصل',
   Slowmode: 'الوضع البطيء',
@@ -226,13 +228,13 @@ export const SHARED_ARABIC = {
   'View a member’s moderation history, overview, and notes with filters.': 'عرض سجل عقوبات عضو مع نظرة عامة وملاحظات.',
   'View all private moderator notes or a single note with edit history.':
     'عرض ملاحظات المشرفين كلها أو ملاحظة واحدة مع تاريخ تعديلها.',
-  'View channels currently locked by NightBot.': 'عرض القنوات التي قفلها NightBot.',
+  'View channels currently locked by RockHard Bot.': 'عرض القنوات التي قفلها RockHard Bot.',
   'View detailed server statistics, channels, boosts, and features.': 'عرض إحصاءات السيرفر وقنواته والبوست والمزايا.',
   'View Modlogs': 'عرض سجل العقوبات',
-  'View NightBot command categories, command help, or custom commands.':
-    'عرض أقسام أوامر NightBot أو شرح أمر أو الأوامر المخصصة.',
+  'View RockHard Bot command categories, command help, or custom commands.':
+    'عرض أقسام أوامر RockHard Bot أو شرح أمر أو الأوامر المخصصة.',
   'View or set channel/thread/forum slowmode.': 'عرض الوضع البطيء للقناة أو ضبطه.',
-  'View or update NightBot’s server text prefix.': 'عرض بادئة NightBot في السيرفر أو تغييرها.',
+  'View or update RockHard Bot’s server text prefix.': 'عرض بادئة RockHard Bot في السيرفر أو تغييرها.',
   'View Points': 'عرض النقاط',
   'View server moderator leaderboard or individual moderator case statistics.':
     'عرض ترتيب المشرفين أو إحصاءات مشرف واحد.',

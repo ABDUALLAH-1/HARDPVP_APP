@@ -1,4 +1,4 @@
-import { COMMAND_DURATION_BOUNDS, GIVEAWAY_LIMITS, parseDuration } from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, GIVEAWAY_LIMITS, parseDuration } from '@rockhard/shared';
 import type { PollData } from 'discord.js';
 import { GiveawayModel, type GiveawayDoc } from '../../db/models/Events.js';
 import { tr } from '../../i18n/index.js';
@@ -10,7 +10,7 @@ import {
   startGiveaway,
 } from '../../services/giveawayService.js';
 import { inviteStats, topInviters } from '../../services/inviteTracker.js';
-import { buildNightEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
+import { buildBotEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 
 const GIVEAWAY_USAGE =
   '`giveaway start <duration> <winners> [#channel] [@role] <prize>`, `giveaway end <number>`, `giveaway reroll <number> [@winner]`, `giveaway list`';
@@ -63,7 +63,7 @@ async function giveawayStart(ctx: UnifiedCommandContext): Promise<void> {
       ctx,
       result.error === 'too_many'
         ? tr(config, 'There are already {count} giveaways running.', { count: GIVEAWAY_LIMITS.RUNNING })
-        : tr(config, "NightBot can't post in that channel. Check its permissions there.")
+        : tr(config, "RockHard Bot can't post in that channel. Check its permissions there.")
     );
   }
   await ctx.reply({
@@ -90,7 +90,7 @@ async function giveawayList(ctx: UnifiedCommandContext): Promise<void> {
     })
   );
   await ctx.reply({
-    embed: buildNightEmbed(tr(config, 'Running giveaways'), lines.join('\n') || tr(config, 'No giveaway is running.')),
+    embed: buildBotEmbed(tr(config, 'Running giveaways'), lines.join('\n') || tr(config, 'No giveaway is running.')),
   });
 }
 
@@ -182,7 +182,7 @@ async function invitesCommand(ctx: UnifiedCommandContext): Promise<void> {
       tr(config, '**{place}.** <@{user}> · {count}', { place: i + 1, user: inviterId, count })
     );
     await ctx.reply({
-      embed: buildNightEmbed(
+      embed: buildBotEmbed(
         tr(config, 'Most invites'),
         lines.join('\n') || tr(config, 'Nobody has invited anyone yet.')
       ),
@@ -194,7 +194,7 @@ async function invitesCommand(ctx: UnifiedCommandContext): Promise<void> {
   if (!target) return refuse(ctx, tr(config, 'That member is not in this server.'));
   const { counted, left, fake } = await inviteStats(guild.id, target.id);
   await ctx.reply({
-    embed: buildNightEmbed(
+    embed: buildBotEmbed(
       tr(config, 'Invites of {name}', { name: target.displayName }),
       [
         tr(config, '**Invites:** {count}', { count: counted }),

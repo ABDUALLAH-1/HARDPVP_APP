@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Chip, Label, toast } from '@heroui/react';
 import { Plus, Trash2, TriangleAlert, WandSparkles } from 'lucide-react';
-import { VOICE_LIMITS, type VoiceConfig, type VoiceCounter, type VoiceCreator } from '@nightbot/shared';
+import { VOICE_LIMITS, type VoiceConfig, type VoiceCounter, type VoiceCreator } from '@rockhard/shared';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField, SelectField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -38,7 +38,7 @@ const startName = (kind: VoiceCounter['kind']): string =>
 
 const BOX = 'space-y-4 rounded-xl border border-border bg-surface-secondary/40 p-3';
 
-/** Picks a voice channel, or lets NightBot make one. */
+/** Picks a voice channel, or lets RockHard Bot make one. */
 function VoiceChannelField(props: {
   label: string;
   kind: 'creator' | 'counter';
@@ -93,7 +93,7 @@ function CreatorsCard({ data, onChange }: ListProps) {
       creators: [...data.creators, { id: `c_${Date.now()}`, nameTemplate: tx("{user.nick}'s channel"), userLimit: 0 }],
     });
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Temporary Channels')}</Card.Title>
@@ -173,7 +173,7 @@ function CountersCard({ data, onChange }: ListProps) {
       counters: [...data.counters, { id: `n_${Date.now()}`, kind: 'members', template: startName('members') }],
     });
   return (
-    <Card className="nb-glow-card">
+    <Card className="rh-glow-card">
       <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div>
           <Card.Title>{tx('Live Counters')}</Card.Title>
@@ -288,7 +288,7 @@ export function VoicePage() {
           <CreatorsCard data={data} onChange={setData} />
           <CountersCard data={data} onChange={setData} />
           {status && status.open.length > 0 && (
-            <Card className="nb-glow-card">
+            <Card className="rh-glow-card">
               <Card.Header>
                 <Card.Title>{tx('Open Now ({count})', { count: status.open.length })}</Card.Title>
               </Card.Header>

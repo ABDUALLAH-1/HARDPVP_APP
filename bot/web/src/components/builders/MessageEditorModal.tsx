@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Label, Switch, TextArea } from '@heroui/react';
-import type { MessagePayload } from '@nightbot/shared';
+import type { MessagePayload } from '@rockhard/shared';
 import { useTranslation } from 'react-i18next';
 import { EmbedBuilder } from './EmbedBuilder.js';
 import { ComponentsV2Builder } from './ComponentsV2Builder.js';
@@ -38,7 +38,7 @@ export function UnifiedMessageEditor({
               onChange({
                 ...value,
                 mode: 'embed',
-                embed: value.embed ?? { title: '', description: '', color: '#3b82f6' },
+                embed: value.embed ?? { title: '', description: '', color: '#5de0e6' },
               })
             }
           >
@@ -55,7 +55,7 @@ export function UnifiedMessageEditor({
                 componentsV2: value.componentsV2 ?? [
                   {
                     type: 'container',
-                    accentColor: '#006fee',
+                    accentColor: '#5de0e6',
                     items: [{ type: 'text_display', content: tx('Welcome to **{server.name}**!') }],
                   },
                 ],
@@ -82,7 +82,7 @@ export function UnifiedMessageEditor({
       </div>
 
       {showVars && (
-        <div className="rounded-xl border border-[#3B82F6]/30 bg-surface-secondary/30 p-3">
+        <div className="rounded-xl border border-accent/30 bg-surface-secondary/30 p-3">
           <VariablePickerTab />
         </div>
       )}
@@ -100,7 +100,7 @@ export function UnifiedMessageEditor({
       )}
 
       {value.mode === 'embed' && (
-        <EmbedBuilder embed={value.embed ?? { color: '#3b82f6' }} onChange={(embed) => onChange({ ...value, embed })} />
+        <EmbedBuilder embed={value.embed ?? { color: '#5de0e6' }} onChange={(embed) => onChange({ ...value, embed })} />
       )}
 
       {value.mode === 'components_v2' && (

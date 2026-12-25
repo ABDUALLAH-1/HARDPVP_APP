@@ -91,7 +91,7 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: any) =>
-  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { nb_session: 's' }, payload });
+  app.inject({ method, url: `/api/v1/guilds/${GUILD}${url}`, cookies: { rh_session: 's' }, payload });
 
 describe('the Social Alerts page', () => {
   it('shows which services work and which accounts do not answer', async () => {

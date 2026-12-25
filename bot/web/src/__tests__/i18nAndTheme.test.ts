@@ -26,8 +26,7 @@ describe('i18n & Command Palette', () => {
     expect(JSON.stringify(ar).toLowerCase()).not.toContain('circle');
   });
 
-  it('parses all 5 command palette search prefixes (*, >, /, #, ?) cleanly', () => {
-    expect(parsePaletteQuery('*community')).toEqual({ mode: 'servers', query: 'community' });
+  it('parses all 4 command palette search prefixes (>, /, #, ?) cleanly', () => {
     expect(parsePaletteQuery('>dark mode')).toEqual({ mode: 'actions', query: 'dark mode' });
     expect(parsePaletteQuery('/automod')).toEqual({ mode: 'plugins', query: 'automod' });
     expect(parsePaletteQuery('#log channel')).toEqual({ mode: 'settings', query: 'log channel' });

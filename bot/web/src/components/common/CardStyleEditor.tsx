@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, toast } from '@heroui/react';
 import { ImageUp, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import type { ImageCardStyle } from '@nightbot/shared';
+import type { ImageCardStyle } from '@rockhard/shared';
 import { tx } from '../../i18n/tx.js';
 import { apiFetch, type ApiError } from '../../lib/api.js';
 import { shrinkToCard } from '../../lib/cardBackground.js';
@@ -10,14 +10,14 @@ import { ColorField } from './fields.js';
 
 export const DEFAULT_CARD_STYLE: ImageCardStyle = {
   backgroundColor: '#111827',
-  accentColor: '#3b82f6',
+  accentColor: '#5de0e6',
   textColor: '#ffffff',
 };
 
 /** Waits until someone stops changing things before asking for a new picture. */
 const PREVIEW_AFTER_MS = 500;
 
-/** Colors and background of an Image Card, with the real card as NightBot would send it. */
+/** Colors and background of an Image Card, with the real card as RockHard Bot would send it. */
 export function CardStyleEditor({
   page,
   style,

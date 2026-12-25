@@ -1,5 +1,5 @@
 import { Fragment, createElement, type ReactNode } from 'react';
-import { createTranslator, SHARED_ARABIC, type Language, type TextVars } from '@nightbot/shared';
+import { createTranslator, SHARED_ARABIC, type Language, type TextVars } from '@rockhard/shared';
 import i18n from './index.js';
 import { UI_ARABIC } from './ar-ui.js';
 
