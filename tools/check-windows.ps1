@@ -130,7 +130,7 @@ Check 'the game keeps the focus' ([W]::GetForegroundWindow() -eq $gameWindow)
 $client = (Area $gameWindow).Split(',') | ForEach-Object { [int]$_ }
 $menuTop = [int](($client[3] - 534) / 2); $menuLeft = [int](($client[2] - 816) / 2)
 function At([int]$x, [int]$y) { return ($client[0] + $menuLeft + $x), ($client[1] + $menuTop + $y) }
-$friends = At 408 505; $search = At 661 39; $beside = At -45 200
+$friends = At 408 505; $search = At 661 39; $beside = At -68 200
 $log = "$standIn.log"
 function Since([scriptblock]$do) { $from = @(Get-Content $log -ErrorAction SilentlyContinue).Count; & $do | Out-Null; Start-Sleep -Milliseconds 500; return (@(Get-Content $log -ErrorAction SilentlyContinue) | Select-Object -Skip $from) -join ', ' }
 
