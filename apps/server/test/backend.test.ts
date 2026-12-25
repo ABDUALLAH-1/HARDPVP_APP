@@ -230,21 +230,31 @@ describe.skipIf(!uri)('the whole backend', () => {
     await fight(a, b);
     await b.until(() => b.match?.phase === 'finished');
     expect(b.match!.result).toMatchObject({ winner: a.match!.yourTeam, reason: 'score', mvpId: a.id });
-    expect(b.match!.result!.ratings[a.id]!.after).toBe(1040);
-    expect(b.match!.result!.ratings[b.id]!.after).toBe(960);
+    expect(b.match!.result!.moves[a.id]).toMatchObject({ bars: 4, to: { filled: 1, size: 5 } });
+    expect(b.match!.result!.moves[b.id]).toMatchObject({ bars: -2 });
     await a.until(() => a.last('feed') !== undefined);
     await a.ask({ t: 'match.close' });
     await a.until(() => a.match === null);
 
     const { profile } = await b.get(`/v1/players/${a.id}`);
     expect(profile.stats).toMatchObject({ kills: 3, deaths: 0, wins: 1, streak: 1, bestStreak: 1, roundsWon: 3 });
-    expect(profile.ladders.solo).toMatchObject({ rating: 1040, peak: 1040, played: 1, place: null });
+    expect(profile.ladders.solo).toMatchObject({ bars: 17, played: 1, place: null });
     expect(profile.ladders.solo.rank.placementsLeft).toBe(4);
     const { matches } = await a.get(`/v1/players/${a.id}/matches`);
-    expect(matches[0]).toMatchObject({ won: true, score: [3, 0], ratingChange: 40, opponents: [{ name: 'Bravo' }] });
+    expect(matches[0]).toMatchObject({ won: true, score: [3, 0], bars: 4, opponents: [{ name: 'Bravo' }] });
     const board = await a.get('/v1/leaderboard/wins');
     expect(board.rows[0].player.name).toBe('Alpha');
     expect(board.you.place).toBe(1);
+  });
+
+  it('lets only owners set a rank by hand', async () => {
+    const [owner, guest, a] = [people.get('HardOwner')!, people.get('Guesty')!, people.get('Alpha')!];
+    const rank = { playerId: a.id, ladder: 'team', level: 'platinum', tier: 2 };
+    await expect(guest.do('setRank', rank)).rejects.toMatchObject({ status: 403 });
+    await owner.do('setRank', rank);
+    const { profile } = await a.get(`/v1/players/${a.id}`);
+    expect(profile.ladders.team).toMatchObject({ rank: { label: 'Platinum II', filled: 0, size: 6 }, place: 1 });
+    expect((await owner.get('/v1/admin/audit')).rows[0]).toMatchObject({ action: 'setRank', detail: 'Alpha teams: Platinum II' });
   });
 
   it('keeps a party together and lets only its leader search', async () => {
@@ -280,7 +290,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     await d.until(() => !!d.last('me')?.me.cooldownUntil);
     expect(await d.ask({ t: 'queue.join', modes: ['2v2'], ranked: false })).toMatchObject({ code: 'cooldown' });
     await fight(a, b);
-    expect(a.match!.result!.ratings).toEqual({});
+    expect(a.match!.result!.moves).toEqual({});
   });
 
   it('connects friends', async () => {

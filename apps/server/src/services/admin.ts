@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
+  LADDERS,
+  LEVELS,
+  PLACEMENT_MATCHES,
   arenaInputSchema,
+  barsAt,
   eventInputSchema,
   roleAtLeast,
   settingsSchema,
@@ -8,7 +12,6 @@ import {
   type AdminOverview,
   type AdminPlayerRow,
   type AuditRow,
-  type Ladder,
   type Position,
   type Role,
   type TeleportCheckResult,
@@ -62,9 +65,14 @@ export const adminActions = {
     role: 'owner',
     input: z.object({ username: z.string().trim().min(3).max(20), number: z.number().int().positive() }),
   },
-  setRating: {
+  setRank: {
     role: 'owner',
-    input: z.object({ playerId: z.string(), ladder: z.enum(['solo', 'team']), rating: z.number().int().min(0).max(5000) }),
+    input: z.object({
+      playerId: z.string(),
+      ladder: z.enum(LADDERS),
+      level: z.enum(LEVELS),
+      tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    }),
   },
   unlinkRoblox: { role: 'owner', input: z.object({ playerId: z.string() }) },
 } as const satisfies Record<string, { role: Role; input: z.ZodType }>;
@@ -235,11 +243,23 @@ export class Admin {
         this.#checking = false;
       }
     },
-    setRating: async ({ playerId, ladder, rating }) => {
-      const doc = await this.#b.people.update(playerId, { $set: { [`ladders.${ladder}.rating`]: rating } as Record<`ladders.${Ladder}.rating`, number> });
+    setRank: async ({ playerId, ladder, level, tier }) => {
+      const bars = barsAt(level, tier);
+      const at = `ladders.${ladder}`;
+      const doc = await this.#b.people.update(playerId, [
+        {
+          $set: {
+            [`${at}.bars`]: bars,
+            [`${at}.streak`]: 0,
+            [`${at}.peak`]: { $max: [`$${at}.peak`, bars] },
+            // Whoever is given a rank has no placement matches left to play.
+            [`${at}.played`]: { $max: [`$${at}.played`, PLACEMENT_MATCHES] },
+          },
+        },
+      ] as never);
       await this.#b.people.refreshBest();
       this.#b.sendMe(playerId);
-      return { detail: `${this.#name(doc)} ${ladder}: ${rating}` };
+      return { detail: `${this.#name(doc)} ${ladder === 'solo' ? '1v1' : 'teams'}: ${this.#b.people.rank(doc, ladder).label}` };
     },
     linkRoblox: async ({ robloxId: id, number }) => {
       const player = this.#inGame(id);

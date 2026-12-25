@@ -117,4 +117,4 @@ export function ago(at: number): string {
   return days < 30 ? `${days} d ago` : new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export const ratio = (kills: number, deaths: number): string => (kills / Math.max(1, deaths)).toFixed(2);
-export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+export const barsText = (n: number): string => `${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'bar' : 'bars'}`;

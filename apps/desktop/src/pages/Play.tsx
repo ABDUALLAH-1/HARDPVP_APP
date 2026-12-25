@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
 import { Action, Avatar, Quiet, clockText, useNow } from '../ui/bits.tsx';
+import { RankIcon } from '../ui/brand.tsx';
 
 const KEY = 'search';
 interface Choice {
@@ -69,7 +70,16 @@ export function Play() {
             onClick={() => toggle(mode)}
           >
             <span className="score">{mode}</span>
-            <span className="foot">{fits(mode) ? (me?.card?.ranks[ladderOf(mode)].label ?? '') : 'Your party is too big'}</span>
+            {!fits(mode) ? (
+              <span className="foot">Your party is too big</span>
+            ) : (
+              me?.card && (
+                <span className="foot row">
+                  <RankIcon rank={me.card.ranks[ladderOf(mode)]} size="3.8rem" />
+                  {me.card.ranks[ladderOf(mode)].label}
+                </span>
+              )
+            )}
           </button>
         ))}
       </div>
@@ -85,7 +95,7 @@ export function Play() {
             : server && !server.queueOpen
               ? 'Matchmaking is closed right now.'
               : choice.ranked
-                ? 'Ranked matches move your rank. Pick more than one mode to find a match sooner.'
+                ? 'We look for the closest rank first. Pick more than one mode to find a match sooner.'
                 : 'Unranked matches count for your statistics but never move your rank.'}
         </p>
         {queue ? (

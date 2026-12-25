@@ -22,7 +22,7 @@ const arena = (id: string, x: number, y: number): Arena => ({
   ],
 });
 const card = (id: string): PlayerCard => {
-  const rank = rankOf({ rating: 1000, played: 0 });
+  const rank = rankOf({ bars: 13, played: 0 });
   return { id, number: Number(id), name: `Player${id}`, displayName: `P${id}`, avatarUrl: '', ranks: { solo: rank, team: rank } };
 };
 
@@ -71,7 +71,7 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
   const ids_ = Array.from({ length: players }, (_, i) => String(i + 1));
   for (const id of ids_) world.join(id, `Player${id}`);
   const join = (who: string[], modes: Mode[] = ['1v1'], ranked = true) =>
-    director.queue.join({ id: who.join('+'), playerIds: who, ratings: { solo: 1000, team: 1000 }, modes, ranked, since: clock.now(), holding: false });
+    director.queue.join({ id: who.join('+'), playerIds: who, bars: { solo: 20, team: 20 }, modes, ranked, since: clock.now(), holding: false });
   const wait = (done: () => boolean, limit?: number) => clock.until(done, tick, limit);
   const run = (ms: number) => clock.run(ms, tick);
   /** Everyone accepts and votes for the first Arena on offer. */
@@ -426,18 +426,29 @@ describe('matchmaking', () => {
     const g = game(2);
     g.join(['1']);
     g.join(['2']);
-    g.director.queue.entries[1]!.ratings.solo = 1_600;
+    g.director.queue.entries[1]!.bars.solo = 50;
     await g.run(20_000);
     expect(g.director.liveMatches).toHaveLength(0);
     await g.run(21_000);
     expect(g.director.liveMatches).toHaveLength(1);
   });
 
+  it('picks the closest rank of everyone who is searching', async () => {
+    const g = game(16);
+    for (let i = 1; i <= 14; i++) {
+      g.join([String(i)]);
+      // Everyone is close enough to play at once, and the last to join is the closest to the first.
+      g.director.queue.entries.at(-1)!.bars.solo = i === 1 ? 30 : i === 14 ? 31 : 22 + (i % 4);
+    }
+    await g.run(200);
+    expect(g.director.liveMatches[0]!.fighters.map((f) => f.playerId)).toEqual(['1', '14']);
+  });
+
   it('splits solo players into the fairest teams', async () => {
     const g = game(4);
-    for (const [id, rating] of [['1', 1100], ['2', 1080], ['3', 1000], ['4', 980]] as const) {
+    for (const [id, bars] of [['1', 26], ['2', 25], ['3', 21], ['4', 20]] as const) {
       g.join([id], ['2v2']);
-      g.director.queue.entries.at(-1)!.ratings.team = rating;
+      g.director.queue.entries.at(-1)!.bars.team = bars;
     }
     await g.run(200);
     const [match] = g.director.liveMatches;

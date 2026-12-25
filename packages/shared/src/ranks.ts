@@ -1,105 +1,151 @@
-export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'hard'] as const;
-export type Tier = (typeof TIERS)[number];
+export const LEVELS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'hardinet'] as const;
+export type Level = (typeof LEVELS)[number];
+/** 1 is the lowest tier of a level, 3 the highest. */
+export type Tier = 1 | 2 | 3;
+/** Every level but the top one, which has no tiers. */
+export type TieredLevel = Exclude<Level, 'hardinet'>;
 
-export const START_RATING = 1000;
 export const PLACEMENT_MATCHES = 5;
-export const HARD_SLOTS = 10;
+/** Only this many players per ladder can hold HARDINET at once. */
+export const HARDINET_SLOTS = 10;
+const TIERS = 3;
 
-const TIER_FLOOR: Record<Exclude<Tier, 'hard'>, number> = {
-  bronze: 0,
-  silver: 900,
-  gold: 1050,
-  platinum: 1200,
-  diamond: 1350,
-  master: 1500,
+/** One win fills one bar, and every level asks for one more win per tier than the level before it. */
+export const BARS_PER_TIER: Record<TieredLevel, number> = {
+  bronze: 3,
+  silver: 4,
+  gold: 5,
+  platinum: 6,
+  diamond: 7,
+  master: 8,
 };
 
-export const TIER_LABEL: Record<Tier, string> = {
+export const LEVEL_LABEL: Record<Level, string> = {
   bronze: 'Bronze',
   silver: 'Silver',
   gold: 'Gold',
   platinum: 'Platinum',
   diamond: 'Diamond',
   master: 'Master',
-  hard: 'HARD',
+  hardinet: 'HARDINET',
 };
+
+interface Rung {
+  level: TieredLevel;
+  tier: Tier;
+  /** Bars a player has on entering this rank. */
+  floor: number;
+  size: number;
+}
+/** All eighteen ranks below HARDINET, lowest first. */
+const RUNGS: readonly Rung[] = (() => {
+  let floor = 0;
+  return (Object.keys(BARS_PER_TIER) as TieredLevel[]).flatMap((level) =>
+    ([1, 2, 3] as const).map((tier) => {
+      const rung = { level, tier, floor, size: BARS_PER_TIER[level] };
+      floor += rung.size;
+      return rung;
+    }),
+  );
+})();
+/** Bars it takes to fill every rank up to Master III. */
+export const HARDINET_BARS = RUNGS.at(-1)!.floor + RUNGS.at(-1)!.size;
+
+/** Where a new player starts, unseen: the first tiers of Silver. Five placement matches move them quickly. */
+export const START_BARS = 13;
+const PLACEMENT_WIN = 4;
+const PLACEMENT_LOSS = 2;
+/** From this win in a row on, every win fills one bar more. */
+export const STREAK_FROM = 3;
+
+const rungIndex = (bars: number): number => {
+  if (bars >= HARDINET_BARS) return RUNGS.length;
+  return RUNGS.findLastIndex((r) => bars >= r.floor);
+};
+const labelOf = (level: Level, tier: Tier | null): string =>
+  tier === null ? LEVEL_LABEL[level] : `${LEVEL_LABEL[level]} ${'I'.repeat(tier)}`;
 
 export interface Rank {
   /** null while the player is still in placement matches. */
+  level: Level | null;
+  /** null for HARDINET and while the player is not placed. */
   tier: Tier | null;
-  /** 3 is the lowest step of a tier, 1 the highest. null where a tier has no steps. */
-  step: 1 | 2 | 3 | null;
   label: string;
-  /** Progress to the next step, 0 to 1. */
-  progress: number;
+  /** Bars filled in this tier. During placement, matches played. */
+  filled: number;
+  /** Bars in this tier. During placement, matches to play. */
+  size: number;
+  /** The rank above this one and how many bars away it is. One win fills at least one bar. */
+  next: { label: string; bars: number } | null;
   placementsLeft: number;
 }
 
 export interface RankInput {
-  rating: number;
+  bars: number;
   played: number;
   /** 1-based place on the ladder, when known. */
   place?: number | null;
+  /** Bars of the last player who holds a HARDINET slot, once all slots are taken. */
+  lastSlotBars?: number | null;
 }
 
-export function rankOf({ rating, played, place }: RankInput): Rank {
+export function rankOf({ bars, played, place, lastSlotBars }: RankInput): Rank {
   const placementsLeft = Math.max(0, PLACEMENT_MATCHES - played);
   if (placementsLeft > 0) {
-    return {
-      tier: null,
-      step: null,
-      label: 'Not placed yet',
-      progress: played / PLACEMENT_MATCHES,
-      placementsLeft,
-    };
+    return { level: null, tier: null, label: 'Not placed yet', filled: played, size: PLACEMENT_MATCHES, next: null, placementsLeft };
   }
-  if (rating >= TIER_FLOOR.master) {
-    const hard = place != null && place <= HARD_SLOTS;
-    const tier = hard ? 'hard' : 'master';
-    return { tier, step: null, label: TIER_LABEL[tier], progress: 1, placementsLeft: 0 };
+  const index = rungIndex(bars);
+  const top = RUNGS.at(-1)!;
+  if (index === RUNGS.length && place != null && place <= HARDINET_SLOTS) {
+    return { level: 'hardinet', tier: null, label: LEVEL_LABEL.hardinet, filled: top.size, size: top.size, next: null, placementsLeft: 0 };
   }
-  const order = ['diamond', 'platinum', 'gold', 'silver', 'bronze'] as const;
-  const tier = order.find((t) => rating >= TIER_FLOOR[t]) ?? 'bronze';
-  const floor = TIER_FLOOR[tier];
-  const next = order.indexOf(tier) === 0 ? TIER_FLOOR.master : TIER_FLOOR[order[order.indexOf(tier) - 1]!];
-  // Bronze runs from 0, but its steps cover only the 150 points under Silver.
-  const stepFloor = tier === 'bronze' ? next - 150 : floor;
-  const size = (next - stepFloor) / 3;
-  const into = Math.max(0, rating - stepFloor);
-  const index = Math.min(2, Math.floor(into / size));
-  const step = (3 - index) as 1 | 2 | 3;
+  const rung = RUNGS[index] ?? top;
+  const above = RUNGS[index + 1];
+  const needed = above ? above.floor : Math.max(HARDINET_BARS, (lastSlotBars ?? 0) + 1);
   return {
-    tier,
-    step,
-    label: `${TIER_LABEL[tier]} ${'I'.repeat(step)}`,
-    progress: Math.min(1, (into - index * size) / size),
+    level: rung.level,
+    tier: rung.tier,
+    label: labelOf(rung.level, rung.tier),
+    filled: Math.min(rung.size, bars - rung.floor),
+    size: rung.size,
+    next: { label: above ? labelOf(above.level, above.tier) : LEVEL_LABEL.hardinet, bars: Math.max(1, needed - bars) },
     placementsLeft: 0,
   };
 }
 
-/** Bigger swings while a player's level is still unknown. */
-export function kFactor(played: number): number {
-  if (played < PLACEMENT_MATCHES) return 80;
-  if (played < 30) return 40;
-  return 28;
+/** Bars of a player who has just entered a rank. Used by staff to set a rank by hand. */
+export function barsAt(level: Level, tier: Tier): number {
+  return level === 'hardinet' ? HARDINET_BARS : RUNGS.find((r) => r.level === level && r.tier === tier)!.floor;
 }
 
-export function expectedScore(own: number, opponent: number): number {
-  return 1 / (1 + 10 ** ((opponent - own) / 400));
+/** Whether `to` is a higher rank than `from`, and whether it is a whole new level. */
+export function promotion(from: Rank, to: Rank): 'level' | 'tier' | null {
+  if (to.level === null) return null;
+  if (from.level === null) return 'level';
+  const levels = LEVELS.indexOf(to.level) - LEVELS.indexOf(from.level);
+  if (levels !== 0) return levels > 0 ? 'level' : null;
+  return (to.tier ?? 0) > (from.tier ?? 0) ? 'tier' : null;
 }
 
-export interface RatingChangeInput {
-  rating: number;
+export interface BarsInput {
+  bars: number;
   played: number;
-  teamRating: number;
-  opponentRating: number;
+  /** Ranked wins in a row on this ladder before this match. */
+  streak: number;
   won: boolean;
+  /** Average bars of each side. */
+  teamBars: number;
+  opponentBars: number;
 }
 
-/** Every win gains at least 1 point and every loss costs at least 1. Rating never drops below 0. */
-export function ratingChange(input: RatingChangeInput): number {
-  const expected = expectedScore(input.teamRating, input.opponentRating);
-  const raw = Math.round(kFactor(input.played) * ((input.won ? 1 : 0) - expected));
-  if (input.won) return Math.max(1, raw);
-  return Math.max(-input.rating, Math.min(-1, raw)) || 0;
+/**
+ * One win is one bar up and one loss is one bar down, so the empty bars are the wins still to go.
+ * Extra bars come only from winning streaks and from beating a side that is a whole level above.
+ * Nothing is lost in Bronze, nor against a side a whole level above.
+ */
+export function barsAfter({ bars, played, streak, won, teamBars, opponentBars }: BarsInput): number {
+  if (played < PLACEMENT_MATCHES) return Math.max(0, bars + (won ? PLACEMENT_WIN : -PLACEMENT_LOSS));
+  const outranked = rungIndex(opponentBars) - rungIndex(teamBars) >= TIERS;
+  if (won) return bars + 1 + (streak + 1 >= STREAK_FROM ? 1 : 0) + (outranked ? 1 : 0);
+  return outranked || bars < barsAt('silver', 1) ? bars : bars - 1;
 }

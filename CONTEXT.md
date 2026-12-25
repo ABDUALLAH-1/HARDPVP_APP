@@ -64,6 +64,34 @@ _Avoid_: Lobby, spawn
 
 ### Results
 
+**Ladder**:
+The order of all Players by their Bars. There are two: one for 1v1, and one shared by 2v2 and 3v3.
+_Avoid_: Leaderboard (any list of best Players, by kills or wins as well)
+
+**Rank**:
+Where a Player stands on a Ladder, named by Level and Tier, such as Gold II.
+_Avoid_: Rating, ELO, division
+
+**Level**:
+Bronze, Silver, Gold, Platinum, Diamond, Master or HARDINET. Each has its own icon.
+_Avoid_: Tier, league
+
+**Tier**:
+One of the three parts of a Level. I is the lowest and III the highest. HARDINET has none.
+_Avoid_: Step, division
+
+**Bar**:
+What a Player wins or loses in a Ranked Match. Filling all Bars of a Tier leads to the next Rank, so the empty Bars are the wins still to go.
+_Avoid_: Points, rating
+
+**HARDINET**:
+The top Level. Only the ten Players with the most Bars on a Ladder hold it, and only once they have filled Master III.
+_Avoid_: HARD, top 10
+
+**Placement Match**:
+One of the first five Ranked Matches a Player plays on a Ladder, before their first Rank is shown.
+_Avoid_: Calibration
+
 **Match Kill**:
 A kill of an opponent during a live Round of the same Match.
 

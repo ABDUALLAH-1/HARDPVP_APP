@@ -1,52 +1,94 @@
 import { describe, expect, it } from 'vitest';
 import {
+  HARDINET_BARS,
+  START_BARS,
+  barsAfter,
+  barsAt,
   defaultSettings,
   distance,
+  promotion,
   rankOf,
-  ratingChange,
   teleportTarget,
   toMapPosition,
   toPoint,
 } from '../src/index.ts';
 
 describe('ranks', () => {
+  const placed = (bars: number, extra = {}) => rankOf({ bars, played: 9, place: 40, ...extra });
+
   it('hides the rank until five matches are played', () => {
-    expect(rankOf({ rating: 1900, played: 4 })).toMatchObject({ tier: null, placementsLeft: 1 });
-    expect(rankOf({ rating: 1000, played: 5 })).toMatchObject({ tier: 'silver' });
+    expect(rankOf({ bars: 60, played: 4 })).toMatchObject({ level: null, filled: 4, size: 5, placementsLeft: 1 });
+    expect(rankOf({ bars: 13, played: 5 })).toMatchObject({ level: 'silver', placementsLeft: 0 });
   });
 
-  it('climbs through three steps in a tier', () => {
-    const labels = [1050, 1099, 1100, 1150, 1199, 1200].map((rating) => rankOf({ rating, played: 9 }).label);
-    expect(labels).toEqual(['Gold III', 'Gold III', 'Gold II', 'Gold I', 'Gold I', 'Platinum III']);
+  it('climbs three tiers in every level, each level with more bars than the last', () => {
+    const labels = [...new Set(Array.from({ length: HARDINET_BARS + 1 }, (_, bars) => placed(bars, { place: 1 }).label))];
+    expect(labels.slice(0, 5)).toEqual(['Bronze I', 'Bronze II', 'Bronze III', 'Silver I', 'Silver II']);
+    expect(labels.slice(-3)).toEqual(['Master II', 'Master III', 'HARDINET']);
+    expect(labels).toHaveLength(19);
+    expect([0, 9, 21, 36, 54, 75].map((bars) => placed(bars).size)).toEqual([3, 4, 5, 6, 7, 8]);
   });
 
-  it('keeps very low ratings in the lowest step', () => {
-    expect(rankOf({ rating: 0, played: 50 })).toMatchObject({ label: 'Bronze III', progress: 0 });
+  it('says how many wins the next rank is away', () => {
+    expect(placed(28)).toMatchObject({ label: 'Gold II', filled: 2, size: 5, next: { label: 'Gold III', bars: 3 } });
+    expect(placed(35)).toMatchObject({ label: 'Gold III', filled: 4, next: { label: 'Platinum I', bars: 1 } });
+    for (let bars = 0; bars < HARDINET_BARS; bars++) {
+      const { next, label } = placed(bars, { place: 1 });
+      expect(placed(bars + next!.bars, { place: 1 }).label).toBe(next!.label);
+      expect(placed(bars + next!.bars - 1, { place: 1 }).label).toBe(label);
+    }
   });
 
-  it('gives HARD only to the best ten Master players', () => {
-    expect(rankOf({ rating: 1600, played: 40, place: 10 }).label).toBe('HARD');
-    expect(rankOf({ rating: 1600, played: 40, place: 11 }).label).toBe('Master');
-    expect(rankOf({ rating: 1300, played: 40, place: 1 }).label).toBe('Platinum I');
+  it('gives HARDINET only to the best ten', () => {
+    expect(placed(HARDINET_BARS, { place: 10 })).toMatchObject({ label: 'HARDINET', next: null });
+    expect(placed(HARDINET_BARS + 5, { place: 11, lastSlotBars: HARDINET_BARS + 7 })).toMatchObject({
+      label: 'Master III',
+      filled: 8,
+      size: 8,
+      next: { label: 'HARDINET', bars: 3 },
+    });
+    expect(placed(60, { place: 1 }).label).toBe('Diamond I');
+  });
+
+  it('knows a new level from a new tier', () => {
+    expect(promotion(placed(35), placed(36))).toBe('level');
+    expect(promotion(placed(25), placed(26))).toBe('tier');
+    expect(promotion(placed(26), placed(25))).toBe(null);
+    expect(promotion(placed(36), placed(35))).toBe(null);
+    expect(promotion(rankOf({ bars: 17, played: 4 }), placed(21))).toBe('level');
+    expect(promotion(placed(98), placed(99, { place: 1 }))).toBe('level');
+  });
+
+  it('can put someone at the start of a rank', () => {
+    expect(placed(barsAt('platinum', 2))).toMatchObject({ label: 'Platinum II', filled: 0 });
   });
 });
 
-describe('rating changes', () => {
-  const base = { rating: 1000, played: 50, teamRating: 1000, opponentRating: 1000 };
-  it('is even for an even fight', () => {
-    expect(ratingChange({ ...base, won: true })).toBe(14);
-    expect(ratingChange({ ...base, won: false })).toBe(-14);
+describe('bars after a match', () => {
+  const base = { bars: 28, played: 50, streak: 0, teamBars: 28, opponentBars: 28 };
+  it('moves one bar per match', () => {
+    expect(barsAfter({ ...base, won: true })).toBe(29);
+    expect(barsAfter({ ...base, won: false })).toBe(27);
   });
-  it('pays more for beating someone stronger', () => {
-    const upset = ratingChange({ ...base, opponentRating: 1400, won: true });
-    const expected = ratingChange({ ...base, opponentRating: 600, won: true });
-    expect(upset).toBeGreaterThan(20);
-    expect(expected).toBeGreaterThanOrEqual(1);
-    expect(expected).toBeLessThan(4);
+  it('fills one more from the third win in a row', () => {
+    expect([0, 1, 2, 3].map((streak) => barsAfter({ ...base, streak, won: true }))).toEqual([29, 29, 30, 30]);
   });
-  it('never drops below zero', () => {
-    expect(ratingChange({ ...base, rating: 3, teamRating: 3, opponentRating: 0, won: false })).toBe(-3);
-    expect(ratingChange({ ...base, rating: 0, won: false })).toBe(0);
+  it('is kind to whoever meets a side a whole level above', () => {
+    expect(barsAfter({ ...base, opponentBars: 43, won: true })).toBe(30);
+    expect(barsAfter({ ...base, opponentBars: 43, won: false })).toBe(28);
+    expect(barsAfter({ ...base, opponentBars: 40, won: false })).toBe(27);
+  });
+  it('takes nothing in Bronze', () => {
+    expect(barsAfter({ ...base, bars: 8, teamBars: 8, opponentBars: 8, won: false })).toBe(8);
+    expect(barsAfter({ ...base, bars: 9, teamBars: 9, opponentBars: 9, won: false })).toBe(8);
+  });
+  it('sorts new players from Bronze to Gold in five matches', () => {
+    const after = (wins: number) => {
+      let bars = START_BARS;
+      for (let played = 0; played < 5; played++) bars = barsAfter({ ...base, bars, played, won: played < wins });
+      return rankOf({ bars, played: 5 }).label;
+    };
+    expect([0, 1, 2, 3, 4, 5].map(after)).toEqual(['Bronze II', 'Silver I', 'Silver II', 'Gold I', 'Gold II', 'Gold III']);
   });
 });
 

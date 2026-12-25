@@ -1,8 +1,8 @@
 import {
+  START_BARS,
+  barsAfter,
   ladderOf,
-  ratingChange,
   type MatchResultView,
-  type Rank,
   type TeamIndex,
 } from '@hardpvp/shared';
 import type { Fighter, FinishReason, Match } from '../engine/match.ts';
@@ -34,12 +34,12 @@ export class Results {
   settle(match: Match, winner: TeamIndex | null, reason: FinishReason): MatchResultView {
     const ladder = ladderOf(match.mode);
     const counted = match.ranked && winner !== null;
-    const ratings: MatchResultView['ratings'] = {};
+    const moves: MatchResultView['moves'] = {};
     if (counted) {
       const docs = new Map(match.fighters.map((f) => [f.playerId, this.#people.cached(f.playerId)]));
       const average = (team: TeamIndex) => {
-        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].rating ?? 1000);
-        return list.reduce((sum, r) => sum + r, 0) / list.length;
+        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? START_BARS);
+        return list.reduce((sum, bars) => sum + bars, 0) / list.length;
       };
       const teams = [average(0), average(1)] as const;
       for (const fighter of match.fighters) {
@@ -47,24 +47,23 @@ export class Results {
         if (!doc) continue;
         const before = doc.ladders[ladder];
         const won = fighter.team === winner && !fighter.forfeited;
-        const change = ratingChange({
-          rating: before.rating,
+        const bars = barsAfter({
+          bars: before.bars,
           played: before.played,
-          teamRating: teams[fighter.team],
-          opponentRating: teams[fighter.team === 0 ? 1 : 0],
+          streak: before.streak,
+          teamBars: teams[fighter.team],
+          opponentBars: teams[fighter.team === 0 ? 1 : 0],
           won,
         });
-        const after = { ...before, rating: before.rating + change, played: before.played + 1 };
-        const rankAfter: Rank = this.#people.rank({ ...doc, ladders: { ...doc.ladders, [ladder]: after } }, ladder);
-        ratings[fighter.playerId] = {
-          before: before.rating,
-          after: after.rating,
-          rankBefore: this.#people.rank(doc, ladder),
-          rankAfter,
+        const after = { ...doc, ladders: { ...doc.ladders, [ladder]: { ...before, bars, played: before.played + 1 } } };
+        moves[fighter.playerId] = {
+          bars: bars - before.bars,
+          from: this.#people.rank(doc, ladder),
+          to: this.#people.rank(after, ladder),
         };
       }
     }
-    return { winner, reason, mvpId: mostValuable(match, winner)?.playerId ?? null, ratings };
+    return { winner, reason, mvpId: mostValuable(match, winner)?.playerId ?? null, moves };
   }
 
   async save(match: Match, result: MatchResultView): Promise<void> {
@@ -90,8 +89,7 @@ export class Results {
         kills: f.kills,
         deaths: f.deaths,
         forfeited: f.forfeited,
-        ratingBefore: result.ratings[f.playerId]?.before ?? null,
-        ratingAfter: result.ratings[f.playerId]?.after ?? null,
+        bars: result.moves[f.playerId]?.bars ?? null,
       })),
       rounds: match.rounds,
     };
@@ -103,7 +101,7 @@ export class Results {
         const won = fighter.team === winner && !fighter.forfeited;
         const own = match.score[fighter.team];
         const theirs = match.score[fighter.team === 0 ? 1 : 0];
-        const rating = result.ratings[fighter.playerId];
+        const move = result.moves[fighter.playerId];
         const streak = won ? { $add: ['$stats.streak', 1] } : 0;
         const add = (path: string, amount: number) => ({ [path]: { $add: [`$${path}`, amount] } });
         return this.#people.update(fighter.playerId, [
@@ -116,10 +114,10 @@ export class Results {
               ...add('stats.roundsWon', own),
               ...add('stats.roundsLost', theirs),
               'stats.streak': streak,
-              ...(rating
+              ...(move
                 ? {
-                    [`ladders.${ladder}.rating`]: { $literal: rating.after },
-                    [`ladders.${ladder}.peak`]: { $max: [`$ladders.${ladder}.peak`, rating.after] },
+                    ...add(`ladders.${ladder}.bars`, move.bars),
+                    [`ladders.${ladder}.streak`]: won ? { $add: [`$ladders.${ladder}.streak`, 1] } : 0,
                     ...add(`ladders.${ladder}.played`, 1),
                     ...add(`ladders.${ladder}.wins`, won ? 1 : 0),
                     ...add(`ladders.${ladder}.losses`, won ? 0 : 1),
@@ -127,11 +125,16 @@ export class Results {
                 : {}),
             },
           },
-          { $set: { 'stats.bestStreak': { $max: ['$stats.bestStreak', '$stats.streak'] } } },
+          {
+            $set: {
+              'stats.bestStreak': { $max: ['$stats.bestStreak', '$stats.streak'] },
+              ...(move ? { [`ladders.${ladder}.peak`]: { $max: [`$ladders.${ladder}.peak`, `$ladders.${ladder}.bars`] } } : {}),
+            },
+          },
         ] as never);
       }),
     );
-    if (Object.keys(result.ratings).length > 0) await this.#people.refreshBest();
+    if (Object.keys(result.moves).length > 0) await this.#people.refreshBest();
   }
 
   async punishLeaver(playerId: string): Promise<void> {

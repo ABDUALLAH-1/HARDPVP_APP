@@ -25,8 +25,9 @@ export interface PlayerCard {
 }
 
 export interface LadderStats {
-  rating: number;
-  peak: number;
+  /** All bars from the bottom of the ladder up. */
+  bars: number;
+  best: Rank;
   played: number;
   wins: number;
   losses: number;
@@ -159,7 +160,8 @@ export interface MatchResultView {
   winner: TeamIndex | null;
   reason: 'score' | 'forfeit' | 'admin' | 'void';
   mvpId: string | null;
-  ratings: Record<string, { before: number; after: number; rankBefore: Rank; rankAfter: Rank }>;
+  /** How a Ranked Match moved each player, by player id. Empty when nothing was at stake. */
+  moves: Record<string, { bars: number; from: Rank; to: Rank }>;
 }
 
 export interface MatchView {
@@ -296,7 +298,8 @@ export interface MatchSummary {
   score: [number, number];
   kills: number;
   deaths: number;
-  ratingChange: number | null;
+  /** Bars won or lost. null when the Match was not ranked. */
+  bars: number | null;
   opponents: { id: string; name: string; avatarUrl: string }[];
   teammates: { id: string; name: string; avatarUrl: string }[];
 }

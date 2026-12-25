@@ -18,7 +18,9 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 - **Arena vote:** three Arenas are offered, each Team picks one, and one of the two picks is drawn at random.
 - **Round:** ends when every member of a Team is dead. If both Teams die in the same second the Round is replayed.
 - **Leaving:** leaving the Game Server costs the current Round, and not returning within 60 seconds forfeits the Match. Queue bans go 5 minutes, 15 minutes, 1 hour. In 2v2 and 3v3 the rest of the Team plays on.
-- **Ranks:** one ladder for 1v1 and one for teams. Five placement Matches, then Bronze, Silver, Gold, Platinum, Diamond, Master. The ten best Master players hold HARD. No seasons.
+- **Ranks:** one ladder for 1v1 and one for teams. Five placement Matches, then Bronze, Silver, Gold, Platinum, Diamond and Master with three tiers each. The ten best players past Master III hold HARDINET. No seasons.
+- **Bars:** a win fills one bar and a loss empties one. A tier has 3 bars in Bronze and one more in every level, up to 8 in Master. From the third win in a row on, a win fills two. Beating a side a whole level above fills one more, and losing to them costs nothing. Nothing is lost in Bronze.
+- **Search:** the closest rank first, at most 8 bars apart, growing while waiting. After a minute anyone will do.
 - **No app, no entry:** a player without the app open is kicked after two minutes. Staff are exempt, and Match commands always go first. This stays off until an admin turns it on.
 
 ## Working around ER:LC

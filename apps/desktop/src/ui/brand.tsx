@@ -1,5 +1,6 @@
-import { BRAND, type Rank, type Tier } from '@hardpvp/shared';
-import { useId } from 'react';
+import { BRAND, type Level, type Rank, type Tier } from '@hardpvp/shared';
+import { useId, type CSSProperties } from 'react';
+import { UNPLACED_SVG, rankSvg } from './rank-art.ts';
 
 interface ShapeProps {
   className?: string;
@@ -52,42 +53,40 @@ export function Star({ className, fill = BRAND.ice }: ShapeProps) {
   );
 }
 
-const FILLED: Record<Tier, number> = { bronze: 1, silver: 2, gold: 3, platinum: 4, diamond: 5, master: 6, hard: 6 };
-const BARS = 6;
-
-/**
- * Six bars cut at the logo's angle, one more filled for every tier.
- * HARD swaps them for the logo itself.
- */
-export function RankEmblem({ rank, size = '3rem' }: { rank: Rank; size?: string }) {
-  const id = useId();
-  if (rank.tier === 'hard') {
-    return (
-      <span role="img" aria-label="HARD" style={{ display: 'inline-grid', width: size, placeItems: 'center', flex: 'none' }}>
-        <Mark />
-      </span>
-    );
+const drawn = new Map<string, string>();
+/** Every icon is drawn once and then shared by all places that show it. */
+function iconUrl(level: Level | null, tier: Tier | null): string {
+  const key = `${level}${tier}`;
+  let url = drawn.get(key);
+  if (!url) {
+    url = `data:image/svg+xml,${encodeURIComponent(level ? rankSvg(level, tier ?? 3) : UNPLACED_SVG)}`;
+    drawn.set(key, url);
   }
-  const filled = rank.tier ? FILLED[rank.tier] : 0;
-  const width = 9;
-  const height = 48;
-  const lean = height * 0.482;
+  return url;
+}
+
+/** Pass `named` where the name of the rank is not written next to it. */
+export function RankIcon({ rank, size = '3rem', named = false }: { rank: Pick<Rank, 'level' | 'tier' | 'label'>; size?: string; named?: boolean }) {
   return (
-    <svg viewBox="0 0 100 48" role="img" aria-label={rank.label} style={{ width: size, flex: 'none', display: 'block' }}>
-      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="100">
-        <stop stopColor={BRAND.deep} />
-        <stop offset="1" stopColor={BRAND.ice} />
-      </linearGradient>
-      {Array.from({ length: BARS }, (_, i) => {
-        const x = i * (width + 4.4);
-        return (
-          <polygon
-            key={i}
-            points={`${x + lean},0 ${x + lean + width},0 ${x + width},${height} ${x},${height}`}
-            fill={i < filled ? `url(#${id})` : 'rgba(255,255,255,.16)'}
-          />
-        );
-      })}
-    </svg>
+    <img src={iconUrl(rank.level, rank.tier)} alt={named ? rank.label : ''} draggable={false} style={{ width: size, height: size, flex: 'none', display: 'block' }} />
   );
+}
+
+/** The bars of this tier, cut at the logo's angle. The empty ones are the wins still to go. */
+export function RankBars({ rank, className = '' }: { rank: Rank; className?: string }) {
+  return (
+    <span className={`bars ${className}`} role="img" aria-label={`${rank.filled} of ${rank.size} bars`}>
+      {Array.from({ length: rank.size }, (_, i) => (
+        <i key={i} className={i < rank.filled ? 'full' : ''} style={{ '--i': i } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** What it takes to reach the rank above. */
+export function nextRankText(rank: Rank): string {
+  if (rank.placementsLeft > 0) return `${count(rank.placementsLeft, 'match', 'matches')} until your first rank`;
+  if (rank.next) return `${count(rank.next.bars, 'win', 'wins')} to ${rank.next.label}`;
+  return 'One of the best ten';
 }

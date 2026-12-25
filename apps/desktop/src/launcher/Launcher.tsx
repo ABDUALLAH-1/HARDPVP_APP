@@ -12,7 +12,7 @@ import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
 import { Action, Avatar, Person, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
-import { Mark, RankEmblem, Wordmark } from '../ui/brand.tsx';
+import { Mark, RankBars, RankIcon, Wordmark, nextRankText } from '../ui/brand.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
@@ -204,12 +204,16 @@ function Side() {
       <div className="stack" style={{ gap: '.8rem' }}>
         {(['solo', 'team'] as const).map((ladder) => (
           <div className="row" key={ladder} style={{ gap: '1rem' }}>
-            <RankEmblem rank={card.ranks[ladder]} size="4rem" />
-            <span>
-              <span className="soft" style={{ display: 'block', lineHeight: 1.2, fontSize: '.92rem' }}>
-                {ladder === 'solo' ? '1v1' : '2v2 and 3v3'}
+            <RankIcon rank={card.ranks[ladder]} size="4.8rem" />
+            <span className="grow stack" style={{ gap: '.3rem' }}>
+              <span className="row between">
+                <strong>{card.ranks[ladder].label}</strong>
+                <span className="soft">{ladder === 'solo' ? '1v1' : '2v2 and 3v3'}</span>
               </span>
-              <strong>{card.ranks[ladder].label}</strong>
+              <RankBars rank={card.ranks[ladder]} />
+              <span className="faint num" style={{ fontSize: '.9rem', lineHeight: 1.3 }}>
+                {nextRankText(card.ranks[ladder])}
+              </span>
             </span>
           </div>
         ))}

@@ -1,11 +1,13 @@
 import {
   BOARDS,
-  HARD_SLOTS,
+  HARDINET_BARS,
+  HARDINET_SLOTS,
   LADDERS,
   PLACEMENT_MATCHES,
   rankOf,
   type Board,
   type Ladder,
+  type LadderStats,
   type LeaderboardPage,
   type LeaderboardRow,
   type MatchSummary,
@@ -25,8 +27,8 @@ const BOARD_CACHE_MS = 15_000;
 
 /** Fields each board sorts by, and who qualifies for it. */
 const BOARD_QUERY: Record<Board, { value: Document; filter: Filter<PlayerDoc> }> = {
-  solo: { value: { $toDouble: '$ladders.solo.rating' }, filter: { 'ladders.solo.played': { $gte: PLACEMENT_MATCHES } } },
-  team: { value: { $toDouble: '$ladders.team.rating' }, filter: { 'ladders.team.played': { $gte: PLACEMENT_MATCHES } } },
+  solo: { value: { $toDouble: '$ladders.solo.bars' }, filter: { 'ladders.solo.played': { $gte: PLACEMENT_MATCHES } } },
+  team: { value: { $toDouble: '$ladders.team.bars' }, filter: { 'ladders.team.played': { $gte: PLACEMENT_MATCHES } } },
   wins: { value: { $toDouble: '$stats.wins' }, filter: { 'stats.wins': { $gt: 0 } } },
   kills: { value: { $toDouble: '$stats.kills' }, filter: { 'stats.kills': { $gt: 0 } } },
   // Twenty kills keep a lucky first match from topping the list.
@@ -43,7 +45,7 @@ export class People {
   /** Players who are connected or in a Match. Everyone else is read when needed. */
   readonly #cache = new Map<string, PlayerDoc>();
   readonly #boards = new Map<Board, { at: number; rows: LeaderboardRow[]; total: number }>();
-  #best: Record<Ladder, string[]> = { solo: [], team: [] };
+  #best: Record<Ladder, { id: string; bars: number }[]> = { solo: [], team: [] };
   staff: StaffDoc | null = null;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
@@ -124,9 +126,15 @@ export class People {
   }
 
   rank(doc: PlayerDoc, ladder: Ladder): Rank {
-    const { rating, played } = doc.ladders[ladder];
-    const place = this.#best[ladder].indexOf(doc._id);
-    return rankOf({ rating, played, place: place < 0 ? null : place + 1 });
+    const { bars, played } = doc.ladders[ladder];
+    // Counted from the bars at hand, so a result can already show the slot it wins or loses.
+    const others = this.#best[ladder].filter((b) => b.id !== doc._id && b.bars >= HARDINET_BARS);
+    return rankOf({
+      bars,
+      played,
+      place: others.filter((b) => b.bars >= bars).length + 1,
+      lastSlotBars: others[HARDINET_SLOTS - 1]?.bars ?? null,
+    });
   }
 
   card(doc: PlayerDoc): PlayerCard {
@@ -186,8 +194,8 @@ export class People {
       role: this.role(doc),
       presence,
       ladders: {
-        solo: { ...doc.ladders.solo, place: places[0]!, rank: this.rank(doc, 'solo') },
-        team: { ...doc.ladders.team, place: places[1]!, rank: this.rank(doc, 'team') },
+        solo: this.#ladder(doc, 'solo', places[0]!),
+        team: this.#ladder(doc, 'team', places[1]!),
       },
       stats: doc.stats,
       relation,
@@ -195,29 +203,36 @@ export class People {
     };
   }
 
+  #ladder(doc: PlayerDoc, ladder: Ladder, place: number | null): LadderStats {
+    const { bars, peak, played, wins, losses } = doc.ladders[ladder];
+    return { bars, played, wins, losses, place, rank: this.rank(doc, ladder), best: rankOf({ bars: peak, played }) };
+  }
+
   async #place(doc: PlayerDoc, ladder: Ladder): Promise<number | null> {
     const own = doc.ladders[ladder];
     if (own.played < PLACEMENT_MATCHES) return null;
     const ahead = await this.#store.players.countDocuments({
-      [`ladders.${ladder}.rating`]: { $gt: own.rating },
+      [`ladders.${ladder}.bars`]: { $gt: own.bars },
       [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES },
+      roblox: { $ne: null },
     } as Filter<PlayerDoc>);
     return ahead + 1;
   }
 
   // ------------------------------------------------------------ boards
 
-  /** The ten best of each ladder decide who holds the HARD rank. */
+  /** The best of each ladder decide who holds HARDINET. One more than the slots, so a holder also sees who is behind. */
   async refreshBest(): Promise<void> {
     const top = (ladder: Ladder) =>
       this.#store.players
-        .find({ [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES } } as Filter<PlayerDoc>)
-        .sort({ [`ladders.${ladder}.rating`]: -1 })
-        .limit(HARD_SLOTS)
-        .project<{ _id: string }>({ _id: 1 })
+        .find({ [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES }, roblox: { $ne: null } } as Filter<PlayerDoc>)
+        .sort({ [`ladders.${ladder}.bars`]: -1, number: 1 })
+        .limit(HARDINET_SLOTS + 1)
+        .project<{ _id: string; ladders: PlayerDoc['ladders'] }>({ [`ladders.${ladder}.bars`]: 1 })
+        .map((d) => ({ id: d._id, bars: d.ladders[ladder].bars }))
         .toArray();
     const [solo, team] = await Promise.all([top('solo'), top('team')]);
-    this.#best = { solo: solo.map((d) => d._id), team: team.map((d) => d._id) };
+    this.#best = { solo, team };
     this.#boards.clear();
   }
 
@@ -306,7 +321,7 @@ export class People {
         score: [doc.score[own.team], doc.score[other]],
         kills: own.kills,
         deaths: own.deaths,
-        ratingChange: own.ratingBefore === null ? null : own.ratingAfter! - own.ratingBefore,
+        bars: own.bars,
         opponents: doc.players.filter((p) => p.team !== own.team).map(brief),
         teammates: doc.players.filter((p) => p.team === own.team && p.id !== own.id).map(brief),
       };

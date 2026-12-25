@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Avatar, Empty, Presence, Quiet, ago, clockText, playerNumber, ratio, signed } from '../ui/bits.tsx';
-import { RankEmblem } from '../ui/brand.tsx';
+import { Avatar, Empty, Presence, Quiet, ago, clockText, playerNumber, ratio, barsText } from '../ui/bits.tsx';
+import { RankBars, RankIcon, nextRankText } from '../ui/brand.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
 const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: '2v2 and 3v3' };
@@ -73,17 +73,20 @@ export function Profile() {
           const l = p.ladders[key];
           return (
             <section className="ladder" key={key}>
-              <RankEmblem rank={l.rank} size="5.6rem" />
-              <div className="stack" style={{ gap: '.35rem' }}>
-                <span className="soft">{LADDER_NAME[key]}</span>
-                <strong style={{ fontSize: '1.35rem', lineHeight: 1.1 }}>{l.rank.label}</strong>
-                <div className="meter" role="img" aria-label={`${Math.round(l.rank.progress * 100)}% to the next step`}>
-                  <i style={{ transform: `scaleX(${l.rank.progress})` }} />
-                </div>
-                <span className="faint num">
-                  {l.rank.placementsLeft > 0
-                    ? `${l.rank.placementsLeft} placement ${l.rank.placementsLeft === 1 ? 'match' : 'matches'} to go`
-                    : `${l.rating} rating, best ${l.peak}${l.place ? `, place ${l.place}` : ''}`}
+              <RankIcon rank={l.rank} size="7rem" />
+              <div className="stack" style={{ gap: '.4rem' }}>
+                <span className="row between">
+                  <strong style={{ fontSize: '1.45rem', lineHeight: 1.1 }}>{l.rank.label}</strong>
+                  <span className="soft">{LADDER_NAME[key]}</span>
+                </span>
+                <RankBars rank={l.rank} />
+                <span className="row between num" style={{ lineHeight: 1.3 }}>
+                  <span className="soft">{nextRankText(l.rank)}</span>
+                  {l.place && (
+                    <span className="faint">
+                      {l.best.label !== l.rank.label && l.rank.level !== 'hardinet' ? `Best ${l.best.label}, place` : 'Place'} {l.place}
+                    </span>
+                  )}
                 </span>
               </div>
             </section>
@@ -144,7 +147,7 @@ function MatchLine({ match: m }: { match: MatchSummary }) {
       <span className="soft" style={{ width: '3rem' }}>
         {clockText(m.durationMs)}
       </span>
-      <strong style={{ width: '3rem', textAlign: 'right' }}>{m.ratingChange === null ? '' : signed(m.ratingChange)}</strong>
+      <strong style={{ width: '4rem', textAlign: 'right' }}>{m.bars === null ? '' : barsText(m.bars)}</strong>
       <span className="faint" style={{ width: '6rem', textAlign: 'right' }}>
         {ago(m.endedAt)}
       </span>

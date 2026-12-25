@@ -4,8 +4,8 @@ export interface QueueEntry {
   id: string;
   /** One player, or a whole Party that must stay on one Team. */
   playerIds: string[];
-  /** Average rating on each ladder. */
-  ratings: Record<Ladder, number>;
+  /** Average bars on each ladder. */
+  bars: Record<Ladder, number>;
   modes: Mode[];
   ranked: boolean;
   since: number;
@@ -18,13 +18,13 @@ export interface Pairing {
   teams: [QueueEntry[], QueueEntry[]];
 }
 
-/** How far apart two sides may be. Grows with waiting, and after a minute anyone will do. */
+/** How many bars apart two sides may be: about two tiers at first, growing with waiting. After a minute anyone will do. */
 function allowedGap(waitedMs: number): number {
   const seconds = waitedMs / 1000;
-  return seconds >= 60 ? Number.POSITIVE_INFINITY : 120 + seconds * 12;
+  return seconds >= 60 ? Number.POSITIVE_INFINITY : 8 + seconds * 0.6;
 }
 
-/** Enough to find a good match without checking every combination in a full server. */
+/** The closest ranks are enough to find a good match without checking every combination in a full server. */
 const CANDIDATES = 10;
 
 export class Matchmaker {
@@ -82,18 +82,19 @@ export class Matchmaker {
     const size = teamSize(mode);
     const ladder = ladderOf(mode);
     if (anchor.playerIds.length > size) return null;
+    const apart = (e: QueueEntry) => Math.abs(e.bars[ladder] - anchor.bars[ladder]);
     const others = pool
       .filter((e) => e !== anchor && e.ranked === anchor.ranked && e.modes.includes(mode) && e.playerIds.length <= size)
       .filter((e) => {
-        const gap = Math.abs(e.ratings[ladder] - anchor.ratings[ladder]);
-        return gap <= Math.max(allowedGap(now - anchor.since), allowedGap(now - e.since));
+        return apart(e) <= Math.max(allowedGap(now - anchor.since), allowedGap(now - e.since));
       })
+      .sort((a, b) => apart(a) - apart(b))
       .slice(0, CANDIDATES);
 
     let best: { teams: Pairing['teams']; gap: number } | null = null;
     const count = (team: QueueEntry[]) => team.reduce((sum, e) => sum + e.playerIds.length, 0);
     const average = (team: QueueEntry[]) =>
-      team.reduce((sum, e) => sum + e.ratings[ladder] * e.playerIds.length, 0) / count(team);
+      team.reduce((sum, e) => sum + e.bars[ladder] * e.playerIds.length, 0) / count(team);
 
     const place = (index: number, first: QueueEntry[], second: QueueEntry[]): void => {
       if (count(first) === size && count(second) === size) {

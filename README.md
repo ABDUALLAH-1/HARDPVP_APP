@@ -4,6 +4,8 @@ Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds 
 
 ![The menu that opens on F1](docs/images/menu.jpg)
 
+![Every rank, from Bronze to HARDINET](docs/ranks/all.png)
+
 - **Setting it up (Arabic):** [docs/SETUP.md](docs/SETUP.md)
 - **How it works and the rules it follows:** [docs/PLAN.md](docs/PLAN.md)
 - **What the words mean:** [CONTEXT.md](CONTEXT.md)

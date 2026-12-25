@@ -1,9 +1,19 @@
-import type { Board, LeaderboardPage, LeaderboardRow } from '@hardpvp/shared';
+import {
+  BARS_PER_TIER,
+  HARDINET_SLOTS,
+  LEVELS,
+  LEVEL_LABEL,
+  PLACEMENT_MATCHES,
+  type Board,
+  type LeaderboardPage,
+  type LeaderboardRow,
+  type Tier,
+} from '@hardpvp/shared';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
-import { openProfile } from '../state.ts';
+import { openProfile, useApp } from '../state.ts';
 import { Avatar, Empty, Quiet, Tabs, ratio } from '../ui/bits.tsx';
-import { RankEmblem } from '../ui/brand.tsx';
+import { RankBars, RankIcon } from '../ui/brand.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
 const BOARDS: readonly (readonly [Board, string])[] = [
@@ -16,8 +26,8 @@ const BOARDS: readonly (readonly [Board, string])[] = [
   ['street', 'Street kills'],
 ];
 const VALUE: Record<Board, string> = {
-  solo: 'Rating',
-  team: 'Rating',
+  solo: 'Bars',
+  team: 'Bars',
   wins: 'Wins',
   kills: 'Kills',
   kd: 'K/D',
@@ -36,6 +46,7 @@ const NOBODY: Record<Board, string> = {
 
 export function Ranks() {
   const [board, setBoard] = useState<Board>('solo');
+  const [guide, setGuide] = useState(false);
   const { data, error, reload } = useLoad(board, () => api.get<LeaderboardPage>(`/v1/leaderboard/${board}`), 20_000);
   const ladder = board === 'team' ? 'team' : 'solo';
   const outside = data?.you && !data.rows.some((r) => r.player.id === data.you!.player.id) ? data.you : null;
@@ -53,7 +64,7 @@ export function Ranks() {
       </td>
       <td>
         <span className="row" style={{ gap: '.6rem' }}>
-          <RankEmblem rank={row.player.ranks[ladder]} size="2.3rem" />
+          <RankIcon rank={row.player.ranks[ladder]} size="2.8rem" />
           <span className="soft">{row.player.ranks[ladder].label}</span>
         </span>
       </td>
@@ -62,15 +73,26 @@ export function Ranks() {
       </td>
       <td className="right soft">{ratio(row.kills, row.deaths)}</td>
       <td className="right">
-        <strong>{board === 'kd' ? row.value.toFixed(2) : row.value}</strong>
+        {board === ladder ? (
+          <span className="row" style={{ justifyContent: 'end' }}>
+            {row.player.ranks[ladder].level !== 'hardinet' && <RankBars rank={row.player.ranks[ladder]} className="short" />}
+            <strong style={{ width: '2.4rem' }}>{row.value}</strong>
+          </span>
+        ) : (
+          <strong>{board === 'kd' ? row.value.toFixed(2) : row.value}</strong>
+        )}
       </td>
     </tr>
   );
 
+  if (guide) return <Guide onBack={() => setGuide(false)} />;
   return (
     <div className="page">
       <div className="row between" style={{ flexWrap: 'wrap' }}>
-        <h1>Leaderboard</h1>
+        <span className="row" style={{ gap: '1.2rem' }}>
+          <h1>Leaderboard</h1>
+          <Quiet onClick={() => setGuide(true)}>All ranks</Quiet>
+        </span>
         <Tabs label="Leaderboards" value={board} options={BOARDS} onChange={setBoard} />
       </div>
       <div className="scroll">
@@ -103,6 +125,52 @@ export function Ranks() {
             </tbody>
           </table>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Every rank there is and what moves a player between them. */
+function Guide({ onBack }: { onBack: () => void }) {
+  const mine = useApp((s) => s.me?.card?.ranks);
+  const here = (level: string, tier: Tier | null) =>
+    (['solo', 'team'] as const).filter((l) => mine?.[l].level === level && mine[l].tier === tier).map((l) => (l === 'solo' ? '1v1' : 'Team'));
+  return (
+    <div className="page">
+      <div className="row" style={{ gap: '1.2rem' }}>
+        <h1>All ranks</h1>
+        <Quiet onClick={onBack}>Back to the leaderboard</Quiet>
+      </div>
+      <div className="scroll stack" style={{ gap: '.8rem' }}>
+        <div className="levels">
+          {LEVELS.map((level) => (
+            <section key={level} className={level}>
+              <h2>{LEVEL_LABEL[level]}</h2>
+              {level === 'hardinet' ? (
+                <figure>
+                  <RankIcon rank={{ level, tier: null, label: 'HARDINET' }} size="11rem" named />
+                  <figcaption>{here(level, null).join(' and ')}</figcaption>
+                </figure>
+              ) : (
+                ([3, 2, 1] as const).map((tier) => (
+                  <figure key={tier}>
+                    <RankIcon rank={{ level, tier, label: `${LEVEL_LABEL[level]} ${'I'.repeat(tier)}` }} size="5.1rem" named />
+                    <figcaption>{here(level, tier).join(' and ')}</figcaption>
+                  </figure>
+                ))
+              )}
+              <span className="soft">{level === 'hardinet' ? `The best ${HARDINET_SLOTS}` : `${BARS_PER_TIER[level]} bars a tier`}</span>
+            </section>
+          ))}
+        </div>
+        <ul className="rules">
+          <li>Your first {PLACEMENT_MATCHES} ranked matches place you between Bronze and Gold.</li>
+          <li>A win fills one bar and a loss empties one. Fill them all to move up.</li>
+          <li>From the third win in a row on, every win fills two bars.</li>
+          <li>Beating a side a whole level above you fills one bar more. Losing to them costs nothing.</li>
+          <li>In Bronze a loss never costs a bar.</li>
+          <li>1v1 has its own rank. 2v2 and 3v3 share one.</li>
+        </ul>
       </div>
     </div>
   );

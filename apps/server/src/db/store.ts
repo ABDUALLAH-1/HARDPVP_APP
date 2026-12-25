@@ -1,5 +1,8 @@
 import {
-  START_RATING,
+  LADDERS,
+  LEVELS,
+  START_BARS,
+  barsAt,
   defaultSettings,
   settingsSchema,
   type Arena,
@@ -12,12 +15,17 @@ import {
   type RoundView,
   type Settings,
   type TeamIndex,
+  type Tier,
 } from '@hardpvp/shared';
 import { MongoClient, type Collection, type Db } from 'mongodb';
 
 export interface LadderDoc {
-  rating: number;
+  /** Counted from the bottom of the ladder. The rank follows from it. */
+  bars: number;
+  /** The most bars ever held. */
   peak: number;
+  /** Ranked wins in a row. */
+  streak: number;
   played: number;
   wins: number;
   losses: number;
@@ -56,8 +64,8 @@ export interface MatchPlayerDoc {
   kills: number;
   deaths: number;
   forfeited: boolean;
-  ratingBefore: number | null;
-  ratingAfter: number | null;
+  /** Bars won or lost. null when the Match was not ranked. */
+  bars: number | null;
 }
 export interface MatchDoc {
   _id: string;
@@ -102,13 +110,14 @@ export interface StaffDoc {
 const DAY = 86_400;
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
+const newLadder = (): LadderDoc => ({ bars: START_BARS, peak: START_BARS, streak: 0, played: 0, wins: 0, losses: 0 });
+
 export const newPlayer = (
   id: string,
   number: number,
   discord: PlayerDoc['discord'],
   now: number,
 ): PlayerDoc => {
-  const ladder = (): LadderDoc => ({ rating: START_RATING, peak: START_RATING, played: 0, wins: 0, losses: 0 });
   return {
     _id: id,
     number,
@@ -119,7 +128,7 @@ export const newPlayer = (
     bio: '',
     ban: null,
     penalty: { level: 0, lastAt: 0, until: 0 },
-    ladders: { solo: ladder(), team: ladder() },
+    ladders: { solo: newLadder(), team: newLadder() },
     stats: {
       kills: 0,
       deaths: 0,
@@ -171,6 +180,7 @@ export class Store {
 
   async open(): Promise<void> {
     await this.#client.connect();
+    await this.#replaceRatings();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -180,8 +190,8 @@ export class Store {
           unique: true,
           partialFilterExpression: { 'roblox.id': { $type: 'string' } },
         },
-        { key: { 'ladders.solo.rating': -1 } },
-        { key: { 'ladders.team.rating': -1 } },
+        { key: { 'ladders.solo.bars': -1 } },
+        { key: { 'ladders.team.bars': -1 } },
       ]),
       this.sessions.createIndexes([{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }, { key: { playerId: 1 } }]),
       this.matches.createIndexes([{ key: { 'players.id': 1, endedAt: -1 } }]),
@@ -189,6 +199,25 @@ export class Store {
       this.kills.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }]),
       this.audit.createIndexes([{ key: { at: -1 }, expireAfterSeconds: 90 * DAY }]),
     ]);
+  }
+
+  /**
+   * Versions before 0.1.3 kept rating points. Fifty points were one tier and Bronze began at 750,
+   * so everyone keeps the rank they had.
+   */
+  async #replaceRatings(): Promise<void> {
+    const tierOf = (points: number) => {
+      const tiers = Math.min(17, Math.max(0, Math.floor((points - 750) / 50)));
+      return barsAt(LEVELS[Math.floor(tiers / 3)]!, ((tiers % 3) + 1) as Tier);
+    };
+    for await (const doc of this.players.find({ 'ladders.solo.bars': { $exists: false } })) {
+      const ladders = { solo: newLadder(), team: newLadder() };
+      for (const ladder of LADDERS) {
+        const { rating, peak, played, wins, losses } = doc.ladders[ladder] as LadderDoc & { rating: number };
+        if (played > 0) ladders[ladder] = { bars: tierOf(rating), peak: tierOf(peak), streak: 0, played, wins, losses };
+      }
+      await this.players.updateOne({ _id: doc._id }, { $set: { ladders } });
+    }
   }
 
   async close(): Promise<void> {

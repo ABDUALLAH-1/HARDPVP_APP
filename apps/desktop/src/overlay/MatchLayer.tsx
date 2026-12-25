@@ -1,11 +1,12 @@
-import { ladderOf, type MatchPlayerView, type MatchView, type Rank, type TeamIndex } from '@hardpvp/shared';
-import { useEffect, useRef, useState } from 'react';
+import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type TeamIndex } from '@hardpvp/shared';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
-import { Action, Avatar, Quiet, clockText, signed, useNow } from '../ui/bits.tsx';
-import { RankEmblem, Star } from '../ui/brand.tsx';
+import { Action, Avatar, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
+import { RankBars, RankIcon, Star, nextRankText } from '../ui/brand.tsx';
+import { LEVEL_SHADES } from '../ui/rank-art.ts';
 import { MicrophoneState } from './Hud.tsx';
 
 const theirsOf = (m: MatchView): TeamIndex => (m.yourTeam === 0 ? 1 : 0);
@@ -229,6 +230,7 @@ function Corner({ players, match }: { players: MatchPlayerView[]; match: MatchVi
             <strong style={{ fontSize: '1.35rem', display: 'block', lineHeight: 1.2 }}>{p.name}</strong>
             <span className="soft">{p.forfeited ? 'Left the match' : p.ranks[ladderOf(match.mode)].label}</span>
           </span>
+          <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="4.4rem" />
         </div>
       ))}
     </div>
@@ -315,7 +317,7 @@ function Result({ match: m }: { match: MatchView }) {
   const result = m.result;
   const won = result?.winner === m.yourTeam;
   const cancelled = !result || result.winner === null;
-  const change = result?.ratings[myId];
+  const move = result?.moves[myId];
   const close = () => attempt(live.ask({ t: 'match.close' }));
   const again = async () => {
     if (!(await close())) return;
@@ -339,21 +341,21 @@ function Result({ match: m }: { match: MatchView }) {
         {why && <p className="soft">{why}</p>}
       </div>
       <Tally match={m} />
-      {change && <RankMove before={change.before} after={change.after} from={change.rankBefore} to={change.rankAfter} />}
+      {move && <RankMove {...move} />}
       <table className="data" style={{ width: '42rem' }}>
         <thead>
           <tr>
             <th style={{ background: 'none' }}>Player</th>
             <th className="right" style={{ background: 'none' }}>Kills</th>
             <th className="right" style={{ background: 'none' }}>Deaths</th>
-            <th className="right" style={{ background: 'none' }}>Rating</th>
+            {move && <th className="right" style={{ background: 'none' }}>Rank</th>}
           </tr>
         </thead>
         <tbody>
           {[...m.players]
             .sort((a, b) => Number(b.team === m.yourTeam) - Number(a.team === m.yourTeam) || b.kills - a.kills)
             .map((p) => {
-              const r = result?.ratings[p.id];
+              const r = result?.moves[p.id];
               return (
                 <tr key={p.id} className={p.id === myId ? 'you' : ''}>
                   <td>
@@ -370,7 +372,16 @@ function Result({ match: m }: { match: MatchView }) {
                   </td>
                   <td className="right">{p.kills}</td>
                   <td className="right">{p.deaths}</td>
-                  <td className="right">{r ? signed(r.after - r.before) : ''}</td>
+                  {move && (
+                    <td className="right">
+                      {r && (
+                        <span className="row" style={{ gap: '.6rem', justifyContent: 'end' }}>
+                          {r.to.label}
+                          <RankIcon rank={r.to} size="2.4rem" />
+                        </span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -390,31 +401,61 @@ function Result({ match: m }: { match: MatchView }) {
   );
 }
 
-function RankMove({ before, after, from, to }: { before: number; after: number; from: Rank; to: Rank }) {
-  const [moved, setMoved] = useState(false);
+/** Starts on the rank before the match, then moves to the new one. A new level gets the whole screen first. */
+function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
+  const [step, setStep] = useState<'before' | 'level' | 'after'>('before');
+  const up = promotion(from, to);
   useEffect(() => {
-    const timer = setTimeout(() => setMoved(true), 700);
+    if (step === 'after') return;
+    const timer = setTimeout(
+      () => {
+        if (step === 'before' && up === 'level') sound.levelUp();
+        if (step === 'before' && up === 'tier') sound.tierUp();
+        setStep(step === 'before' && up === 'level' ? 'level' : 'after');
+      },
+      step === 'before' ? 900 : 3_400,
+    );
     return () => clearTimeout(timer);
-  }, []);
-  const shown = moved ? to : from;
-  const placing = to.placementsLeft > 0;
+  }, [step, up]);
+  const shown = step === 'before' ? from : to;
+  const moved = shown.label !== from.label;
   return (
-    <div className="row" style={{ gap: '1.5rem', width: '42rem' }}>
-      <RankEmblem rank={shown} size="6rem" />
-      <div className="grow stack" style={{ gap: '.4rem' }}>
-        <div className="row between">
-          <strong style={{ fontSize: '1.35rem' }}>{shown.label}</strong>
-          <span className="score" style={{ fontSize: '1.5rem' }}>
-            {signed(after - before)}
-          </span>
-        </div>
-        <div className="meter">
-          <i style={{ transform: `scaleX(${shown.progress})`, transition: 'transform 900ms cubic-bezier(.2,.7,.2,1)' }} />
-        </div>
-        <span className="soft num">
-          {placing ? `${to.placementsLeft} placement ${to.placementsLeft === 1 ? 'match' : 'matches'} until you get your rank` : `Rating ${moved ? after : before}`}
+    <>
+      {step === 'level' && <NewLevel rank={to} first={from.level === null} onSkip={() => setStep('after')} />}
+      <div className="row" style={{ gap: '1.6rem', width: '42rem' }}>
+        <span key={shown.label} className={moved && up ? 'land' : ''}>
+          <RankIcon rank={shown} size="8rem" />
         </span>
+        <div className="grow stack" style={{ gap: '.5rem' }}>
+          <div className="row between">
+            <strong style={{ fontSize: '1.6rem', lineHeight: 1.1 }}>{shown.label}</strong>
+            {to.placementsLeft === 0 && from.placementsLeft === 0 && (
+              <span className="score" style={{ fontSize: '1.3rem' }}>
+                {bars === 0 ? 'No bar lost' : barsText(bars)}
+              </span>
+            )}
+          </div>
+          <RankBars key={shown.label} rank={shown} className="tall" />
+          <span className="soft num">{nextRankText(shown)}</span>
+        </div>
       </div>
+    </>
+  );
+}
+
+function NewLevel({ rank, first, onSkip }: { rank: Rank; first: boolean; onSkip: () => void }) {
+  return (
+    <div className="new-level" role="status" onClick={onSkip} style={{ '--shade': LEVEL_SHADES[rank.level!][2] } as CSSProperties}>
+      <i />
+      <i />
+      <i />
+      <span className="icon">
+        <RankIcon rank={rank} size="24rem" />
+      </span>
+      <strong className="verdict">{rank.label}</strong>
+      <span style={{ fontSize: '1.25rem' }}>
+        {first ? 'Your first rank' : rank.level === 'hardinet' ? 'You are one of the best ten' : 'You reached a new level'}
+      </span>
     </div>
   );
 }

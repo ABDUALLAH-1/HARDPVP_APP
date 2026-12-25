@@ -1,4 +1,4 @@
-import type { AdminPlayerRow, PlayerCard, PlayerProfile } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, type AdminPlayerRow, type PlayerCard, type PlayerProfile } from '@hardpvp/shared';
 import { Modal, Select, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useState } from 'react';
@@ -12,7 +12,7 @@ export function Players(props: StaffProps) {
   const { data, can, act } = props;
   const [text, setText] = useState('');
   const [query] = useDebouncedValue(text.trim(), 250);
-  const [asking, setAsking] = useState<{ kind: 'kick' | 'ban' | 'link'; id: string; name: string } | null>(null);
+  const [asking, setAsking] = useState<{ kind: 'kick' | 'ban' | 'link' | 'rank'; id: string; name: string } | null>(null);
   const found = useLoad(query, async () =>
     query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
   );
@@ -41,7 +41,7 @@ export function Players(props: StaffProps) {
               onOpen={() => openProfile(p.id)}
               end={
                 can('moderator') && (
-                  <Account id={p.id} {...props} onBan={() => setAsking({ kind: 'ban', id: p.id, name: p.name })} />
+                  <Account id={p.id} {...props} onBan={() => setAsking({ kind: 'ban', id: p.id, name: p.name })} onRank={() => setAsking({ kind: 'rank', id: p.id, name: p.name })} />
                 )
               }
             />
@@ -50,7 +50,8 @@ export function Players(props: StaffProps) {
         </div>
       </section>
       {asking?.kind === 'link' && <LinkByHand robloxId={asking.id} name={asking.name} onClose={() => setAsking(null)} act={act} />}
-      {asking && asking.kind !== 'link' && <Reason {...asking} kind={asking.kind} onClose={() => setAsking(null)} act={act} />}
+      {asking?.kind === 'rank' && <SetRank playerId={asking.id} name={asking.name} onClose={() => setAsking(null)} act={act} />}
+      {(asking?.kind === 'kick' || asking?.kind === 'ban') && <Reason {...asking} kind={asking.kind} onClose={() => setAsking(null)} act={act} />}
     </div>
   );
 }
@@ -90,7 +91,7 @@ function Row({ player: p, data, can, act, onKick, onLink }: { player: AdminPlaye
   );
 }
 
-function Account({ id, can, act, onBan }: { id: string; onBan: () => void } & StaffProps) {
+function Account({ id, can, act, onBan, onRank }: { id: string; onBan: () => void; onRank: () => void } & StaffProps) {
   const { data, reload } = useLoad(id, () => api.get<{ profile: PlayerProfile }>(`/v1/players/${id}`));
   const banned = data?.profile.bannedUntil != null;
   return (
@@ -104,6 +105,7 @@ function Account({ id, can, act, onBan }: { id: string; onBan: () => void } & St
             Ban
           </Quiet>
         ))}
+      {can('owner') && <Quiet onClick={onRank}>Set rank</Quiet>}
       {can('owner') && <Quiet onClick={() => void act('unlinkRoblox', { playerId: id }, 'Roblox unlinked').then(reload)}>Unlink Roblox</Quiet>}
     </span>
   );
@@ -132,6 +134,33 @@ function LinkByHand({ robloxId, name, onClose, act }: { robloxId: string; name: 
         />
         <Quiet type="submit" disabled={!Number.isInteger(value) || value < 1}>
           Link
+        </Quiet>
+      </form>
+    </Modal>
+  );
+}
+
+const RANKS = LEVELS.flatMap((level) =>
+  level === 'hardinet' ? [] : [1, 2, 3].map((tier) => ({ value: `${level} ${tier}`, label: `${LEVEL_LABEL[level]} ${'I'.repeat(tier)}` })),
+);
+/** To put a wrong result right. HARDINET is missing because only the leaderboard hands it out. */
+function SetRank({ playerId, name, onClose, act }: { playerId: string; name: string; onClose: () => void } & Pick<StaffProps, 'act'>) {
+  const [ladder, setLadder] = useState('solo');
+  const [rank, setRank] = useState<string | null>(null);
+  return (
+    <Modal opened onClose={onClose} title={`Set the rank of ${name}`}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const [level, tier] = rank!.split(' ');
+          void act('setRank', { playerId, ladder, level, tier: Number(tier) }, `${name} has a new rank`).then((ok) => ok && onClose());
+        }}
+      >
+        <Select label="Ladder" value={ladder} onChange={(v) => setLadder(v!)} data={[{ value: 'solo', label: '1v1' }, { value: 'team', label: '2v2 and 3v3' }]} />
+        <Select label="New rank" description="They start it with no bars filled." placeholder="Pick a rank" value={rank} onChange={setRank} data={RANKS} searchable />
+        <Quiet type="submit" disabled={!rank}>
+          Set rank
         </Quiet>
       </form>
     </Modal>

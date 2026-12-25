@@ -33,6 +33,11 @@ export const sound = {
   death: () => tone(220, 0, 0.35, 0.5, 'sawtooth', 90),
   roundWon: () => [587, 880].forEach((f, i) => tone(f, i * 0.12, 0.3, 0.45)),
   roundLost: () => [392, 294].forEach((f, i) => tone(f, i * 0.14, 0.34, 0.45)),
+  tierUp: () => [784, 1175].forEach((f, i) => tone(f, i * 0.1, 0.4, 0.45)),
+  levelUp: () => {
+    tone(98, 0, 0.7, 0.6, 'sawtooth', 49);
+    [392, 523, 659, 1047].forEach((f, i) => tone(f, 0.12 + i * 0.09, 1.1 - i * 0.1, 0.4));
+  },
   won: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.45, 0.5)),
   lost: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.18, 0.5, 0.45)),
 };

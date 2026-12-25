@@ -482,11 +482,11 @@ export class Backend {
     const playable = fitting.filter((mode) => this.arenas.some((a) => a.enabled && a.modes.includes(mode)));
     if (playable.length === 0) throw new UserError('no_arena', 'There is no map ready for that mode yet.');
     for (const id of ids) this.director.queue.leave(id);
-    const average = (ladder: 'solo' | 'team') => docs.reduce((sum, d) => sum + d.ladders[ladder].rating, 0) / docs.length;
+    const average = (ladder: 'solo' | 'team') => docs.reduce((sum, d) => sum + d.ladders[ladder].bars, 0) / docs.length;
     this.director.queue.join({
       id: randomUUID(),
       playerIds: [...ids],
-      ratings: { solo: average('solo'), team: average('team') },
+      bars: { solo: average('solo'), team: average('team') },
       modes: playable,
       ranked,
       since: this.now(),
