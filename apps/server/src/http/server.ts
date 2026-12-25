@@ -79,12 +79,12 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       const { type, body } = build();
       return reply.header('content-type', type).send(body);
     });
-  // PROTOTYPE, throwaway: `/?variant=A`, B or C shows a new design of the website. Remove with ./prototype.
+  // PROTOTYPE, throwaway: `/?variant=A` shows the new design of the website. Remove with ./prototype.
   if (backend.config.DEV_LOGIN) {
     app.addHook('onRequest', async (request, reply) => {
       const url = new URL(request.raw.url!, 'http://localhost');
       if (url.pathname === '/' && url.searchParams.has('variant')) {
-        return reply.type('text/html; charset=utf-8').send(prototypePage({ status: backend.status(), links: backend.links, base: '' }));
+        return reply.type('text/html; charset=utf-8').send(prototypePage({ statuses: [{ name: 'live', status: backend.status() }], links: backend.links, base: '' }));
       }
       const file = url.pathname.startsWith('/prototype/') ? await prototypeFile(url.pathname.slice(11)) : null;
       if (file) return reply.type(file.type).send(file.body);

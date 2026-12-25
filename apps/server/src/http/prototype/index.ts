@@ -1,19 +1,11 @@
-// PROTOTYPE, throwaway. Three variants of the website, switchable via `?variant=`, on the existing `/` route.
-// Question: what should the landing page look like with more to see, more explanation and a clear way into Discord?
-// Only reachable with DEV_LOGIN, which production refuses. Without `?variant=` the current page is shown.
+// PROTOTYPE, throwaway. The design chosen for the website, on the existing `/` route with `?variant=A`.
+// Question: is this the page, with the ranks before the match, a better server status and only the questions people ask?
+// Only reachable with DEV_LOGIN, which production refuses. The two designs that lost are in commit 4ed9060.
 import { readFile } from 'node:fs/promises';
 import { LEVELS } from '@hardpvp/shared';
 import { rankSvg } from '../../../../desktop/src/ui/rank-art.ts';
-import * as a from './a.ts';
-import * as b from './b.ts';
-import * as c from './c.ts';
+import { body, css, script } from './a.ts';
 import type { View } from './facts.ts';
-
-const variants = [
-  { key: 'A', name: 'One match', ...a },
-  { key: 'B', name: 'The climb', ...b },
-  { key: 'C', name: 'The menu', ...c },
-];
 
 const base = `
 *{box-sizing:border-box}html{scroll-behavior:smooth;background:#000}
@@ -30,25 +22,24 @@ details p{margin:0;padding:0 0 20px;max-width:62ch;color:rgb(255 255 255/.82)}
 footer{color:rgb(255 255 255/.7);font-size:15px;border-top:1px solid rgb(255 255 255/.18)}footer nav{display:flex;gap:24px}footer p{margin:10px 0 0}
 #switch{position:fixed;z-index:99;left:50%;bottom:14px;translate:-50% 0;display:flex;align-items:center;border-radius:99px;background:#ffe600;color:#000;font:600 14px system-ui,sans-serif;box-shadow:0 0 0 2px #000,0 6px 24px rgb(0 0 0/.5)}
 #switch button{width:44px;height:44px;border:0;border-radius:99px;background:none;color:#000;font-size:20px;cursor:pointer}
-#switch span{min-width:128px;text-align:center}
+#switch span{min-width:170px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}`;
 
 const switcher = `
-{const V=${JSON.stringify(variants.map(({ key, name }) => [key, name]))},roots=V.map(([k])=>document.querySelector('.v'+k.toLowerCase())),label=document.querySelector('#switch span');
-const ask=(new URLSearchParams(location.search).get('variant')||location.hash.slice(1,2)||'A').toUpperCase();let at=Math.max(0,V.findIndex(v=>v[0]===ask)),timer;
-const go=(n,first)=>{at=(n+V.length)%V.length;roots.forEach((r,i)=>r.hidden=i!==at);label.textContent=V[at][0]+' ('+V[at][1]+')';if(first)return;scrollTo({top:0,behavior:'instant'});try{location.search?history.replaceState(null,'','?variant='+V[at][0]):history.replaceState(null,'','#'+V[at][0].toLowerCase())}catch{}};
-const [back,next]=document.querySelectorAll('#switch button');back.onclick=()=>go(at-1);next.onclick=()=>go(at+1);
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,textarea,[contenteditable],.film'))return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
-document.querySelectorAll('[data-nolink]').forEach(l=>l.onclick=e=>{e.preventDefault();label.textContent='No invite link yet';clearTimeout(timer);timer=setTimeout(()=>go(at,true),1800)});go(at,true)}`;
+{const states=[...document.querySelectorAll('[data-status]')],bar=document.querySelector('#switch'),label=bar.querySelector('span');let at=0,timer;
+const go=n=>{at=(n+states.length)%states.length;states.forEach((s,i)=>s.hidden=i!==at);label.textContent='Example: '+states[at].dataset.status};
+const [back,next]=bar.querySelectorAll('button');back.onclick=()=>go(at-1);next.onclick=()=>go(at+1);bar.hidden=states.length<2;
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
+document.querySelectorAll('[data-nolink]').forEach(l=>l.onclick=e=>{e.preventDefault();bar.hidden=false;label.textContent='No invite link yet';clearTimeout(timer);timer=setTimeout(()=>go(at),1800)});go(0)}`;
 
 export const prototypePage = (view: View): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HARDPVP website prototype</title>
-<meta name="claude:search" content="Prototype of a game community website in three switchable designs: a poster that scrolls through one match, a rank simulator beside fixed download and Discord buttons, and a page built like an in-game menu with tabs. Black, blue and ice colours.">
+<meta name="claude:search" content="Prototype of a game community website: a blue poster, a live server status with one seat for every place, seven rank levels, one match step by step, Discord and common questions.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,75..125,400..800;1,75..125,400..800&display=swap">
-<style>${base}${variants.map((v) => v.css).join('')}</style></head><body>
-${variants.map((v, i) => `<div class="v${v.key.toLowerCase()}"${i ? ' hidden' : ''}>${v.body(view)}</div>`).join('\n')}
-<div id="switch" role="group" aria-label="Prototype variants"><button type="button" aria-label="Previous variant">‹</button><span role="status"></span><button type="button" aria-label="Next variant">›</button></div>
-<script>${variants.map((v) => v.script).join('\n')}${switcher}</script></body></html>`;
+<style>${base}${css}</style></head><body>
+<div class="va">${body(view)}</div>
+<div id="switch" role="group" aria-label="Example server states"><button type="button" aria-label="Previous example">‹</button><span role="status"></span><button type="button" aria-label="Next example">›</button></div>
+<script>${script}${switcher}</script></body></html>`;
 
 const shots = new URL('./shots/', import.meta.url);
 const people = new URL('./avatars/', import.meta.url);

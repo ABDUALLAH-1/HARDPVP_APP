@@ -1,15 +1,23 @@
-// PROTOTYPE, throwaway. Shows the variants without a database: `npm run prototype:website`.
+// PROTOTYPE, throwaway. Shows the page with example server states, without a database: `npm run prototype:website`.
 // With a folder as argument it writes a copy there that can be opened or hosted anywhere.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import type { GameServerStatus } from '@hardpvp/shared';
 import type { View } from './facts.ts';
 import { prototypeFile, prototypeNames, prototypePage } from './index.ts';
 
 const folder = process.argv[2];
+const empty: GameServerStatus = { state: 'empty', name: 'HARDPVP', players: 0, maxPlayers: 40, waiting: 0, joinUrl: null, appPlayers: 0, liveMatches: 0, queued: 0, queueOpen: true, updatedAt: 0 };
 const view: View = {
   base: folder ? 'https://hardpvp.awtadlabs.com' : '',
   links: { website: '', discord: process.env.DISCORD_INVITE_URL || null, dashboard: '/dashboard' },
-  status: { state: 'empty', name: 'HARDPVP', players: 0, maxPlayers: 40, waiting: 0, joinUrl: null, appPlayers: 0, liveMatches: 0, queued: 0, queueOpen: true, updatedAt: 0 },
+  statuses: [
+    { name: 'busy server', status: { ...empty, state: 'online', players: 23, liveMatches: 5, queued: 4 } },
+    { name: 'quiet server', status: { ...empty, state: 'online', players: 3, queued: 1 } },
+    { name: 'full server', status: { ...empty, state: 'online', players: 40, waiting: 6, liveMatches: 9, queued: 7 } },
+    { name: 'empty server', status: empty },
+    { name: 'server not reached', status: { ...empty, state: 'unreachable' } },
+  ],
 };
 if (folder) {
   await mkdir(`${folder}/prototype`, { recursive: true });
