@@ -1,6 +1,6 @@
 [package]
 name = "hardpvp"
-version = "0.1.6"
+version = "0.1.7"
 description = "HARDPVP launcher and overlay"
 edition = "2024"
 rust-version = "1.88"
