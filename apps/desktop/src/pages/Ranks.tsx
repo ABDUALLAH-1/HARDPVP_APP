@@ -66,13 +66,13 @@ export function Ranks() {
           <PlayerName player={row.player} />
         </button>
       </td>
-      <td>
+      <td className="more">
         <RankIcon rank={row.player.ranks[ladder]} size="3.2rem" named />
       </td>
-      <td className="right soft">
+      <td className="right soft more">
         {row.wins} / {row.losses}
       </td>
-      <td className="right soft">{ratio(row.kills, row.deaths)}</td>
+      <td className="right soft more">{ratio(row.kills, row.deaths)}</td>
       <td className="right">
         <strong>{shownValue(board, row.value)}</strong>
       </td>
@@ -110,9 +110,9 @@ export function Ranks() {
                 <tr>
                   <th>Place</th>
                   <th>Player</th>
-                  <th>Rank</th>
-                  <th className="right">Won / lost</th>
-                  <th className="right">K/D</th>
+                  <th className="more">Rank</th>
+                  <th className="right more">Won / lost</th>
+                  <th className="right more">K/D</th>
                   <th className="right">{VALUE[board]}</th>
                 </tr>
               </thead>

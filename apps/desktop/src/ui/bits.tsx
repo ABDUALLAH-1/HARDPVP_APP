@@ -62,6 +62,18 @@ export function PlayerName({ player: p, size, center, mark }: { player: PlayerCa
   );
 }
 
+/** The newer clipboard call only works in a window that has the focus, and on the overlay the game has it. */
+function toClipboard(text: string): boolean {
+  const fill = (event: ClipboardEvent) => {
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', text);
+  };
+  document.addEventListener('copy', fill, { once: true });
+  const copied = document.execCommand('copy');
+  document.removeEventListener('copy', fill);
+  return copied;
+}
+
 /** A value that is copied when pressed. */
 export function Copy({ label, value }: { label: string; value: string }) {
   const [done, setDone] = useState(false);
@@ -70,11 +82,10 @@ export function Copy({ label, value }: { label: string; value: string }) {
     const timer = setTimeout(() => setDone(false), 1_500);
     return () => clearTimeout(timer);
   }, [done]);
-  const copy = () =>
-    void navigator.clipboard.writeText(value).then(
-      () => setDone(true),
-      () => notify({ tone: 'bad', title: 'Windows did not let us copy that. Try again.' }),
-    );
+  const copy = () => {
+    if (toClipboard(value)) setDone(true);
+    else notify({ tone: 'bad', title: 'Windows did not let us copy that. Try again.' });
+  };
   return (
     <button type="button" className="copy" onClick={copy} aria-label={`Copy ${label}`}>
       <span className="faint">{done ? 'Copied' : label}</span>

@@ -23,7 +23,7 @@ export function Friends() {
       <div className="row between">
         <h1>Friends</h1>
         <TextInput
-          style={{ width: '22rem' }}
+          style={{ width: '18rem' }}
           leftSection={<IconSearch size="1.1rem" />}
           placeholder="Find a player by name or ID"
           aria-label="Find a player by name or ID"
@@ -55,7 +55,7 @@ export function Friends() {
           </div>
         </div>
       ) : (
-        <div className="scroll" style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '2.4rem', alignItems: 'start' }}>
+        <div className="scroll" style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '1.8rem', alignItems: 'start' }}>
           <section>
             {friends.friends.length === 0 && (
               <Empty title="No friends yet">

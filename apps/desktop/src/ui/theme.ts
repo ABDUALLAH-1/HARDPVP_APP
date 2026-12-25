@@ -1,4 +1,5 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core';
+import { platform } from '../platform.ts';
 
 const ice: MantineColorsTuple = ['#e9fbfc', '#d3f5f7', '#b6eff2', '#94e9ed', '#5de0e6', '#46c3d6', '#2e9cc6', '#1a77ba', '#0a5bb2', '#004aad'];
 const dark: MantineColorsTuple = ['#ffffff', '#d6d6d6', '#a6a6a6', '#8a8a8a', '#3b3b3b', '#2b2b2b', '#141414', '#0a0a0a', '#050505', '#000000'];
@@ -22,6 +23,6 @@ export const theme = createTheme({
     Textarea: { defaultProps: { size: 'md' } },
     Select: { defaultProps: { size: 'md', allowDeselect: false, checkIconPosition: 'right' } },
     Tooltip: { defaultProps: { openDelay: 350, color: 'gray.8', c: 'white' } },
-    Modal: { defaultProps: { centered: true, overlayProps: { backgroundOpacity: 0.7 }, transitionProps: { duration: 120 } } },
+    Modal: { defaultProps: { centered: true, overlayProps: { backgroundOpacity: 0.7 }, withOverlay: platform.surface === 'launcher', transitionProps: { duration: 120 } } },
   },
 });

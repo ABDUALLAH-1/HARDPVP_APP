@@ -16,9 +16,10 @@ const root = document.documentElement;
 root.dataset.surface = platform.surface;
 
 function applyPreferences(): void {
-  const { hudScale, hudTop, menuKey, talkKey } = preferences.get();
+  const { hudScale, hudTop, panelStrength, menuKey, talkKey } = preferences.get();
   root.style.setProperty('--hud-scale', String(hudScale));
   root.style.setProperty('--hud-top', `${hudTop}px`);
+  root.style.setProperty('--strength', String(panelStrength));
   if (platform.surface === 'overlay') void platform.setKeys({ menu: menuKey, talk: talkKey });
 }
 preferences.subscribe(applyPreferences);

@@ -56,7 +56,7 @@ export function Loading({ onReady }: { onReady: () => void }) {
   }, []);
 
   return (
-    <div className="stage solid" role="status">
+    <div className="drop plate shear" role="status">
       <div className="loader">
         <Mark fill="rgba(255,255,255,.13)" />
         <div style={{ clipPath: `inset(${100 - progress * 100}% 0 0 0)` }}>

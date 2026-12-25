@@ -16,7 +16,7 @@ export function Settings() {
   return (
     <div className="page">
       <h1>Settings</h1>
-      <div className="scroll" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.6rem 3.4rem', alignContent: 'start' }}>
+      <div className="scroll settings">
         <Section title="Keys">
           <Line label="Open the menu" hint="Also accepts a match when one is found.">
             <KeyPicker value={p.menuKey} onChange={(menuKey) => preferences.set({ menuKey })} />
@@ -32,6 +32,12 @@ export function Settings() {
           </Line>
           <Line label="Distance from the top">
             <Slider w="13rem" min={0} max={160} step={4} value={p.hudTop} label={(v) => `${v} px`} onChange={(hudTop) => preferences.set({ hudTop })} aria-label="Distance from the top" />
+          </Line>
+          <Line label="Panels" hint="Lower shows more of the game behind them.">
+            <Slider w="13rem" min={0.35} max={1} step={0.05} value={p.panelStrength} label={(v) => `${Math.round(v * 100)}%`} onChange={(panelStrength) => preferences.set({ panelStrength })} aria-label="How solid panels are" />
+          </Line>
+          <Line label="Keep playing while a panel is open" hint="Keys stay with the game. Turn this off if the game also reacts to your clicks on a panel.">
+            <Switch checked={p.keepPlaying} onChange={(e) => preferences.set({ keepPlaying: e.currentTarget.checked })} aria-label="Keep playing while a panel is open" />
           </Line>
           <Line label="Show server information" hint="The bar at the top outside matches.">
             <Switch checked={p.showHud} onChange={(e) => preferences.set({ showHud: e.currentTarget.checked })} aria-label="Show server information" />
@@ -133,7 +139,7 @@ function KeyPicker({ value, onChange }: { value: string; onChange: (key: string)
     return () => removeEventListener('keydown', pick, true);
   }, [listening, onChange]);
   return (
-    <Quiet onClick={() => setListening(true)} onBlur={() => setListening(false)} style={{ minWidth: '7rem' }}>
+    <Quiet data-writing={listening || undefined} onClick={() => setListening(true)} onBlur={() => setListening(false)} style={{ minWidth: '7rem' }}>
       {listening ? 'Press a key' : value}
     </Quiet>
   );

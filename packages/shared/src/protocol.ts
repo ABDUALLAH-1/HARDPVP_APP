@@ -186,7 +186,7 @@ export interface MatchView {
   vote: VoteView | null;
   /** When the current phase ends, in server time. null when it has no fixed end. */
   endsAt: number | null;
-  /** When the screen goes black, in server time. Only during a transition. */
+  /** When the countdown starts and players are moved, in server time. Only during a transition. */
   blackoutAt: number | null;
   liveSince: number | null;
   countdownSeconds: number;

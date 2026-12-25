@@ -37,6 +37,8 @@ interface State {
   /** Whose profile is open. null means your own. */
   profileId: string | null;
   menuOpen: boolean;
+  /** The player pressed the menu key to use what the match shows. */
+  handsOn: boolean;
 }
 
 const empty = {
@@ -61,6 +63,7 @@ export const useApp = create<State>(() => ({
   page: platform.surface === 'overlay' ? 'play' : 'home',
   profileId: null,
   menuOpen: false,
+  handsOn: false,
 }));
 const set = useApp.setState;
 

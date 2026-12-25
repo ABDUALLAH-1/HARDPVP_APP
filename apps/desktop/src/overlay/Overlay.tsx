@@ -22,25 +22,19 @@ import { voice } from '../voice/voice.ts';
 import { Feed, HubBar, Speakers } from './Hud.tsx';
 import { Loading } from './Loading.tsx';
 import { MatchLayer, useMatchSounds } from './MatchLayer.tsx';
+import { useReach } from './reach.ts';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
-/** Whether the player needs the mouse for what is on screen, instead of the game. */
-function useNeedsMouse(visible: boolean): boolean {
-  const wanted = useApp((s) => s.menuOpen || s.match?.phase === 'vote' || s.match?.phase === 'finished');
-  // An overlay that shows nothing must never hold on to the mouse.
-  return visible && wanted;
-}
-
 export function Overlay() {
-  const { me, match, menuOpen, session } = useApp();
+  const { me, match, menuOpen, handsOn, session } = useApp();
   const [loaded, setLoaded] = useState(false);
   const playing = session === 'in' && !!me?.roblox && me.inServer;
-  const interactive = useNeedsMouse(playing && loaded);
+  const usable = menuOpen || match?.phase === 'vote' || match?.phase === 'finished';
+  useReach(playing && loaded && usable, menuOpen || handsOn);
   useMatchSounds();
 
   useEffect(() => voice.start(), []);
-  useEffect(() => void platform.setInteractive(interactive), [interactive]);
   useEffect(() => {
     platform.onMenuKey(() => {
       const state = useApp.getState();
@@ -49,10 +43,12 @@ export function Overlay() {
         void attempt(live.ask({ t: 'match.accept' }));
         return;
       }
-      if (m && ['accept', 'vote', 'transition', 'finished'].includes(m.phase)) return;
+      if (m?.phase === 'vote') return useApp.setState({ handsOn: !state.handsOn });
+      if (m?.phase === 'finished') return void attempt(live.ask({ t: 'match.close' }));
+      if (m?.phase === 'accept' || m?.phase === 'transition') return;
       if (state.me?.inServer) useApp.setState({ menuOpen: !state.menuOpen });
     });
-    const escape = (e: KeyboardEvent) => e.key === 'Escape' && useApp.setState({ menuOpen: false });
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && !(e.target as Element).matches?.('input, textarea') && useApp.setState({ menuOpen: false });
     addEventListener('keydown', escape);
     return () => removeEventListener('keydown', escape);
   }, []);
@@ -60,6 +56,7 @@ export function Overlay() {
   // A match takes the screen, so whatever was open steps aside.
   const phase = match?.phase;
   useEffect(() => {
+    useApp.setState({ handsOn: false });
     if (phase && phase !== 'live' && phase !== 'waiting') useApp.setState({ menuOpen: false });
   }, [phase]);
 
@@ -73,17 +70,17 @@ export function Overlay() {
     <>
       {!match && <HubBar />}
       <Feed />
-      <Speakers />
+      {!menuOpen && <Speakers />}
       {match && <MatchLayer match={match} />}
       {menuOpen && <Menu />}
     </>
   );
 }
 
-const ICON = { size: '1.55rem', stroke: 1.8 } as const;
+const ICON = { size: '1.35rem', stroke: 1.8 } as const;
 
 /** Pages that show whole avatars bring their own shape. Everything else sits on a plain tablet. */
-const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide' };
+const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet flush', ranks: 'tablet flush', match: 'tablet short' };
 
 function Menu() {
   const { page, me, invites, friends, match } = useApp();
@@ -96,13 +93,11 @@ function Menu() {
     ['events', 'Events', IconCalendarEvent],
     ['settings', 'Settings', IconSettings],
   ];
+  const shape = SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet';
   if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', 'Staff', IconShieldHalf]);
   return (
-    <div
-      className="shade"
-      onMouseDown={(e) => e.target === e.currentTarget && useApp.setState({ menuOpen: false })}
-    >
-      <main className={SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet'}>
+    <div className="menu">
+      <main data-panel={shape === 'open' ? undefined : ''} className={shape}>
         <Suspense>
           {page === 'play' && <Play />}
           {page === 'ranks' && <Ranks />}
@@ -113,7 +108,7 @@ function Menu() {
           {page === 'staff' && <Staff />}
         </Suspense>
       </main>
-      <nav className="dock" aria-label="Menu">
+      <nav data-panel className="dock" aria-label="Menu">
         {pages.map(([key, label, Icon]) => (
           <button type="button" className="shear" key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>
             <Icon {...ICON} />

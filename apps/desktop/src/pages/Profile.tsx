@@ -58,7 +58,7 @@ export function Profile() {
           </Quiet>
         )}
         <header className="identity">
-          <Avatar src={p.avatarUrl} name={p.name} size="5rem" />
+          <Avatar src={p.avatarUrl} name={p.name} size="var(--face)" />
           <div className="grow">
             <PlayerName player={p} size="big" />
             <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
@@ -78,14 +78,14 @@ export function Profile() {
             const l = p.ladders[key];
             return (
               <section className="ladder" key={key}>
-                <RankIcon rank={l.rank} size="5rem" />
+                <RankIcon rank={l.rank} size="var(--badge)" />
                 <div className="stack" style={{ gap: '.4rem' }}>
                   <span className="row between">
-                    <strong style={{ fontSize: '1.3rem', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{l.rank.label}</strong>
+                    <strong style={{ fontSize: '1.15rem', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{l.rank.label}</strong>
                     <span className="soft cut">{LADDER_NAME[key]}</span>
                   </span>
                   <RankBars rank={l.rank} />
-                  <span className="row between num" style={{ lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+                  <span className="row between num" style={{ lineHeight: 1.3, flexWrap: 'wrap', gap: '0 .75rem' }}>
                     <span className="soft">{nextRankText(l.rank)}</span>
                     {l.place && <span className="faint">Place {l.place}</span>}
                   </span>
@@ -155,7 +155,7 @@ function MatchLine({ match: m }: { match: MatchSummary }) {
           </button>
         ))}
       </span>
-      <span style={{ width: '9rem', lineHeight: 1.25 }}>
+      <span className="where" style={{ width: '9rem', lineHeight: 1.25 }}>
         <span className="soft cut" style={{ display: 'block' }}>
           {m.mode} {m.ranked ? 'ranked' : 'unranked'}
         </span>
