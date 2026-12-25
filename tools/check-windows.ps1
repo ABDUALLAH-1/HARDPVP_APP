@@ -107,13 +107,25 @@ try { Write-Host "INFO  backend: $((Invoke-WebRequest -UseBasicParsing http://lo
 $app = Start-Process $Exe -PassThru
 Check 'the launcher opens' (Wait-For { [W]::Find('HARDPVP', $app.Id) -ne [IntPtr]::Zero } 30)
 $launcher = [W]::Find('HARDPVP', $app.Id)
-Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne [IntPtr]::Zero })
+# Every check below uses this window, and a busy machine can take long to open it the first time.
+Check 'the overlay exists' (Wait-For { [W]::Find('HARDPVP Overlay', $app.Id) -ne [IntPtr]::Zero } 60)
 $overlay = [W]::Find('HARDPVP Overlay', $app.Id)
 Start-Sleep 7
 [W]::Shot("$Out\1-launcher.png")
 Write-Host ([W]::All($app.Id))
 try { Write-Host "INFO  connected apps: $((Invoke-RestMethod http://localhost:20049/v1/info).status.appPlayers)" } catch { Write-Host "INFO  backend does not answer: $_" }
 Check 'the overlay is out of the way while the launcher is in front' ((Place $overlay).StartsWith('-32000')) (Place $overlay)
+
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$windowed = Place $launcher
+[W]::Front($launcher)
+[void](Wait-For { [W]::GetForegroundWindow() -eq $launcher } 5)
+[W]::Press(0x7A)
+Check 'F11 makes the launcher cover the whole screen' (Wait-For { (Place $launcher) -eq "0,0,$($screen.Width),$($screen.Height)" } 5) (Place $launcher)
+Start-Sleep 1
+[W]::Shot("$Out\1b-full-screen.png")
+[W]::Press(0x7A)
+Check 'F11 again brings the window back' (Wait-For { (Place $launcher) -eq $windowed } 5) "$(Place $launcher), was $windowed"
 
 [W]::Front($gameWindow)
 Check 'the overlay covers exactly the game' (Wait-For { (Place $overlay) -eq (Area $gameWindow) }) "$(Place $overlay) over $(Area $gameWindow)"

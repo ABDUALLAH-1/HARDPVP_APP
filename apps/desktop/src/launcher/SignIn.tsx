@@ -1,6 +1,6 @@
 import type { Me } from '@hardpvp/shared';
 import { useRef, useState } from 'react';
-import { api } from '../net/api.ts';
+import { api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, session, useApp } from '../state.ts';
 import { Action, Quiet } from '../ui/bits.tsx';
@@ -10,28 +10,39 @@ import { useLoad } from '../ui/useLoad.ts';
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
+type Provider = 'discord' | 'roblox';
+/** The sign-in page, once there is one. `opened` is false when Windows could not open a browser. */
+type SignInPage = { url: string; opened: boolean };
+
 /** Opens the browser, waits for it to come back to this computer and finishes the sign-in. */
-async function throughBrowser(provider: 'discord' | 'roblox', onCancel: (cancel: () => void) => void) {
+async function throughBrowser(provider: Provider, onCancel: (cancel: () => void) => void, onPage: (page: SignInPage) => void) {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   const { port, answer, cancel } = await platform.waitForBrowser();
   onCancel(cancel);
-  const { attemptId, url } = await api.post<{ attemptId: string; url: string }>(`/v1/auth/${provider}`, {
-    challenge: base64url(new Uint8Array(digest)),
-    port,
-  });
-  await platform.openUrl(url);
+  const challenge = base64url(new Uint8Array(digest));
+  const begun = insist(() => api.post<{ attemptId: string; url: string }>(`/v1/auth/${provider}`, { challenge, port }));
+  // Cancelling already counts here, so no browser opens for a sign-in nobody wants any more.
+  const { attemptId, url } = await Promise.race([begun, answer.then(() => begun)]);
+  // The link works in every browser on this computer, so one that does not open is not the end.
+  const opened = await platform.openUrl(url).then(
+    () => true,
+    () => false,
+  );
+  onPage({ url, opened });
   const code = await answer;
-  return api.post<{ token: string | null; me: Me }>('/v1/auth/claim', { attemptId, code, verifier });
+  return insist(() => api.post<{ token: string | null; me: Me }>('/v1/auth/claim', { attemptId, code, verifier }));
 }
 
-function useBrowserSignIn(provider: 'discord' | 'roblox') {
+function useBrowserSignIn(provider: Provider) {
   const [waiting, setWaiting] = useState(false);
+  const [page, setPage] = useState<SignInPage | null>(null);
   const cancel = useRef(() => {});
   const start = async () => {
+    setPage(null);
     setWaiting(true);
     try {
-      const { token, me } = await throughBrowser(provider, (c) => (cancel.current = c));
+      const { token, me } = await throughBrowser(provider, (c) => (cancel.current = c), setPage);
       if (token) await session.start(token);
       else useApp.setState({ me });
     } catch (error) {
@@ -40,7 +51,30 @@ function useBrowserSignIn(provider: 'discord' | 'roblox') {
       setWaiting(false);
     }
   };
-  return { waiting, start: () => void start(), stop: () => cancel.current() };
+  return { waiting, page, start: () => void start(), stop: () => cancel.current() };
+}
+
+function InBrowser({ page, stop }: { page: SignInPage | null; stop: () => void }) {
+  if (!page) {
+    return (
+      <div className="row">
+        <span>Connecting to HARDPVP</span>
+        <Quiet onClick={stop}>Cancel</Quiet>
+      </div>
+    );
+  }
+  return (
+    <div className="stack" style={{ gap: '.7rem', justifyItems: 'start' }}>
+      <p style={{ fontSize: '1.15rem' }}>{page.opened ? 'Finish signing in in your browser.' : 'Your browser did not open.'}</p>
+      <p className="soft" style={{ maxWidth: '30rem' }}>
+        {page.opened ? 'To use another browser, copy the link and open it there.' : 'Copy the link and open it in any browser on this computer.'}
+      </p>
+      <div className="row">
+        <Quiet onClick={() => void attempt(navigator.clipboard.writeText(page.url), 'Link copied')}>Copy link</Quiet>
+        <Quiet onClick={stop}>Cancel</Quiet>
+      </div>
+    </div>
+  );
 }
 
 export function SignIn() {
@@ -51,10 +85,7 @@ export function SignIn() {
         Ranked fights in our ER:LC server. Sign in with Discord to get your player number and start playing.
       </p>
       {discord.waiting ? (
-        <div className="row">
-          <span>Finish signing in in your browser.</span>
-          <Quiet onClick={discord.stop}>Cancel</Quiet>
-        </div>
+        <InBrowser page={discord.page} stop={discord.stop} />
       ) : (
         <Action size="big" onClick={discord.start}>
           Sign in with Discord
@@ -76,10 +107,7 @@ export function LinkRoblox() {
       <LinkWithCode />
       {data?.providers.roblox &&
         (roblox.waiting ? (
-          <div className="row">
-            <span>Finish linking in your browser.</span>
-            <Quiet onClick={roblox.stop}>Cancel</Quiet>
-          </div>
+          <InBrowser page={roblox.page} stop={roblox.stop} />
         ) : (
           <button type="button" className="link" onClick={roblox.start}>
             Sign in to Roblox instead

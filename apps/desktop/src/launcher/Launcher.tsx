@@ -1,7 +1,7 @@
 import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { roleAtLeast } from '@hardpvp/shared';
-import { Minus, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Maximize, Minimize, Minus, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Events } from '../pages/Events.tsx';
 import { Friends, Invites } from '../pages/Friends.tsx';
@@ -21,6 +21,9 @@ const Staff = lazy(() => import('../staff/Staff.tsx'));
 export function Launcher() {
   const { me, page, session } = useApp();
   const [leaving, setLeaving] = useState(false);
+  const [full, toggleFull] = useFullScreen();
+  // A full screen has nowhere to be dragged to.
+  const drag = full ? undefined : true;
   const ready = session === 'in' && !!me?.roblox;
   const pages: [Page, string][] = [
     ['home', 'Home'],
@@ -35,7 +38,7 @@ export function Launcher() {
 
   return (
     <div className="launcher">
-      <header className="titlebar" data-tauri-drag-region>
+      <header className="titlebar" data-tauri-drag-region={drag}>
         <Mark className="mark" fill="#fff" />
         {session === 'in' && me && (
           <nav aria-label="Pages">
@@ -48,11 +51,14 @@ export function Launcher() {
               ))}
           </nav>
         )}
-        <span className="grow" data-tauri-drag-region style={{ height: '100%' }} />
+        <span className="grow" data-tauri-drag-region={drag} style={{ height: '100%' }} />
         {platform.native && (
           <span className="row" style={{ gap: 0 }}>
             <Quiet bare aria-label="Minimise" onClick={() => platform.minimize()}>
               <Minus size="1.1rem" />
+            </Quiet>
+            <Quiet bare aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen (F11)' : 'Full screen (F11)'} onClick={toggleFull}>
+              {full ? <Minimize size="1rem" /> : <Maximize size="1rem" />}
             </Quiet>
             <Quiet bare aria-label="Close" onClick={() => (me?.inServer ? setLeaving(true) : platform.close())}>
               <X size="1.1rem" />
@@ -87,6 +93,24 @@ export function Launcher() {
       )}
     </div>
   );
+}
+
+/** F11 and the button in the title bar. */
+function useFullScreen(): [boolean, () => void] {
+  const [full, setFull] = useState(false);
+  const toggle = useCallback(() => {
+    void attempt(platform.setFullScreen(!full).then(() => setFull(!full)));
+  }, [full]);
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== 'F11' || event.repeat) return;
+      event.preventDefault();
+      toggle();
+    };
+    addEventListener('keydown', press);
+    return () => removeEventListener('keydown', press);
+  }, [toggle]);
+  return [full, toggle];
 }
 
 function Home() {

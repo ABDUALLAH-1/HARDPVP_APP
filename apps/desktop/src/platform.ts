@@ -12,6 +12,8 @@ export interface Keys {
   menu: string;
   talk: string;
 }
+/** What stands between this computer and the backend. Mirrors `why_offline` in browser.rs. */
+export type Obstacle = 'address' | 'slow' | 'secure' | 'blocked' | 'answers';
 export type Update = { version: string } | null;
 
 /** Mirrors `Reach` in game.rs. */
@@ -31,6 +33,7 @@ export interface Platform {
   openUrl(url: string): Promise<void>;
   /** Waits on a local port for the browser to come back from a sign-in. */
   waitForBrowser(): Promise<{ port: number; answer: Promise<string>; cancel: () => void }>;
+  whyOffline(url: string): Promise<Obstacle>;
   onGame(handler: (state: GameState) => void): void;
   onMenuKey(handler: () => void): void;
   onTalkKey(handler: (down: boolean) => void): void;
@@ -38,6 +41,8 @@ export interface Platform {
   /** Which parts of the overlay the player can use. Everything else stays with the game. */
   setReach(reach: Reach): Promise<void>;
   minimize(): void;
+  /** Covers the whole screen, taskbar included, or goes back to a window. */
+  setFullScreen(on: boolean): Promise<void>;
   close(): void;
   version(): Promise<string>;
   findUpdate(): Promise<Update>;
@@ -65,6 +70,7 @@ function tauriPlatform(): Platform {
       const port = await invoke<number>('browser_wait');
       return { port, answer, cancel };
     },
+    whyOffline: (url) => invoke('why_offline', { url }),
     onGame: (handler) => {
       void listen<GameState>('game', ({ payload }) => handler(payload));
       void invoke<GameState>('game_state').then(handler);
@@ -74,6 +80,7 @@ function tauriPlatform(): Platform {
     setKeys: (keys) => invoke('set_keys', { ...keys }),
     setReach: (reach) => invoke('set_reach', { reach }),
     minimize: () => void window.minimize(),
+    setFullScreen: (on) => window.setFullscreen(on),
     close: () => void invoke('quit'),
     version: () => invoke('app_version'),
     findUpdate: () => invoke('update_find'),
@@ -97,6 +104,7 @@ function browserPlatform(): Platform {
     saveSession: async (token) => (token ? localStorage.setItem(key, token) : localStorage.removeItem(key)),
     openUrl: async (url) => void globalThis.open(url, '_blank', 'noopener'),
     waitForBrowser: async () => ({ port: 5174, answer: new Promise(() => {}), cancel: () => {} }),
+    whyOffline: async () => 'blocked',
     onGame: (handler) => handler({ running: true, focused: true }),
     onMenuKey: (handler) =>
       addEventListener('keydown', (event) => {
@@ -116,6 +124,7 @@ function browserPlatform(): Platform {
       document.documentElement.dataset.reach = JSON.stringify(reach);
     },
     minimize: () => {},
+    setFullScreen: async (on) => void (await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen())),
     close: () => {},
     version: async () => 'browser',
     findUpdate: async () => null,
