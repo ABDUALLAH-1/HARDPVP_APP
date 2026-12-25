@@ -75,7 +75,6 @@ export const GiveawayEntryModel =
   (mongoose.models.GiveawayEntry as mongoose.Model<GiveawayEntryDoc>) ||
   mongoose.model<GiveawayEntryDoc>('GiveawayEntry', giveawayEntrySchema);
 
-/** What a member chose to share in one server. The year is never asked for. */
 /** Which invite a member joined with. One record per member, so joining twice never counts twice. */
 export interface InviteJoinDoc {
   guildId: string;

@@ -138,7 +138,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       const color = /^#?[0-9a-f]{6}$/i.test(args[1] ?? '') ? (`#${args[1].replace('#', '')}` as const) : undefined;
       const created = await guild.roles.create({
         name: name.slice(0, 100),
-        color: color ? Number.parseInt(color.slice(1), 16) : undefined,
+        colors: color ? { primaryColor: Number.parseInt(color.slice(1), 16) } : undefined,
         reason: tr(config, 'Created by {user}', { user: ctx.authorTag }),
       });
       await ctx.reply(tr(config, 'Created role <@&{created}> ({name}).', { created: created.id, name: created.name }));

@@ -518,6 +518,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       ],
     }),
   },
+  profile: { options: [user('Player (default: you)', false)], toArgs: pick('user') },
   invites: {
     subcommands: {
       show: {

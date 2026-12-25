@@ -13,6 +13,8 @@ export type PluginId =
   | 'logging'
   | 'message-builder'
   | 'moderation'
+  | 'players'
+  | 'ranks'
   | 'reaction-roles'
   | 'recurring-reminders'
   | 'report'
@@ -207,6 +209,31 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     descriptionKey: 'plugins.moderation.desc',
     defaultDescription: 'Protect your community with moderation commands, modlogs, notes, and preset reasons.',
     category: 'moderation',
+    hasCreateEditDelete: false,
+    defaultEnabled: true,
+  },
+  {
+    id: 'players',
+    slug: 'players',
+    pageKey: 'players',
+    nameKey: 'plugins.players.name',
+    defaultName: 'Players',
+    descriptionKey: 'plugins.players.desc',
+    defaultDescription:
+      'Give a role to everyone who linked their account in the HARDPVP app, and call them by their Roblox name.',
+    category: 'integrations',
+    hasCreateEditDelete: false,
+    defaultEnabled: true,
+  },
+  {
+    id: 'ranks',
+    slug: 'ranks',
+    pageKey: 'ranks',
+    nameKey: 'plugins.ranks.name',
+    defaultName: 'Ranks',
+    descriptionKey: 'plugins.ranks.desc',
+    defaultDescription: 'Give every Player the role of their Level in the game, and announce who reached a new one.',
+    category: 'integrations',
     hasCreateEditDelete: false,
     defaultEnabled: true,
   },

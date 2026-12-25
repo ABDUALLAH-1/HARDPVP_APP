@@ -2,6 +2,7 @@ import type { GuildMember, PartialGuildMember } from 'discord.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from '../i18n/index.js';
 import { creditInvite, forgetInviteCounts, noteInvite } from '../services/inviteTracker.js';
+import { welcomePlayer } from '../services/playerSync.js';
 import { holdIfQuarantined } from '../services/quarantineService.js';
 import { needsJoinVerification, startVerificationClock } from './plugins/joinVerification.js';
 import { emitGuildLog } from './plugins/logging.js';
@@ -13,11 +14,14 @@ const reportInviteProblem = (err: unknown): null => {
   return null;
 };
 
-/** Everything a real new member gets: credit for who invited them, the welcome message, and automatic roles. */
+const reportPlayerProblem = (err: unknown) => console.error('[RockHard Bot] Players error:', err);
+
+/** Everything a real new member gets: credit for who invited them, the welcome message, automatic roles, and what Players get. */
 export async function admitMember(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
   // Who invited someone is nice to know, but must never keep them from being welcomed.
   const invite = await creditInvite(member, cfg).catch(reportInviteProblem);
   await handleMemberWelcomeJoin(member, cfg, invite);
+  await welcomePlayer(member, cfg).catch(reportPlayerProblem);
 }
 
 export async function handleMemberJoin(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
@@ -51,4 +55,5 @@ export async function handleScreeningPassed(
   if (!before.pending || after.pending) return;
   if (!cfg.welcome.waitForMembershipScreening || needsJoinVerification(after, cfg)) return;
   await handleMemberWelcomeJoin(after, cfg);
+  await welcomePlayer(after, cfg).catch(reportPlayerProblem);
 }

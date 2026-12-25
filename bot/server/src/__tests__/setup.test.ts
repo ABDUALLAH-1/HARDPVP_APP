@@ -160,7 +160,7 @@ describe('running Setup', () => {
     const job = await runSetup(guild, makeAll());
     expect(job.failed).toEqual([]);
     expect(job.done).toBe(job.total);
-    expect([...channels.values()].filter((c) => c.type === ChannelType.GuildCategory)).toHaveLength(4);
+    expect([...channels.values()].filter((c) => c.type === ChannelType.GuildCategory)).toHaveLength(5);
 
     const channel = (name: string) => byName(channels, name).id;
     const role = (name: string) => byName(roles, name).id;

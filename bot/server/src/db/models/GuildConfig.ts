@@ -15,7 +15,9 @@ import {
   type JoinVerificationConfig,
   type LoggingConfig,
   type ModerationConfig,
+  type PlayersConfig,
   type PluginId,
+  type RanksConfig,
   type ReportConfig,
   type SecurityConfig,
   type SocialAlertsConfig,
@@ -84,6 +86,8 @@ export interface GuildConfigDoc {
   antiNuke: AntiNukeConfig;
   giveaways: GiveawaysConfig;
   inviteTracker: InviteTrackerConfig;
+  players: PlayersConfig;
+  ranks: RanksConfig;
   joinVerification: JoinVerificationConfig;
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
@@ -207,6 +211,8 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
     voice: { type: Schema.Types.Mixed, default: () => inArabic(defaultVoice()) },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
+    players: { type: Schema.Types.Mixed, default: () => ({ syncNames: true }) },
+    ranks: { type: Schema.Types.Mixed, default: () => ({ roles: {} }) },
     joinVerification: {
       type: Schema.Types.Mixed,
       default: () =>

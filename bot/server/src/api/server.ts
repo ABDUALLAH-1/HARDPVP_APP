@@ -9,6 +9,7 @@ import { createRateLimiter } from './rateLimit.js';
 import { registerAppealRoutes } from './routes/appeals.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerEventRoutes } from './routes/events.js';
+import { registerGameRoutes } from './routes/game.js';
 import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
 import { registerCardRoutes } from './routes/cards.js';
@@ -94,6 +95,7 @@ export async function createApiServer(discordClient: Client) {
   await registerTicketRoutes(app, discordClient);
   await registerCardRoutes(app, discordClient);
   await registerEventRoutes(app, discordClient);
+  await registerGameRoutes(app, discordClient);
   await registerVoiceRoutes(app, discordClient);
   await registerSocialRoutes(app, discordClient);
 

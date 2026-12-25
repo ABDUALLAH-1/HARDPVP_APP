@@ -60,6 +60,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   highlight: ['تنبيهي', 'كلماتي'],
   giveaway: ['سحب', 'قيف', 'جيف'],
   poll: ['تصويت', 'استطلاع'],
+  profile: ['بروفايل', 'رانك'],
   invites: ['دعوات', 'الدعوات', 'دعواتي'],
 };
 

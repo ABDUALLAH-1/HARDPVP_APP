@@ -17,6 +17,7 @@ export interface NavGroup {
 }
 
 export const PLUGIN_GROUPS: Array<{ key: string; name: () => string; plugins: PluginId[] }> = [
+  { key: 'game', name: () => tx('The Game'), plugins: ['players', 'ranks'] },
   { key: 'protection', name: () => tx('Protection'), plugins: ['security', 'join-verification', 'server-backup'] },
   {
     key: 'moderation',

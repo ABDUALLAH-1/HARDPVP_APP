@@ -158,9 +158,9 @@ export function SetupPage() {
 
   const groups: Array<{ key: string; title: string; items: SetupItem[] }> = [
     { key: 'roles', title: tx('Roles'), items: items.filter((i) => i.kind === 'role') },
-    ...['start', 'community', 'help', 'staff'].map((key) => ({
+    ...['start', 'community', 'hardpvp', 'help', 'staff'].map((key) => ({
       key,
-      title: txWord(key),
+      title: key === 'hardpvp' ? 'HARDPVP' : txWord(key),
       items: items.filter((i) => i.category === key),
     })),
   ];

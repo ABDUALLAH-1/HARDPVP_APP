@@ -3,7 +3,7 @@ import { docArticles } from '../data/docsContent.js';
 import { PLUGINS_REGISTRY } from '@rockhard/shared';
 
 describe('Built-in RockHard Bot docs catalog', () => {
-  it('covers every one of the 18 plugins plus guides and variable reference without any Circle references', () => {
+  it('covers every plugin plus guides and variable reference without any Circle references', () => {
     const serialized = JSON.stringify(docArticles()).toLowerCase();
     expect(serialized).not.toContain('circle');
     expect(serialized).not.toContain('crcle');

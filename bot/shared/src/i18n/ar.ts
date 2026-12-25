@@ -322,4 +322,11 @@ export const SHARED_ARABIC = {
     'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
   'Say that you are away. People who mention you are told.': 'أخبر الآخرين أنك غير متواجد، ويتم إعلام من يمنشنك.',
   'Get a DM when a word of yours is said.': 'تصلك رسالة خاصة عند ذكر إحدى كلماتك.',
+  Players: 'اللاعبون',
+  'Give a role to everyone who linked their account in the HARDPVP app, and call them by their Roblox name.':
+    'رتبة لكل من ربط حسابه في تطبيق HARDPVP، واسمه في Roblox يصبح اسمه في السيرفر.',
+  Ranks: 'الـ Ranks',
+  'Give every Player the role of their Level in the game, and announce who reached a new one.':
+    'رتبة لكل لاعب حسب الـ Level الخاص به في اللعبة، وإعلان من وصل إلى Level جديد.',
+  'Show the Roblox account and both Ranks of a Player.': 'عرض حساب Roblox للاعب والـ Rank في 1v1 وفي 2v2 و3v3.',
 } as const satisfies Record<string, string>;

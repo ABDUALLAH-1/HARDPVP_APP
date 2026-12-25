@@ -1,6 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SetupRecord } from '../db/models/GuildConfig.js';
-import { CHANNELS, plainName, ROLES, type ChannelKey, type RoleKey } from './blueprint.js';
+import { CHANNELS, plainName, ROLES, STAFF, type ChannelKey, type RoleKey } from './blueprint.js';
 
 export interface SetupItem {
   key: RoleKey | ChannelKey;
@@ -21,11 +21,11 @@ export const SKIP = 'skip';
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
-/** Staff roles are only named in the settings. The Member role is given to people, so it must be safe to give. */
+/** Staff roles are only named in the settings. The others are given to people, so they must be safe to give. */
 export function isUsableRole(guild: Guild, roleId: string, key: RoleKey): boolean {
   const role = guild.roles.cache.get(roleId);
   if (!role || role.id === guild.id || role.managed) return false;
-  if (key !== 'member') return true;
+  if (STAFF.includes(key)) return true;
   const { Administrator, ManageGuild } = PermissionFlagsBits;
   return (
     role.position < (guild.members.me?.roles.highest.position ?? 0) &&

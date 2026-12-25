@@ -4,14 +4,14 @@ import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '../constants/commands.
 import { DISCORD_LIMITS } from '../constants/limits.js';
 
 describe('the shared lists', () => {
-  it('has 24 plugins, each once', () => {
-    expect(PLUGINS_REGISTRY).toHaveLength(24);
+  it('has 26 plugins, each once', () => {
+    expect(PLUGINS_REGISTRY).toHaveLength(26);
     const ids = new Set(PLUGINS_REGISTRY.map((p) => p.id));
-    expect(ids.size).toBe(24);
-    expect(DASHBOARD_PAGE_KEYS.length).toBe(27);
+    expect(ids.size).toBe(26);
+    expect(DASHBOARD_PAGE_KEYS.length).toBe(29);
   });
 
-  it('has 65 commands in four categories, and 5 right-click ones', () => {
+  it('has 66 commands in four categories, and 5 right-click ones', () => {
     const counts = BUILT_IN_COMMANDS.reduce<Record<string, number>>((acc, cmd) => {
       acc[cmd.category] = (acc[cmd.category] ?? 0) + 1;
       return acc;
@@ -20,8 +20,8 @@ describe('the shared lists', () => {
     expect(counts.information).toBe(8);
     expect(counts.moderation).toBe(26);
     expect(counts.admin).toBe(14);
-    expect(counts.utility).toBe(17);
-    expect(BUILT_IN_COMMANDS).toHaveLength(65);
+    expect(counts.utility).toBe(18);
+    expect(BUILT_IN_COMMANDS).toHaveLength(66);
     expect(CONTEXT_MENU_COMMANDS).toHaveLength(5);
 
     const coreUncancellable = BUILT_IN_COMMANDS.filter((c) => !c.canDisable).map((c) => c.name);

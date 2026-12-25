@@ -60,6 +60,8 @@ const GiveawaysPage = lazy(() =>
 const InviteTrackerPage = lazy(() =>
   import('./pages/plugins/InviteTrackerPage.js').then((m) => ({ default: m.InviteTrackerPage }))
 );
+const PlayersPage = lazy(() => import('./pages/plugins/PlayersPage.js').then((m) => ({ default: m.PlayersPage })));
+const RanksPage = lazy(() => import('./pages/plugins/RanksPage.js').then((m) => ({ default: m.RanksPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
 const MessageBuilderPage = lazy(() =>
   import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
@@ -120,6 +122,8 @@ export function App() {
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
+          <Route path="/dashboard/:guildId/players" element={<PlayersPage />} />
+          <Route path="/dashboard/:guildId/ranks" element={<RanksPage />} />
           <Route path="/dashboard/:guildId/reaction-roles" element={<ReactionRolesPage />} />
           <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
           <Route path="/dashboard/:guildId/report" element={<ReportPage />} />

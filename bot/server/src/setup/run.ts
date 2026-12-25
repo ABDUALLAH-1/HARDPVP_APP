@@ -12,6 +12,7 @@ import {
   CATEGORIES,
   CHANNELS,
   ROLES,
+  STAFF,
   type Access,
   type CategoryKey,
   type ChannelKey,
@@ -32,7 +33,6 @@ export interface SetupJob {
 const jobs = new Map<string, SetupJob>();
 export const getSetupJob = (guildId: string): SetupJob | null => jobs.get(guildId) ?? null;
 
-const STAFF: RoleKey[] = ['owner', 'admin', 'moderator', 'helper'];
 const MAY_SEE: Partial<Record<Access, RoleKey[]>> = {
   staff: STAFF,
   moderators: ['owner', 'admin', 'moderator'],
@@ -111,7 +111,7 @@ async function run(
     if (existing) roles[key] = existing;
     if (choices[key] !== MAKE) continue;
     await step(`@${name}`, async () => {
-      const role = await guild.roles.create({ name, color, hoist, permissions, reason });
+      const role = await guild.roles.create({ name, colors: { primaryColor: color }, hoist, permissions, reason });
       roles[key] = role.id;
       madeRoles.add(role.id);
     });

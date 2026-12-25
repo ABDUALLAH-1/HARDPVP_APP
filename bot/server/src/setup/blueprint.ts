@@ -1,8 +1,10 @@
+import { GAME_LEVELS, type GameLevel } from '@rockhard/shared';
 import { ChannelType, PermissionFlagsBits as P } from 'discord.js';
 
 /** What RockHard Bot wants to find in the server (docs/BOT.md). Later Plugins add their channels here. */
-export type RoleKey = 'owner' | 'admin' | 'moderator' | 'helper' | 'member';
-export type CategoryKey = 'start' | 'community' | 'help' | 'staff';
+export type RoleKey = 'owner' | 'admin' | 'moderator' | 'helper' | GameLevel | 'linked' | 'member';
+export const STAFF: RoleKey[] = ['owner', 'admin', 'moderator', 'helper'];
+export type CategoryKey = 'start' | 'community' | 'hardpvp' | 'help' | 'staff';
 export type ChannelKey =
   | 'welcome'
   | 'rules'
@@ -13,6 +15,7 @@ export type ChannelKey =
   | 'suggestions'
   | 'giveaways'
   | 'create-room'
+  | 'promotions'
   | 'support'
   | 'staff-chat'
   | 'reports'
@@ -81,6 +84,23 @@ export const ROLES: RoleBlueprint[] = [
     hoist: true,
     permissions: [],
   },
+  // Discord puts each new role below the one before, so the highest Level ends up on top.
+  ...GAME_LEVELS.toReversed().map(({ id, name, color }) => ({
+    key: id,
+    name,
+    aliases: [],
+    color: Number.parseInt(color.slice(1), 16),
+    hoist: false,
+    permissions: [],
+  })),
+  {
+    key: 'linked',
+    name: 'Linked',
+    aliases: ['player', 'players', 'لاعب', 'اللاعبين', 'مربوط'],
+    color: 0,
+    hoist: false,
+    permissions: [],
+  },
   {
     key: 'member',
     name: 'Member',
@@ -94,6 +114,7 @@ export const ROLES: RoleBlueprint[] = [
 export const CATEGORIES: Array<{ key: CategoryKey; name: string }> = [
   { key: 'start', name: 'Start' },
   { key: 'community', name: 'Community' },
+  { key: 'hardpvp', name: 'HARDPVP' },
   { key: 'help', name: 'Help' },
   { key: 'staff', name: 'Staff' },
 ];
@@ -124,6 +145,7 @@ export const CHANNELS: ChannelBlueprint[] = [
     access: 'members',
     type: ChannelType.GuildVoice,
   },
+  text('promotions', 'hardpvp', 'members-read', ['promotion', 'rankups', 'الترقيات', 'ترقيات']),
   text('support', 'help', 'everyone-read', ['ticket', 'tickets', 'help', 'الدعم', 'التذاكر', 'تذاكر']),
   text('staff-chat', 'staff', 'staff', ['staff', 'modchat', 'adminchat', 'شاتالادارة']),
   text('reports', 'staff', 'moderators', ['report', 'البلاغات', 'بلاغات']),
