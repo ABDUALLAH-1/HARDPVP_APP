@@ -287,6 +287,22 @@ mod platform {
             if self.hands != before {
                 self.style();
             }
+            trace(format!(
+                "front={} area={} writing={} opened={} held={} mouse={mouse} keyboard={keyboard}",
+                if front.is_invalid() {
+                    "none"
+                } else if front == self.overlay {
+                    "overlay"
+                } else if Some(front) == self.game {
+                    "game"
+                } else {
+                    "other"
+                },
+                self.area.is_some(),
+                reach.keyboard,
+                self.opened,
+                self.mouse_held,
+            ));
             if keyboard && !before.keyboard {
                 // The window has to accept focus before it can be given any.
                 thread::sleep(TURN);
@@ -383,6 +399,25 @@ mod platform {
                 self.talking = down;
                 let _ = self.app.emit("talk-key", down);
             }
+        }
+    }
+
+    /// TEMPORARY: what the watcher saw and decided, whenever it changes.
+    fn trace(now: String) {
+        use std::io::Write;
+        static LAST: Mutex<String> = Mutex::new(String::new());
+        let Ok(path) = std::env::var("HARDPVP_CHECK_TRACE") else {
+            return;
+        };
+        let mut last = LAST.lock().unwrap();
+        if cfg!(feature = "check") && *last != now {
+            let at = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis() % 1_000_000);
+            if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                let _ = writeln!(file, "{at} {now}");
+            }
+            *last = now;
         }
     }
 

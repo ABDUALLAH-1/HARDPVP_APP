@@ -78,6 +78,7 @@ jobs:
           ERLC_SERVER_KEY: x
           ERLC_API_URL: http://127.0.0.1:20100
           HARDPVP_CHECK_GAME: StandInGame.exe
+          HARDPVP_CHECK_TRACE: ${{ github.workspace }}\trace.log
         run: |
           Set-Service MongoDB -StartupType Manual; Start-Service MongoDB
           Start-Process node "apps/server/dist/sim.mjs" -RedirectStandardOutput sim.log -RedirectStandardError sim.err
