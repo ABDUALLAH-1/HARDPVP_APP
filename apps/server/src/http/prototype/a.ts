@@ -1,8 +1,9 @@
-// PROTOTYPE, throwaway. The chosen design: a poster, the state of the server, the ranks, then one match while you scroll.
-import { discord, discordMark, download, faq, footer, icon, join, levels, needs, plainWordmark, steps, type View } from './facts.ts';
+// PROTOTYPE, throwaway. The chosen design: a poster, the state of the server, the ranks to climb, then one match while you scroll.
+import { discord, discordMark, download, faq, footer, join, needs, plainWordmark, steps, type View } from './facts.ts';
+import { body as climb, css as climbing, script as climber } from './climb.ts';
 import { board, css as status } from './status.ts';
 
-export const css = `${status}
+export const css = `${status}${climbing}
 .va{--edge:max(5vw,20px)}
 .va .top{position:absolute;z-index:2;inset:0 0 auto;display:flex;align-items:center;gap:28px;padding:18px var(--edge)}
 .va .top .word{width:118px}
@@ -38,14 +39,6 @@ export const css = `${status}
 .va .ranks{padding:100px 0 0}
 .va .ranks header{padding:0 var(--edge);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
 .va .ranks header p{margin:0;font-size:18px;color:rgb(255 255 255/.8);max-width:36em}
-.va .cols{--h:440px;margin-top:44px;overflow:hidden}
-.va .cols ol{list-style:none;display:grid;grid-template-columns:1.3fr repeat(5,1fr) 1.8fr;height:var(--h);margin:0 calc(var(--h)*-.12);padding:0;transform:skewX(-14deg)}
-.va .cols li{background:var(--f);display:grid}
-.va .cols li>div{transform:skewX(14deg);display:grid;justify-items:center;align-content:end;gap:4px;padding-bottom:36px;text-align:center}
-.va .cols img{width:min(150px,96%);height:auto;margin-bottom:22px}
-.va .cols li:last-child img{width:270px}.va .cols li:first-child>div{padding-left:44px}.va .cols li:last-child>div{padding-right:52px}
-.va .cols b{font-size:21px;font-weight:720}
-.va .cols span{font-size:15px;color:rgb(255 255 255/.86)}
 .va .club{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px clamp(32px,6vw,110px);align-items:center;padding:110px var(--edge);background:#5de0e6;color:#000}
 .va .club>.dmark{position:absolute;width:min(720px,70vw);left:-9vw;bottom:-150px;color:#fff;opacity:.34}
 .va .club>div,.va .club dl{position:relative}
@@ -71,10 +64,6 @@ export const css = `${status}
 .va .steps li img{display:block;width:100%;margin-bottom:10px}
 .va .match{padding-top:72px}
 .va .ranks header,.va .club,.va .ask{grid-template-columns:1fr}
-.va .cols{overflow:visible}
-.va .cols ol{display:block;height:auto;transform:none;margin:0}
-.va .cols li:nth-child(n)>div{transform:none;grid-template-columns:72px 1fr;justify-items:start;text-align:left;align-content:center;column-gap:18px;row-gap:0;padding:12px var(--edge)}
-.va .cols img,.va .cols li:last-child img{width:72px;margin:0;grid-row:span 2}
 .va .club,.va .ask{padding-top:72px;padding-bottom:72px}
 }
 @media(max-width:560px){.va .club dl{grid-template-columns:1fr}}
@@ -88,8 +77,8 @@ export const body = (view: View): string => `
 <div class="squad" aria-hidden="true"><img class="p2" src="prototype/two.webp" alt=""><img class="p3" src="prototype/three.webp" alt=""><img class="p1" src="prototype/one.webp" alt=""></div></section>
 <section aria-label="The server right now">${view.statuses.map(({ name, status }, i) => `<div data-status="${name}"${i ? ' hidden' : ''}>${board(status, view)}</div>`).join('')}</section>
 <main>
-<section class="ranks" id="a-ranks"><header><h2>Seven levels to climb</h2><p>Win ranked matches and you climb. 1v1 has its own ladder, and 2v2 and 3v3 share one. Each level has three tiers. From your third win in a row, every win fills two bars. In Bronze you lose nothing.</p></header>
-<div class="cols"><ol>${levels.map((l) => `<li style="--f:${l.field}"><div><img src="${icon(l.level)}" alt=""><b>${l.label}</b><span>${l.wins ? `${l.wins} wins a tier` : 'Only the ten best players hold it'}</span></div></li>`).join('')}</ol></div></section>
+<section class="ranks" id="a-ranks"><header><h2>Seven levels to climb</h2><p>A win fills a bar and a loss empties one. From your third win in a row, every win fills two. These are the real rules, for 1v1 and for teams.</p></header>
+${climb}</section>
 <section class="match" id="a-match"><h2>One match, start to finish</h2><p>You never type a command or keep score. This is what you see on screen.</p>
 <div class="play"><div class="screen" aria-hidden="true">${steps.map((s, i) => `<img src="prototype/${s.shot}.jpg" alt=""${i ? '' : ' class="on"'}>`).join('')}</div>
 <ol class="steps">${steps.map((s, i) => `<li${i ? '' : ' class="on"'}><img src="prototype/${s.shot}.jpg" alt="" loading="lazy"><h3>${s.title}</h3><p>${s.text}</p></li>`).join('')}</ol></div></section>
@@ -98,7 +87,7 @@ export const body = (view: View): string => `
 <section class="ask" id="a-ask"><div><h2>Before you start</h2><ul>${needs.map((n) => `<li>${n}</li>`).join('')}</ul>${download(view)}</div><div>${faq()}</div></section>
 </main>${footer(view)}`;
 
-export const script = `
+export const script = `${climber}
 {const root=document.querySelector('.va'),shots=[...root.querySelectorAll('.screen img')],items=[...root.querySelectorAll('.steps li')];
 const watch=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const n=items.indexOf(e.target);items.forEach((x,i)=>x.classList.toggle('on',i===n));shots.forEach((x,i)=>x.classList.toggle('on',i===n))}},{rootMargin:'-49% 0px -49% 0px'});
 items.forEach(x=>watch.observe(x))}`;

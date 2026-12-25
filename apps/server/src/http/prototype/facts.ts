@@ -1,6 +1,6 @@
 // PROTOTYPE, throwaway. The facts the page shows.
 import { BRAND } from '@hardpvp/brand';
-import { BARS_PER_TIER, LEVELS, LEVEL_LABEL, type GameServerStatus, type Level, type Links } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, type GameServerStatus, type Level, type Links } from '@hardpvp/shared';
 import { LEVEL_SHADES } from '../../../../desktop/src/ui/rank-art.ts';
 
 export interface View {
@@ -19,7 +19,8 @@ export const levels = LEVELS.map((level) => ({
   level,
   label: LEVEL_LABEL[level],
   field: LEVEL_SHADES[level][4],
-  wins: level === 'hardinet' ? null : BARS_PER_TIER[level],
+  band: LEVEL_SHADES[level][3],
+  light: LEVEL_SHADES[level][1],
 }));
 
 export const steps = [

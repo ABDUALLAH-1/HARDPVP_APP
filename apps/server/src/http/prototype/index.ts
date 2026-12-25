@@ -21,6 +21,7 @@ summary{padding:17px 0;font-size:19px;font-weight:660;cursor:pointer}summary::ma
 details p{margin:0;padding:0 0 20px;max-width:62ch;color:rgb(255 255 255/.82)}
 footer{color:rgb(255 255 255/.7);font-size:15px;border-top:1px solid rgb(255 255 255/.18)}footer nav{display:flex;gap:24px}footer p{margin:10px 0 0}
 #switch{position:fixed;z-index:99;left:50%;bottom:14px;translate:-50% 0;display:flex;align-items:center;border-radius:99px;background:#ffe600;color:#000;font:600 14px system-ui,sans-serif;box-shadow:0 0 0 2px #000,0 6px 24px rgb(0 0 0/.5)}
+#switch.off{visibility:hidden}
 #switch button{width:44px;height:44px;border:0;border-radius:99px;background:none;color:#000;font-size:20px;cursor:pointer}
 #switch span{min-width:170px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}`;
@@ -30,7 +31,7 @@ const switcher = `
 const go=n=>{at=(n+states.length)%states.length;states.forEach((s,i)=>s.hidden=i!==at);label.textContent='Example: '+states[at].dataset.status};
 const [back,next]=bar.querySelectorAll('button');back.onclick=()=>go(at-1);next.onclick=()=>go(at+1);bar.hidden=states.length<2;
 addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
-document.querySelectorAll('[data-nolink]').forEach(l=>l.onclick=e=>{e.preventDefault();bar.hidden=false;label.textContent='No invite link yet';clearTimeout(timer);timer=setTimeout(()=>go(at),1800)});go(0)}`;
+document.querySelectorAll('[data-nolink]').forEach(l=>l.onclick=e=>{e.preventDefault();bar.hidden=false;bar.classList.remove('off');label.textContent='No invite link yet';clearTimeout(timer);timer=setTimeout(()=>go(at),1800)});new IntersectionObserver(([e])=>bar.classList.toggle('off',!e.isIntersecting)).observe(document.querySelector('.st').closest('section'));go(0)}`;
 
 export const prototypePage = (view: View): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HARDPVP website prototype</title>
