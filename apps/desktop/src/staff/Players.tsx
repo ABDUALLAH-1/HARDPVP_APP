@@ -1,17 +1,17 @@
 import { LEVELS, LEVEL_LABEL, type AdminPlayerRow, type PlayerCard, type PlayerProfile } from '@hardpvp/shared';
-import { Modal, Select, TextInput } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useState, type ReactNode } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile } from '../state.ts';
 import { Avatar, Copy, Person, Quiet, clockText } from '../ui/bits.tsx';
+import { Choice, Dialog, TextBox } from '../ui/controls.tsx';
 import { useLoad } from '../ui/useLoad.ts';
+import { useSettled } from '../ui/useSettled.ts';
 import type { StaffProps } from './Staff.tsx';
 
 export function Players(props: StaffProps) {
   const { data, can, act } = props;
   const [text, setText] = useState('');
-  const [query] = useDebouncedValue(text.trim(), 250);
+  const query = useSettled(text.trim(), 250);
   const [asking, setAsking] = useState<{ kind: 'kick' | 'ban' | 'link' | 'rank'; id: string; name: string } | null>(null);
   const found = useLoad(query, async () =>
     query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
@@ -21,7 +21,7 @@ export function Players(props: StaffProps) {
     <div className="stack" style={{ gap: '1.8rem' }}>
       <section className="stack">
         <h2>Find a player</h2>
-        <TextInput placeholder="Name, ID, Discord username or Discord ID" aria-label="Find a player" value={text} onChange={(e) => setText(e.currentTarget.value)} style={{ maxWidth: '24rem' }} />
+        <TextBox placeholder="Name, ID, Discord username or Discord ID" name="Find a player" value={text} onChange={setText} style={{ maxWidth: '24rem' }} />
         <div className="list">
           {found.data?.map((p) => {
             const here = data.players.find((row) => row.playerId === p.id);
@@ -140,7 +140,7 @@ function LinkByHand({ robloxId, name, onClose, act }: { robloxId: string; name: 
   const [number, setNumber] = useState('');
   const value = Number(number.replace(/^#/, ''));
   return (
-    <Modal opened onClose={onClose} title={`Link ${name}`}>
+    <Dialog onClose={onClose} title={`Link ${name}`}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -148,19 +148,19 @@ function LinkByHand({ robloxId, name, onClose, act }: { robloxId: string; name: 
           void act('linkRoblox', { robloxId, number: value }, `${name} is linked`).then((ok) => ok && onClose());
         }}
       >
-        <TextInput
+        <TextBox
           label="Their HARDPVP ID"
-          description="Shown in their app while they are not linked yet. Only do this if you are sure it is them."
+          hint="Shown in their app while they are not linked yet. Only do this if you are sure it is them."
           placeholder="#507"
           value={number}
           autoFocus
-          onChange={(e) => setNumber(e.currentTarget.value)}
+          onChange={setNumber}
         />
         <Quiet type="submit" disabled={!Number.isInteger(value) || value < 1}>
           Link
         </Quiet>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -172,7 +172,7 @@ function SetRank({ playerId, name, onClose, act }: { playerId: string; name: str
   const [ladder, setLadder] = useState('solo');
   const [rank, setRank] = useState<string | null>(null);
   return (
-    <Modal opened onClose={onClose} title={`Set the rank of ${name}`}>
+    <Dialog onClose={onClose} title={`Set the rank of ${name}`}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -181,13 +181,13 @@ function SetRank({ playerId, name, onClose, act }: { playerId: string; name: str
           void act('setRank', { playerId, ladder, level, tier: Number(tier) }, `${name} has a new rank`).then((ok) => ok && onClose());
         }}
       >
-        <Select label="Ladder" value={ladder} onChange={(v) => setLadder(v!)} data={[{ value: 'solo', label: '1v1' }, { value: 'team', label: '2v2 and 3v3' }]} />
-        <Select label="New rank" description="They start it with no bars filled." placeholder="Pick a rank" value={rank} onChange={setRank} data={RANKS} searchable />
+        <Choice label="Ladder" value={ladder} onChange={setLadder} options={[{ value: 'solo', label: '1v1' }, { value: 'team', label: '2v2 and 3v3' }]} />
+        <Choice label="New rank" hint="They start it with no bars filled." placeholder="Pick a rank" value={rank} onChange={setRank} options={RANKS} />
         <Quiet type="submit" disabled={!rank}>
           Set rank
         </Quiet>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -202,7 +202,7 @@ function Reason({ kind, id, name, onClose, act }: { kind: 'kick' | 'ban'; id: st
     if (ok) onClose();
   };
   return (
-    <Modal opened onClose={onClose} title={kind === 'kick' ? `Kick ${name}` : `Ban ${name}`}>
+    <Dialog onClose={onClose} title={kind === 'kick' ? `Kick ${name}` : `Ban ${name}`}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -210,13 +210,13 @@ function Reason({ kind, id, name, onClose, act }: { kind: 'kick' | 'ban'; id: st
           void send();
         }}
       >
-        <TextInput label="Reason" description="The player sees this." value={reason} maxLength={120} autoFocus onChange={(e) => setReason(e.currentTarget.value)} />
+        <TextBox label="Reason" hint="The player sees this." value={reason} maxLength={120} autoFocus onChange={setReason} />
         {kind === 'ban' && (
-          <Select
+          <Choice
             label="For how long"
             value={hours}
-            onChange={(v) => setHours(v!)}
-            data={[
+            onChange={setHours}
+            options={[
               { value: '1', label: '1 hour' },
               { value: '24', label: '1 day' },
               { value: '168', label: '1 week' },
@@ -229,6 +229,6 @@ function Reason({ kind, id, name, onClose, act }: { kind: 'kick' | 'ban'; id: st
           {kind === 'kick' ? 'Kick' : 'Ban'}
         </Quiet>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

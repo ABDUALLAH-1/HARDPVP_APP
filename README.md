@@ -1,59 +1,92 @@
 # HARDPVP
 
-Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds opponents, moves both sides to the map, keeps the score over a best of 5 and updates everyone's rank, as an overlay on top of Roblox.
+Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds opponents, moves both sides to the map, keeps the score over a best of 5 and updates everyone's rank, as an overlay on top of Roblox. RockHard Bot runs the Discord server that belongs to it.
 
 ![The menu that opens on F1](docs/images/menu.jpg)
 
 ![Every rank, from Bronze to HARDINET](docs/ranks/all.png)
 
-- **Setting it up (Arabic):** [docs/SETUP.md](docs/SETUP.md)
-- **How it works and the rules it follows:** [docs/PLAN.md](docs/PLAN.md)
-- **The Discord bot:** [docs/BOT.md](docs/BOT.md)
-- **What the words mean:** [CONTEXT.md](CONTEXT.md)
-- **Why it is built this way:** [docs/adr](docs/adr)
+## The parts
+
+| Part | Folder | What it is |
+|---|---|---|
+| The app | `apps/desktop` | The Windows launcher and the overlay over Roblox (Tauri, React) |
+| The backend and the website | `apps/server` | Accounts, Queues, Matches, Ranks, voice and staff tools. The only part that talks to ER:LC |
+| RockHard Bot and its dashboard | `bot` | The Discord bot and its website for staff |
+| The look | `packages/brand` | Logo, colors and typeface, used by all of the above |
+| The rules | `packages/shared` | Messages and rank maths, used by the app and the backend |
+| The host | `deploy` | The one file that runs on the Awtad server, and its settings |
+| Tools | `tools` | A try-out setup for your computer, and the check on a real Windows desktop |
+
+Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one Discord application** (RockHard Bot), at `hardpvp.awtadlabs.com`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the parts are linked.
+
+## Where to read what
+
+| You want to | Read |
+|---|---|
+| Set everything up, or update an older setup (Arabic) | [docs/SETUP.md](docs/SETUP.md) |
+| See how the parts are linked, and where a change belongs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Know the rules of Matches and Ranks | [docs/PLAN.md](docs/PLAN.md) |
+| Know what the Discord bot does and what comes next | [docs/BOT.md](docs/BOT.md) |
+| Work on the bot | [bot/README.md](bot/README.md) |
+| Know what a word means | [CONTEXT.md](CONTEXT.md) |
+| Know why it is built this way | [docs/adr](docs/adr), and [bot/docs/adr](bot/docs/adr) for the bot alone |
 
 ## Try it without Roblox
 
-You need Node.js 20 or newer and a MongoDB server. This runs the real backend and interface against a simulated ER:LC server with automated players.
+You need Node.js 22 or newer and a MongoDB server on your computer. This runs the real backend and interface against a simulated ER:LC server with automated players.
+
+1. Copy `apps/server/.env.example` to `apps/server/.env`. It is ready for this.
+2. Install once:
+
+   ```bash
+   npm install
+   ```
+3. Start these three, each in a terminal of its own:
+
+   ```bash
+   npm run dev:sim
+   ```
+
+   ```bash
+   npm run dev:server
+   ```
+
+   ```bash
+   npm run dev:desktop
+   ```
+4. Prepare the maps and get a sign-in token for the test owner:
+
+   ```bash
+   node tools/seed.mjs
+   ```
+5. Add automated players:
+
+   ```bash
+   npm run bots -w @hardpvp/server
+   ```
+6. Open `http://localhost:5173/?as=owner`. In the browser console run `localStorage.setItem('session:owner', '<token>')`, then open `http://localhost:5173/?as=owner&surface=overlay`.
+
+The website is at `http://localhost:20049`. The bot has its own steps in [bot/README.md](bot/README.md).
+
+## Checks
 
 ```bash
-npm install
+npm run typecheck
 ```
-
-```bash
-npm run dev:sim
-```
-
-```bash
-MONGODB_URI=mongodb://127.0.0.1:27017 DEV_LOGIN=true ERLC_SERVER_KEY=x ERLC_API_URL=http://127.0.0.1:20100 npm run dev:server
-```
-
-```bash
-npm run dev:desktop
-```
-
-```bash
-node tools/seed.mjs
-```
-
-```bash
-npm run bots -w @hardpvp/server
-```
-
-`tools/seed.mjs` prints a sign-in token for the test owner. In the browser console at `http://localhost:5173/?as=owner`, run `localStorage.setItem('session:owner', '<token>')`, then open `http://localhost:5173/?as=owner&surface=overlay`.
-
-## Tests
 
 ```bash
 npm test
 ```
 
-Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` points at a `mongod` program. Every push also runs the packaged app on a real Windows desktop, with a small window standing in for Roblox.
+Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` points at a `mongod` program. The bot is checked from its own folder, see [bot/README.md](bot/README.md#checks). Every push runs all of it on GitHub, and also the packaged app on a real Windows desktop, with a small window standing in for Roblox.
 
 ## Releasing
 
-Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch. When the checks pass, GitHub publishes the installer and the backend. Installed apps offer the update by themselves, and the host picks up the backend on its next restart.
-
-The Discord bot in `bot/` has its own releases, published when that folder changes on the default branch.
+| What changed | What to do | What happens |
+|---|---|---|
+| The app or the backend | Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch | GitHub publishes the installer and the backend. Installed apps offer the update, and the host takes the backend at its next restart |
+| `bot/` or `packages/brand/` | Merge to the default branch | GitHub publishes the bot. The host takes it at its next restart |
+| `deploy/index.js` | Upload it to the host by hand and restart | It does not update itself |
 
 HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.

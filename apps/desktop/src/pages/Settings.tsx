@@ -1,14 +1,14 @@
-import { Select, Slider, Switch } from '@mantine/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
-import { session, useApp } from '../state.ts';
+import { attempt, session, useApp } from '../state.ts';
 import { Quiet } from '../ui/bits.tsx';
+import { Choice, Slide, Toggle } from '../ui/controls.tsx';
 import { sound } from '../sound.ts';
 
 export function Settings() {
   const p = usePreferences();
-  const { me, voiceEnabled } = useApp();
+  const { me, voiceEnabled, links } = useApp();
   const devices = useDevices();
   const [version, setVersion] = useState('');
   useEffect(() => void platform.version().then(setVersion), []);
@@ -28,55 +28,54 @@ export function Settings() {
 
         <Section title="Overlay">
           <Line label="Size">
-            <Slider w="13rem" min={0.75} max={1.4} step={0.05} value={p.hudScale} label={(v) => `${Math.round(v * 100)}%`} onChange={(hudScale) => preferences.set({ hudScale })} aria-label="Overlay size" />
+            <Slide min={0.75} max={1.4} step={0.05} value={p.hudScale} text={(v) => `${Math.round(v * 100)}%`} onChange={(hudScale) => preferences.set({ hudScale })} name="Overlay size" />
           </Line>
           <Line label="Distance from the top">
-            <Slider w="13rem" min={0} max={160} step={4} value={p.hudTop} label={(v) => `${v} px`} onChange={(hudTop) => preferences.set({ hudTop })} aria-label="Distance from the top" />
+            <Slide min={0} max={160} step={4} value={p.hudTop} text={(v) => `${v} px`} onChange={(hudTop) => preferences.set({ hudTop })} name="Distance from the top" />
           </Line>
           <Line label="Keep playing with the menu open" hint="Turn this off if the game reacts to your clicks on the menu.">
-            <Switch checked={p.keepPlaying} onChange={(e) => preferences.set({ keepPlaying: e.currentTarget.checked })} aria-label="Keep playing with the menu open" />
+            <Toggle on={p.keepPlaying} onChange={(keepPlaying) => preferences.set({ keepPlaying })} name="Keep playing with the menu open" />
           </Line>
           <Line label="Show server information" hint="The bar at the top outside matches.">
-            <Switch checked={p.showHud} onChange={(e) => preferences.set({ showHud: e.currentTarget.checked })} aria-label="Show server information" />
+            <Toggle on={p.showHud} onChange={(showHud) => preferences.set({ showHud })} name="Show server information" />
           </Line>
           <Line label="Show kills">
-            <Switch checked={p.showFeed} onChange={(e) => preferences.set({ showFeed: e.currentTarget.checked })} aria-label="Show kills" />
+            <Toggle on={p.showFeed} onChange={(showFeed) => preferences.set({ showFeed })} name="Show kills" />
           </Line>
         </Section>
 
         <Section title="Voice">
           {!voiceEnabled && <p className="faint">Voice is not set up on the server yet. Your choices are kept for when it is.</p>}
           <Line label="Voice chat">
-            <Switch checked={p.voiceOn} onChange={(e) => preferences.set({ voiceOn: e.currentTarget.checked })} aria-label="Voice chat" />
+            <Toggle on={p.voiceOn} onChange={(voiceOn) => preferences.set({ voiceOn })} name="Voice chat" />
           </Line>
           <Line label="Microphone opens">
-            <Select
-              w="13rem"
-              size="sm"
-              data={[
+            <Choice
+              className="setting"
+              options={[
                 { value: 'push', label: 'While I hold the key' },
                 { value: 'open', label: 'Always' },
               ]}
               value={p.voiceMode}
-              onChange={(v) => preferences.set({ voiceMode: v as 'push' | 'open' })}
-              aria-label="Microphone opens"
+              onChange={(voiceMode) => preferences.set({ voiceMode })}
+              name="Microphone opens"
             />
           </Line>
           <Line label="Microphone">
-            <Select w="13rem" size="sm" data={devices.audioinput} value={p.microphone} onChange={(v) => preferences.set({ microphone: v! })} aria-label="Microphone" />
+            <Choice className="setting" options={devices.audioinput} value={p.microphone} onChange={(microphone) => preferences.set({ microphone })} name="Microphone" />
           </Line>
           <Line label="Speakers">
-            <Select w="13rem" size="sm" data={devices.audiooutput} value={p.speaker} onChange={(v) => preferences.set({ speaker: v! })} aria-label="Speakers" />
+            <Choice className="setting" options={devices.audiooutput} value={p.speaker} onChange={(speaker) => preferences.set({ speaker })} name="Speakers" />
           </Line>
           <Line label="Voice volume">
-            <Slider w="13rem" min={0} max={1.5} step={0.05} value={p.voiceVolume} label={(v) => `${Math.round(v * 100)}%`} onChange={(voiceVolume) => preferences.set({ voiceVolume })} aria-label="Voice volume" />
+            <Slide min={0} max={1.5} step={0.05} value={p.voiceVolume} text={(v) => `${Math.round(v * 100)}%`} onChange={(voiceVolume) => preferences.set({ voiceVolume })} name="Voice volume" />
           </Line>
         </Section>
 
         <div className="stack" style={{ gap: '1.6rem' }}>
           <Section title="Sounds">
             <Line label="Match sounds">
-              <Slider w="13rem" min={0} max={1} step={0.05} value={p.soundVolume} label={(v) => `${Math.round(v * 100)}%`} onChange={(soundVolume) => preferences.set({ soundVolume })} onChangeEnd={() => sound.tick()} aria-label="Match sounds" />
+              <Slide min={0} max={1} step={0.05} value={p.soundVolume} text={(v) => `${Math.round(v * 100)}%`} onChange={(soundVolume) => preferences.set({ soundVolume })} onDone={() => sound.tick()} name="Match sounds" />
             </Line>
           </Section>
           <Section title="Account">
@@ -85,6 +84,12 @@ export function Settings() {
                 Sign out
               </Quiet>
             </Line>
+            {links && (
+              <div className="row">
+                <Quiet onClick={() => void attempt(platform.openUrl(links.website))}>Website</Quiet>
+                {links.discord && <Quiet onClick={() => void attempt(platform.openUrl(links.discord!))}>Discord server</Quiet>}
+              </div>
+            )}
             <p className="faint">HARDPVP {version}. A community project, not made or endorsed by Roblox or Police Roleplay Community.</p>
           </Section>
         </div>

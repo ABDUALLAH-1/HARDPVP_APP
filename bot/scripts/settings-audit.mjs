@@ -34,6 +34,8 @@ const SETTING_TYPES = new Set([
   'WelcomeCard',
   'GiveawaysConfig',
   'InviteTrackerConfig',
+  'PlayersConfig',
+  'RanksConfig',
   'VoiceConfig',
   'VoiceCreator',
   'VoiceCounter',

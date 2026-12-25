@@ -11,8 +11,6 @@
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/cairo": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/saira": "^5.3.1",
@@ -24,8 +22,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-i18next": "^18.0.4",
-    "react-router-dom": "^7.4.0",
-    "recharts": "^2.15.2"
+    "react-router-dom": "^7.4.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

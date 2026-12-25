@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Label, toast } from '@heroui/react';
 import { Send, TriangleAlert } from 'lucide-react';
 import type { JoinVerificationConfig } from '@rockhard/shared';

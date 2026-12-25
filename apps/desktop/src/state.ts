@@ -2,6 +2,7 @@ import type {
   FriendsView,
   GameServerStatus,
   KillFeedItem,
+  Links,
   MatchView,
   Me,
   Notice,
@@ -31,6 +32,7 @@ interface State {
   feed: KillFeedItem[];
   voice: VoicePlan;
   voiceEnabled: boolean;
+  links: Links | null;
   notices: Notice[];
   game: GameState;
   page: Page;
@@ -57,6 +59,7 @@ export const useApp = create<State>(() => ({
   connected: false,
   server: null,
   voiceEnabled: false,
+  links: null,
   game: { running: false, focused: false },
   page: platform.surface === 'overlay' ? 'play' : 'home',
   profileId: null,
@@ -67,7 +70,7 @@ const set = useApp.setState;
 function receive(message: ServerMessage): void {
   switch (message.t) {
     case 'hello':
-      return set({ me: message.me, voiceEnabled: message.voiceEnabled });
+      return set({ me: message.me, voiceEnabled: message.voiceEnabled, links: message.links });
     case 'me':
       return set({ me: message.me });
     case 'server':

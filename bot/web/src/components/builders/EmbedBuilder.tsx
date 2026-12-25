@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Input, Label, Switch, TextArea } from '@heroui/react';
 import { Plus, Trash2, Sun, Moon } from 'lucide-react';
 import type { EmbedPayload } from '@rockhard/shared';

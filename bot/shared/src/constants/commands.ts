@@ -696,6 +696,17 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['invites', 'invites @user', 'invites top'],
   },
   {
+    name: 'profile',
+    category: 'utility',
+    description: 'Show the Roblox account and both Ranks of a Player.',
+    defaultAliases: ['rank'],
+    defaultPermission: 'everyone',
+    canDisable: true,
+    pluginId: 'players',
+    usages: ['profile [user]'],
+    examples: ['profile', 'profile @user'],
+  },
+  {
     name: 'afk',
     category: 'utility',
     description: 'Say that you are away. People who mention you are told.',

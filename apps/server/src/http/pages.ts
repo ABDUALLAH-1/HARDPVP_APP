@@ -1,4 +1,5 @@
-import { BRAND, type GameServerStatus } from '@hardpvp/shared';
+import { BRAND } from '@hardpvp/brand';
+import type { GameServerStatus, Links } from '@hardpvp/shared';
 
 export const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND.wordmark.viewBox}" role="img" aria-label="HARDPVP"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="23200" x2="0" y2="0"><stop offset=".25" stop-color="${BRAND.ice}"/><stop offset=".85" stop-color="${BRAND.deep}"/></linearGradient><linearGradient id="h"><stop stop-color="${BRAND.deep}"/><stop offset="1" stop-color="${BRAND.ice}"/></linearGradient></defs><g transform="${BRAND.wordmark.transform}"><path fill="url(#h)" d="${BRAND.wordmark.h}"/><path fill="url(#g)" d="${BRAND.wordmark.path}"/></g></svg>`;
 const favicon = `data:image/svg+xml,${encodeURIComponent(
@@ -37,9 +38,10 @@ article h2{font-size:21px;margin:36px 0 6px}
 article p,article li{color:rgba(255,255,255,.8)}
 </style></head><body>${body}</body></html>`;
 
-const footer = `<footer><div class="wrap"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></div></footer>`;
+const footer = (links: Links): string =>
+  `<footer><div class="wrap">${links.discord ? `<a href="${escape(links.discord)}">Discord server</a>` : ''}${links.dashboard ? '<a href="/dashboard">Staff dashboard</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></div></footer>`;
 
-export function page(status: GameServerStatus): string {
+export function page(status: GameServerStatus, links: Links): string {
   const live =
     status.state === 'online'
       ? `<b>${status.players} of ${status.maxPlayers}</b> players are in the server${status.liveMatches ? `, with <b>${status.liveMatches}</b> ${status.liveMatches === 1 ? 'match' : 'matches'} running` : ''}.`
@@ -52,7 +54,7 @@ export function page(status: GameServerStatus): string {
 <a class="go" href="/download">Download for Windows</a><div class="now">${live}</div></section>
 <ol><li><h2>Install and sign in</h2><p>Sign in with Discord and link your Roblox account once.</p></li>
 <li><h2>Join the server</h2><p>Press Join in the app. The overlay starts by itself when Roblox opens.</p></li>
-<li><h2>Press F1</h2><p>Pick your modes and search. Your first five ranked matches decide your rank.</p></li></ol></main>${footer}`,
+<li><h2>Press F1</h2><p>Pick your modes and search. Your first five ranked matches decide your rank.</p></li></ol></main>${footer(links)}`,
   );
 }
 
@@ -64,7 +66,7 @@ export const resultPage = (message: string): string => noticePage('Sign-in did n
 const escape = (text: string): string =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export const privacyPage = (): string =>
+export const privacyPage = (links: Links): string =>
   layout(
     'Privacy | HARDPVP',
     `<main class="wrap"><article><a href="/">${wordmark}</a><h1>Privacy</h1><p>What the HARDPVP app and server know about you, and why.</p>
@@ -75,6 +77,7 @@ export const privacyPage = (): string =>
 <h2>RockHard Bot on our Discord server</h2><p>The bot helps the staff of the HARDPVP Discord server. It works only there.</p><ul>
 <li>It reads messages in that server to stop spam, scams and harmful links. To show staff what was deleted or edited, it keeps a copy of messages for 5 days.</li>
 <li>It keeps warnings and other punishments with their reasons, your answers in forms and ban appeals, your suggestions and reports, who invited you, and who opened and closed a ticket. The conversation of a closed ticket is saved as a file in a staff channel and sent to you.</li>
+<li>If you play in the app with the same Discord account, it gives you roles for that and for your rank, and can change your name in that server to your Roblox name. It shows your rank to anyone there who asks for it.</li>
 <li>If you sign in to the dashboard, it keeps your Discord id, name and avatar until the sign-in ends.</li></ul>
 <h2>What we use but do not keep</h2><ul>
 <li>Your position in the private server, to run matches and to decide who is close enough to hear you.</li>
@@ -82,10 +85,10 @@ export const privacyPage = (): string =>
 <h2>What other players see</h2><p>Your Roblox name and avatar, your player number, rank, statistics, match history and profile text. Your friends also see whether you are online.</p>
 <h2>How long</h2><p>Kill records are deleted after 30 days and staff logs after 90. Your account stays until you ask for it to be removed.</p>
 <h2>Who else is involved</h2><p>We never sell data. It is processed by the services that run HARDPVP: Awtad Labs (hosting), MongoDB Atlas (database), LiveKit (voice), Discord and Roblox (sign-in) and the ER:LC API.</p>
-<h2>Removing your data</h2><p>Ask the staff on the HARDPVP Discord server. We delete your account, or tell you if a ban means we have to keep part of it. You can also remove HARDPVP from the connected apps in your Discord and Roblox settings.</p></article></main>${footer}`,
+<h2>Removing your data</h2><p>Ask the staff on the HARDPVP Discord server. We delete your account, or tell you if a ban means we have to keep part of it. You can also remove HARDPVP from the connected apps in your Discord and Roblox settings.</p></article></main>${footer(links)}`,
   );
 
-export const termsPage = (): string =>
+export const termsPage = (links: Links): string =>
   layout(
     'Terms | HARDPVP',
     `<main class="wrap"><article><a href="/">${wordmark}</a><h1>Terms of use</h1><p>By using the HARDPVP app and private server you agree to these rules.</p>
@@ -94,7 +97,7 @@ export const termsPage = (): string =>
 <h2>What staff can do</h2><p>Staff can cancel matches, change results, correct ranks and remove or ban players who break these rules.</p>
 <h2>No money</h2><p>HARDPVP is free. Ranks and statistics have no cash value, and betting on matches is not allowed.</p>
 <h2>As it is</h2><p>The app depends on Roblox, ER:LC and other services that can change or stop at any time. We do our best to keep it running but cannot promise that it always will, and we are not liable for lost progress.</p>
-<h2>Not official</h2><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></article></main>${footer}`,
+<h2>Not official</h2><p>HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.</p></article></main>${footer(links)}`,
   );
 
 let cached: { url: string; at: number } | null = null;

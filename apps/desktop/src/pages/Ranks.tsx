@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile, useApp } from '../state.ts';
 import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, ratio } from '../ui/bits.tsx';
-import { RankIcon } from '../ui/brand.tsx';
+import { RankIcon } from '../ui/ranks.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
 const BOARDS: readonly (readonly [Board, string])[] = [

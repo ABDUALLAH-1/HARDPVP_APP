@@ -1,5 +1,3 @@
-import React from 'react';
-
 /** How far a job that runs on its own has come. */
 export function ProgressBar({ label, done, total }: { label: string; done: number; total: number }) {
   return (

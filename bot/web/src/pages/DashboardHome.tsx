@@ -1,8 +1,7 @@
-import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Switch, toast } from '@heroui/react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
-import { BotMark, Wordmark } from '../components/BotLogo.js';
+import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { AppShell } from '../components/layout/AppShell.js';
 import { PLUGIN_GROUPS } from '../components/layout/navigation.js';
 import { apiFetch } from '../lib/api.js';
@@ -53,7 +52,7 @@ export function DashboardHome() {
     <AppShell>
       {/* The H of the logo, far larger than the page, as in the app and on the website. */}
       <div className="relative isolate -mt-8 mx-[calc(50%-50vw)] overflow-hidden border-b border-border px-[calc(50vw-50%)]">
-        <BotMark height={1000} className="absolute -top-20 start-[38vw] -z-10 opacity-20" />
+        <Mark className="h-[1000px] absolute -top-20 start-[38vw] -z-10 opacity-20" />
         <section className="grid content-end gap-8 pt-16 pb-14 sm:min-h-[24rem]">
           <Wordmark className="w-full max-w-md" />
           <div className="space-y-3">

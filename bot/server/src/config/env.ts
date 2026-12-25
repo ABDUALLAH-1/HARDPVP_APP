@@ -29,6 +29,9 @@ export interface AppEnv {
   twitchClientSecret: string;
   kickClientId: string;
   kickClientSecret: string;
+  /** The backend of the app, and the key it knows this bot by. Without them, Players and Ranks do nothing. */
+  gameUrl: string;
+  gameKey: string;
   emojis: {
     check: string;
     cross: string;
@@ -97,6 +100,8 @@ export function loadEnv(): AppEnv {
     twitchClientSecret: (process.env.TWITCH_CLIENT_SECRET || '').trim(),
     kickClientId: (process.env.KICK_CLIENT_ID || '').trim(),
     kickClientSecret: (process.env.KICK_CLIENT_SECRET || '').trim(),
+    gameUrl: (process.env.GAME_URL || '').trim().replace(/\/+$/, ''),
+    gameKey: (process.env.GAME_KEY || '').trim(),
     cardMemoryLimitMb: Number(process.env.CARD_MEMORY_LIMIT_MB) || 350,
     emojis: {
       check: process.env.ROCKHARD_EMOJI_CHECK || '✅',

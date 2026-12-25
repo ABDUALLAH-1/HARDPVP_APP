@@ -887,6 +887,7 @@ export const UI_ARABIC = {
   'Updated Core Settings': 'تحديث الإعدادات الأساسية',
   'Updated Dashboard Permissions (RBAC)': 'تحديث صلاحيات لوحة التحكم',
   'Updated published message "{name}"': 'تحديث الرسالة المنشورة "{name}"',
+  'Updated saved message "{name}"': 'تحديث الرسالة المحفوظة "{name}"',
   'Updated settings of "{plugin}"': 'تحديث إعدادات "{plugin}"',
   'Uppercase %': 'نسبة الأحرف الكبيرة %',
   Upvote: 'تأييد',
@@ -1443,4 +1444,22 @@ export const UI_ARABIC = {
   Start: 'البداية',
   Help: 'المساعدة',
   Staff: 'الإدارة',
+  Game: 'اللعبة',
+  'RockHard Bot has not reached the HARDPVP app yet. Until then nobody gets a role or loses one.':
+    'لم يصل RockHard Bot إلى تطبيق HARDPVP بعد. إلى ذلك الحين لا تُعطى أي رتبة ولا تُسحب.',
+  'Linked to the HARDPVP app. {here} of {players} Players are in this server.':
+    'مرتبط بتطبيق HARDPVP. عدد اللاعبين في هذا السيرفر: {here} من {players}.',
+  'Loading Players...': 'جارٍ تحميل اللاعبين...',
+  'Role for Linked Accounts': 'رتبة الحسابات المربوطة',
+  'Given to everyone who signed in to the app with this Discord account and linked Roblox.':
+    'تُعطى لكل من سجّل الدخول إلى التطبيق بحساب Discord هذا وربط حساب Roblox.',
+  'Use the Roblox Name': 'استخدام اسم Roblox',
+  'The name in this server becomes the Roblox name, so staff see who is who.':
+    'يصبح الاسم في هذا السيرفر هو اسم Roblox، لتعرف الإدارة من هو كل لاعب.',
+  'Loading Ranks...': 'جارٍ تحميل الـ Ranks...',
+  'Role of Each Level': 'رتبة كل Level',
+  'A Player has the role of the higher of their two Ranks, 1v1 or team. Nobody has one before their Placement Matches are done.':
+    'يحصل اللاعب على رتبة الأعلى بين الـ Rank في 1v1 والـ Rank في الفريق. ولا يحصل على رتبة قبل إنهاء الـ Placement Matches.',
+  'Channel for New Levels': 'روم الـ Levels الجديدة',
+  'Says who reached a new Level. Going down is never announced.': 'يعلن من وصل إلى Level جديد. النزول لا يُعلن أبدًا.',
 } as const satisfies Record<string, string>;

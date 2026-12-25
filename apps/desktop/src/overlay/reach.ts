@@ -3,13 +3,18 @@ import { platform, type Reach } from '../platform.ts';
 import { preferences } from '../preferences.ts';
 
 /** Everything that takes clicks. Around these, the mouse belongs to the game. */
-const PANELS = '[data-panel], .mantine-Modal-content, .mantine-Select-dropdown';
+const PANELS = '[data-panel], .modal__dialog, .select__popover';
 const WRITING = 'input:is(:not([type]), [type=text], [type=datetime-local]):not([readonly]), textarea, [data-writing]';
 const NOTHING: Reach = { panels: [], keyboard: false };
 const EVERY_MS = 60;
 
-const writing = (): boolean => document.activeElement?.matches(WRITING) ?? false;
-const letGo = () => (document.activeElement as HTMLElement | null)?.blur();
+/** An open dialog puts the focus back in its text box after we take it out. Until the next click that does not count as writing. */
+let released = false;
+const writing = (): boolean => !released && (document.activeElement?.matches(WRITING) ?? false);
+const letGo = () => {
+  released = true;
+  (document.activeElement as HTMLElement | null)?.blur();
+};
 
 function measure(): Reach {
   const scale = devicePixelRatio;
@@ -46,9 +51,12 @@ export function useReach(visible: boolean): void {
     const finish = (e: KeyboardEvent) => {
       if (writing() && (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement)))) setTimeout(letGo);
     };
+    const start = () => (released = false);
+    addEventListener('pointerdown', start, true);
     addEventListener('keydown', finish);
     addEventListener('blur', letGo);
     return () => {
+      removeEventListener('pointerdown', start, true);
       removeEventListener('keydown', finish);
       removeEventListener('blur', letGo);
     };

@@ -1,6 +1,7 @@
 # RockHard Bot
 
 The Discord bot of HARDPVP and its dashboard. It started as a copy of NightBot and serves one Discord server.
+How it is linked to the app and the backend is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 What it does and why is in [docs/BOT.md](../docs/BOT.md). Setting it up is in [docs/SETUP.md](../docs/SETUP.md) (Arabic).
 
 | Folder | What it is |
@@ -22,10 +23,14 @@ What it does and why is in [docs/BOT.md](../docs/BOT.md). Setting it up is in [d
 3. Under **OAuth2**, add the redirect `https://<your-domain>/api/auth/callback`.
 4. Copy the bot token, client ID and client secret into `.env`.
 
+The HARDPVP app signs players in with the same application, so the live one has a second redirect:
+`https://<your-domain>/auth/discord/callback`.
+
 ## Configuration
 
-On the HARDPVP host, these go into the `.env` of the host with `BOT_` in front: `BOT_DISCORD_TOKEN`, and so on.
-`MONGODB_URI` and `PUBLIC_URL` are shared with the backend, and `SESSION_SECRET` is made from the token.
+On the HARDPVP host nothing here is filled in by hand. `../deploy/index.js` hands the bot the Discord keys, the database
+cluster and the address of the backend, and makes `SESSION_SECRET` from the token. Only the optional settings below have
+lines of their own in the host's `.env`, with `BOT_` in front: `BOT_TWITCH_CLIENT_ID`, and so on.
 
 On your own computer, copy `.env.example` to `.env` and fill it in. The important values:
 
@@ -35,6 +40,7 @@ On your own computer, copy `.env.example` to `.env` and fill it in. The importan
 | `DISCORD_GUILD_ID` | The one Discord server the bot serves. It leaves any other |
 | `PUBLIC_URL` | e.g. `https://hardpvp.awtadlabs.com`; also the only origin allowed by CORS |
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
+| `GAME_URL`, `GAME_KEY` | Optional. The HARDPVP backend and its `BOT_KEY`, for the plugins Players and Ranks |
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `CARD_MEMORY_LIMIT_MB` | Optional, default `350`, and `260` on the HARDPVP host. Above this, RockHard Bot sends text instead of image cards |
 | `LOG_LEVEL` | Optional, default `warn` in production |
@@ -106,8 +112,10 @@ Test a release before it reaches your members:
 
 ## Data RockHard Bot keeps
 
-- Copies of messages are stored only in servers where Logging is on with a message event switched on, for 5 days.
-- When a server removes the bot, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
+- Copies of messages are stored only while Logging is on with a message event switched on, for 5 days.
+- When the bot is removed from the server, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
+- For each Player in the server, which roles the bot gave them and their best Level. Kept when they leave, so their return is not announced as a
+  new Level.
 
 Server backups hold roles, channels, permissions, and settings: the last 7 daily copies and the last one made by hand.
 They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
@@ -116,8 +124,7 @@ posted as a file in the channel staff picked, and sent to the member.
 
 Uploaded card backgrounds are stored as small copies without hidden data, and deleted when no card uses them.
 
-Giveaway entries are
-deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
+Giveaway entries are deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
 
 For a temporary voice channel, RockHard Bot stores who owns it and who was let in or kicked, until the channel is deleted.
 

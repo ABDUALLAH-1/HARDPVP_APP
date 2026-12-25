@@ -13,7 +13,10 @@
     "jsx": "react-jsx",
     "strict": true,
     "paths": {
-      "@rockhard/shared": ["../shared/src/index.ts"]
+      "@rockhard/shared": ["../shared/src/index.ts"],
+      "@hardpvp/brand/logo": ["../../packages/brand/src/logo.tsx"],
+      "react": ["../node_modules/@types/react/index.d.ts"],
+      "react/jsx-runtime": ["../node_modules/@types/react/jsx-runtime.d.ts"]
     }
   },
   "include": ["src"]

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useAuth } from '../../lib/authContext.js';
 import { Label } from '@heroui/react';
 import { tx } from '../../i18n/tx.js';

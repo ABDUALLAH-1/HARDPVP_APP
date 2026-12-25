@@ -175,7 +175,7 @@ async function restore(
     await step(`@${saved.name}`, async () => {
       const role = await guild.roles.create({
         name: saved.name,
-        color: saved.color,
+        colors: { primaryColor: saved.color },
         hoist: saved.hoist,
         mentionable: saved.mentionable,
         permissions: allowedBits(guild, saved.permissions),

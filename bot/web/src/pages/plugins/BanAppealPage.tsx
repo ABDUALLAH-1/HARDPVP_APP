@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Chip, Input, Label, Switch, Tabs, toast } from '@heroui/react';
 import { Check, Copy, Plus, X } from 'lucide-react';
 import { APPEAL_QUESTION_TYPES, type BanAppealConfig } from '@rockhard/shared';

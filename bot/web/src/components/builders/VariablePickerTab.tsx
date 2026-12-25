@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Chip, Input, toast } from '@heroui/react';
 import { Copy } from 'lucide-react';
 import { tx, txListed } from '../../i18n/tx.js';

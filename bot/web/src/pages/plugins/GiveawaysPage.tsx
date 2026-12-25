@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Chip, Label, Tabs, TextArea, toast } from '@heroui/react';
 import { ExternalLink, Plus, RotateCcw, Trash2, Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

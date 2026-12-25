@@ -1,11 +1,11 @@
 import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
-import { Modal } from '@mantine/core';
-import { IconCrown, IconPlus, IconX } from '@tabler/icons-react';
+import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
 import { Action, Avatar, Body, Empty, Person, PlayerName, Presence, Quiet, clockText, useNow } from '../ui/bits.tsx';
-import { RankIcon } from '../ui/brand.tsx';
+import { Dialog } from '../ui/controls.tsx';
+import { RankIcon } from '../ui/ranks.tsx';
 
 const KEY = 'search';
 interface Choice {
@@ -181,7 +181,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
     ...(party?.invited ?? []).map((player) => ({ player, invited: true })),
   ];
   const crown = (p: PlayerCard) =>
-    party?.leaderId === p.id && <IconCrown size="1.15em" color="var(--ice)" aria-label="Party leader" />;
+    party?.leaderId === p.id && <Crown size="1.15em" color="var(--ice)" aria-label="Party leader" />;
   const remove = (p: PlayerCard) => void attempt(live.ask({ t: 'party.kick', playerId: p.id }));
 
   const beside = (seat: { player: PlayerCard; invited: boolean } | undefined, key: string) =>
@@ -193,14 +193,14 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
             aria-label={seat.invited ? `Take back the invite to ${seat.player.name}` : `Remove ${seat.player.name}`}
             onClick={() => remove(seat.player)}
           >
-            <IconX size="1.2em" />
+            <X size="1.2em" />
           </Quiet>
         )}
       </Lane>
     ) : (
       <div className="lane free" key={key}>
         <button type="button" className="pane" disabled={locked} onClick={() => setPicking(true)}>
-          <IconPlus size="2.6em" stroke={1.6} />
+          <Plus size="2.6em" strokeWidth={1.6} />
           Invite a friend
         </button>
       </div>
@@ -258,7 +258,7 @@ function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: ()
   const friends = useApp((s) => s.friends.friends);
   const around = friends.filter((f) => f.presence !== 'offline' && !taken.includes(f.id));
   return (
-    <Modal opened={opened} onClose={onClose} title="Invite a friend">
+    <Dialog open={opened} onClose={onClose} title="Invite a friend">
       {around.length === 0 ? (
         <Empty title="None of your friends are online">
           <Quiet
@@ -291,6 +291,6 @@ function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: ()
           ))}
         </div>
       )}
-    </Modal>
+    </Dialog>
   );
 }

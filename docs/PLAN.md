@@ -1,14 +1,17 @@
 # Build plan
 
-What HARDPVP is made of, the rules it plays by, and the order it is built in. Vocabulary is in [CONTEXT.md](../CONTEXT.md); the reasons behind the big choices are in [adr/](./adr).
+What HARDPVP is made of, the rules it plays by, and the order it is built in. Vocabulary is in [CONTEXT.md](../CONTEXT.md); the reasons behind the big choices are in [adr/](./adr). How the parts are linked is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Parts
 
 | Part | Where | What it does |
 |---|---|---|
-| Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and Mantine for the interface. |
+| Desktop app | `apps/desktop` | Tauri 2. A launcher window and an overlay window that sits over Roblox. React and HeroUI for the interface. |
 | Backend | `apps/server` | One Node.js process on Awtad. Accounts, matchmaking, matches, ranks, voice access, admin. The only thing that talks to ER:LC. |
 | Shared | `packages/shared` | Message types, settings and rank maths used by both. |
+| Brand | `packages/brand` | Logo, colors and typeface for the app, the website and the dashboard. |
+| RockHard Bot | `bot` | The Discord bot and its dashboard, see [BOT.md](BOT.md). |
+| Host | `deploy` | Downloads, starts and updates the backend and the bot on Awtad. |
 | Simulator | `apps/server/src/sim` | A stand-in ER:LC server with players that move, fight and die, and the same command limit. Every match rule is tested against it. |
 
 ## Rules
@@ -39,5 +42,6 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 4. Desktop interface
 5. Windows shell and installer
 6. Full run against the simulator, then deployment
+7. RockHard Bot, in the stages of [BOT.md](BOT.md#order)
 
 Events have their data, admin screen and tab in place. Brackets and prizes are designed later.

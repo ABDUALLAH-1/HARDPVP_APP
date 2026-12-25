@@ -1,5 +1,6 @@
 import type { Language } from '../i18n/text.js';
-import type { DashboardPageKey, RbacAction } from '../constants/plugins.js';
+import type { GameLevel } from '../constants/levels.js';
+import type { DashboardPageKey } from '../constants/plugins.js';
 
 export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
 
@@ -366,6 +367,29 @@ export interface GiveawaysConfig {
   color: string;
 }
 
+export interface PlayersConfig {
+  /** Given to everyone who linked both accounts in the app. */
+  linkedRoleId?: string;
+  /** Uses the Roblox name as the name in this server. */
+  syncNames: boolean;
+}
+
+export interface RanksConfig {
+  /** The role of each Level. A Level without one gives none. */
+  roles: Partial<Record<GameLevel, string>>;
+  /** Where new Levels are announced. */
+  channelId?: string;
+}
+
+/** The link between RockHard Bot and the app, as the dashboard shows it. */
+export interface GameStatus {
+  /** The app has answered since the bot started. */
+  connected: boolean;
+  players: number;
+  /** How many of them are in this server. */
+  here: number;
+}
+
 export interface InviteTrackerConfig {
   logChannelId?: string;
   /** Younger accounts count as fake. */
@@ -635,9 +659,3 @@ export type FormValidationRule =
   | 'starts_with'
   | 'ends_with'
   | 'exact_text';
-
-export type RbacCheckResult = {
-  allowed: boolean;
-  pageKey: DashboardPageKey;
-  action: RbacAction;
-};

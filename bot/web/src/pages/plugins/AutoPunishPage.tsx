@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button, Card, Input, Label } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { AutoPunishConfig, AutoPunishRule } from '@rockhard/shared';

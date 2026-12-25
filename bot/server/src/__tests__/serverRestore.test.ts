@@ -57,7 +57,7 @@ function fakeServer(botPermissions = P.Administrator) {
   const refuse = new Set<string>();
   const addRole = (o: any) => {
     const role = {
-      color: 0,
+      color: o.colors?.primaryColor ?? 0,
       hoist: false,
       mentionable: false,
       managed: false,
@@ -136,7 +136,12 @@ const finish = async (guild: any) => {
 function town(botPermissions?: bigint) {
   const s = fakeServer(botPermissions);
   const member = s.addRole({ name: 'Member', position: 1, permissions: P.SendMessages });
-  const mod = s.addRole({ name: 'Mod', position: 2, permissions: P.BanMembers | P.KickMembers, color: 5 });
+  const mod = s.addRole({
+    name: 'Mod',
+    position: 2,
+    permissions: P.BanMembers | P.KickMembers,
+    colors: { primaryColor: 5 },
+  });
   const info = s.addChannel({ name: 'Info', type: ChannelType.GuildCategory });
   const rules = s.addChannel({
     name: 'rules',

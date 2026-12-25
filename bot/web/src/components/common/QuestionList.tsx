@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button, Label } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { SuggestionsConfig } from '@rockhard/shared';

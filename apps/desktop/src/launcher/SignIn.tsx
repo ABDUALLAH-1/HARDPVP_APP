@@ -1,10 +1,10 @@
 import type { Me } from '@hardpvp/shared';
-import { TextInput } from '@mantine/core';
 import { useRef, useState } from 'react';
 import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, session, useApp } from '../state.ts';
 import { Action, Quiet } from '../ui/bits.tsx';
+import { TextBox } from '../ui/controls.tsx';
 import { useLoad } from '../ui/useLoad.ts';
 
 const base64url = (bytes: Uint8Array): string =>
@@ -126,7 +126,7 @@ function LinkWithCode() {
           Look at Roblox. {sentTo} got a message that starts with <strong>TRY HARD #</strong>. Type the two words after it.
         </p>
         <div className="row" style={{ alignItems: 'end' }}>
-          <TextInput label="TRY HARD #" value={code} maxLength={60} autoFocus onChange={(e) => setCode(e.currentTarget.value)} />
+          <TextBox label="TRY HARD #" value={code} maxLength={60} autoFocus onChange={setCode} />
           <Action type="submit" disabled={busy || code.trim().length < 5}>
             Link account
           </Action>
@@ -153,7 +153,7 @@ function LinkWithCode() {
         Join server
       </Quiet>
       <div className="row" style={{ alignItems: 'end' }}>
-        <TextInput label="Your Roblox username" value={username} maxLength={20} onChange={(e) => setUsername(e.currentTarget.value)} />
+        <TextBox label="Your Roblox username" value={username} maxLength={20} onChange={setUsername} />
         <Action type="submit" disabled={busy || username.trim().length < 3}>
           {busy ? 'Sending' : 'Send code'}
         </Action>

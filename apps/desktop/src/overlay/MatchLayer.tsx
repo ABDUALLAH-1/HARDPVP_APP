@@ -5,7 +5,7 @@ import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
 import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
-import { RankBars, RankIcon, Star, nextRankText } from '../ui/brand.tsx';
+import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { LEVEL_SHADES } from '../ui/rank-art.ts';
 import { MicrophoneState } from './Hud.tsx';
 
@@ -509,7 +509,8 @@ export function useMatchSounds(): void {
         }
         if (now.phase === 'finished' && old.phase !== 'finished') {
           if (now.result?.winner === now.yourTeam) sound.won();
-          else sound.lost();
+          // Nobody wins a Match that staff cancelled.
+          else if (now.result && now.result.winner !== null) sound.lost();
         }
         const self = (m: typeof now) => m.players.find((p) => p.id === state.me?.id);
         if ((self(now)?.kills ?? 0) > (self(old)?.kills ?? 0)) sound.kill();

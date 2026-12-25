@@ -11,7 +11,7 @@
     "build:server": "npm run build -w @hardpvp/server",
     "build:desktop": "npm run build -w @hardpvp/desktop",
     "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/server",
-    "typecheck": "tsc -b packages/shared apps/server apps/desktop"
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=22" }
 }

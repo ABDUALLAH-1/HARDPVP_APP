@@ -1,6 +1,7 @@
 // Runs on the host. Downloads the newest backend from the project's GitHub release, checks it and starts it.
 // Restarting the server is all an update takes. If GitHub cannot be reached, the last copy is used.
-// With BOT_DISCORD_TOKEN in .env it also runs RockHard Bot, as a process of its own in the folder "bot".
+// With DISCORD_GUILD_ID in .env it also runs RockHard Bot, as a process of its own in the folder "bot".
+// This file does not update itself: a new version is uploaded to the host by hand. Its tests are in apps/server/test.
 'use strict';
 const { spawn } = require('child_process');
 const crypto = require('crypto');
@@ -56,23 +57,60 @@ function explain(error) {
     .listen(Number(process.env.PORT) || 20049, '0.0.0.0');
 }
 
-/** The settings of the bot. BOT_DISCORD_TOKEN is its DISCORD_TOKEN, and so on. The game's own keys are not passed on. */
-function botEnv() {
-  const env = {};
-  for (const name of ['PATH', 'HOME', 'TZ', 'LANG', 'TMPDIR', 'MONGODB_URI', 'PUBLIC_URL']) {
-    if (process.env[name]) env[name] = process.env[name];
+/**
+ * Turns the settings of the host into what the backend and the bot each get. Both use one Discord application and one
+ * database cluster. `bot` is null when there is no bot to run. `notes` is for the console.
+ */
+function plan(env, key) {
+  const notes = [];
+  // Before both used RockHard Bot, the bot had lines of its own in .env. They still work until they are removed.
+  const shared = { id: env.DISCORD_CLIENT_ID, secret: env.DISCORD_CLIENT_SECRET };
+  const old = { id: env.BOT_DISCORD_CLIENT_ID, secret: env.BOT_DISCORD_CLIENT_SECRET };
+  const signIn = shared.id ? shared : old;
+  const dashboard = old.id ? old : shared;
+  const guild = env.BOT_DISCORD_GUILD_ID || env.DISCORD_GUILD_ID;
+  const token = env.BOT_DISCORD_TOKEN || (guild && env.DISCORD_BOT_TOKEN);
+  if (shared.id && old.id && shared.id !== old.id) {
+    notes.push('The app and the bot use two Discord applications. docs/SETUP.md says how to use RockHard Bot for both.');
   }
-  for (const [name, value] of Object.entries(process.env)) {
-    if (name.startsWith('BOT_')) env[name.slice(4)] = value;
-  }
-  env.NODE_ENV = 'production';
-  env.HOST = '127.0.0.1';
+  if (env.BOT_MONGODB_URI) notes.push('BOT_MONGODB_URI is not used. The bot has its own database in the cluster of MONGODB_URI.');
+
+  const backend = {
+    NODE_ENV: 'production',
+    DISCORD_CLIENT_ID: signIn.id,
+    DISCORD_CLIENT_SECRET: signIn.secret,
+    DISCORD_BOT_TOKEN: env.DISCORD_BOT_TOKEN || env.BOT_DISCORD_TOKEN,
+  };
+  if (!token) return { backend: defined(backend), bot: null, notes };
+
+  backend.BOT_PORT = env.BOT_PORT || '20127';
+  backend.BOT_KEY = key;
+  const bot = {};
+  for (const name of ['PATH', 'HOME', 'TZ', 'LANG', 'TMPDIR', 'PUBLIC_URL']) bot[name] = env[name];
+  // Optional settings such as BOT_TWITCH_CLIENT_ID. The game's own keys are not passed on.
+  for (const [name, value] of Object.entries(env)) if (name.startsWith('BOT_')) bot[name.slice(4)] = value;
+  Object.assign(bot, {
+    NODE_ENV: 'production',
+    HOST: '127.0.0.1',
+    PORT: backend.BOT_PORT,
+    MONGODB_URI: env.MONGODB_URI,
+    DISCORD_TOKEN: token,
+    DISCORD_CLIENT_ID: dashboard.id,
+    DISCORD_CLIENT_SECRET: dashboard.secret,
+    DISCORD_GUILD_ID: guild,
+    // How the bot asks the backend about Players.
+    GAME_URL: `http://127.0.0.1:${env.PORT || 20049}`,
+    GAME_KEY: key,
+  });
   // The bot shares the 400 MB of the host with the game.
-  env.CARD_MEMORY_LIMIT_MB ||= '260';
+  bot.CARD_MEMORY_LIMIT_MB ||= '260';
   // Made from the token, so there is one thing less to set up. A new token signs everyone out of the dashboard.
-  env.SESSION_SECRET ||= crypto.createHmac('sha256', env.DISCORD_TOKEN).update('rockhard-session').digest('hex');
-  return env;
+  bot.SESSION_SECRET ||= crypto.createHmac('sha256', token).update('rockhard-session').digest('hex');
+  delete bot.KEY;
+  return { backend: defined(backend), bot: defined(bot), notes };
 }
+
+const defined = (env) => Object.fromEntries(Object.entries(env).filter(([, value]) => value));
 
 /** The first install. After that, bot/deploy/start.mjs keeps the bot up to date. */
 async function installBot() {
@@ -101,22 +139,22 @@ async function installBot() {
 }
 
 /** Keeps the bot running. Whatever happens to it, the game goes on. */
-function runBot() {
+function runBot(env) {
   let wait = 5000;
   let child = null;
   process.on('exit', () => child && child.kill('SIGTERM'));
   const again = (why) => {
     console.error(`RockHard Bot ${why}. Trying again in ${wait / 1000} seconds.`);
-    setTimeout(start, wait);
+    setTimeout(launch, wait);
     wait = Math.min(wait * 2, 300000);
   };
-  const start = () =>
+  const launch = () =>
     installBot().then(
       () => {
         const since = Date.now();
         child = spawn(process.execPath, [`--max-old-space-size=${BOT_MEMORY_MB}`, 'deploy/start.mjs'], {
           cwd: BOT,
-          env: botEnv(),
+          env,
           stdio: ['ignore', 'inherit', 'inherit'],
         });
         child.on('error', (error) => console.error(error.message));
@@ -128,14 +166,15 @@ function runBot() {
       },
       (error) => again(`could not be installed: ${error.message}`)
     );
-  void start();
+  void launch();
 }
 
-(async () => {
+async function start() {
   readEnv();
-  const withBot = Boolean(process.env.BOT_DISCORD_TOKEN);
-  if (withBot) process.env.BOT_PORT ||= '20127';
-  process.env.NODE_ENV = 'production';
+  // A new key every time: only these two processes ever know it.
+  const { backend, bot, notes } = plan(process.env, crypto.randomBytes(32).toString('hex'));
+  for (const note of notes) console.warn(note);
+  Object.assign(process.env, backend);
   try {
     await refresh();
   } catch (error) {
@@ -143,5 +182,9 @@ function runBot() {
     console.error(`Using the backend already here. ${error.message}`);
   }
   await import(pathToFileURL(FILE).href).catch(explain);
-  if (withBot) runBot();
-})();
+  if (bot) runBot(bot);
+}
+
+// Not `require.main`: a hosting panel may load this file from a script of its own.
+if (process.env.VITEST) module.exports = { plan };
+else void start();

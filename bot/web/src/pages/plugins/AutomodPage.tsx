@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, Card, Chip, Input, Label, Modal, Switch } from '@heroui/react';
 import { SlidersHorizontal } from 'lucide-react';
 import {

@@ -10,6 +10,8 @@ import {
   GiveawaysConfigSchema,
   InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
+  PlayersConfigSchema,
+  RanksConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
   SocialAlertsConfigSchema,
@@ -68,6 +70,8 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   joinVerification: 'join-verification',
   logging: 'logging',
   moderation: 'moderation',
+  players: 'players',
+  ranks: 'ranks',
   report: 'report',
   security: 'security',
   socialAlerts: 'social-alerts',
@@ -83,6 +87,8 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   giveaways: GiveawaysConfigSchema,
   inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
+  players: PlayersConfigSchema,
+  ranks: RanksConfigSchema,
   security: SecurityConfigSchema,
   socialAlerts: SocialAlertsConfigSchema,
   tickets: TicketsConfigSchema,
@@ -186,9 +192,12 @@ function checkReminderFields(body: Record<string, unknown>): string | null {
     return `autoDeleteMode must be one of: ${AUTO_DELETE_MODES.join(', ')}.`;
   }
   if (body.enabled !== undefined && typeof body.enabled !== 'boolean') return 'enabled must be true or false.';
-  if (body.intervalUnit === 'minutes' && body.intervalValue !== undefined && Number(body.intervalValue) < 5) {
-    return 'Reminders cannot repeat more often than every 5 minutes.';
-  }
+  return null;
+}
+
+/** Checked on the reminder as it will be, since a change may name only one of the two. */
+function tooOften(value: number, unit: string): string | null {
+  if (unit === 'minutes' && value < 5) return 'Reminders cannot repeat more often than every 5 minutes.';
   return null;
 }
 
@@ -636,6 +645,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         { returnDocument: 'after' }
       ).lean();
       if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
+      await log(req, `Updated saved message "${updated.name}"`);
       return { item: updated };
     }
   );
@@ -687,6 +697,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       delete body.nextRunAt;
       const intervalValue = Number(body.intervalValue || 1);
       const intervalUnit = (body.intervalUnit as RecurringIntervalUnit) || 'hours';
+      const often = tooOften(Number(intervalValue), intervalUnit);
+      if (often) return badRequest(reply, 'VALIDATION_ERROR', often);
       const daysOfWeek = (body.daysOfWeek as number[]) || [0, 1, 2, 3, 4, 5, 6];
       const nextRunAt = computeNextRecurringRun(new Date(), intervalValue, intervalUnit, daysOfWeek);
       const created = await RecurringReminderModel.create({
@@ -723,10 +735,14 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
           daysOfWeek: number[];
         } | null>();
         if (!current) return reply.code(404).send({ error: 'NOT_FOUND' });
+        const intervalValue = Number(body.intervalValue ?? current.intervalValue);
+        const intervalUnit = (body.intervalUnit as RecurringIntervalUnit) ?? current.intervalUnit;
+        const often = tooOften(intervalValue, intervalUnit);
+        if (often) return badRequest(reply, 'VALIDATION_ERROR', often);
         setPayload.nextRunAt = computeNextRecurringRun(
           new Date(),
-          Number(body.intervalValue ?? current.intervalValue),
-          (body.intervalUnit as RecurringIntervalUnit) ?? current.intervalUnit,
+          intervalValue,
+          intervalUnit,
           (body.daysOfWeek as number[]) ?? current.daysOfWeek
         );
       }

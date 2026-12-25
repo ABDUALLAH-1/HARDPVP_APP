@@ -1,7 +1,7 @@
 import type { AdminCommandRow, MatchView } from '@hardpvp/shared';
-import { TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { Quiet, ago } from '../ui/bits.tsx';
+import { TextBox } from '../ui/controls.tsx';
 import type { StaffProps } from './Staff.tsx';
 
 const PHASE: Record<MatchView['phase'], string> = {
@@ -150,7 +150,7 @@ function Sender({ label, button, placeholder, onSend }: { label: string; button:
         if (text.trim()) void onSend(text.trim()).then((ok) => ok && setText(''));
       }}
     >
-      <TextInput className="grow" size="sm" label={label} placeholder={placeholder ?? ''} value={text} maxLength={160} onChange={(e) => setText(e.currentTarget.value)} />
+      <TextBox className="grow" label={label} placeholder={placeholder} value={text} maxLength={160} onChange={setText} />
       <Quiet type="submit">{button}</Quiet>
     </form>
   );

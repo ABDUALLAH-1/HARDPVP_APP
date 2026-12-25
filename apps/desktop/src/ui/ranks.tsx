@@ -1,51 +1,10 @@
-import { BRAND, type Level, type Rank, type Tier } from '@hardpvp/shared';
-import { useId, type CSSProperties } from 'react';
+import { BRAND } from '@hardpvp/brand';
+import type { Level, Rank, Tier } from '@hardpvp/shared';
+import type { CSSProperties } from 'react';
 import { UNPLACED_SVG, rankSvg } from './rank-art.ts';
 
-interface ShapeProps {
-  className?: string;
-  /** `brand` uses the logo gradient, anything else is a plain colour. */
-  fill?: string;
-}
-
-export function Mark({ className, fill = 'brand' }: ShapeProps) {
-  const id = useId();
-  return (
-    <svg className={className} viewBox={BRAND.mark.viewBox} aria-hidden>
-      {fill === 'brand' && (
-        <linearGradient id={id}>
-          <stop stopColor={BRAND.deep} />
-          <stop offset="1" stopColor={BRAND.ice} />
-        </linearGradient>
-      )}
-      <polygon points={BRAND.mark.points} fill={fill === 'brand' ? `url(#${id})` : fill} />
-    </svg>
-  );
-}
-
-export function Wordmark({ className }: { className?: string }) {
-  const id = useId();
-  const { viewBox, transform, h, path } = BRAND.wordmark;
-  return (
-    <svg className={className} viewBox={viewBox} role="img" aria-label="HARDPVP">
-      <linearGradient id={`${id}h`}>
-        <stop stopColor={BRAND.deep} />
-        <stop offset="1" stopColor={BRAND.ice} />
-      </linearGradient>
-      <linearGradient id={`${id}t`} gradientUnits="userSpaceOnUse" x1="0" y1="23200" x2="0" y2="0">
-        <stop offset=".25" stopColor={BRAND.ice} />
-        <stop offset=".85" stopColor={BRAND.deep} />
-      </linearGradient>
-      <g transform={transform}>
-        <path d={h} fill={`url(#${id}h)`} />
-        <path d={path} fill={`url(#${id}t)`} />
-      </g>
-    </svg>
-  );
-}
-
 /** The star that trails through the wordmark. Marks the best player of a match and the HARD rank. */
-export function Star({ className, fill = BRAND.ice }: ShapeProps) {
+export function Star({ className, fill = BRAND.ice }: { className?: string; fill?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden style={{ width: '1.1em', height: '1.1em' }}>
       <polygon fill={fill} points="58,2 65,36 98,42 69,58 75,93 50,69 20,86 34,56 6,36 41,34" />

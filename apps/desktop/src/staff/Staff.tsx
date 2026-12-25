@@ -1,6 +1,7 @@
 import { roleAtLeast, type AdminOverview, type Role } from '@hardpvp/shared';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
+import { platform } from '../platform.ts';
 import { attempt, useApp } from '../state.ts';
 import { Empty, Quiet, Tabs } from '../ui/bits.tsx';
 import { useLoad } from '../ui/useLoad.ts';
@@ -29,6 +30,7 @@ export interface StaffProps {
 
 export default function Staff() {
   const role = useApp((s) => s.me?.role) ?? 'player';
+  const dashboard = useApp((s) => s.links?.dashboard);
   const [tab, setTab] = useState<Tab>('live');
   const { data, error, reload } = useLoad('overview', () => api.get<AdminOverview>('/v1/admin/overview'), 1_500);
   const can = (needed: Role) => roleAtLeast(role, needed);
@@ -43,6 +45,7 @@ export default function Staff() {
       <div className="row between">
         <h1>Staff</h1>
         <Tabs label="Staff pages" value={tab} options={TABS.filter(([, , needed]) => can(needed)).map(([key, label]) => [key, label] as const)} onChange={setTab} />
+        {dashboard && <Quiet onClick={() => void attempt(platform.openUrl(dashboard))}>Dashboard</Quiet>}
       </div>
       <div className="scroll">
         {!props && (

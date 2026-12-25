@@ -20,6 +20,8 @@ const schema = z.object({
   DISCORD_CLIENT_SECRET: optional,
   /** Reads new Discord pictures and names. Without it they only change when a player signs in again. */
   DISCORD_BOT_TOKEN: optional,
+  /** An invite to the Discord server that never expires, for the website and the app. */
+  DISCORD_INVITE_URL: optional.pipe(z.url({ protocol: /^https$/ }).optional()),
   ROBLOX_CLIENT_ID: optional,
   ROBLOX_CLIENT_SECRET: optional,
   ERLC_API_URL: z.string().url().default('https://api.erlc.gg'),
@@ -38,6 +40,8 @@ const schema = z.object({
   GITHUB_REPO: z.string().default('ABDUALLAH-1/HARDPVP_APP'),
   /** Where RockHard Bot listens on this machine. Without it, the dashboard's addresses do not exist. */
   BOT_PORT: z.coerce.number().int().optional(),
+  /** What RockHard Bot shows to read the players. Without it, that address does not exist. */
+  BOT_KEY: optional,
   /** Lets test players sign in without Discord. Never set this on the real server. */
   DEV_LOGIN: flag,
 });

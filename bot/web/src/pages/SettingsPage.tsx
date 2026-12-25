@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Switch, Tabs, TextArea, toast } from '@heroui/react';
 import { Plus, Shield, Trash2 } from 'lucide-react';

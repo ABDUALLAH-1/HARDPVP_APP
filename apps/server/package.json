@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@hardpvp/brand": "0.1.0",
     "@hardpvp/shared": "0.1.0",
     "fastify": "^5.12.10",
     "mongodb": "^8.0.0",

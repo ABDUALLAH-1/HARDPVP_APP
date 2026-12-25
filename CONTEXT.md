@@ -131,6 +131,10 @@ _Avoid_: NightBot (a separate product it was copied from), the app
 Anyone in the HARDPVP Discord server. A Member becomes a Player once both accounts are linked.
 _Avoid_: User, Player
 
+**Promotion**:
+A Player reaching a Level they never had before. It is announced on Discord once, and going down never is.
+_Avoid_: Rank up, level up
+
 **Plugin**:
 A part of RockHard Bot with its own dashboard page and its own on/off switch.
 _Avoid_: Category (a group of Discord channels), module

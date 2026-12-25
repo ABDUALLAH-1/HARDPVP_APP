@@ -11,13 +11,21 @@
 
 ## 2. Discord
 
-1. من [discord.com/developers/applications](https://discord.com/developers/applications) اعمل **New Application** باسم HARDPVP.
-2. من **OAuth2** ضيف الـ redirect ده:
+تطبيق واحد بس اسمه RockHard Bot. هو اللي بيسجّل دخول اللاعيبة في التطبيق، ويسجّل دخول الستاف في الداشبورد، وهو البوت اللي في سيرفر Discord.
+
+1. من [discord.com/developers/applications](https://discord.com/developers/applications) اعمل **New Application** باسم RockHard Bot.
+2. من **OAuth2** ضيف الاتنين redirect دول، الأول للتطبيق والتاني للداشبورد:
 
    ```
    https://hardpvp.awtadlabs.com/auth/discord/callback
    ```
+
+   ```
+   https://hardpvp.awtadlabs.com/api/auth/callback
+   ```
 3. من نفس الصفحة خد الـ **Client ID** والـ **Client Secret**.
+4. من **Bot** شغّل **Server Members Intent** و**Message Content Intent**، ودوس **Reset Token** وانسخ التوكن. التوكن مايتبعتش في أي شات.
+5. في Discord شغّل **Developer Mode**، ودوس كليك يمين على اسم السيرفر ثم **Copy Server ID**.
 
 ## 3. Roblox
 
@@ -52,6 +60,8 @@ MONGODB_URI=
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
 DISCORD_BOT_TOKEN=
+DISCORD_GUILD_ID=
+DISCORD_INVITE_URL=
 ROBLOX_CLIENT_ID=
 ROBLOX_CLIENT_SECRET=
 ERLC_SERVER_KEY=
@@ -61,7 +71,9 @@ LIVEKIT_API_SECRET=
 OWNER_DISCORD_IDS=
 ```
 
-`DISCORD_BOT_TOKEN` بيحدّث صور وأسامي اللاعبين من Discord مرة في اليوم. من نفس صفحة التطبيق في Discord Developer Portal: **Bot** ثم **Reset Token**. البوت مش محتاج صلاحيات ومش لازم يدخل أي سيرفر. من غيره كل حاجة بتشتغل، بس الصورة بتتحدّث لما اللاعب يسجّل دخول تاني بس.
+`DISCORD_BOT_TOKEN` بيشغّل البوت، وبيحدّث صور وأسامي اللاعبين من Discord مرة في اليوم. `DISCORD_GUILD_ID` هو الـ Server ID بتاع سيرفر Discord، ومن غيره البوت والداشبورد مابيشتغلوش وباقي HARDPVP شغال عادي.
+
+`DISCORD_INVITE_URL` اختياري: دعوة للسيرفر مابتنتهيش، وبتظهر في الموقع وفي إعدادات التطبيق.
 
 `OWNER_DISCORD_IDS` هو الـ Discord user ID بتاعك، عشان تدخل لوحة الستاف من أول مرة. بعد كده الصلاحيات بتيجي من السيرفر نفسه: صاحب السيرفر والـ co-owners والـ admins والـ mods.
 
@@ -77,31 +89,35 @@ OWNER_DISCORD_IDS=
 
 ## 8. RockHard Bot
 
-البوت بيشتغل على نفس سيرفر HARDPVP، ومن غير السطور دي مابيشتغلش خالص.
+البوت والداشبورد بيشتغلوا على نفس سيرفر HARDPVP، وبياناتهم في نفس الـ cluster في database لوحدها.
 
-1. من لوحة Awtad رقّي سيرفر HARDPVP للخطة 2 (400 MB). الخطة 1 مش هتكفي الاتنين.
-2. من [discord.com/developers/applications](https://discord.com/developers/applications) اعمل **New Application** جديدة باسم RockHard Bot، غير بتاعة تسجيل الدخول في التطبيق.
-3. من **Bot** شغّل **Server Members Intent** و**Message Content Intent**، ودوس **Reset Token** وانسخ التوكن.
-4. من **OAuth2** ضيف الـ redirect ده، وخد الـ **Client ID** والـ **Client Secret**:
+1. سيرفر Awtad لازم يكون على الخطة 2 (400 MB). الخطة 1 مش هتكفي الاتنين.
+2. أول restart بعد ما تملا `.env` بياخد دقيقة أو اتنين لأن البوت بينزل.
+3. افتح `hardpvp.awtadlabs.com/dashboard` وسجّل دخول. الصفحة هتديك زرار يضيف البوت للسيرفر.
+4. في Discord، من **Server Settings** ثم **Roles**، ارفع رول البوت فوق كل الرولات اللي هيديها، ومنها رولات الـ Levels.
+5. من الداشبورد افتح **الإعداد**، راجع القايمة، وشغّله. هيعمل رول لكل Level ورول للي ربط حسابه وروم للترقيات.
+6. افتح **اللعبة** ثم **اللاعبون**: لازم يكتب إنه مرتبط بتطبيق HARDPVP، وكام لاعب موجود في السيرفر.
 
-   ```
-   https://hardpvp.awtadlabs.com/api/auth/callback
-   ```
-5. في Discord شغّل **Developer Mode**، ودوس كليك يمين على اسم السيرفر ثم **Copy Server ID**. ابدأ بسيرفر خاص للتجربة، وبعدين غيّره للسيرفر الحقيقي.
-6. ضيف السطور دي في نفس ملف `.env`. التوكن مايتبعتش في أي شات:
+مفاتيح اختيارية زي تنبيهات Twitch وKick مشروحة في [bot/README.md](../bot/README.md)، وبتتكتب في نفس ملف `.env` وقبل اسم كل مفتاح `BOT_`.
 
-   ```
-   BOT_DISCORD_TOKEN=
-   BOT_DISCORD_CLIENT_ID=
-   BOT_DISCORD_CLIENT_SECRET=
-   BOT_DISCORD_GUILD_ID=
-   ```
-7. ارفع `deploy/index.js` الجديد مكان القديم، واعمل restart. أول مرة بتاخد دقيقة أو اتنين لأن البوت بينزل.
-8. افتح `hardpvp.awtadlabs.com/dashboard` وسجّل دخول. الصفحة هتديك زرار يضيف البوت للسيرفر.
-9. في Discord، من **Server Settings** ثم **Roles**، ارفع رول البوت فوق كل الرولات اللي هيديها.
-10. من الداشبورد افتح **الإعداد**، راجع القايمة، وشغّله.
+## 9. لو HARDPVP شغال عندك من قبل بتطبيقين Discord
 
-مفاتيح اختيارية زي تنبيهات Twitch وKick مشروحة في [bot/README.md](../bot/README.md)، وبتتكتب بنفس الطريقة: قبل اسم كل مفتاح `BOT_`.
+الخطوات دي بتتعمل مرة واحدة، والترتيب مهم.
+
+1. في صفحة تطبيق RockHard Bot في Discord Developer Portal، من **OAuth2**، ضيف الـ redirect الأول من الخطوة 2 جنب اللي موجود.
+2. ارفع `deploy/index.js` الجديد مكان القديم على سيرفر Awtad. هو الملف الوحيد اللي مش بيحدّث نفسه. لو عملت restart دلوقتي كل حاجة هتفضل شغالة بالمفاتيح القديمة.
+3. في `.env` انقل القيم، وبعدين امسح السطور اللي بتبدأ بـ `BOT_DISCORD_`:
+
+   | القيمة اللي في | حطها في |
+   |---|---|
+   | `BOT_DISCORD_CLIENT_ID` | `DISCORD_CLIENT_ID` |
+   | `BOT_DISCORD_CLIENT_SECRET` | `DISCORD_CLIENT_SECRET` |
+   | `BOT_DISCORD_TOKEN` | `DISCORD_BOT_TOKEN` |
+   | `BOT_DISCORD_GUILD_ID` | `DISCORD_GUILD_ID` |
+4. لو فيه سطر `BOT_MONGODB_URI` امسحه: البوت بقى بياخد `MONGODB_URI`. لو كان عنوان cluster تاني، انقل الـ database اللي اسمها `rockhard` للـ cluster بتاع HARDPVP الأول، وإلا إعدادات البوت هتبدأ من جديد.
+5. اعمل restart. حسابات اللاعيبة بتفضل زي ما هي، لأن الـ Discord user ID واحد في كل التطبيقات.
+6. جرّب تسجيل الدخول في التطبيق وفي الداشبورد، وبعدها تقدر تمسح تطبيق Discord القديم.
+7. من الداشبورد شغّل **اللاعبون** و**الـ Ranks** من **اللعبة**، وشغّل **الإعداد** تاني. بيضيف الناقص بس ومش بيغيّر اللي موجود.
 
 ## أيقونات الرانكات في Discord
 

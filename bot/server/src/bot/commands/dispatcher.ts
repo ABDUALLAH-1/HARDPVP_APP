@@ -21,6 +21,7 @@ import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
 import { executeEventCommand } from './events.js';
+import { executePlayerCommand } from './players.js';
 import {
   isMemberAdmin,
   isMemberMod,
@@ -155,6 +156,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeAdminCommand(ctx)) return true;
   if (await executeTicketCommand(ctx)) return true;
   if (await executeEventCommand(ctx)) return true;
+  if (await executePlayerCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
   return false;
 }

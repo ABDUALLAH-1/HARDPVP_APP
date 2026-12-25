@@ -341,6 +341,7 @@ export const BOT_ARABIC = {
   'Specify a case number or user to void cases for.': 'يرجى كتابة رقم حالة أو تحديد مستخدم لإلغاء حالاته.',
   'Specify a member (or RockHard Bot) to rename.': 'يرجى تحديد عضو (أو RockHard Bot) لتغيير لقبه.',
   'Specify a user to mute.': 'يرجى تحديد مستخدم لكتمه.',
+  'A mute without a muted role can last 28 days at most.': 'أقصى مدة للكتم من دون رتبة كتم هي 28 يومًا.',
   'Specify a user to unmute.': 'يرجى تحديد مستخدم لفك كتمه.',
   'Specify a user to view notes for.': 'يرجى تحديد مستخدم لعرض ملاحظاته.',
   'Specify a user to warn.': 'يرجى تحديد مستخدم لتحذيره.',
@@ -735,4 +736,14 @@ export const BOT_ARABIC = {
   'This menu is not linked to a reaction role panel.': 'هذه القائمة غير مرتبطة بلوحة رتب.',
   'Nothing changed.': 'لم يتغير شيء.',
   'Pick a role': 'اختر رتبة',
+  'HARDPVP app': 'تطبيق HARDPVP',
+  '<@{user}> reached **{level}**!': 'وصل <@{user}> إلى **{level}**!',
+  'Players is off in this server.': 'إضافة اللاعبين معطلة في هذا السيرفر.',
+  'The HARDPVP app cannot be reached right now. Try again in a minute.':
+    'تعذر الوصول إلى تطبيق HARDPVP الآن. حاول مرة أخرى بعد دقيقة.',
+  'You have not linked your accounts yet. Get the HARDPVP app from {url} and sign in.':
+    'لم تربط حساباتك بعد. حمّل تطبيق HARDPVP من {url} وسجّل الدخول.',
+  'This member has not linked their accounts in the HARDPVP app yet.':
+    'لم يربط هذا العضو حساباته في تطبيق HARDPVP بعد.',
+  'Placement Matches left: {count}': 'الـ Placement Matches المتبقية: {count}',
 } as const satisfies Record<string, string>;

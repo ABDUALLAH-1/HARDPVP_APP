@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/authContext.js';
-import { BotMark } from '../BotLogo.js';
+import { Mark } from '@hardpvp/brand/logo';
 import { tx } from '../../i18n/tx.js';
 import type { NavGroup } from './navigation.js';
 
@@ -40,7 +40,7 @@ export function TitleBar(props: {
           </button>
         )}
         <Link to={base} aria-label="RockHard Bot" className="shrink-0">
-          <BotMark height={18} />
+          <Mark className="h-[18px] shrink-0" />
         </Link>
         <nav aria-label={tx('Dashboard Navigation')} className="hidden min-w-0 flex-1 gap-1 lg:flex">
           {groups.length > 0 && (
@@ -72,6 +72,9 @@ export function TitleBar(props: {
               <kbd className="rh-key hidden xl:inline-grid">Ctrl K</kbd>
             </button>
           )}
+          <a href="/" className="rh-word hidden xl:block">
+            {tx('Website')}
+          </a>
           <Link to="/docs" className="rh-word hidden sm:block">
             {t('nav.docs')}
           </Link>

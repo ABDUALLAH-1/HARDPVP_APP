@@ -14,6 +14,7 @@ import { checkSocialAlerts } from '../services/social/alerts.js';
 import { runAutoPurge } from '../services/tools/autoPurge.js';
 import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
 import { runDailyBackups } from '../services/serverBackup.js';
+import { syncPlayers } from '../services/playerSync.js';
 import { renewQuarantine } from '../services/quarantineService.js';
 import { pruneAntiNuke } from '../bot/plugins/antiNuke.js';
 import { kickIfUnverified } from '../bot/plugins/joinVerification.js';
@@ -113,6 +114,8 @@ export class TaskScheduler {
         'auto-purge',
         () => void runAutoPurge(client).catch((err) => console.error('[RockHard Bot] Auto-purge failed:', err)),
       ],
+      // Not waited for: Discord takes about a second for every changed member.
+      ['players', () => void syncPlayers(client).catch((err) => console.error('[RockHard Bot] Players failed:', err))],
       ['slash custom commands', () => void syncAllSlashCommands(client)],
       ['backups', () => runDailyBackups(client)],
     ];

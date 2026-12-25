@@ -1,5 +1,5 @@
 import type { DashboardPageKey, RbacEntry, RbacPagePerms } from '@rockhard/shared';
-import { DASHBOARD_PAGE_KEYS } from '@rockhard/shared';
+import { DASHBOARD_PAGE_KEYS, GAME_LEVELS } from '@rockhard/shared';
 import { defaultSections, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { translateDefaultTexts } from '../i18n/defaultTexts.js';
 import { languageOf } from '../i18n/index.js';
@@ -57,6 +57,10 @@ export function wireSettings(before: GuildConfigDoc, ids: SetupIds): GuildConfig
   cfg.joinVerification.channelId ||= channels.rules;
   cfg.joinVerification.verifiedRoleId ||= roles.member;
   cfg.joinVerification.logChannelId ||= channels['mod-log'];
+
+  cfg.players.linkedRoleId ||= roles.linked;
+  for (const { id } of GAME_LEVELS) if (roles[id]) cfg.ranks.roles[id] ??= roles[id];
+  cfg.ranks.channelId ||= channels.promotions;
 
   cfg.report.queueChannelId ||= channels.reports;
   cfg.report.notifyRoles = orIfEmpty(cfg.report.notifyRoles, pick('moderator'));

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../net/api.ts';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
-import { Mark } from '../ui/brand.tsx';
+import { Mark } from '@hardpvp/brand/logo';
 
 const LONGEST_MS = 8_000;
 const SHORTEST_MS = 1_400;

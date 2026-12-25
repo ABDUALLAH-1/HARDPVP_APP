@@ -167,6 +167,7 @@ export async function sendModLogEntry(
   }
 }
 
+const CANNOT_MUTE = 'RockHard Bot cannot mute this member due to role hierarchy or missing permissions.';
 /** A mute or unmute would replace the timeout that holds them. */
 const QUARANTINED_HINT: BotText = 'This member is in quarantine. Use `quarantine release` to let them out.';
 
@@ -260,9 +261,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       if (!member.moderatable && !member.manageable) {
-        await ctx.reply(
-          tr(ctx.config, 'RockHard Bot cannot mute this member due to role hierarchy or missing permissions.')
-        );
+        await ctx.reply(tr(ctx.config, CANNOT_MUTE));
         return true;
       }
       const parsed = parseLeadingDurationAndReason(
@@ -290,18 +289,34 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         tr(ctx.config, 'No reason provided')
       );
       const savedRoles: string[] = [];
-      if (config.moderation.useTimeoutsForMute && durationMs && durationMs <= 28 * 86_400_000) {
-        await member.timeout(durationMs, reason).catch(() => null);
-      } else if (config.moderation.mutedRoleId && guild.roles.cache.has(config.moderation.mutedRoleId)) {
+      const fitsTimeout = !!durationMs && durationMs <= COMMAND_DURATION_BOUNDS.muteTimeout.maxMs;
+      const mutedRoleId =
+        !(config.moderation.useTimeoutsForMute && fitsTimeout) &&
+        config.moderation.mutedRoleId &&
+        guild.roles.cache.has(config.moderation.mutedRoleId)
+          ? config.moderation.mutedRoleId
+          : null;
+      if (!mutedRoleId && durationMs && !fitsTimeout) {
+        await ctx.reply(tr(ctx.config, 'A mute without a muted role can last 28 days at most.'));
+        return true;
+      }
+      const muted = await (
+        mutedRoleId ? member.roles.add(mutedRoleId, reason) : member.timeout(durationMs ?? 3_600_000, reason)
+      ).then(
+        () => true,
+        () => false
+      );
+      if (!muted) {
+        await ctx.reply(tr(ctx.config, CANNOT_MUTE));
+        return true;
+      }
+      if (mutedRoleId) {
         if (config.moderation.removeRolesOnMute) {
           for (const rid of member.roles.cache.keys()) {
-            if (rid !== guild.id && rid !== config.moderation.mutedRoleId) savedRoles.push(rid);
+            if (rid !== guild.id && rid !== mutedRoleId) savedRoles.push(rid);
           }
           if (savedRoles.length > 0) await member.roles.remove(savedRoles, reason).catch(() => null);
         }
-        await member.roles.add(config.moderation.mutedRoleId, reason).catch(() => null);
-      } else {
-        await member.timeout(durationMs ?? 3_600_000, reason).catch(() => null);
       }
       await dmUserNotice(ctx, member.id, tr(ctx.config, 'Mute'), reason, durationMs, silent);
       const created = await createModCase({
@@ -314,7 +329,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         points: config.autoPunish.pointValues.mute,
         savedRoles,
       });
-      if (durationMs && !config.moderation.useTimeoutsForMute) {
+      if (durationMs && mutedRoleId) {
         await ScheduledTaskModel.create({
           kind: 'temp_mute_expire',
           guildId: guild.id,

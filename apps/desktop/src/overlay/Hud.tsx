@@ -1,9 +1,9 @@
-import { IconMicrophone, IconMicrophoneOff, IconSwords } from '@tabler/icons-react';
+import { Mark } from '@hardpvp/brand/logo';
+import { Mic, MicOff, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
 import { Avatar, clockText, playerNumber, useNow } from '../ui/bits.tsx';
-import { Mark } from '../ui/brand.tsx';
 import { useVoice } from '../voice/voice.ts';
 
 /** What is always on screen in the Hub: the server, your number, voice and the key for the menu. */
@@ -54,7 +54,7 @@ export function MicrophoneState() {
   const { status, talking } = useVoice();
   if (status === 'off') return null;
   if (status === 'no-microphone') return <span className="alarm">No microphone</span>;
-  const Icon = talking ? IconMicrophone : IconMicrophoneOff;
+  const Icon = talking ? Mic : MicOff;
   return <Icon size="1.2rem" color={talking ? 'var(--ice)' : 'var(--faint)'} aria-label={talking ? 'Microphone open' : 'Microphone closed'} />;
 }
 
@@ -78,7 +78,7 @@ export function Feed() {
         .map((k) => (
           <div key={k.id}>
             <span className={k.killer === mine ? 'brand-text' : ''}>{k.killer}</span>
-            <IconSwords size="1.05rem" color="var(--faint)" aria-label="killed" />
+            <Swords size="1.05rem" color="var(--faint)" aria-label="killed" />
             <span className={k.victim === mine ? 'brand-text' : 'soft'}>{k.victim}</span>
           </div>
         ))}

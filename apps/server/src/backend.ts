@@ -5,6 +5,7 @@ import {
   type ClientMessage,
   type CommunityEvent,
   type GameServerStatus,
+  type Links,
   type Notice,
   type PresenceState,
   type Settings,
@@ -25,6 +26,7 @@ import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { Results } from './services/results.ts';
+import { Roster } from './services/roster.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
 import { OFF, VoicePlanner, voiceToken, type Listener, type VoiceConfig } from './services/voice.ts';
 
@@ -53,6 +55,7 @@ export class Backend {
   readonly friends: Friends;
   readonly parties: Parties;
   readonly results: Results;
+  readonly roster: Roster;
   readonly sockets = new Sockets();
   readonly commands: CommandQueue;
   readonly director: Director;
@@ -89,7 +92,8 @@ export class Backend {
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
     this.results = new Results(this.people, this.store, now);
-    this.parties = new Parties({ now, newId, onChange: (ids) => this.#partyChanged(ids) });
+    this.roster = new Roster(this.store, this.people);
+    this.parties = new Parties({ now, newId, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
     this.#voice =
       config.LIVEKIT_URL && config.LIVEKIT_API_KEY && config.LIVEKIT_API_SECRET
         ? { url: config.LIVEKIT_URL, apiKey: config.LIVEKIT_API_KEY, apiSecret: config.LIVEKIT_API_SECRET }
@@ -296,6 +300,12 @@ export class Backend {
     };
   }
 
+  get links(): Links {
+    const { PUBLIC_URL, DISCORD_INVITE_URL, BOT_PORT } = this.config;
+    const website = PUBLIC_URL.replace(/\/$/, '');
+    return { website, discord: DISCORD_INVITE_URL ?? null, dashboard: BOT_PORT ? `${website}/dashboard` : null };
+  }
+
   #sendStatus(): void {
     const status = this.status();
     const { updatedAt: _, ...visible } = status;
@@ -323,13 +333,15 @@ export class Backend {
       await this.friends.load(playerId);
       this.freshen(doc);
     }
+    // They closed the app while it was loading.
+    if (connection.closed) return this.disconnect(connection);
     this.sockets.add(connection);
     // An empty server is asked rarely. Someone opening the app is a reason to look now.
     this.poller?.hurry();
     this.parties.setAway(playerId, false);
     if (connection.surface === 'overlay') this.director.matchOf(playerId)?.setConnected(playerId, true);
     const current = this.people.cached(playerId) ?? doc;
-    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null });
+    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links });
     connection.send({ t: 'server', status: this.status() });
     this.#sendQueue(playerId);
     this.#sendParty(playerId);
@@ -345,6 +357,7 @@ export class Backend {
 
   disconnect(connection: Connection): void {
     const { playerId } = connection;
+    connection.closed = true;
     this.sockets.remove(connection);
     if (!this.sockets.hasOverlay(playerId)) {
       this.director.matchOf(playerId)?.setConnected(playerId, false);
@@ -524,9 +537,9 @@ export class Backend {
     });
   }
 
-  #partyChanged(playerIds: string[]): void {
+  #partyChanged(playerIds: string[], regrouped: boolean): void {
     for (const id of new Set(playerIds)) {
-      this.#leaveQueue(id);
+      if (regrouped) this.#leaveQueue(id);
       this.#sendParty(id);
     }
   }

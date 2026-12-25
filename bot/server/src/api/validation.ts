@@ -164,6 +164,8 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   security: { logChannelId: 'snowflake' },
   giveaways: {},
   inviteTracker: { logChannelId: 'snowflake' },
+  players: { linkedRoleId: 'snowflake' },
+  ranks: { channelId: 'snowflake' },
   voice: {},
   socialAlerts: {},
   tickets: { transcriptChannelId: 'snowflake' },
