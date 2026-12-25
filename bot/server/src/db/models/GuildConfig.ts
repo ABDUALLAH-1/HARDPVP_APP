@@ -50,6 +50,8 @@ export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
 export interface SetupRecord {
   channels: Record<string, string>;
   roles: Record<string, string>;
+  /** What staff told Setup not to make. */
+  leftOut: string[];
   /** The category new Tickets go into. */
   helpCategoryId: string | null;
   posted: Record<string, string>;

@@ -36,7 +36,7 @@ export function TopNavbar({
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <Link to="/dashboard" className="shrink-0">
+          <Link to="/dashboard" className="shrink-0" aria-label="RockHard Bot">
             <BotLogo />
           </Link>
         </div>

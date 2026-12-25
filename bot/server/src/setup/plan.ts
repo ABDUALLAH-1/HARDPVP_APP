@@ -1,6 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SetupRecord } from '../db/models/GuildConfig.js';
-import { CHANNELS, plainName, ROLES, type Access, type ChannelKey, type RoleKey } from './blueprint.js';
+import { CHANNELS, plainName, ROLES, type ChannelKey, type RoleKey } from './blueprint.js';
 
 export interface SetupItem {
   key: RoleKey | ChannelKey;
@@ -8,9 +8,10 @@ export interface SetupItem {
   /** The name it gets when Setup makes it. */
   name: string;
   category?: string;
-  access?: Access;
   /** The one in the server that fits, or null when it is missing. */
   foundId: string | null;
+  /** Staff left it out or deleted it since the last Setup, so it is not made again unless they ask. */
+  leftOut: boolean;
 }
 
 /** For each key: make it, leave it out, or use this channel or role. */
@@ -56,31 +57,34 @@ export function planSetup(guild: Guild, before?: SetupRecord): SetupItem[] {
     return id;
   };
 
+  const leftOut = (key: string, foundId: string | null) =>
+    !foundId && Boolean(before?.leftOut.includes(key) || before?.roles[key] || before?.channels[key]);
+
   const roles = [...guild.roles.cache.values()];
   const channels = [...guild.channels.cache.values()].filter((c) => !c.isThread());
-  return [
-    ...ROLES.map((role): SetupItem => ({
+  const items = [
+    ...ROLES.map((role) => ({
       key: role.key,
-      kind: 'role',
+      kind: 'role' as const,
       name: role.name,
       foundId: find(before?.roles[role.key], [role.name, ...role.aliases], roles, (id) =>
         isUsableRole(guild, id, role.key)
       ),
     })),
-    ...CHANNELS.map((channel): SetupItem => {
-      const kind = channel.type === ChannelType.GuildVoice ? 'voice' : 'text';
+    ...CHANNELS.map((channel) => {
+      const kind = channel.type === ChannelType.GuildVoice ? ('voice' as const) : ('text' as const);
       return {
         key: channel.key,
         kind,
         name: channel.name,
         category: channel.category,
-        access: channel.access,
         foundId: find(before?.channels[channel.key], [channel.name, ...channel.aliases], channels, (id) =>
           isUsableChannel(guild, id, kind)
         ),
       };
     }),
   ];
+  return items.map((item) => ({ ...item, leftOut: leftOut(item.key, item.foundId) }));
 }
 
 /** The first thing wrong with what staff picked, or null. */

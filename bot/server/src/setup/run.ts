@@ -162,9 +162,10 @@ async function run(
 
   const helpCategoryId = guild.channels.cache.get(channels.support ?? '')?.parentId ?? null;
   const posted: SetupRecord['posted'] = { ...cfg.setup?.posted };
+  const leftOut = Object.keys(choices).filter((key) => choices[key as ChannelKey] === SKIP);
   let current = cfg;
   const remember = async () => {
-    const record: SetupRecord = { channels, roles, helpCategoryId, posted, ranAt: new Date() } as SetupRecord;
+    const record = { channels, roles, leftOut, helpCategoryId, posted, ranAt: new Date() } as SetupRecord;
     current = await updateGuildConfig(guild.id, { $set: { setup: record } });
   };
   await step(tr(cfg, 'RockHard Bot settings'), async () => {

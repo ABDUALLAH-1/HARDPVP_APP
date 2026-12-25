@@ -17,7 +17,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <BrowserRouter>
-        <Toast.Provider placement="bottom end" />
+        <Toast.Provider placement="top end" />
         <AuthProvider>
           <App />
         </AuthProvider>

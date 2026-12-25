@@ -137,7 +137,7 @@ export function SetupPage() {
   }, [running, status, load, refreshGuildSummary]);
 
   const items = status?.items ?? [];
-  const choices = setupChoices(items, changes, Boolean(status?.ranAt));
+  const choices = setupChoices(items, changes);
   const count = (test: (choice: string) => boolean) => Object.values(choices).filter(test).length;
   const making = count((c) => c === 'make');
   const using = count((c) => c !== 'make' && c !== 'skip');

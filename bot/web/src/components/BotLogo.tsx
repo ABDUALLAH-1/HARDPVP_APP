@@ -29,7 +29,7 @@ export function BotLogo({ height = 22 }: { height?: number }) {
   return (
     <span dir="ltr" className="inline-flex items-center gap-2.5 select-none text-foreground">
       <BotMark height={height} />
-      <span className="rh-name text-lg leading-none">RockHard Bot</span>
+      <span className="rh-name hidden text-lg leading-none min-[440px]:inline">RockHard Bot</span>
     </span>
   );
 }

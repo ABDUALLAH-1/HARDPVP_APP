@@ -235,6 +235,18 @@ describe('running Setup', () => {
     expect(db.forms).toHaveLength(1);
   });
 
+  it('offers again what failed or is new, not what staff left out or deleted', async () => {
+    const { guild, channels, refuse } = fakeServer();
+    refuse.add('clips');
+    await runSetup(guild, { ...makeAll(), giveaways: 'skip' });
+    channels.delete(byName(channels, 'chat').id);
+    const plan = Object.fromEntries(planSetup(guild, db.cfg.setup).map((i) => [i.key, i]));
+    expect(plan.clips).toMatchObject({ foundId: null, leftOut: false });
+    expect(plan.giveaways!.leftOut).toBe(true);
+    expect(plan.chat!.leftOut).toBe(true);
+    expect(plan.rules!.leftOut).toBe(false);
+  });
+
   it('goes on when Discord refuses something, and says what', async () => {
     const { guild, channels, refuse } = fakeServer();
     refuse.add('clips');
