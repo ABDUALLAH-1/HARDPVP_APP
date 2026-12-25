@@ -2,7 +2,7 @@
 import { DiscordAPIError, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ giveaways: [] as any[], entries: [] as any[], number: 0, cfg: null as any, xp: 0 }));
+const db = vi.hoisted(() => ({ giveaways: [] as any[], entries: [] as any[], number: 0, cfg: null as any }));
 
 const matches = (doc: any, filter: any): boolean =>
   Object.entries(filter).every(([key, want]: [string, any]) => {
@@ -78,7 +78,6 @@ vi.mock('../db/models/Events.js', () => ({
 }));
 vi.mock('../db/models/GuildConfig.js', () => ({ allocateGiveawayNumber: async () => ++db.number }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => db.cfg }));
-vi.mock('../services/levelStore.js', () => ({ xpOf: async () => db.xp }));
 
 import { executeEventCommand, parseGiveawayStart, parsePoll } from '../bot/commands/events.js';
 import { handleGiveawayButton } from '../bot/plugins/giveaways.js';
@@ -104,7 +103,7 @@ const input = (over: any = {}) => ({
   winnerCount: 1,
   durationMs: DAY,
   pingRoleId: null,
-  requirements: { roleIds: [], minLevel: 0, minAccountDays: 0 },
+  requirements: { roleIds: [], minAccountDays: 0 },
   bonusEntries: [],
   ...over,
 });
@@ -176,7 +175,7 @@ function setup() {
 const winners = () => db.giveaways[0].winnerIds as string[];
 
 beforeEach(() => {
-  Object.assign(db, { giveaways: [], entries: [], number: 0, xp: 0 });
+  Object.assign(db, { giveaways: [], entries: [], number: 0 });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
@@ -214,17 +213,15 @@ describe('entering', () => {
   it('says exactly what is missing', async () => {
     const s = setup();
     const m = s.join(1, { user: { id: id(1), createdTimestamp: Date.now() - DAY } });
-    const requirements = { roleIds: [VIP], minLevel: 2, minAccountDays: 7 };
+    const requirements = { roleIds: [VIP], minAccountDays: 7 };
     await startGiveaway(s.guild, db.cfg, '9', input({ requirements }));
     expect((await s.press(1)).content.split('\n')).toEqual([
       'You cannot enter yet. You need:',
       `• One of these roles: <@&${VIP}>`,
-      '• Level 2 or higher',
       '• An account that is at least 7 days old',
     ]);
     m.roles.cache.set(VIP, {});
     m.user.createdTimestamp = Date.now() - 8 * DAY;
-    db.xp = 255;
     expect((await s.press(1)).content).toMatch(/^You are in/);
   });
 

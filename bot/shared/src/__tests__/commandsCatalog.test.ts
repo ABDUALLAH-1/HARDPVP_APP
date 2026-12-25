@@ -1,33 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import { PLUGINS_REGISTRY, DASHBOARD_PAGE_KEYS } from '../constants/plugins.js';
-import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '../constants/commands.js';
+import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '../constants/commands.js';
 import { DISCORD_LIMITS } from '../constants/limits.js';
 
-describe('NightBot shared catalog parity', () => {
-  it('registers all 29 plugins unlocked with zero Circle branding', () => {
-    expect(PLUGINS_REGISTRY).toHaveLength(29);
+describe('the shared lists', () => {
+  it('has 24 plugins, each once', () => {
+    expect(PLUGINS_REGISTRY).toHaveLength(24);
     const ids = new Set(PLUGINS_REGISTRY.map((p) => p.id));
-    expect(ids.size).toBe(29);
-    const serialized = JSON.stringify(PLUGINS_REGISTRY).toLowerCase();
-    expect(serialized).not.toContain('circle');
-    expect(serialized).not.toContain('crcle');
-    expect(DASHBOARD_PAGE_KEYS.length).toBe(32);
+    expect(ids.size).toBe(24);
+    expect(DASHBOARD_PAGE_KEYS.length).toBe(27);
   });
 
-  it('exposes the full 76 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {
+  it('has 65 commands in four categories, and 5 right-click ones', () => {
     const counts = BUILT_IN_COMMANDS.reduce<Record<string, number>>((acc, cmd) => {
       acc[cmd.category] = (acc[cmd.category] ?? 0) + 1;
       return acc;
     }, {});
 
     expect(counts.information).toBe(8);
-    expect(counts.moderation).toBe(28);
+    expect(counts.moderation).toBe(26);
     expect(counts.admin).toBe(14);
-    expect(counts.roblox).toBe(3);
-    expect(counts.utility).toBe(23);
-    expect(BUILT_IN_COMMANDS).toHaveLength(76);
-    expect(FUN_COMMANDS).toHaveLength(9);
-    expect(CONTEXT_MENU_COMMANDS).toHaveLength(6);
+    expect(counts.utility).toBe(17);
+    expect(BUILT_IN_COMMANDS).toHaveLength(65);
+    expect(CONTEXT_MENU_COMMANDS).toHaveLength(5);
 
     const coreUncancellable = BUILT_IN_COMMANDS.filter((c) => !c.canDisable).map((c) => c.name);
     expect(coreUncancellable.sort()).toEqual(['diagnose', 'help', 'ping']);

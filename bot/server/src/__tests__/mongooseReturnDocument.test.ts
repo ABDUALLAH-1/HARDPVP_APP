@@ -9,13 +9,7 @@ import {
   RecurringReminderModel,
   SavedMessageModel,
 } from '../db/models/Automation.js';
-import {
-  FormModel,
-  RobloxExclusionModel,
-  RobloxLinkModel,
-  SuggestionColumnModel,
-  SuggestionModel,
-} from '../db/models/Community.js';
+import { FormModel, SuggestionColumnModel, SuggestionModel } from '../db/models/Community.js';
 import { GuildConfigModel, allocateCaseNumber, allocateSuggestionNumber } from '../db/models/GuildConfig.js';
 import { ModCaseModel } from '../db/models/Moderation.js';
 import { UsageLogModel, UserPreferenceModel, UserSessionModel } from '../db/models/System.js';
@@ -176,31 +170,11 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
     const sugSpy = vi
       .spyOn(SuggestionModel.collection, 'findOneAndUpdate')
       .mockResolvedValue({ _id: docId, guildId, status: 'Planned' } as never);
-    const rxExSpy = vi
-      .spyOn(RobloxExclusionModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, robloxUserId: 123 } as never);
-    const rxLinkSpy = vi
-      .spyOn(RobloxLinkModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ discordUserId: userId, robloxUserId: 123 } as never);
 
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('discord.com/api/v10/users/@me/guilds')) {
         return new Response(JSON.stringify([]), { status: 200 });
-      }
-      if (url.includes('users.roblox.com/v1/usernames/users')) {
-        return new Response(JSON.stringify({ data: [{ id: 123, name: 'Builderman' }] }), { status: 200 });
-      }
-      if (url.includes('users.roblox.com/v1/users/123')) {
-        return new Response(
-          JSON.stringify({
-            id: 123,
-            name: 'Builderman',
-            description: 'nightbot-verify-stub',
-            created: '2020-01-01T00:00:00Z',
-          }),
-          { status: 200 }
-        );
       }
       return new Response(JSON.stringify({}), { status: 200 });
     });
@@ -263,37 +237,7 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
         headers: authHeaders,
         payload: { columnId: docId, status: 'Planned' },
       }),
-      await app.inject({
-        method: 'POST',
-        url: `/api/v1/guilds/${guildId}/roblox/exclusions`,
-        headers: authHeaders,
-        payload: { robloxUserId: 123, robloxUsername: 'Builderman' },
-      }),
     ];
-
-    const startRes = await app.inject({
-      method: 'POST',
-      url: '/api/v1/roblox/verify/start',
-      headers: authHeaders,
-      payload: { username: 'Builderman' },
-    });
-    expect(startRes.statusCode).toBe(200);
-    const { code } = startRes.json() as { code: string };
-    fetchSpy.mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes('users.roblox.com/v1/usernames/users')) {
-        return new Response(JSON.stringify({ data: [{ id: 123, name: 'Builderman' }] }), { status: 200 });
-      }
-      if (url.includes('users.roblox.com/v1/users/123')) {
-        return new Response(
-          JSON.stringify({ id: 123, name: 'Builderman', description: code, created: '2020-01-01T00:00:00Z' }),
-          { status: 200 }
-        );
-      }
-      return new Response(JSON.stringify({}), { status: 200 });
-    });
-    const confirmRes = await app.inject({ method: 'POST', url: '/api/v1/roblox/verify/confirm', headers: authHeaders });
-    responses.push(confirmRes);
 
     await app.close();
 
@@ -308,8 +252,6 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
     expect(msgSpy).toHaveBeenCalledTimes(1);
     expect(remSpy).toHaveBeenCalledTimes(1);
     expect(sugSpy).toHaveBeenCalledTimes(1);
-    expect(rxExSpy).toHaveBeenCalledTimes(1);
-    expect(rxLinkSpy).toHaveBeenCalledTimes(1);
     assertNoMongooseNewOptionWarnings();
   }, 30_000); // boots the whole API server, which is slow on cold module loads
 });

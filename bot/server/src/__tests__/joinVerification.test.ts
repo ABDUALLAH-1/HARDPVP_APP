@@ -6,13 +6,11 @@ const state = vi.hoisted(() => ({
   cfg: {} as any,
   tasks: [] as any[],
   welcomed: [] as string[],
-  synced: [] as string[],
   logs: [] as string[],
   held: false,
   raid: false,
 }));
 vi.mock('../services/shop.js', () => ({ restorePurchases: async () => undefined }));
-vi.mock('../services/levelStore.js', () => ({ setInServer: async () => undefined, xpOf: async () => 0 }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => state.cfg }));
 vi.mock('../db/models/System.js', async (orig) => ({
   ...(await orig<object>()),
@@ -25,7 +23,6 @@ vi.mock('../services/quarantineService.js', () => ({
   isQuarantined: async () => state.held,
   holdIfQuarantined: async () => state.held,
 }));
-vi.mock('../services/robloxSync.js', () => ({ syncJoiningMember: async (m: any) => void state.synced.push(m.id) }));
 vi.mock('../bot/plugins/welcome.js', () => ({
   handleMemberWelcomeJoin: async (m: any) => void state.welcomed.push(m.id),
 }));
@@ -92,7 +89,7 @@ function setup(over: { join?: object; role?: any; on?: boolean; wait?: boolean }
 }
 
 beforeEach(() => {
-  Object.assign(state, { tasks: [], welcomed: [], synced: [], logs: [], held: false, raid: false });
+  Object.assign(state, { tasks: [], welcomed: [], logs: [], held: false, raid: false });
 });
 
 describe('verification links', () => {
@@ -172,7 +169,7 @@ describe('joining a server with Join Verification', () => {
   it('holds back the welcome and roles until the member passes, then gives them once', async () => {
     const { member } = setup();
     await handleMemberJoin(member, state.cfg);
-    expect([state.welcomed, state.synced]).toEqual([[], []]);
+    expect(state.welcomed).toEqual([]);
     expect(state.logs).toEqual(['Member Joined']);
 
     const results = await Promise.all([
@@ -181,7 +178,7 @@ describe('joining a server with Join Verification', () => {
     ]);
     expect(results.sort()).toEqual(['already', 'done']);
     expect(await passJoinVerification(member, state.cfg)).toBe('already');
-    expect([state.welcomed, state.synced]).toEqual([[USER], [USER]]);
+    expect(state.welcomed).toEqual([USER]);
     expect(needsJoinVerification(member, state.cfg)).toBe(false);
   });
 

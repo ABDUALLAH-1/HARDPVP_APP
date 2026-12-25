@@ -1,7 +1,6 @@
 import { ChannelType } from 'discord.js';
 import {
   GIVEAWAY_LIMITS,
-  MAX_XP,
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
   parseDuration,
@@ -171,15 +170,6 @@ const giveawayNumber: SlashOption = {
   required: true,
   min: 1,
 };
-
-const xpEdit = (action: string, description: string) => ({
-  description,
-  options: [
-    user('Which member'),
-    { name: 'amount', description: 'How much XP', type: 'integer', required: true, min: 0, max: MAX_XP } as SlashOption,
-  ],
-  toArgs: (v: SlashValues) => ({ args: [action, String(v.user), String(v.amount)] }),
-});
 
 /**
  * Typed options per slash command. Only what the command handlers really support is listed;
@@ -425,19 +415,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     toArgs: pick('filter', 'text'),
   },
 
-  // Roblox
-  update: { options: [user('Member to update')], toArgs: pick('user') },
-  verify: {
-    options: [
-      text('username', 'Your Roblox username (empty = check the code in your bio)', false, 20),
-      user('Admins only: link this member without the bio check', false),
-    ],
-    toArgs: (v) => {
-      if (v.user === undefined) return pick('username')(v);
-      return v.username ? { args: ['bypass', String(v.user), String(v.username)] } : { text: 'Set `username` too.' };
-    },
-  },
-
   // Utility
   avatar: {
     options: [
@@ -541,25 +518,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       ],
     }),
   },
-  birthday: {
-    subcommands: {
-      set: {
-        description: 'Share your birthday in this server, without the year',
-        options: [
-          { name: 'day', description: 'Day of the month', type: 'integer', required: true, min: 1, max: 31 },
-          { name: 'month', description: 'Month as a number', type: 'integer', required: true, min: 1, max: 12 },
-        ],
-        toArgs: (v) => ({ args: ['set', String(v.day), String(v.month)] }),
-      },
-      remove: { description: 'Delete your birthday', toArgs: () => ({ args: ['remove'] }) },
-      show: {
-        description: 'Show the birthday of a member',
-        options: [user('Whose birthday (default: you)', false)],
-        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
-      },
-      next: { description: 'Show the next birthdays', toArgs: () => ({ args: ['next'] }) },
-    },
-  },
   invites: {
     subcommands: {
       show: {
@@ -568,67 +526,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
         toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
       },
       top: { description: 'Show who invited the most people', toArgs: () => ({ args: ['top'] }) },
-    },
-  },
-  rank: { options: [user('Whose level to show (default: you)', false)], toArgs: pick('user') },
-  leaderboard: {
-    options: [{ name: 'page', description: 'Which page to show', type: 'integer', min: 1, max: 10_000 }],
-    toArgs: pick('page'),
-  },
-  xp: {
-    subcommands: {
-      give: xpEdit('give', 'Give XP to a member'),
-      take: xpEdit('take', 'Take XP from a member'),
-      set: xpEdit('set', 'Set the XP of a member'),
-      reset: {
-        description: 'Take away all XP of a member',
-        options: [user('Whose XP to reset')],
-        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
-      },
-    },
-  },
-  coins: {
-    subcommands: {
-      balance: {
-        description: 'See how many Coins someone has',
-        options: [user('Member (default: you)', false)],
-        toArgs: (v) => ({ args: ['balance', ...(v.user ? [String(v.user)] : [])] }),
-      },
-      send: {
-        description: 'Send your Coins to someone',
-        options: [user('Who to send to'), text('amount', 'How many Coins', true, 12)],
-        toArgs: (v) => ({ args: ['send', String(v.user), String(v.amount)] }),
-      },
-      top: { description: 'See who has the most Coins', toArgs: () => ({ args: ['top'] }) },
-    },
-  },
-  shop: {
-    subcommands: {
-      list: { description: 'See what you can buy', toArgs: () => ({ args: ['list'] }) },
-      buy: {
-        description: 'Buy a role',
-        options: [text('number', 'The number in the shop list', true, 3)],
-        toArgs: (v) => ({ args: ['buy', String(v.number)] }),
-      },
-    },
-  },
-  bank: {
-    subcommands: {
-      give: {
-        description: 'Give Coins to a member',
-        options: [user('Who gets them'), text('amount', 'How many Coins', true, 12)],
-        toArgs: (v) => ({ args: ['give', String(v.user), String(v.amount)] }),
-      },
-      take: {
-        description: 'Take Coins from a member',
-        options: [user('From whom'), text('amount', 'How many Coins', true, 12)],
-        toArgs: (v) => ({ args: ['take', String(v.user), String(v.amount)] }),
-      },
-      reset: {
-        description: 'Take away all Coins of a member',
-        options: [user('Whose Coins to reset')],
-        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
-      },
     },
   },
   ticket: {

@@ -9,13 +9,9 @@ export type VariableScope =
   | 'message_builder'
   | 'forms'
   | 'suggestions'
-  | 'roblox'
-  | 'starboard'
   | 'report'
   | 'reminder'
   | 'ban_appeal'
-  | 'levels'
-  | 'birthdays'
   | 'voice'
   | 'social';
 
@@ -135,14 +131,6 @@ export interface VariableContext {
   };
   /** Who reviewed a suggestion, and why. */
   review?: { reviewer: UserVar; reason: string };
-  roblox?: {
-    id: number | string;
-    username: string;
-    profileUrl?: string;
-    createdAtMs?: number;
-    daysOld?: number;
-  };
-  level?: { level: number; xp: number };
   /** Social Alerts: whose video or stream it is. */
   social?: { creator: string; title: string; url: string; category: string };
   invite?: {
@@ -487,23 +475,9 @@ function lookupSimpleVariable(
     return lookupUserField(ctx.review.reviewer, path.join('.') || undefined);
   }
 
-  // Roblox
-  if (root === 'roblox' && ctx.roblox) {
-    const map: Record<string, string> = {
-      id: String(ctx.roblox.id),
-      username: ctx.roblox.username,
-      profileUrl: ctx.roblox.profileUrl ?? `https://www.roblox.com/users/${ctx.roblox.id}/profile`,
-      createdAt: formatIsoOrEmpty(ctx.roblox.createdAtMs),
-      daysOld: String(ctx.roblox.daysOld ?? 0),
-    };
-    return map[parts[1]];
-  }
-
   if (ctx.social && parts.length === 1 && Object.hasOwn(ctx.social, root)) {
     return ctx.social[root as keyof NonNullable<VariableContext['social']>];
   }
-  if (ctx.level && root === 'level') return String(ctx.level.level);
-  if (ctx.level && root === 'xp') return String(ctx.level.xp);
 
   // Reply / Cooldown / Invite / Boost
   if (root === 'reply' && ctx.replyTo) {

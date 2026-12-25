@@ -2,9 +2,9 @@ import { createRequire } from 'node:module';
 import { CARD_SIZE, type ImageCardStyle } from '@nightbot/shared';
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import { loadEnv } from '../config/env.js';
-import { CardBackgroundModel, type CardBackgroundDoc } from '../db/models/Levels.js';
-import { languageOf, tr, type HasLanguage } from '../i18n/index.js';
-import { directionOf, drawableText, isolate } from './cardText.js';
+import { CardBackgroundModel, type CardBackgroundDoc } from '../db/models/Cards.js';
+import { languageOf, type HasLanguage } from '../i18n/index.js';
+import { directionOf, drawableText } from './cardText.js';
 
 type Library = typeof import('@napi-rs/canvas');
 
@@ -139,7 +139,6 @@ interface Layout {
   /** Turns a distance from the edge where reading starts into a position from the left. */
   fromStart: (distance: number) => number;
   startAlign: 'left' | 'right';
-  endAlign: 'left' | 'right';
 }
 
 const TEXT_START = 262;
@@ -196,55 +195,8 @@ async function drawCard(base: CardBase, content: (layout: Layout) => void): Prom
       style,
       fromStart,
       startAlign: rtl ? 'right' : 'left',
-      endAlign: rtl ? 'left' : 'right',
     });
     return canvas.encode('png');
-  });
-}
-
-const formatNumber = (n: number) => n.toLocaleString('en-US');
-
-export function renderLevelCard(
-  input: CardBase & { level: number; rank: number; into: number; needed: number }
-): Promise<Buffer | null> {
-  const { cfg, level, rank, into, needed } = input;
-  return drawCard(input, ({ ctx, style, fromStart, startAlign, endAlign }) => {
-    ctx.fillStyle = style.accentColor;
-    ctx.textAlign = endAlign;
-    ctx.font = `700 34px ${FONT}`;
-    const facts = [
-      tr(cfg, 'Rank {number}', { number: isolate(`#${formatNumber(rank)}`) }),
-      tr(cfg, 'Level {number}', { number: isolate(formatNumber(level)) }),
-    ];
-    ctx.fillText(facts.join('   '), fromStart(TEXT_END), 88);
-
-    ctx.fillStyle = withAlpha(style.textColor, 0.75);
-    ctx.font = `400 24px ${FONT}`;
-    const progress = isolate(`${formatNumber(into)} / ${formatNumber(needed)} XP`);
-    ctx.fillText(progress, fromStart(TEXT_END), 158);
-    const taken = ctx.measureText(progress).width + 24;
-
-    ctx.fillStyle = style.textColor;
-    ctx.textAlign = startAlign;
-    writeFitting(ctx, input.name, {
-      x: fromStart(TEXT_START),
-      y: 158,
-      width: TEXT_WIDTH - taken,
-      size: 40,
-      minSize: 24,
-      weight: 700,
-    });
-
-    const [barY, barHeight] = [184, 30];
-    const bar = (width: number, color: string) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(Math.min(fromStart(TEXT_START), fromStart(TEXT_START + width)), barY, width, barHeight, 15);
-      ctx.fill();
-    };
-    bar(TEXT_WIDTH, withAlpha(style.textColor, 0.18));
-    // Never shorter than it is high, or the round ends would look broken.
-    if (into > 0) bar(Math.max(barHeight, TEXT_WIDTH * Math.min(1, into / needed)), style.accentColor);
   });
 }
 

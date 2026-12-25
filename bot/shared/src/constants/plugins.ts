@@ -5,25 +5,20 @@ export type PluginId =
   | 'auto-reply'
   | 'auto-slowmode'
   | 'ban-appeal'
-  | 'birthdays'
   | 'custom-commands'
   | 'forms'
   | 'giveaways'
   | 'invite-tracker'
   | 'join-verification'
-  | 'levels'
-  | 'economy'
   | 'logging'
   | 'message-builder'
   | 'moderation'
   | 'reaction-roles'
   | 'recurring-reminders'
   | 'report'
-  | 'roblox'
   | 'security'
   | 'server-backup'
   | 'social-alerts'
-  | 'starboard'
   | 'suggestions'
   | 'tickets'
   | 'voice'
@@ -127,19 +122,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
-    id: 'birthdays',
-    slug: 'birthdays',
-    pageKey: 'birthdays',
-    nameKey: 'plugins.birthdays.name',
-    defaultName: 'Birthdays',
-    descriptionKey: 'plugins.birthdays.desc',
-    defaultDescription: 'Congratulate members on their birthday, with a role for the day.',
-    category: 'engagement',
-    icon: 'Cake',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
     id: 'custom-commands',
     slug: 'custom-commands',
     pageKey: 'custom-commands',
@@ -201,32 +183,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Make new members prove they are real people before they can use the server.',
     category: 'moderation',
     icon: 'BadgeCheck',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
-    id: 'levels',
-    slug: 'levels',
-    pageKey: 'levels',
-    nameKey: 'plugins.levels.name',
-    defaultName: 'Levels',
-    descriptionKey: 'plugins.levels.desc',
-    defaultDescription: 'Members earn XP in chat and voice, level up, and unlock roles.',
-    category: 'engagement',
-    icon: 'Trophy',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
-    id: 'economy',
-    slug: 'economy',
-    pageKey: 'economy',
-    nameKey: 'plugins.economy.name',
-    defaultName: 'Economy',
-    descriptionKey: 'plugins.economy.desc',
-    defaultDescription: 'Members earn Coins and spend them on roles in the server’s shop.',
-    category: 'engagement',
-    icon: 'Coins',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },
@@ -309,19 +265,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
-    id: 'roblox',
-    slug: 'roblox',
-    pageKey: 'roblox',
-    nameKey: 'plugins.roblox.name',
-    defaultName: 'Roblox',
-    descriptionKey: 'plugins.roblox.desc',
-    defaultDescription: 'Link Roblox accounts, sync nicknames, bind group/rank/item roles, and manage exclusions.',
-    category: 'integrations',
-    icon: 'Gamepad2',
-    hasCreateEditDelete: true,
-    defaultEnabled: false,
-  },
-  {
     id: 'security',
     slug: 'security',
     pageKey: 'security',
@@ -357,19 +300,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Tell your members about new YouTube videos and Twitch and Kick streams.',
     category: 'integrations',
     icon: 'Radio',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
-    id: 'starboard',
-    slug: 'starboard',
-    pageKey: 'starboard',
-    nameKey: 'plugins.starboard.name',
-    defaultName: 'Starboard',
-    descriptionKey: 'plugins.starboard.desc',
-    defaultDescription: 'Highlight memorable community messages in a dedicated channel via reactions.',
-    category: 'engagement',
-    icon: 'Star',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

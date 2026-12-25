@@ -11,7 +11,7 @@ import { registerAuthRoutes } from './routes/auth.js';
 import { registerEventRoutes } from './routes/events.js';
 import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
-import { registerLevelRoutes } from './routes/levels.js';
+import { registerCardRoutes } from './routes/cards.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSocialRoutes } from './routes/social.js';
@@ -90,7 +90,7 @@ export async function createApiServer(discordClient: Client) {
   await registerAppealRoutes(app, discordClient);
   await registerSecurityRoutes(app, discordClient);
   await registerTicketRoutes(app, discordClient);
-  await registerLevelRoutes(app, discordClient);
+  await registerCardRoutes(app, discordClient);
   await registerEventRoutes(app, discordClient);
   await registerVoiceRoutes(app, discordClient);
   await registerSocialRoutes(app, discordClient);

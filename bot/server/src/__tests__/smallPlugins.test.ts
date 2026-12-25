@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildNightEmbed, toReplyBody } from '../bot/commands/helpers.js';
 import { matchesAutoReplyRule, type AutoReplyEventContext } from '../bot/plugins/autoReply.js';
 import { resolveLogChannelId } from '../bot/plugins/logging.js';
-import { countStars, replyQuote, starboardColor } from '../bot/plugins/starboard.js';
 import { handleMemberWelcomeLeave, noteBan } from '../bot/plugins/welcome.js';
 
 describe('Auto Reply triggers', () => {
@@ -141,40 +140,6 @@ describe('"respond with embeds"', () => {
   it('never pings anyone', () => {
     expect(toReplyBody('@everyone', cfg(false)).allowedMentions).toEqual({ parse: [] });
     expect(toReplyBody('@everyone', cfg(true)).allowedMentions).toEqual({ parse: [] });
-  });
-});
-
-describe('Starboard', () => {
-  const sb = (over: object) => ({ colorChoice: 'specific', embedColor: '#112233', ...over }) as never;
-
-  it('the random color is random per message but stays the same on that message', () => {
-    const random = sb({ colorChoice: 'random' });
-    const colors = Array.from({ length: 20 }, (_, i) => starboardColor(random, `msg${i}`, null, null));
-    expect(new Set(colors).size).toBeGreaterThan(10);
-    expect(starboardColor(random, 'msg1', null, null)).toBe(colors[1]);
-    for (const c of colors) expect(c).toMatch(/^#[0-9a-f]{6}$/);
-  });
-  it('role colors are used, with the chosen color when there is none', () => {
-    expect(starboardColor(sb({ colorChoice: 'user_role' }), 'm', '#abcdef', null)).toBe('#abcdef');
-    expect(starboardColor(sb({ colorChoice: 'user_role' }), 'm', '#000000', null)).toBe('#112233');
-    expect(starboardColor(sb({ colorChoice: 'bot_role' }), 'm', null, '#00ff00')).toBe('#00ff00');
-  });
-
-  it('super reactions count by their weight', async () => {
-    const reaction = {
-      users: {
-        fetch: async ({ type }: { type: number }) => new Map((type === 1 ? ['s1', 's2'] : ['a']).map((id) => [id, {}])),
-      },
-    };
-    expect(
-      await countStars(reaction as never, 'author', { allowSelfStar: false, superReactionValue: 3 } as never)
-    ).toBe(7);
-  });
-
-  it('the replied-to message is quoted on one line', () => {
-    expect(replyQuote({}, 'sam', 'line one\nline two')).toBe('> **Replying to sam:** line one line two');
-    expect(replyQuote({}, 'sam', 'x'.repeat(500)).length).toBeLessThan(260);
-    expect(replyQuote({}, 'sam', '')).toBe('> **Replying to sam:** *attachment*');
   });
 });
 

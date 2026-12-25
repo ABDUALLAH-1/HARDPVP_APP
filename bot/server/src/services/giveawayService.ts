@@ -1,4 +1,4 @@
-import { GIVEAWAY_LIMITS, levelProgress, type GiveawayInput } from '@nightbot/shared';
+import { GIVEAWAY_LIMITS, type GiveawayInput } from '@nightbot/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -17,7 +17,6 @@ import { allocateGiveawayNumber, type GuildConfigDoc } from '../db/models/GuildC
 import { tr } from '../i18n/index.js';
 import { getGuildConfig } from './guildConfigCache.js';
 import { drawOrder } from './giveawayDraw.js';
-import { xpOf } from './levelStore.js';
 
 export const GIVEAWAY_ENTER = 'nb_gw_enter:';
 export const GIVEAWAY_LEAVE = 'nb_gw_leave:';
@@ -35,10 +34,9 @@ const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 const mentions = (ids: string[]) => ids.map((id) => `<@${id}>`).join(', ');
 
 function requirementLines(cfg: GuildConfigDoc, { requirements, bonusEntries }: GiveawayDoc): string[] {
-  const { roleIds, minLevel, minAccountDays } = requirements;
+  const { roleIds, minAccountDays } = requirements;
   const rules = [
     roleIds.length > 0 && tr(cfg, 'One of these roles: {roles}', { roles: roleIds.map((id) => `<@&${id}>`).join(' ') }),
-    minLevel > 0 && tr(cfg, 'Level {level} or higher', { level: minLevel }),
     minAccountDays > 0 && tr(cfg, 'An account that is at least {days} days old', { days: minAccountDays }),
   ].filter(Boolean);
   return [
@@ -144,13 +142,10 @@ export type EnterResult =
 
 /** What the member still lacks, in words. */
 async function missingRequirements(member: GuildMember, cfg: GuildConfigDoc, giveaway: GiveawayDoc): Promise<string[]> {
-  const { roleIds, minLevel, minAccountDays } = giveaway.requirements;
+  const { roleIds, minAccountDays } = giveaway.requirements;
   const missing: string[] = [];
   if (roleIds.length > 0 && !roleIds.some((id) => member.roles.cache.has(id))) {
     missing.push(tr(cfg, 'One of these roles: {roles}', { roles: roleIds.map((id) => `<@&${id}>`).join(' ') }));
-  }
-  if (minLevel > 0 && levelProgress(await xpOf(member.guild.id, member.id)).level < minLevel) {
-    missing.push(tr(cfg, 'Level {level} or higher', { level: minLevel }));
   }
   if (Date.now() - member.user.createdTimestamp < minAccountDays * DAY_MS) {
     missing.push(tr(cfg, 'An account that is at least {days} days old', { days: minAccountDays }));

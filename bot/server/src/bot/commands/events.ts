@@ -1,21 +1,7 @@
-import {
-  COMMAND_DURATION_BOUNDS,
-  formatCalendarDay,
-  GIVEAWAY_LIMITS,
-  isCalendarDay,
-  parseDuration,
-  type CalendarDay,
-} from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, GIVEAWAY_LIMITS, parseDuration } from '@nightbot/shared';
 import type { PollData } from 'discord.js';
 import { GiveawayModel, type GiveawayDoc } from '../../db/models/Events.js';
-import { languageOf, tr } from '../../i18n/index.js';
-import {
-  birthdayOf,
-  celebrateIfToday,
-  nextBirthdays,
-  removeBirthday,
-  setBirthday,
-} from '../../services/birthdayService.js';
+import { tr } from '../../i18n/index.js';
 import {
   canManageGiveaways,
   endGiveaway,
@@ -69,7 +55,7 @@ async function giveawayStart(ctx: UnifiedCommandContext): Promise<void> {
   const result = await startGiveaway(guild, config, ctx.authorId, {
     ...parsed,
     description: '',
-    requirements: { roleIds: [], minLevel: 0, minAccountDays: 0 },
+    requirements: { roleIds: [], minAccountDays: 0 },
     bonusEntries: [],
   });
   if ('error' in result) {
@@ -185,53 +171,6 @@ async function pollCommand(ctx: UnifiedCommandContext): Promise<void> {
   await ctx.reply({ poll });
 }
 
-const BIRTHDAY_USAGE = '`birthday set <day> <month>`, `birthday remove`, `birthday show [user]`, `birthday next`';
-
-async function birthdayCommand(ctx: UnifiedCommandContext): Promise<void> {
-  const { guild, config, args, authorId } = ctx;
-  if (!config.enabledPlugins?.birthdays) return refuse(ctx, tr(config, 'Birthdays are off in this server.'));
-  const write = (day: CalendarDay) => formatCalendarDay(day, languageOf(config));
-  const action = args[0]?.toLowerCase() ?? 'next';
-
-  if (action === 'set') {
-    const [day, month] = [Number(args[1]), Number(args[2])];
-    if (!isCalendarDay(day, month)) {
-      return refuse(ctx, tr(config, 'Write the day and then the month, for example `25 12` for 25 December.'));
-    }
-    await setBirthday(guild.id, authorId, { day, month });
-    await celebrateIfToday(guild, config, authorId);
-    return refuse(
-      ctx,
-      tr(config, 'Saved: **{date}**. Everyone in this server can see it. NightBot never asks for the year.', {
-        date: write({ day, month }),
-      })
-    );
-  }
-  if (action === 'remove') {
-    const removed = await removeBirthday(guild, authorId, config);
-    return refuse(
-      ctx,
-      removed ? tr(config, 'Your birthday was deleted.') : tr(config, 'You have not shared a birthday.')
-    );
-  }
-  if (action === 'show') {
-    const target = args[1] ? await resolveGuildMember(guild, args.slice(1).join(' ')) : ctx.member;
-    const birthday = target ? await birthdayOf(guild.id, target.id) : null;
-    if (!target || !birthday) return refuse(ctx, tr(config, 'This member has not shared a birthday.'));
-    await ctx.reply(tr(config, '🎂 <@{user}>: **{date}**', { user: target.id, date: write(birthday) }));
-    return;
-  }
-  if (action !== 'next') return refuse(ctx, tr(config, 'Usage: {usage}', { usage: BIRTHDAY_USAGE }));
-  const next = await nextBirthdays(guild.id, config.birthdays.timeZone, 10);
-  await ctx.reply({
-    embed: buildNightEmbed(
-      tr(config, 'Next birthdays'),
-      next.map((b) => `**${write(b)}** · <@${b.userId}>`).join('\n') ||
-        tr(config, 'Nobody has shared a birthday yet. Be the first with `/birthday set`.')
-    ),
-  });
-}
-
 async function invitesCommand(ctx: UnifiedCommandContext): Promise<void> {
   const { guild, config, args } = ctx;
   if (!config.enabledPlugins?.['invite-tracker']) {
@@ -273,9 +212,6 @@ export async function executeEventCommand(ctx: UnifiedCommandContext): Promise<b
       return true;
     case 'poll':
       await pollCommand(ctx);
-      return true;
-    case 'birthday':
-      await birthdayCommand(ctx);
       return true;
     case 'invites':
       await invitesCommand(ctx);

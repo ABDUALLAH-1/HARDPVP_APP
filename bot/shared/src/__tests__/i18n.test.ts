@@ -7,7 +7,6 @@ import {
   CONTEXT_MENU_COMMANDS,
   FORM_QUESTION_TYPES,
   FORM_VALIDATION_RULES,
-  FUN_COMMANDS,
   LOG_EVENT_GROUPS,
   LOG_EVENTS,
   PLUGINS_REGISTRY,
@@ -68,9 +67,9 @@ describe('Latin pieces inside Arabic', () => {
     expect(say('ar', 'With --silent or {c!...}')).toBe(`مع ${LRI}--silent${PDI} أو ${LRI}{c!...}${PDI}`);
   });
 
-  it('keep a command and its next word together, such as /birthday set', () => {
-    const { translate } = createTranslator({ 'Use /birthday set now.': 'استخدم /birthday set الآن.' });
-    expect(translate('ar', 'Use /birthday set now.')).toBe(`استخدم ${LRI}/birthday set${PDI} الآن.`);
+  it('keep a command and its next word together, such as /giveaway end', () => {
+    const { translate } = createTranslator({ 'Use /giveaway end now.': 'استخدم /giveaway end الآن.' });
+    expect(translate('ar', 'Use /giveaway end now.')).toBe(`استخدم ${LRI}/giveaway end${PDI} الآن.`);
   });
 
   it('never touch mentions, code blocks, links or English', () => {
@@ -85,7 +84,7 @@ describe('Latin pieces inside Arabic', () => {
 describe('Arabic for the shared lists', () => {
   const used = new Set<string>([
     ...PLUGINS_REGISTRY.flatMap((p) => [p.defaultName, p.defaultDescription]),
-    ...[...BUILT_IN_COMMANDS, ...FUN_COMMANDS].map((c) => c.description),
+    ...BUILT_IN_COMMANDS.map((c) => c.description),
     ...CONTEXT_MENU_COMMANDS.map((c) => c.defaultName),
     ...AUTOMOD_FILTERS.flatMap((f) => [f.label, f.desc]),
     ...LOG_EVENT_GROUPS.map((g) => g.label),

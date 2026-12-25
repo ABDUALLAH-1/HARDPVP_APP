@@ -49,7 +49,6 @@ const COMMAND_CATEGORIES: Array<{ id: CommandCategory; labelKey: string }> = [
   { id: 'admin', labelKey: 'landing.catAdmin' },
   { id: 'utility', labelKey: 'landing.catUtility' },
   { id: 'information', labelKey: 'landing.catInformation' },
-  { id: 'roblox', labelKey: 'landing.catRoblox' },
 ];
 
 const PERMISSION_KEYS: Record<CommandMeta['defaultPermission'], string> = {

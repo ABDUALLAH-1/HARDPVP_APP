@@ -57,21 +57,10 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   suggest: ['اقتراح', 'اقترح'],
   ticket: ['تذكرة', 'تكت'],
   afk: ['غائب', 'مشغول'],
-  coins: ['عملاتي', 'رصيدي'],
-  daily: ['يومي', 'المكافأة'],
-  shop: ['المتجر', 'متجر'],
-  bank: ['البنك', 'العملات'],
   highlight: ['تنبيهي', 'كلماتي'],
   giveaway: ['سحب', 'قيف', 'جيف'],
   poll: ['تصويت', 'استطلاع'],
-  birthday: ['ميلاد', 'عيد-ميلاد', 'ميلادي'],
   invites: ['دعوات', 'الدعوات', 'دعواتي'],
-  rank: ['مستوى', 'مستواي', 'رانك'],
-  leaderboard: ['المتصدرين', 'المتصدرون', 'توب'],
-  xp: ['خبرة', 'اكسبي'],
-  verify: ['توثيق'],
-  update: ['تحديث'],
-  getroles: ['رتبي'],
 };
 
 const simplify = (name: string) => normalizeArabic(name.toLowerCase()).replace(/[-_]/g, '');

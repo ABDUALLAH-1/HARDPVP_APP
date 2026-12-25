@@ -4,9 +4,7 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
-import { removeBirthday } from '../services/birthdayService.js';
 import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from '../services/inviteTracker.js';
-import { setInServer } from '../services/levelStore.js';
 import { forgetTempVoice, handleVoiceMove } from '../services/tempVoice.js';
 import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
@@ -26,12 +24,9 @@ import {
 import { handleAutoReply } from './plugins/autoReply.js';
 import { autoSlowmodeController } from './plugins/autoSlowmode.js';
 import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete, roleIdsOf } from './plugins/logging.js';
-import { awardMessageXp, takeBackMessageXp } from './plugins/levels.js';
-import { awardMessageCoins, takeBackMessageCoins } from './plugins/economy.js';
 import { safeListener } from './safeListener.js';
 import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
 import { wireServerLogs } from './plugins/serverLogs.js';
-import { handleStarboardReaction } from './plugins/starboard.js';
 import { handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
 import { tr } from '../i18n/index.js';
 
@@ -88,8 +83,6 @@ export function wireBotEvents(client: Client): void {
         await handleAfkMessage(message, cfg).catch(note('AFK'));
         const handledCmd = await handlePrefixMessage(message);
         if (!handledCmd) {
-          await awardMessageXp(message, cfg).catch((err) => console.error('[NightBot] Could not give XP:', err));
-          awardMessageCoins(message, cfg);
           await handleAutoReply(message, cfg);
           void handleHighlights(message, cfg).catch(note('Highlights'));
         }
@@ -143,10 +136,8 @@ export function wireBotEvents(client: Client): void {
       await saveWords(member.guild.id, member.id, []);
       if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);
-      await removeBirthday(member.guild, member.id, cfg);
       // Nobody welcomed them, so there is nobody to say goodbye to.
       if (!needsJoinVerification(member, cfg)) await handleMemberWelcomeLeave(member, cfg);
-      await setInServer(member.guild.id, member.id, false);
       await noteOpenerLeft(member.guild, member.id, member.user?.username ?? member.id, cfg);
       await emitGuildLog({
         guild: member.guild,
@@ -252,8 +243,6 @@ export function wireBotEvents(client: Client): void {
     Events.MessageDelete,
     safeListener('MessageDelete', async (message) => {
       if (!message.guild) return;
-      await takeBackMessageXp([message.id]);
-      await takeBackMessageCoins([message.id]);
       const cfg = await getGuildConfig(message.guild.id);
       // Side by side: both wait a moment for Discord, and neither may stop the other.
       await Promise.all([runGhostMentionCheck(message, cfg), handleLoggedMessageDelete(message, cfg)]);
@@ -267,8 +256,6 @@ export function wireBotEvents(client: Client): void {
       if (!guild) return;
       const cfg = await getGuildConfig(guild.id);
       const ids = [...messages.keys()];
-      await takeBackMessageXp(ids);
-      await takeBackMessageCoins(ids);
       const cachedDocs = await MessageCacheModel.find({ _id: { $in: ids } }).lean<
         Array<{ _id: string; authorTag?: string; content?: string }>
       >();
@@ -360,11 +347,9 @@ export function wireBotEvents(client: Client): void {
     Events.MessageReactionAdd,
     safeListener('MessageReactionAdd', async (reaction, user) => {
       if (user.bot || !reaction.message.guild) return;
-      const cfg = await getGuildConfig(reaction.message.guild.id);
       if (reaction.partial) await reaction.fetch().catch(() => null);
       if (user.partial) await user.fetch().catch(() => null);
       await handleReactionRoleReaction(reaction as never, user as never, true);
-      await handleStarboardReaction(reaction as never, user as never, cfg);
     })
   );
 
@@ -372,11 +357,9 @@ export function wireBotEvents(client: Client): void {
     Events.MessageReactionRemove,
     safeListener('MessageReactionRemove', async (reaction, user) => {
       if (user.bot || !reaction.message.guild) return;
-      const cfg = await getGuildConfig(reaction.message.guild.id);
       if (reaction.partial) await reaction.fetch().catch(() => null);
       if (user.partial) await user.fetch().catch(() => null);
       await handleReactionRoleReaction(reaction as never, user as never, false);
-      await handleStarboardReaction(reaction as never, user as never, cfg);
     })
   );
 

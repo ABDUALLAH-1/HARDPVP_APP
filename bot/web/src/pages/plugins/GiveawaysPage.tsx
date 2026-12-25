@@ -38,7 +38,7 @@ const EMPTY: GiveawayInput = {
   winnerCount: 1,
   durationMs: 86_400_000,
   pingRoleId: null,
-  requirements: { roleIds: [], minLevel: 0, minAccountDays: 0 },
+  requirements: { roleIds: [], minAccountDays: 0 },
   bonusEntries: [],
 };
 
@@ -50,7 +50,6 @@ function NewGiveaway({ guildId, onStarted }: { guildId: string; onStarted: () =>
   const require = (patch: Partial<GiveawayInput['requirements']>) =>
     change({ requirements: { ...draft.requirements, ...patch } });
   const enabled = Boolean(guildSummary?.enabledPlugins?.giveaways);
-  const levelsOn = Boolean(guildSummary?.enabledPlugins?.levels);
   const ready = enabled && draft.channelId && draft.prize.trim() && draft.bonusEntries.every((b) => b.roleId);
 
   const start = async () => {
@@ -123,13 +122,6 @@ function NewGiveaway({ guildId, onStarted }: { guildId: string; onStarted: () =>
             <MultiRolePicker values={draft.requirements.roleIds} onChange={(roleIds) => require({ roleIds })} />
             <p className="mt-1 text-xs text-muted">{tx('One of them is enough. Empty means everyone.')}</p>
           </div>
-          <NumberField
-            label={tx('Lowest Level')}
-            hint={levelsOn ? tx('0 means any level.') : tx('0 means any level. Needs the Levels plugin.')}
-            max={500}
-            value={draft.requirements.minLevel}
-            onChange={(minLevel) => require({ minLevel })}
-          />
           <NumberField
             label={tx('Lowest Account Age (Days)')}
             hint={tx('Keeps out accounts made just for the giveaway.')}

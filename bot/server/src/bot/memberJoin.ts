@@ -1,12 +1,9 @@
-import { restorePurchases } from '../services/shop.js';
 import type { GuildMember, PartialGuildMember } from 'discord.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from '../i18n/index.js';
 import { creditInvite, forgetInviteCounts, noteInvite } from '../services/inviteTracker.js';
 import { holdIfQuarantined } from '../services/quarantineService.js';
-import { syncJoiningMember } from '../services/robloxSync.js';
 import { needsJoinVerification, startVerificationClock } from './plugins/joinVerification.js';
-import { restoreLevel } from './plugins/levels.js';
 import { emitGuildLog } from './plugins/logging.js';
 import { handleRaidJoin } from './plugins/raid.js';
 import { handleMemberWelcomeJoin } from './plugins/welcome.js';
@@ -16,14 +13,11 @@ const reportInviteProblem = (err: unknown): null => {
   return null;
 };
 
-/** Everything a real new member gets: credit for who invited them, the welcome message, automatic roles, Level Rewards, and Roblox roles. */
+/** Everything a real new member gets: credit for who invited them, the welcome message, and automatic roles. */
 export async function admitMember(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
   // Who invited someone is nice to know, but must never keep them from being welcomed.
   const invite = await creditInvite(member, cfg).catch(reportInviteProblem);
   await handleMemberWelcomeJoin(member, cfg, invite);
-  await restoreLevel(member, cfg);
-  await restorePurchases(member, tr(cfg, 'Bought in the shop')).catch(() => null);
-  await syncJoiningMember(member, cfg);
 }
 
 export async function handleMemberJoin(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {

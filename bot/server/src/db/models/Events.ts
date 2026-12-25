@@ -76,35 +76,6 @@ export const GiveawayEntryModel =
   mongoose.model<GiveawayEntryDoc>('GiveawayEntry', giveawayEntrySchema);
 
 /** What a member chose to share in one server. The year is never asked for. */
-export interface BirthdayDoc {
-  guildId: string;
-  userId: string;
-  day: number;
-  month: number;
-  celebratedAt: Date | null;
-  /** The birthday role the member has now, and until when. */
-  roleId: string | null;
-  roleUntil: Date | null;
-}
-
-const birthdaySchema = new Schema<BirthdayDoc>(
-  {
-    guildId: { type: String, required: true },
-    userId: { type: String, required: true },
-    day: { type: Number, required: true },
-    month: { type: Number, required: true },
-    celebratedAt: { type: Date, default: null },
-    roleId: { type: String, default: null },
-    roleUntil: { type: Date, default: null },
-  },
-  { versionKey: false, collection: 'birthdays' }
-);
-birthdaySchema.index({ guildId: 1, userId: 1 }, { unique: true });
-birthdaySchema.index({ guildId: 1, month: 1, day: 1 });
-birthdaySchema.index({ roleUntil: 1 });
-export const BirthdayModel =
-  (mongoose.models.Birthday as mongoose.Model<BirthdayDoc>) || mongoose.model<BirthdayDoc>('Birthday', birthdaySchema);
-
 /** Which invite a member joined with. One record per member, so joining twice never counts twice. */
 export interface InviteJoinDoc {
   guildId: string;

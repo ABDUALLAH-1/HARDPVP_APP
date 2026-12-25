@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { isTimeZone } from '../utils/calendar.js';
-import { MessagePayloadSchema } from './config.js';
 
 const snowflake = z.string().regex(/^\d{17,21}$/);
 const optionalSnowflake = snowflake.or(z.literal('')).nullable().optional();
@@ -32,7 +30,6 @@ export const GiveawayInputSchema = z.strictObject({
   pingRoleId: optionalSnowflake,
   requirements: z.strictObject({
     roleIds: z.array(snowflake).max(10),
-    minLevel: wholeNumber(0, 500),
     minAccountDays: wholeNumber(0, 3650),
   }),
   bonusEntries: z
@@ -41,45 +38,7 @@ export const GiveawayInputSchema = z.strictObject({
 });
 export type GiveawayInput = z.infer<typeof GiveawayInputSchema>;
 
-export const BirthdaysConfigSchema = z.strictObject({
-  channelId: optionalSnowflake,
-  roleId: optionalSnowflake,
-  hour: wholeNumber(0, 23),
-  timeZone: z.string().max(60).refine(isTimeZone, 'This time zone does not exist.'),
-  message: MessagePayloadSchema,
-});
-
 export const InviteTrackerConfigSchema = z.strictObject({
   logChannelId: optionalSnowflake,
   minAccountDays: wholeNumber(0, 365),
-});
-
-export const MAX_COINS = 1_000_000_000;
-
-export const EconomyConfigSchema = z.strictObject({
-  dailyAmount: wholeNumber(0, 100_000),
-  chat: z
-    .strictObject({
-      enabled: z.boolean(),
-      min: wholeNumber(0, 1000),
-      max: wholeNumber(0, 1000),
-      cooldownSec: wholeNumber(0, 600),
-    })
-    .refine((c) => c.min <= c.max, 'The lowest amount is above the highest.'),
-  perLevel: wholeNumber(0, 100_000),
-  transfers: z.boolean(),
-  minAccountDays: wholeNumber(0, 365),
-  ignoredChannels: z.array(z.string().regex(/^\d{17,21}$/)).max(100),
-  ignoredRoles: z.array(z.string().regex(/^\d{17,21}$/)).max(100),
-  shop: z
-    .array(
-      z.strictObject({
-        id: z.string().regex(/^[\w-]{1,40}$/),
-        roleId: optionalSnowflake,
-        price: wholeNumber(1, MAX_COINS),
-        /** 0 sells the role for good. */
-        hours: wholeNumber(0, 8760),
-      })
-    )
-    .max(25),
 });

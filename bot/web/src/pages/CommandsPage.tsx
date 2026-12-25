@@ -51,7 +51,6 @@ export function CommandsPage() {
       information: 0,
       moderation: 0,
       admin: 0,
-      roblox: 0,
       utility: 0,
     };
     for (const c of commands) map[c.meta.category] = (map[c.meta.category] ?? 0) + 1;
@@ -140,7 +139,6 @@ export function CommandsPage() {
                 ['information', tx('Info ({information})', { information: counts.information })],
                 ['moderation', tx('Mod ({moderation})', { moderation: counts.moderation })],
                 ['admin', tx('Admin ({admin})', { admin: counts.admin })],
-                ['roblox', tx('Roblox ({roblox})', { roblox: counts.roblox })],
                 ['utility', tx('Utility ({utility})', { utility: counts.utility })],
               ] as const
             ).map(([key, label]) => (

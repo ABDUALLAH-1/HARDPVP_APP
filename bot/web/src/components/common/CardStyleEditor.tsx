@@ -24,7 +24,7 @@ export function CardStyleEditor({
   previewBody,
   onChange,
 }: {
-  page: 'levels' | 'welcome';
+  page: 'welcome';
   style: ImageCardStyle;
   /** What the preview route needs to draw the card. */
   previewBody: object;

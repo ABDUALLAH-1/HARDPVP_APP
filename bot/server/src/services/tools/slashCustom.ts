@@ -1,4 +1,4 @@
-import { BUILT_IN_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS } from '@nightbot/shared';
 import {
   ApplicationCommandType,
   InteractionContextType,
@@ -12,7 +12,7 @@ import { getGuildConfig } from '../guildConfigCache.js';
 
 export const MAX_SLASH_CUSTOM = 50;
 const SLASH_NAME = /^[-_\p{L}\p{N}]{1,32}$/u;
-const taken = new Set([...BUILT_IN_COMMANDS, ...FUN_COMMANDS].map((c) => c.name));
+const taken = new Set(BUILT_IN_COMMANDS.map((c) => c.name));
 
 /** Why a command cannot be a slash command, or null. */
 export function slashNameProblem(name: string): string | null {

@@ -9,7 +9,7 @@ import {
   type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, findArabicCommand, FUN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, findArabicCommand } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
@@ -20,7 +20,6 @@ import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
 import { executeEventCommand } from './events.js';
-import { executeFunCommand } from './fun.js';
 import {
   isMemberAdmin,
   isMemberMod,
@@ -31,10 +30,7 @@ import {
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
-import { executeEconomyCommand } from './economy.js';
-import { executeLevelCommand } from './levels.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
-import { executeRobloxCommand } from './roblox.js';
 import { executeSecurityCommand } from './security.js';
 import { buildSlashArgs, slashOptionsFor, suggestDurations, suggestFrom, type SlashValues } from './slashOptions.js';
 import { executeTicketCommand } from './tickets.js';
@@ -48,7 +44,6 @@ for (const cmd of BUILT_IN_COMMANDS) {
   builtInByAlias.set(cmd.name, cmd);
   for (const alias of cmd.defaultAliases) builtInByAlias.set(alias, cmd);
 }
-const funNames = new Set(FUN_COMMANDS.map((f) => f.name));
 
 /**
  * The level a member needs to run a built-in command. `say` always needs at least a moderator
@@ -66,7 +61,7 @@ export function requiredLevelFor(
 export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, guild, member, config } = ctx;
   const meta = builtInByAlias.get(commandName);
-  const canonicalName = meta ? meta.name : funNames.has(commandName) ? commandName : null;
+  const canonicalName = meta?.name;
   if (!canonicalName) return false;
 
   ctx.commandName = canonicalName;
@@ -146,13 +141,9 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeModerationCommand(ctx)) return true;
   if (await executeSecurityCommand(ctx)) return true;
   if (await executeAdminCommand(ctx)) return true;
-  if (await executeRobloxCommand(ctx)) return true;
   if (await executeTicketCommand(ctx)) return true;
-  if (await executeLevelCommand(ctx)) return true;
-  if (await executeEconomyCommand(ctx)) return true;
   if (await executeEventCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
-  if (await executeFunCommand(ctx)) return true;
   return false;
 }
 
@@ -172,7 +163,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   const rawArgs = spaceIdx === -1 ? '' : body.slice(spaceIdx + 1).trim();
 
   // Check per-guild custom command aliases on built-in commands too
-  let matchedBuiltInName: string | null = builtInByAlias.has(invName) || funNames.has(invName) ? invName : null;
+  let matchedBuiltInName: string | null = builtInByAlias.has(invName) ? invName : null;
   if (!matchedBuiltInName) {
     for (const [cmdName, ov] of Object.entries(cfg.commands ?? {})) {
       if (ov.aliases?.some((a) => a.toLowerCase() === invName)) {
@@ -318,7 +309,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
   const cfg = await getGuildConfig(interaction.guild.id);
   const commandName = interaction.commandName.toLowerCase();
-  if (!builtInByAlias.has(commandName) && !funNames.has(commandName)) {
+  if (!builtInByAlias.has(commandName)) {
     return handleSlashCustomCommand(interaction, cfg);
   }
   const subcommand = interaction.options.getSubcommand(false);

@@ -12,7 +12,6 @@ describe('default messages follow the Bot Language', () => {
     const after = apply(before, 'ar');
     expect(after.suggestions.modalTitle).toBe('إرسال اقتراح');
     expect(after.suggestions.newSuggestionMessage.embed?.footerText).toContain('{suggestion.status}');
-    expect(after.roblox.promptButtonLabel).toBe('التوثيق عبر روبلوكس');
     expect(after.banAppeal.appearance.title).toContain('{server.name}');
     expect(apply(after, 'en')).toEqual(before);
   });

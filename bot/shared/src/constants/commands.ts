@@ -1,6 +1,6 @@
 import type { PluginId } from './plugins.js';
 
-export type CommandCategory = 'information' | 'moderation' | 'admin' | 'roblox' | 'utility';
+export type CommandCategory = 'information' | 'moderation' | 'admin' | 'utility';
 
 export interface CommandMeta {
   name: string;
@@ -16,7 +16,7 @@ export interface CommandMeta {
 }
 
 export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
-  // ======================== INFORMATION (8) ========================
+  // Information
   {
     name: 'docs',
     category: 'information',
@@ -98,7 +98,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['uptime'],
   },
 
-  // ======================== MODERATION (26) ========================
+  // Moderation
   {
     name: 'ban',
     category: 'moderation',
@@ -318,30 +318,6 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['quarantine @user hacked account', 'quarantine release @user', 'quarantine list'],
   },
   {
-    name: 'xp',
-    category: 'moderation',
-    description: 'Give, take, set, or reset the XP of a member.',
-    defaultAliases: [],
-    defaultPermission: 'moderator',
-    canDisable: true,
-    pluginId: 'levels',
-    subcommands: ['give', 'take', 'set', 'reset'],
-    usages: ['xp give <user> <amount>', 'xp take <user> <amount>', 'xp set <user> <amount>', 'xp reset <user>'],
-    examples: ['xp give @user 500', 'xp reset @user'],
-  },
-  {
-    name: 'bank',
-    category: 'moderation',
-    description: 'Give, take, or reset the Coins of a member.',
-    defaultAliases: [],
-    defaultPermission: 'moderator',
-    canDisable: true,
-    pluginId: 'economy',
-    subcommands: ['give', 'take', 'reset'],
-    usages: ['bank give <user> <amount>', 'bank take <user> <amount>', 'bank reset <user>'],
-    examples: ['bank give @user 500'],
-  },
-  {
     name: 'slowmode',
     category: 'moderation',
     description: 'View or set channel/thread/forum slowmode.',
@@ -430,7 +406,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['warn @user Please follow rules'],
   },
 
-  // ======================== ADMIN (14) ========================
+  // Admin
   {
     name: 'addrole',
     category: 'admin',
@@ -575,43 +551,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['testfilter badWords sample text'],
   },
 
-  // ======================== ROBLOX (3) ========================
-  {
-    name: 'getroles',
-    category: 'roblox',
-    description: 'Sync your Roblox group, rank, gamepass, and item role binds.',
-    defaultAliases: ['reverify'],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'roblox',
-    usages: ['getroles'],
-    examples: ['getroles'],
-  },
-  {
-    name: 'update',
-    category: 'roblox',
-    description: 'Update another member’s Roblox roles and nickname.',
-    defaultAliases: [],
-    defaultPermission: 'moderator',
-    canDisable: true,
-    pluginId: 'roblox',
-    usages: ['update <user>'],
-    examples: ['update @user'],
-  },
-  {
-    name: 'verify',
-    category: 'roblox',
-    description: 'Verify and link your Roblox account (supports admin bypass subcommand).',
-    defaultAliases: ['verifybypass'],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'roblox',
-    subcommands: ['account', 'bypass'],
-    usages: ['verify [robloxUsername]', 'verify bypass <user> <robloxUsername>'],
-    examples: ['verify BuilderMan', 'verify bypass @user BuilderMan'],
-  },
-
-  // ======================== UTILITY (11) ========================
+  // Utility
   {
     name: 'avatar',
     category: 'utility',
@@ -744,18 +684,6 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['poll Pizza or burger? | 🍕 Pizza | 🍔 Burger', 'poll 3d Which day? | Friday | Saturday'],
   },
   {
-    name: 'birthday',
-    category: 'utility',
-    description: 'Share your birthday, or see the next ones.',
-    defaultAliases: ['bday'],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'birthdays',
-    subcommands: ['set', 'remove', 'show', 'next'],
-    usages: ['birthday set <day> <month>', 'birthday remove', 'birthday show [user]', 'birthday next'],
-    examples: ['birthday set 25 12', 'birthday next'],
-  },
-  {
     name: 'invites',
     category: 'utility',
     description: 'Show how many people a member invited, or who invited the most.',
@@ -766,28 +694,6 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     subcommands: ['show', 'top'],
     usages: ['invites [user]', 'invites top'],
     examples: ['invites', 'invites @user', 'invites top'],
-  },
-  {
-    name: 'rank',
-    category: 'utility',
-    description: 'Show the level, XP, and rank of a member.',
-    defaultAliases: ['level'],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'levels',
-    usages: ['rank [user]'],
-    examples: ['rank', 'rank @user'],
-  },
-  {
-    name: 'leaderboard',
-    category: 'utility',
-    description: 'Show the members with the most XP.',
-    defaultAliases: ['top', 'lb'],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'levels',
-    usages: ['leaderboard [page]'],
-    examples: ['leaderboard', 'leaderboard 2'],
   },
   {
     name: 'afk',
@@ -809,41 +715,6 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     subcommands: ['add', 'remove', 'list', 'clear'],
     usages: ['highlight add <word>', 'highlight remove <word>', 'highlight list', 'highlight clear'],
     examples: ['highlight add giveaway'],
-  },
-  {
-    name: 'coins',
-    category: 'utility',
-    description: 'See Coins, send them, or see who has the most.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'economy',
-    subcommands: ['balance', 'send', 'top'],
-    usages: ['coins balance [user]', 'coins send <user> <amount>', 'coins top'],
-    examples: ['coins balance', 'coins send @user 50'],
-  },
-  {
-    name: 'daily',
-    category: 'utility',
-    description: 'Take your daily Coins.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'economy',
-    usages: ['daily'],
-    examples: ['daily'],
-  },
-  {
-    name: 'shop',
-    category: 'utility',
-    description: 'See the shop and buy roles with Coins.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    pluginId: 'economy',
-    subcommands: ['list', 'buy'],
-    usages: ['shop list', 'shop buy <number>'],
-    examples: ['shop buy 1'],
   },
   {
     name: 'ticket',
@@ -869,90 +740,6 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   },
 ] as const;
 
-export const FUN_COMMANDS: readonly Omit<CommandMeta, 'category'>[] = [
-  {
-    name: 'animal',
-    description: 'Get a random animal fact or photo.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['animal [type]'],
-    examples: ['animal'],
-  },
-  {
-    name: 'bird',
-    description: 'Get a random bird photo and fact.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['bird'],
-    examples: ['bird'],
-  },
-  {
-    name: 'catfact',
-    description: 'Get a random cat fact.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['catfact'],
-    examples: ['catfact'],
-  },
-  {
-    name: 'dadjoke',
-    description: 'Get a random dad joke.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['dadjoke'],
-    examples: ['dadjoke'],
-  },
-  {
-    name: 'dog',
-    description: 'Get a random dog photo optionally filtered by breed.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['dog [breed]'],
-    examples: ['dog husky'],
-  },
-  {
-    name: 'dogfact',
-    description: 'Get a random dog fact.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['dogfact'],
-    examples: ['dogfact'],
-  },
-  {
-    name: 'joke',
-    description: 'Get a random clean joke.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['joke'],
-    examples: ['joke'],
-  },
-  {
-    name: 'panda',
-    description: 'Get a random panda photo.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['panda'],
-    examples: ['panda'],
-  },
-  {
-    name: 'yomama',
-    description: 'Get a random lighthearted joke.',
-    defaultAliases: [],
-    defaultPermission: 'everyone',
-    canDisable: true,
-    usages: ['yomama'],
-    examples: ['yomama'],
-  },
-] as const;
-
 export interface ContextMenuCommandMeta {
   id: string;
   defaultName: string;
@@ -965,6 +752,5 @@ export const CONTEXT_MENU_COMMANDS: readonly ContextMenuCommandMeta[] = [
   { id: 'ctx-mute', defaultName: 'Mute User', type: 'user', defaultPermission: 'moderator' },
   { id: 'ctx-modlogs', defaultName: 'View Modlogs', type: 'user', defaultPermission: 'moderator' },
   { id: 'ctx-points', defaultName: 'View Points', type: 'user', defaultPermission: 'moderator' },
-  { id: 'ctx-roblox-update', defaultName: 'Update Roblox', type: 'user', defaultPermission: 'moderator' },
   { id: 'ctx-report-message', defaultName: 'Report Message', type: 'message', defaultPermission: 'everyone' },
 ] as const;

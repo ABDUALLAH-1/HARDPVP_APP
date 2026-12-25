@@ -2,7 +2,6 @@ import { GiveawayInputSchema } from '@nightbot/shared';
 import { PermissionFlagsBits, type Client, type Guild } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { GiveawayModel, type GiveawayDoc } from '../../db/models/Events.js';
-import { nextBirthdays } from '../../services/birthdayService.js';
 import {
   cancelGiveaway,
   endGiveaway,
@@ -153,13 +152,6 @@ export async function registerEventRoutes(app: FastifyInstance, discordClient: C
       return { ok: true };
     }
   );
-
-  // ---- Birthdays ----
-  app.get('/api/v1/guilds/:guildId/birthdays', { preHandler: [guard('birthdays', 'view')] }, async (req) => {
-    const { guild } = req.guildActor!;
-    const next = await nextBirthdays(guild.id, req.guildConfig!.birthdays.timeZone, 10);
-    return { next: next.map(({ userId, day, month }) => ({ userId, name: nameOf(guild, userId), day, month })) };
-  });
 
   // ---- Invite Tracker ----
   app.get('/api/v1/guilds/:guildId/invite-tracker', { preHandler: [guard('invite-tracker', 'view')] }, async (req) => {

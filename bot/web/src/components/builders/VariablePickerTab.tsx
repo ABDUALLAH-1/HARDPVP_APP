@@ -42,11 +42,6 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Social', token: '{creator}', desc: 'Name of the followed account (social alerts only)' },
   { category: 'Social', token: '{title}', desc: 'Title of the video or stream' },
   { category: 'Social', token: '{url}', desc: 'Link to the video or stream' },
-  { category: 'Levels', token: '{level}', desc: 'The level just reached (level-up message only)' },
-  { category: 'Levels', token: '{xp}', desc: 'All XP of the member (level-up message only)' },
-  { category: 'Roblox', token: '{roblox.username}', desc: 'Verified Roblox username' },
-  { category: 'Roblox', token: '{roblox.id}', desc: 'Verified Roblox user ID' },
-  { category: 'Roblox', token: '{roblox.daysOld}', desc: 'Age of the Roblox account in days' },
 ];
 
 export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => void }) {

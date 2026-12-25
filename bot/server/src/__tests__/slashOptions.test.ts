@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILT_IN_COMMANDS, COMMAND_DURATION_BOUNDS, FUN_COMMANDS, PLUGINS_REGISTRY } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, COMMAND_DURATION_BOUNDS, PLUGINS_REGISTRY } from '@nightbot/shared';
 import type { UnifiedCommandContext } from '../bot/commands/helpers.js';
 
 const createModCase = vi.hoisted(() => vi.fn(async () => ({ caseNumber: 1 })));
@@ -17,7 +17,6 @@ const { SLASH_COMMANDS, buildSlashArgs, suggestDurations, suggestFrom } =
   await import('../bot/commands/slashOptions.js');
 const { handleChatInputCommand } = await import('../bot/commands/dispatcher.js');
 const { executeModerationCommand } = await import('../bot/commands/moderation.js');
-const { executeRobloxCommand } = await import('../bot/commands/roblox.js');
 const { ScheduledTaskModel } = await import('../db/models/System.js');
 
 const HERE = '333333333333333333';
@@ -35,9 +34,8 @@ interface OptionJson {
 describe('lists that keep growing', () => {
   const plugins = PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug }));
 
-  it('are suggestions, because Discord allows 25 fixed choices and there are more plugins', () => {
-    expect(plugins.length).toBeGreaterThan(25);
-    expect(suggestFrom('', plugins)).toHaveLength(25);
+  it('are suggestions, because Discord allows no more than 25 fixed choices', () => {
+    expect(suggestFrom('', [...plugins, ...plugins])).toHaveLength(25);
     expect(suggestFrom('give', plugins)).toEqual([{ name: 'Giveaways', value: 'giveaways' }]);
   });
 
@@ -57,7 +55,7 @@ describe('slash command registration', () => {
   }>;
 
   it('only defines options for commands that exist', () => {
-    const known = new Set([...BUILT_IN_COMMANDS, ...FUN_COMMANDS].map((c) => c.name));
+    const known = new Set(BUILT_IN_COMMANDS.map((c) => c.name));
     expect(Object.keys(SLASH_COMMANDS).filter((name) => !known.has(name))).toEqual([]);
   });
 
@@ -245,7 +243,7 @@ describe('running slash commands', () => {
     expect(ban).not.toHaveBeenCalled();
   });
 
-  it('runs utility commands while the Roblox plugin is off', async () => {
+  it('runs utility commands without any plugin', async () => {
     const i = interaction('avatar', {});
     await handleChatInputCommand(i as never);
     expect(i.editReply).toHaveBeenCalledWith(expect.objectContaining({ embeds: expect.any(Array) }));
@@ -282,7 +280,7 @@ describe('running slash commands', () => {
       commandName,
       rawArgs,
       args: rawArgs.split(/\s+/).filter(Boolean),
-      config: { ...config, enabledPlugins: { roblox: true } },
+      config: { ...config, enabledPlugins: {} },
       repliedMessageAuthorId: null,
       reply,
     };
@@ -299,11 +297,5 @@ describe('running slash commands', () => {
     await executeModerationCommand(ctx);
     expect(bulkDelete).not.toHaveBeenCalled();
     expect(reply).toHaveBeenCalledWith(expect.stringContaining('Usage'));
-  });
-
-  it('only lets administrators bypass Roblox verification', async () => {
-    const { ctx, reply } = prefixCtx('verify', `bypass ${TARGET} Builderman`, members[TARGET]);
-    await executeRobloxCommand(ctx);
-    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining('administrators') }));
   });
 });

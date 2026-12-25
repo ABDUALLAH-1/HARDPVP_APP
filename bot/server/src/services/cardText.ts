@@ -21,6 +21,3 @@ export const drawableText = (text: string): string => clean(text.replace(/[*_~`|
 /** The direction a text is read in: that of its first letter, whatever the language of the card. */
 export const directionOf = (text: string): 'rtl' | 'ltr' =>
   /\p{Script=Arabic}/u.test(/\p{L}/u.exec(text)?.[0] ?? '') ? 'rtl' : 'ltr';
-
-/** Keeps numbers such as "#3" and "340 / 1,220" in order inside Arabic text. */
-export const isolate = (text: string): string => `\u2066${text}\u2069`;

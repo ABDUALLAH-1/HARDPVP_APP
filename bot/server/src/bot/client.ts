@@ -11,7 +11,7 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '@nightbot/shared';
 import { SERVER_CHANNEL_TYPES, SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
 
 export function createDiscordClient(): Client {
@@ -79,7 +79,7 @@ function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBui
 }
 
 export function buildSlashCommandPayloads() {
-  const slashDefs = [...BUILT_IN_COMMANDS, ...FUN_COMMANDS].map((cmd) => {
+  const slashDefs = BUILT_IN_COMMANDS.map((cmd) => {
     const builder = new SlashCommandBuilder()
       .setName(cmd.name)
       .setDescription(cmd.description.slice(0, 100))
@@ -87,7 +87,7 @@ export function buildSlashCommandPayloads() {
 
     // Hide moderator/admin commands from regular members in Discord's command picker.
     // (The bot still checks permissions itself; server admins can re-grant via Integrations settings.)
-    const level = 'defaultPermission' in cmd ? cmd.defaultPermission : 'everyone';
+    const level = cmd.defaultPermission;
     if (level === 'admin') {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
     } else if (level === 'moderator' || cmd.name === 'say') {
@@ -106,7 +106,7 @@ export function buildSlashCommandPayloads() {
     return builder.toJSON();
   });
 
-  const MOD_CONTEXT_COMMANDS = new Set(['Ban User', 'Mute User', 'View Modlogs', 'View Points', 'Update Roblox']);
+  const MOD_CONTEXT_COMMANDS = new Set(['Ban User', 'Mute User', 'View Modlogs', 'View Points']);
   const ctxDefs = CONTEXT_MENU_COMMANDS.map((c) => {
     const builder = new ContextMenuCommandBuilder()
       .setName(c.defaultName)

@@ -124,13 +124,6 @@ export function TopNavbar({
                   >
                     {t('nav.servers')}
                   </Link>
-                  <Link
-                    to="/account/roblox"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm hover:bg-surface-secondary"
-                  >
-                    {t('nav.accountRoblox')}
-                  </Link>
                   <button
                     type="button"
                     onClick={() => void handleLogout()}

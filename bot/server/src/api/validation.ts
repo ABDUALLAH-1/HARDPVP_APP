@@ -150,7 +150,7 @@ type OptionalFieldKind = 'snowflake' | 'text';
 
 /**
  * Settings with no default value. A server that never set them has no such key stored, so they are
- * listed here: without this, the first save of e.g. the Starboard channel would look like an unknown field.
+ * listed here: without this, the first save of e.g. the report channel would look like an unknown field.
  */
 export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFieldKind>> = {
   automod: { logChannelId: 'snowflake' },
@@ -161,20 +161,11 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   logging: { defaultChannelId: 'snowflake' },
   moderation: { modlogChannelId: 'snowflake', mutedRoleId: 'snowflake' },
   report: { queueChannelId: 'snowflake' },
-  roblox: {
-    verifiedRoleId: 'snowflake',
-    unverifiedRoleId: 'snowflake',
-    verificationChannelId: 'snowflake',
-    verificationLogChannelId: 'snowflake',
-  },
   security: { logChannelId: 'snowflake' },
-  birthdays: { channelId: 'snowflake', roleId: 'snowflake' },
   giveaways: {},
   inviteTracker: { logChannelId: 'snowflake' },
-  levels: {},
   voice: {},
   socialAlerts: {},
-  starboard: { channelId: 'snowflake' },
   tickets: { transcriptChannelId: 'snowflake' },
   suggestions: { channelId: 'snowflake', defaultBoardColumnId: 'text' },
   welcome: {},

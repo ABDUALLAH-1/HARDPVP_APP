@@ -15,11 +15,6 @@ const PICKERS: Array<[string, string]> = [
   ['moderation', 'modlogChannelId'],
   ['moderation', 'mutedRoleId'],
   ['report', 'queueChannelId'],
-  ['roblox', 'unverifiedRoleId'],
-  ['roblox', 'verificationChannelId'],
-  ['roblox', 'verificationLogChannelId'],
-  ['roblox', 'verifiedRoleId'],
-  ['starboard', 'channelId'],
   ['suggestions', 'channelId'],
 ];
 
@@ -38,19 +33,23 @@ describe('saving plugin settings on a server that never set them', () => {
   });
 
   it('a picker only accepts a Discord ID', () => {
-    const res = validateSectionPatch(defaults.starboard, { channelId: 'general' }, OPTIONAL_SECTION_FIELDS.starboard);
+    const res = validateSectionPatch(
+      defaults.suggestions,
+      { channelId: 'general' },
+      OPTIONAL_SECTION_FIELDS.suggestions
+    );
     expect(res).toMatchObject({ error: 'INVALID_FIELD_TYPE', field: 'channelId' });
   });
 
   it('settings that do not exist are still refused', () => {
-    const res = validateSectionPatch(defaults.starboard, { nope: ID }, OPTIONAL_SECTION_FIELDS.starboard);
+    const res = validateSectionPatch(defaults.suggestions, { nope: ID }, OPTIONAL_SECTION_FIELDS.suggestions);
     expect(res).toMatchObject({ error: 'UNKNOWN_FIELD', field: 'nope' });
   });
 
   it('an emptied picker removes the stored channel and keeps everything else', () => {
-    const existing = { channelId: ID, requiredReactions: 5 };
-    expect(applySectionPatch(existing, { channelId: null }, OPTIONAL_SECTION_FIELDS.starboard)).toEqual({
-      requiredReactions: 5,
+    const existing = { channelId: ID, modalTitle: 5 };
+    expect(applySectionPatch(existing, { channelId: null }, OPTIONAL_SECTION_FIELDS.suggestions)).toEqual({
+      modalTitle: 5,
     });
   });
 

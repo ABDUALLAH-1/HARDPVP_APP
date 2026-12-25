@@ -84,7 +84,7 @@ const guideDocs = (): DocArticle[] => [
       {
         heading: tx('Categories & Essential Commands'),
         body: tx(
-          'Commands are grouped into Information, Moderation, Admin, Roblox, and Utility, plus Fun commands and right-click menus. Help, Ping, and Diagnose are always on. Typed commands also have Arabic names.'
+          'Commands are grouped into Information, Moderation, Admin, and Utility, plus right-click menus. Help, Ping, and Diagnose are always on. Typed commands also have Arabic names.'
         ),
       },
     ],
@@ -107,7 +107,7 @@ const guideDocs = (): DocArticle[] => [
     slug: 'variable-reference',
     category: 'reference',
     title: tx('Dynamic Variable Reference'),
-    summary: tx('All dynamic placeholders across Custom Commands, Welcome, Forms, Suggestions, Roblox, and Events.'),
+    summary: tx('All dynamic placeholders across Custom Commands, Welcome, Forms, Suggestions, and Events.'),
     sections: [
       {
         heading: tx('Core Variables'),
@@ -119,7 +119,7 @@ const guideDocs = (): DocArticle[] => [
       {
         heading: tx('Events & Scoped Variables'),
         body: tx(
-          'Inspect scheduled events via {events.map:[name] ([userCount])|, }, forms via {form.result}/{form.score}, suggestions via {suggestion.status}, and Roblox via {roblox.username}.'
+          'Inspect scheduled events via {events.map:[name] ([userCount])|, }, forms via {form.result}/{form.score}, and suggestions via {suggestion.status}.'
         ),
       },
     ],

@@ -98,17 +98,6 @@ export const SHARED_ARABIC = {
   Forms: 'النماذج',
   'Generate a direct link to the NightBot web dashboard or a specific plugin.':
     'رابط مباشر إلى لوحة تحكم NightBot أو إضافة محددة.',
-  'Get a random animal fact or photo.': 'معلومة أو صورة عشوائية لحيوان.',
-  'Get a random bird photo and fact.': 'صورة ومعلومة عشوائية عن الطيور.',
-  'Get a random cat fact.': 'معلومة عشوائية عن القطط.',
-  'Get a random clean joke.': 'نكتة نظيفة عشوائية.',
-  'Get a random dad joke.': 'نكتة خفيفة عشوائية.',
-  'Get a random dog fact.': 'معلومة عشوائية عن الكلاب.',
-  'Get a random dog photo optionally filtered by breed.': 'صورة كلب عشوائية مع اختيار السلالة.',
-  'Get a random lighthearted joke.': 'نكتة عشوائية خفيفة الظل.',
-  'Get a random panda photo.': 'صورة باندا عشوائية.',
-  'Highlight memorable community messages in a dedicated channel via reactions.':
-    'إبراز الرسائل المميزة في قناة خاصة عن طريق التفاعلات.',
   Icon: 'الأيقونة',
   'Image Attachment': 'صورة مرفقة',
   'Info Box': 'صندوق معلومات',
@@ -130,8 +119,6 @@ export const SHARED_ARABIC = {
   'Letters and digits': 'حروف وأرقام',
   'Letters and spaces': 'حروف ومسافات',
   'Letters only': 'حروف فقط',
-  'Link Roblox accounts, sync nicknames, bind group/rank/item roles, and manage exclusions.':
-    'ربط حسابات روبلوكس ومزامنة الألقاب وربط الرتب بالمجموعات والعناصر وإدارة الاستثناءات.',
   'List active timed, permanent, or failed moderation actions.': 'عرض العقوبات النشطة المؤقتة والدائمة والفاشلة.',
   'List all configured moderator and administrator roles in the server.': 'عرض رتب المشرفين والإداريين في السيرفر.',
   'List all server roles with member counts or filter by query/bot/user.':
@@ -188,7 +175,6 @@ export const SHARED_ARABIC = {
   Report: 'البلاغات',
   'Report a member or message to server moderators.': 'التبليغ عن عضو أو رسالة لمشرفي السيرفر.',
   'Report Message': 'التبليغ عن الرسالة',
-  Roblox: 'روبلوكس',
   'Role Created': 'إنشاء رتبة',
   'Role Deleted': 'حذف رتبة',
   'Role Updated': 'تحديث رتبة',
@@ -216,7 +202,6 @@ export const SHARED_ARABIC = {
   'Specific Custom Emoji': 'إيموجي مخصص محدد',
   'Specific Sticker': 'ملصق محدد',
   'Spotify Link': 'رابط سبوتيفاي',
-  Starboard: 'لوحة النجوم',
   'Starts with...': 'يبدأ بـ...',
   'Sticker Added': 'إضافة ملصق',
   'Sticker ID': 'معرّف الملصق',
@@ -224,7 +209,6 @@ export const SHARED_ARABIC = {
   'Sticker Updated': 'تحديث ملصق',
   'Submit a suggestion to the server Suggestions workflow.': 'إرسال اقتراح إلى قسم الاقتراحات في السيرفر.',
   Suggestions: 'الاقتراحات',
-  'Sync your Roblox group, rank, gamepass, and item role binds.': 'مزامنة رتبك حسب مجموعاتك وعناصرك في روبلوكس.',
   'Text Match ({*} = any)': 'تطابق نص ({*} = أي شيء)',
   Time: 'وقت',
   Timeout: 'التايم أوت',
@@ -232,13 +216,9 @@ export const SHARED_ARABIC = {
   'Transfer all modlogs from one user ID to another with confirmation.': 'نقل كل العقوبات من حساب إلى آخر بعد التأكيد.',
   'Unban a user by ID or tag.': 'فك حظر عضو بالمعرّف أو الاسم.',
   'Unlock a previously locked channel or thread.': 'فتح قناة أو ثريد مقفل.',
-  'Update another member’s Roblox roles and nickname.': 'تحديث رتب روبلوكس ولقب عضو آخر.',
-  'Update Roblox': 'تحديث روبلوكس',
   'User limit': 'الحد الأقصى للأعضاء',
   'Vanity link': 'الرابط المخصص',
   'Verification level': 'مستوى التحقق',
-  'Verify and link your Roblox account (supports admin bypass subcommand).':
-    'توثيق حساب روبلوكس وربطه (مع خيار تجاوز للإدارة).',
   'Video Attachment': 'فيديو مرفق',
   'View a member’s accumulated Auto Punish moderation points.': 'عرض نقاط العقوبات التلقائية المتراكمة على عضو.',
   'View a member’s global or server avatar, or the server icon/banner.':
@@ -323,24 +303,14 @@ export const SHARED_ARABIC = {
     'قناة خاصة بين العضو والإدارة، مع حفظ المحادثة عند الإغلاق.',
   'Close or claim the ticket you are in, or add and remove people.':
     'إغلاق التذكرة الحالية أو استلامها، أو إضافة أشخاص إليها وإزالتهم.',
-  Levels: 'المستويات',
-  'Members earn XP in chat and voice, level up, and unlock roles.':
-    'يكسب الأعضاء نقاط الخبرة (XP) من الدردشة والصوت، فترتفع مستوياتهم ويحصلون على رتب.',
-  'Give, take, set, or reset the XP of a member.': 'إضافة XP لعضو أو خصمه أو تحديده أو تصفيره.',
-  'Show the level, XP, and rank of a member.': 'عرض مستوى العضو و XP وترتيبه.',
-  'Show the members with the most XP.': 'عرض الأعضاء الأعلى في XP.',
   Giveaways: 'السحوبات',
   'Give away prizes to random members, with requirements and bonus entries.':
     'سحوبات على جوائز لأعضاء عشوائيين، مع شروط وفرص إضافية.',
-  Birthdays: 'أعياد الميلاد',
-  'Congratulate members on their birthday, with a role for the day.':
-    'تهنئة الأعضاء في عيد ميلادهم، مع رتبة لذلك اليوم.',
   'Invite Tracker': 'متتبع الدعوات',
   'See who invited whom, without fake accounts and people who left.':
     'معرفة من دعا كل عضو، دون الحسابات الوهمية ومن غادر.',
   'Start, end, reroll, or list giveaways. For staff.': 'بدء السحوبات أو إنهاؤها أو إعادتها أو عرضها. للإدارة.',
   'Start a Discord poll with up to 10 answers.': 'بدء تصويت في ديسكورد بعشرة خيارات كحد أقصى.',
-  'Share your birthday, or see the next ones.': 'إضافة عيد ميلادك أو عرض أعياد الميلاد القادمة.',
   'Show how many people a member invited, or who invited the most.': 'عرض عدد من دعاهم العضو، أو أكثر من دعا أعضاء.',
   'Voice Channels': 'القنوات الصوتية',
   'Voice channels members make for themselves, and channels that count your members.':
@@ -350,11 +320,4 @@ export const SHARED_ARABIC = {
     'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
   'Say that you are away. People who mention you are told.': 'أخبر الآخرين أنك غير متواجد، ويتم إعلام من يمنشنك.',
   'Get a DM when a word of yours is said.': 'تصلك رسالة خاصة عند ذكر إحدى كلماتك.',
-  Economy: 'الاقتصاد',
-  'Members earn Coins and spend them on roles in the server’s shop.':
-    'يكسب الأعضاء العملات وينفقونها على رتب في متجر السيرفر.',
-  'See Coins, send them, or see who has the most.': 'اعرض العملات أو أرسلها أو اعرف من يملك أكثرها.',
-  'Take your daily Coins.': 'استلم عملاتك اليومية.',
-  'See the shop and buy roles with Coins.': 'اعرض المتجر واشترِ الرتب بالعملات.',
-  'Give, take, or reset the Coins of a member.': 'أعطِ عملات عضو أو خذ منها أو صفّرها.',
 } as const satisfies Record<string, string>;

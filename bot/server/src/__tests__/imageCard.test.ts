@@ -3,18 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ limit: 100_000, background: null as Buffer | null }));
 vi.mock('../config/env.js', () => ({ loadEnv: () => ({ cardMemoryLimitMb: state.limit }) }));
-vi.mock('../db/models/Levels.js', () => ({
+vi.mock('../db/models/Cards.js', () => ({
   CardBackgroundModel: {
     findOne: () => ({ lean: async () => (state.background ? { data: state.background } : null) }),
   },
 }));
 
-const { cleanBackground, jpegSize, renderLevelCard, renderWelcomeCard } = await import('../services/imageCard.js');
+const { cleanBackground, jpegSize, renderWelcomeCard } = await import('../services/imageCard.js');
 const { directionOf, drawableName, drawableText } = await import('../services/cardText.js');
 
 const style = { backgroundColor: '#112233', accentColor: '#ff0000', textColor: '#ffffff' };
 const base = { guildId: 'g', cfg: { core: { language: 'en' as const } }, style, name: 'sara', avatarUrl: null };
-const level = { level: 12, rank: 3, into: 340, needed: 1220 };
+const words = { title: 'Welcome', subtitle: '' };
 
 async function pixels(png: Buffer) {
   const image = await loadImage(png);
@@ -59,28 +59,30 @@ describe('names on cards', () => {
 });
 
 describe('a card', () => {
-  it('has the right size, colors, and a bar as long as the progress', async () => {
-    const png = await renderLevelCard({ ...base, ...level, into: 610 });
-    const { image, at } = await pixels(png!);
+  /** How much of one half of the text area is drawn on. */
+  const inked = (at: (x: number, y: number) => number[], from: number, to: number) => {
+    let count = 0;
+    for (let x = from; x < to; x += 2) for (let y = 110; y < 170; y += 2) if (at(x, y)[0]! > 200) count++;
+    return count;
+  };
+
+  it('has the right size and colors, with the text next to the picture', async () => {
+    const { image, at } = await pixels((await renderWelcomeCard({ ...base, title: 'Hi', subtitle: '' }))!);
     expect([image.width, image.height]).toEqual([934, 282]);
     expect(at(2, 2)).toEqual([0x11, 0x22, 0x33]);
-    // The bar goes from 262 to 874; half of it is filled.
-    expect(at(540, 199)).toEqual([255, 0, 0]);
-    expect(at(600, 199)).not.toEqual([255, 0, 0]);
+    expect(inked(at, 262, 500)).toBeGreaterThan(20);
+    expect(inked(at, 600, 874)).toBe(0);
   });
 
   it('is mirrored in Arabic', async () => {
     const cfg = { core: { language: 'ar' as const } };
-    const { at } = await pixels((await renderLevelCard({ ...base, ...level, cfg, name: 'محمد' }))!);
-    expect(at(934 - 270, 199)).toEqual([255, 0, 0]);
-    expect(at(270, 199)).not.toEqual([255, 0, 0]);
+    const { at } = await pixels((await renderWelcomeCard({ ...base, cfg, title: 'محمد', subtitle: '' }))!);
+    expect(inked(at, 434, 672)).toBeGreaterThan(20);
+    expect(inked(at, 60, 334)).toBe(0);
   });
 
-  it('works with the longest texts, no texts, and a full bar', async () => {
+  it('works with the longest texts, and with no texts', async () => {
     const long = 'W'.repeat(400);
-    expect(
-      await renderLevelCard({ ...base, ...level, name: long, level: 9999, rank: 1e6, into: 5, needed: 5 })
-    ).toBeTruthy();
     expect(await renderWelcomeCard({ ...base, title: long, subtitle: long })).toBeTruthy();
     expect(await renderWelcomeCard({ ...base, title: '', subtitle: '' })).toBeTruthy();
   });
@@ -108,18 +110,18 @@ describe('a card', () => {
       'https://cdn.discordapp.com.evil.example/a.png',
       'https://cdn.discordapp.com/avatars/1/a.png',
     ]) {
-      expect(await renderLevelCard({ ...base, ...level, avatarUrl })).toBeTruthy();
+      expect(await renderWelcomeCard({ ...base, ...words, avatarUrl })).toBeTruthy();
     }
     expect(asked).toEqual(['https://cdn.discordapp.com/avatars/1/a.png']);
   });
 
   it('is left out when memory is short or too many are waiting', async () => {
     state.limit = 1;
-    expect(await renderLevelCard({ ...base, ...level })).toBeNull();
+    expect(await renderWelcomeCard({ ...base, ...words })).toBeNull();
     state.limit = 100_000;
-    const many = await Promise.all(Array.from({ length: 30 }, () => renderLevelCard({ ...base, ...level })));
+    const many = await Promise.all(Array.from({ length: 30 }, () => renderWelcomeCard({ ...base, ...words })));
     expect(many.filter(Boolean)).toHaveLength(10);
-    expect(await renderLevelCard({ ...base, ...level })).toBeTruthy();
+    expect(await renderWelcomeCard({ ...base, ...words })).toBeTruthy();
   });
 });
 

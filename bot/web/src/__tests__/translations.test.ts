@@ -24,7 +24,7 @@ const STORED_VALUES = [
   ...['message', 'reaction', 'reactions', 'text', 'embed', 'components_v2', 'buttons'],
   ...['container', 'text_display', 'section', 'media_gallery', 'separator', 'button_row', 'user', 'role'],
   ...['none', 'sticky_if_not_bottom', 'always_delete_resend', 'custom_message'],
-  ...['core', 'information', 'moderation', 'admin', 'roblox', 'utility', 'fun', 'automation', 'engagement'],
+  ...['core', 'information', 'moderation', 'admin', 'utility', 'automation', 'engagement'],
   ...['integrations', 'all', 'getting-started', 'guides', 'plugins', 'reference'],
 ].map((value) => value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, ' '));
 const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'];
@@ -34,9 +34,6 @@ const SENT_BY_NAME = [
   ...['View Channels', 'Send Messages', 'Embed Links', 'Attach Files', 'Read Message History'],
   ...['Move Members', 'Connect'],
   'Trusted Staff need a limit that is not lower than the normal one.',
-  'The highest XP cannot be lower than the lowest XP.',
-  'This time zone does not exist.',
-  'The lowest amount is above the highest.',
   'This account id is not valid.',
   'The name of a counter needs {count} where the number goes.',
 ];

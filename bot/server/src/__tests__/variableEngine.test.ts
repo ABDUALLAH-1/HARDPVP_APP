@@ -199,7 +199,7 @@ describe('VariableEngine', () => {
     expect(res.nestedCommands).toHaveLength(5);
   });
 
-  it('resolves form, suggestion, roblox, reply, and cooldown variables in their scopes', async () => {
+  it('resolves form, suggestion, reply, and cooldown variables in their scopes', async () => {
     const formRes = await resolveVariables(
       '{form.name}: {form.result} ({form.score}/{form.maxScore}) by {form.reviewer.username} - {form.comments}',
       createBaseCtx({
@@ -237,20 +237,5 @@ describe('VariableEngine', () => {
       })
     );
     expect(sugRes.text).toBe('Movie Night [Planned] +12/-1 (Title: Movie Night)');
-
-    const rbxRes = await resolveVariables(
-      '{roblox.username} ({roblox.id}) {roblox.daysOld}d',
-      createBaseCtx({
-        scope: 'roblox',
-        roblox: {
-          id: 172976679,
-          username: 'NightPlayer',
-          profileUrl: 'https://www.roblox.com/users/172976679/profile',
-          createdAtMs: 1476974619000,
-          daysOld: 500,
-        },
-      })
-    );
-    expect(rbxRes.text).toBe('NightPlayer (172976679) 500d');
   });
 });

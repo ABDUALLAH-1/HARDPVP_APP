@@ -8,23 +8,18 @@ import {
   type AutoPunishConfig,
   type AutoSlowmodeManagedChannel,
   type BanAppealConfig,
-  type BirthdaysConfig,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
   type GiveawaysConfig,
   type GuildCoreSettings,
-  type EconomyConfig,
   type InviteTrackerConfig,
   type JoinVerificationConfig,
-  type LevelsConfig,
   type LoggingConfig,
   type ModerationConfig,
   type PluginId,
   type ReportConfig,
-  type RobloxConfig,
   type SecurityConfig,
   type SocialAlertsConfig,
-  type StarboardConfig,
   type SuggestionsConfig,
   type TicketsConfig,
   type VoiceConfig,
@@ -115,19 +110,12 @@ export interface GuildConfigDoc {
   logging: LoggingConfig;
   moderation: ModerationConfig;
   report: ReportConfig;
-  roblox: RobloxConfig;
   security: SecurityConfig;
   /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
   antiNuke: AntiNukeConfig;
   giveaways: GiveawaysConfig;
-  birthdays: BirthdaysConfig;
-  /** The last date birthdays were celebrated, such as "2026-12-25". Missing until the first time. */
-  birthdaysDoneOn?: string;
-  economy: EconomyConfig;
   inviteTracker: InviteTrackerConfig;
   joinVerification: JoinVerificationConfig;
-  levels: LevelsConfig;
-  starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
   voice: VoiceConfig;
@@ -149,7 +137,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     suggestionCounter: { type: Number, default: 0 },
     ticketCounter: { type: Number, default: 0 },
     giveawayCounter: { type: Number, default: 0 },
-    birthdaysDoneOn: { type: String },
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -283,58 +270,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         notifyReportersOnReview: false,
       }),
     },
-    roblox: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        minAccountAgeDays: 0,
-        dontChangeNicknames: false,
-        keepInSync: false,
-        promptMessage: {
-          mode: 'embed',
-          allowMentions: false,
-          embed: {
-            title: 'Roblox Verification',
-            description: 'Click the button below to verify your Roblox account in {server.name}.',
-            color: '#3B82F6',
-          },
-        },
-        promptButtonLabel: 'Verify with Roblox',
-        logSettings: {
-          logVerified: true,
-          logTooNew: true,
-          logExcluded: true,
-          excludedAction: 'alert',
-          verifiedMessage: {
-            mode: 'embed',
-            allowMentions: false,
-            embed: {
-              title: 'Roblox Verified',
-              description: '{user} verified as **{roblox.username}** (`{roblox.id}`).',
-              color: '#17C964',
-            },
-          },
-          tooNewMessage: {
-            mode: 'embed',
-            allowMentions: false,
-            embed: {
-              title: 'Verification Blocked (Account Too New)',
-              description: '{user} attempted to verify with {roblox.username} ({roblox.daysOld}d old).',
-              color: '#F5A524',
-            },
-          },
-          excludedMessage: {
-            mode: 'embed',
-            allowMentions: false,
-            embed: {
-              title: 'Excluded Roblox User Alert',
-              description: '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).',
-              color: '#F31260',
-            },
-          },
-        },
-        binds: [],
-      }),
-    },
     security: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -387,47 +322,9 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       type: Schema.Types.Mixed,
       default: () => ({ managerRoles: [], dmWinners: true, color: '#3B82F6' }),
     },
-    birthdays: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        hour: 9,
-        timeZone: 'UTC',
-        message: { mode: 'text', content: '🎂 Happy birthday, {user}!', allowMentions: true },
-      }),
-    },
     socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
     voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
-    economy: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        dailyAmount: 100,
-        chat: { enabled: true, min: 1, max: 3, cooldownSec: 60 },
-        perLevel: 50,
-        transfers: true,
-        minAccountDays: 7,
-        ignoredChannels: [],
-        ignoredRoles: [],
-        shop: [],
-      }),
-    },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
-    levels: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        textXp: { enabled: true, min: 15, max: 25, cooldownSec: 60 },
-        voiceXp: { enabled: true, perMinute: 10 },
-        ignoredChannels: [],
-        ignoredRoles: [],
-        rewards: [],
-        announce: {
-          where: 'same',
-          message: { mode: 'text', content: '{user} reached level **{level}**!', allowMentions: true },
-          showCard: false,
-        },
-        card: { backgroundColor: '#111827', accentColor: '#3B82F6', textColor: '#FFFFFF' },
-        webLeaderboard: false,
-      }),
-    },
     joinVerification: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -444,22 +341,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         promptButtonLabel: 'I am a real person',
         kickUnverified: false,
         kickAfterHours: 24,
-      }),
-    },
-    starboard: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        emoji: '⭐',
-        requiredReactions: 3,
-        superReactionValue: 1,
-        colorChoice: 'specific',
-        embedColor: '#3B82F6',
-        ignoredChannels: [],
-        ignoredRoles: [],
-        allowSelfStar: false,
-        showAttachments: true,
-        showReplyContext: true,
-        showNickname: true,
       }),
     },
     suggestions: {

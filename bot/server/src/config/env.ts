@@ -27,9 +27,6 @@ export interface AppEnv {
   twitchClientSecret: string;
   kickClientId: string;
   kickClientSecret: string;
-  robloxClientId: string;
-  robloxClientSecret: string;
-  robloxRedirectUri: string;
   emojis: {
     check: string;
     cross: string;
@@ -98,9 +95,6 @@ export function loadEnv(): AppEnv {
     kickClientId: (process.env.KICK_CLIENT_ID || '').trim(),
     kickClientSecret: (process.env.KICK_CLIENT_SECRET || '').trim(),
     cardMemoryLimitMb: Number(process.env.CARD_MEMORY_LIMIT_MB) || 350,
-    robloxClientId: process.env.ROBLOX_CLIENT_ID || '',
-    robloxClientSecret: process.env.ROBLOX_CLIENT_SECRET || '',
-    robloxRedirectUri: process.env.ROBLOX_REDIRECT_URI || `${publicUrl}/api/roblox/callback`,
     emojis: {
       check: process.env.NIGHTBOT_EMOJI_CHECK || '✅',
       cross: process.env.NIGHTBOT_EMOJI_CROSS || '❌',

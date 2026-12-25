@@ -30,10 +30,7 @@ const CODES: Record<string, UiText> = {
   NOT_BANNED: 'You are not currently banned from this server.',
   TEST_NOT_ALLOWED: 'You cannot test this form.',
   INVALID_CHANNEL: 'Choose a channel NightBot can send messages in.',
-  MISSING_USERNAME: 'Enter a Roblox username first.',
-  ROBLOX_USER_NOT_FOUND: 'This Roblox account was not found.',
   TRY_AGAIN_LATER: 'Please wait a few minutes and try again.',
-  CODE_NOT_FOUND_IN_BIO: 'The code is not in your Roblox About text yet.',
   NO_PENDING_VERIFICATION: 'Your code has expired. Please start again.',
   TOO_MANY_RBAC_ENTRIES: 'You can add up to 50 entries.',
 };

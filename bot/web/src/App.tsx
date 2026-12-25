@@ -7,9 +7,6 @@ import { tx } from './i18n/tx.js';
 const LandingPage = lazy(() => import('./pages/LandingPage.js').then((m) => ({ default: m.LandingPage })));
 const ServersPage = lazy(() => import('./pages/ServersPage.js').then((m) => ({ default: m.ServersPage })));
 const DocsPage = lazy(() => import('./pages/DocsPage.js').then((m) => ({ default: m.DocsPage })));
-const AccountRobloxPage = lazy(() =>
-  import('./pages/AccountRobloxPage.js').then((m) => ({ default: m.AccountRobloxPage }))
-);
 const PublicFormPage = lazy(() => import('./pages/PublicFormPage.js').then((m) => ({ default: m.PublicFormPage })));
 const PublicBanAppealPage = lazy(() =>
   import('./pages/PublicBanAppealPage.js').then((m) => ({ default: m.PublicBanAppealPage }))
@@ -57,18 +54,12 @@ const SocialAlertsPage = lazy(() =>
 const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
 const VoicePage = lazy(() => import('./pages/plugins/VoicePage.js').then((m) => ({ default: m.VoicePage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
-const BirthdaysPage = lazy(() =>
-  import('./pages/plugins/BirthdaysPage.js').then((m) => ({ default: m.BirthdaysPage }))
-);
 const GiveawaysPage = lazy(() =>
   import('./pages/plugins/GiveawaysPage.js').then((m) => ({ default: m.GiveawaysPage }))
 );
-const EconomyPage = lazy(() => import('./pages/plugins/EconomyPage.js').then((m) => ({ default: m.EconomyPage })));
 const InviteTrackerPage = lazy(() =>
   import('./pages/plugins/InviteTrackerPage.js').then((m) => ({ default: m.InviteTrackerPage }))
 );
-const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage.js').then((m) => ({ default: m.LeaderboardPage })));
-const LevelsPage = lazy(() => import('./pages/plugins/LevelsPage.js').then((m) => ({ default: m.LevelsPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
 const MessageBuilderPage = lazy(() =>
   import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
@@ -83,10 +74,6 @@ const RecurringRemindersPage = lazy(() =>
   import('./pages/plugins/RecurringRemindersPage.js').then((m) => ({ default: m.RecurringRemindersPage }))
 );
 const ReportPage = lazy(() => import('./pages/plugins/ReportPage.js').then((m) => ({ default: m.ReportPage })));
-const RobloxPage = lazy(() => import('./pages/plugins/RobloxPage.js').then((m) => ({ default: m.RobloxPage })));
-const StarboardPage = lazy(() =>
-  import('./pages/plugins/StarboardPage.js').then((m) => ({ default: m.StarboardPage }))
-);
 const SuggestionsPage = lazy(() =>
   import('./pages/plugins/SuggestionsPage.js').then((m) => ({ default: m.SuggestionsPage }))
 );
@@ -109,10 +96,8 @@ export function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/servers" element={<ServersPage />} />
           <Route path="/docs" element={<DocsPage />} />
-          <Route path="/account/roblox" element={<AccountRobloxPage />} />
           <Route path="/forms/:formId" element={<PublicFormPage />} />
           <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
-          <Route path="/leaderboard/:guildId" element={<LeaderboardPage />} />
           <Route path="/verify/:token" element={<VerifyPage />} />
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
@@ -130,22 +115,17 @@ export function App() {
           <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
           <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
           <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
-          <Route path="/dashboard/:guildId/birthdays" element={<BirthdaysPage />} />
           <Route path="/dashboard/:guildId/giveaways" element={<GiveawaysPage />} />
-          <Route path="/dashboard/:guildId/economy" element={<EconomyPage />} />
           <Route path="/dashboard/:guildId/invite-tracker" element={<InviteTrackerPage />} />
-          <Route path="/dashboard/:guildId/levels" element={<LevelsPage />} />
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
           <Route path="/dashboard/:guildId/reaction-roles" element={<ReactionRolesPage />} />
           <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
           <Route path="/dashboard/:guildId/report" element={<ReportPage />} />
-          <Route path="/dashboard/:guildId/roblox" element={<RobloxPage />} />
           <Route path="/dashboard/:guildId/security" element={<SecurityPage />} />
           <Route path="/dashboard/:guildId/server-backup" element={<ServerBackupPage />} />
           <Route path="/dashboard/:guildId/social-alerts" element={<SocialAlertsPage />} />
-          <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
           <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
           <Route path="/dashboard/:guildId/tickets" element={<TicketsPage />} />
           <Route path="/dashboard/:guildId/voice" element={<VoicePage />} />

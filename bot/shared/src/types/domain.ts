@@ -343,21 +343,6 @@ export interface LoggingConfig {
   privateChannelLogs: PrivateChannelLogRule[];
 }
 
-export interface StarboardConfig {
-  channelId?: string;
-  emoji: string;
-  requiredReactions: number;
-  superReactionValue: number;
-  colorChoice: 'specific' | 'user_role' | 'bot_role' | 'random';
-  embedColor: string;
-  ignoredChannels: string[];
-  ignoredRoles: string[];
-  allowSelfStar: boolean;
-  showAttachments: boolean;
-  showReplyContext: boolean;
-  showNickname: boolean;
-}
-
 /** How an Image Card looks. Shared by every Plugin that draws one. */
 export interface ImageCardStyle {
   backgroundColor: string;
@@ -374,43 +359,11 @@ export interface WelcomeCard {
   style: ImageCardStyle;
 }
 
-export interface LevelReward {
-  id: string;
-  level: number;
-  roleId: string;
-}
-
-export interface LevelsConfig {
-  textXp: { enabled: boolean; min: number; max: number; cooldownSec: number };
-  voiceXp: { enabled: boolean; perMinute: number };
-  ignoredChannels: string[];
-  ignoredRoles: string[];
-  rewards: LevelReward[];
-  announce: {
-    where: 'off' | 'same' | 'channel' | 'dm';
-    channelId?: string | null;
-    message: MessagePayload;
-    showCard: boolean;
-  };
-  card: ImageCardStyle;
-  webLeaderboard: boolean;
-}
-
 export interface GiveawaysConfig {
   /** May run giveaways, besides moderators. */
   managerRoles: string[];
   dmWinners: boolean;
   color: string;
-}
-
-export interface BirthdaysConfig {
-  channelId?: string;
-  /** Given for 24 hours. */
-  roleId?: string;
-  /** When the day starts for the bot, on the clock of `timeZone`. */
-  hour: number;
-  timeZone: string;
-  message: MessagePayload;
 }
 
 export interface InviteTrackerConfig {
@@ -554,36 +507,6 @@ export interface ReportConfig {
   notifyReportersOnReview: boolean;
 }
 
-export interface RobloxBind {
-  id: string;
-  type: 'in_group' | 'group_ranks' | 'gamepass' | 'asset';
-  targetId: string;
-  ranks?: number[];
-  roleId: string;
-}
-
-export interface RobloxConfig {
-  verifiedRoleId?: string;
-  unverifiedRoleId?: string;
-  verificationChannelId?: string;
-  verificationLogChannelId?: string;
-  minAccountAgeDays: number;
-  dontChangeNicknames: boolean;
-  keepInSync: boolean;
-  promptMessage: MessagePayload;
-  promptButtonLabel: string;
-  logSettings: {
-    logVerified: boolean;
-    logTooNew: boolean;
-    logExcluded: boolean;
-    excludedAction: 'alert' | 'ban';
-    verifiedMessage: MessagePayload;
-    tooNewMessage: MessagePayload;
-    excludedMessage: MessagePayload;
-  };
-  binds: RobloxBind[];
-}
-
 export interface SecurityConfig {
   logChannelId?: string;
   /** Pinged with every alert. */
@@ -718,22 +641,3 @@ export type RbacCheckResult = {
   pageKey: DashboardPageKey;
   action: RbacAction;
 };
-
-export interface ShopItem {
-  id: string;
-  roleId?: string | null;
-  price: number;
-  /** 0 sells the role for good. */
-  hours: number;
-}
-
-export interface EconomyConfig {
-  dailyAmount: number;
-  chat: { enabled: boolean; min: number; max: number; cooldownSec: number };
-  perLevel: number;
-  transfers: boolean;
-  minAccountDays: number;
-  ignoredChannels: string[];
-  ignoredRoles: string[];
-  shop: ShopItem[];
-}

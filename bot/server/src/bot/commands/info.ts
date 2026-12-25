@@ -8,7 +8,6 @@ const CATEGORY_NAMES: Record<string, BotText> = {
   information: 'Information',
   moderation: 'Moderation',
   admin: 'Admin',
-  roblox: 'Roblox',
   utility: 'Utility',
 };
 
@@ -181,7 +180,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         }
       }
 
-      const categories = ['information', 'moderation', 'admin', 'roblox', 'utility'] as const;
+      const categories = ['information', 'moderation', 'admin', 'utility'] as const;
       const summary = categories
         .map((cat) => {
           const items = BUILT_IN_COMMANDS.filter((c) => c.category === cat).map((c) => shownName(c.name));

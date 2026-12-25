@@ -12,7 +12,6 @@ import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
 import { buildModerationForm, readModerationForm } from './moderationForm.js';
 import { handleGiveawayButton, isGiveawayButton } from './plugins/giveaways.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
-import { handleLeaderboardButton, isLeaderboardButton } from './plugins/levels.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
 import { handleReactionRoleButton, handleReactionRoleMenu, MENU_ID } from './plugins/reactionRoles.js';
 import {
@@ -22,7 +21,6 @@ import {
   needsReportForm,
   readReportForm,
 } from './plugins/reports.js';
-import { handleRobloxButton, handleRobloxForm, isRobloxPrompt } from './plugins/robloxPrompt.js';
 import {
   buildSuggestionForm,
   handleSuggestionInteraction,
@@ -40,7 +38,6 @@ const USER_MENU_COMMANDS: Record<string, string> = {
   'Mute User': 'mute',
   'View Modlogs': 'modlogs',
   'View Points': 'points',
-  'Update Roblox': 'update',
 };
 
 type PrivateRun = UserContextMenuCommandInteraction | MessageContextMenuCommandInteraction | ModalSubmitInteraction;
@@ -87,18 +84,15 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   }
   if (id.startsWith('nb_sug_')) return handleSuggestionInteraction(interaction);
   if (id.startsWith('nb_rep_')) return handleReportInteraction(interaction);
-  if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
   if (isVoiceId(id)) return handleVoiceInteraction(interaction);
   if (isGiveawayButton(id)) return handleGiveawayButton(interaction);
-  if (isLeaderboardButton(id)) return handleLeaderboardButton(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (!interaction.guild) return;
   if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
-  if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
   if (isTicketId(interaction.customId)) return handleTicketInteraction(interaction);
   if (isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);

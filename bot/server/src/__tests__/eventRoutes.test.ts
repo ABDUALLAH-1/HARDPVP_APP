@@ -65,9 +65,6 @@ vi.mock('../services/giveawayService.js', () => ({
   rerollGiveaway: async (...args: any[]) => (state.calls.push(['reroll', args[3]]), state.answer.reroll),
   cancelGiveaway: async () => state.answer.cancel ?? false,
 }));
-vi.mock('../services/birthdayService.js', () => ({
-  nextBirthdays: async () => [{ userId: USER, day: 25, month: 12 }],
-}));
 vi.mock('../services/inviteTracker.js', () => ({ topInviters: async () => [{ inviterId: USER, count: 7 }] }));
 
 const { registerEventRoutes } = await import('../api/routes/events.js');
@@ -117,7 +114,7 @@ const input = {
   winnerCount: 1,
   durationMs: 3_600_000,
   pingRoleId: null,
-  requirements: { roleIds: [], minLevel: 0, minAccountDays: 0 },
+  requirements: { roleIds: [], minAccountDays: 0 },
   bonusEntries: [],
 };
 
@@ -169,33 +166,28 @@ describe('the Giveaways page', () => {
   });
 });
 
-describe('Birthdays and Invite Tracker', () => {
-  it('show names, and say when NightBot cannot see invites', async () => {
-    expect((await call('GET', '/birthdays')).json().next).toEqual([{ userId: USER, name: 'Sara', day: 25, month: 12 }]);
+describe('Invite Tracker', () => {
+  it('shows names, and says when NightBot cannot see invites', async () => {
     expect((await call('GET', '/invite-tracker')).json()).toEqual({
       canSeeInvites: false,
       top: [{ userId: USER, name: 'Sara', count: 7 }],
     });
   });
 
-  it('are closed to members without access', async () => {
+  it('is closed to members without access', async () => {
     memberBits = 0n;
-    for (const url of ['/giveaways', '/birthdays', '/invite-tracker']) {
+    for (const url of ['/giveaways', '/invite-tracker']) {
       expect((await call('GET', url)).statusCode).toBe(403);
     }
     expect((await call('POST', '/giveaways', input)).statusCode).toBe(403);
     expect((await call('POST', '/giveaways/3/end')).statusCode).toBe(403);
   });
 
-  it('save only real settings', async () => {
-    expect((await call('PATCH', '/config/birthdays', { timeZone: 'Asia/Riyadh', hour: 8 })).statusCode).toBe(200);
-    expect((await call('PATCH', '/config/birthdays', { timeZone: 'Moon/Base' })).statusCode).toBe(400);
-    expect((await call('PATCH', '/config/birthdays', { hour: 24 })).statusCode).toBe(400);
-    expect((await call('PATCH', '/config/birthdays', { birthdaysDoneOn: 'x' })).statusCode).toBe(400);
+  it('saves only real settings', async () => {
     expect((await call('PATCH', '/config/inviteTracker', { minAccountDays: 14, logChannelId: null })).statusCode).toBe(
       200
     );
     expect((await call('PATCH', '/config/giveaways', { color: 'red' })).statusCode).toBe(400);
-    expect(state.updates).toHaveLength(2);
+    expect(state.updates).toHaveLength(1);
   });
 });

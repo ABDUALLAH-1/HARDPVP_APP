@@ -5,14 +5,11 @@ import type { z } from 'zod';
 import {
   AutoReplySchema,
   BanAppealConfigSchema,
-  BirthdaysConfigSchema,
   AutoPurgeSchema,
   CustomCommandSchema,
   GiveawaysConfigSchema,
-  EconomyConfigSchema,
   InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
-  LevelsConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
   SocialAlertsConfigSchema,
@@ -31,12 +28,7 @@ import {
   RecurringReminderModel,
   SavedMessageModel,
 } from '../../db/models/Automation.js';
-import {
-  RobloxExclusionModel,
-  RobloxLinkModel,
-  SuggestionColumnModel,
-  SuggestionModel,
-} from '../../db/models/Community.js';
+import { SuggestionColumnModel, SuggestionModel } from '../../db/models/Community.js';
 import { defaultSections } from '../../db/models/GuildConfig.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { computeNextRecurringRun, type RecurringIntervalUnit } from '../../scheduler/taskScheduler.js';
@@ -45,22 +37,11 @@ import { createCommandExport, resolveCommandExport } from '../../services/export
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { panelButtonRows, panelMenuRow, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
-import { postRobloxPrompt } from '../../bot/plugins/robloxPrompt.js';
-import { searchRobloxUsers } from '../../services/robloxService.js';
-import { syncMemberEverywhere } from '../../services/robloxSync.js';
-import {
-  cancelVerification,
-  confirmVerification,
-  getPendingVerification,
-  startVerification,
-  VERIFICATION_TTL_MS,
-} from '../../services/robloxVerification.js';
 import { DEFAULT_COLUMNS } from '../../i18n/defaultTexts.js';
 import { tr } from '../../i18n/index.js';
 import { isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
-import { requireAuth, requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
-import { createRateLimiter } from '../rateLimit.js';
+import { requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import {
   applySectionPatch,
   containsMongoOperators,
@@ -80,19 +61,14 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   autoPunish: 'auto-punish',
   autoSlowmode: 'auto-slowmode',
   banAppeal: 'ban-appeal',
-  birthdays: 'birthdays',
   giveaways: 'giveaways',
-  economy: 'economy',
   inviteTracker: 'invite-tracker',
   joinVerification: 'join-verification',
-  levels: 'levels',
   logging: 'logging',
   moderation: 'moderation',
   report: 'report',
-  roblox: 'roblox',
   security: 'security',
   socialAlerts: 'social-alerts',
-  starboard: 'starboard',
   suggestions: 'suggestions',
   tickets: 'tickets',
   voice: 'voice',
@@ -102,12 +78,9 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
 /** Sections whose values are checked in full, not only by type. */
 const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
-  birthdays: BirthdaysConfigSchema,
   giveaways: GiveawaysConfigSchema,
-  economy: EconomyConfigSchema,
   inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
-  levels: LevelsConfigSchema,
   security: SecurityConfigSchema,
   socialAlerts: SocialAlertsConfigSchema,
   tickets: TicketsConfigSchema,
@@ -235,8 +208,6 @@ async function slashProblem(
 }
 
 export async function registerPluginRoutes(app: FastifyInstance, discordClient: Client) {
-  const verifyLimiter = createRateLimiter('roblox-verify', 10, 60_000);
-
   // 1. Generic section config GET & PATCH across all configurable plugins
   app.get(
     '/api/v1/guilds/:guildId/config/:section',
@@ -312,7 +283,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         }
       }
 
-      // Autoroles, Roblox binds, form/suggestion role actions etc. must not hand out roles above the editor.
+      // Autoroles, form/suggestion role actions etc. must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
 
       if (section === 'welcome' && body.messages !== undefined) {
@@ -328,7 +299,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       await log(
         req,
         `Updated settings of "${pluginNameOf(section)}"`,
-        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification', 'levels', 'economy'].includes(section)
+        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification'].includes(section)
       );
 
       return { section, data: (updated as unknown as Record<string, unknown>)[section] };
@@ -931,118 +902,4 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       return { suggestion: updated };
     }
   );
-
-  // 9. Roblox Exclusions & Global Account Linking
-  app.get(
-    '/api/v1/guilds/:guildId/roblox/exclusions',
-    { preHandler: [requireGuildRbac(discordClient, 'roblox', 'view')] },
-    async (req) => ({
-      exclusions: await RobloxExclusionModel.find({ guildId: (req.params as { guildId: string }).guildId }).lean(),
-    })
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/roblox/exclusions',
-    { preHandler: [requireGuildRbac(discordClient, 'roblox', 'create')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const { robloxUserId, robloxUsername, reason } = (req.body ?? {}) as {
-        robloxUserId?: unknown;
-        robloxUsername?: unknown;
-        reason?: unknown;
-      };
-      if (typeof robloxUserId !== 'number' || !Number.isSafeInteger(robloxUserId) || robloxUserId <= 0) {
-        return badRequest(reply, 'VALIDATION_ERROR', 'robloxUserId must be a positive number.');
-      }
-      if (typeof robloxUsername !== 'string' || !robloxUsername.trim() || robloxUsername.length > 50) {
-        return badRequest(reply, 'VALIDATION_ERROR', 'robloxUsername must be 1-50 characters.');
-      }
-      const cleanReason = typeof reason === 'string' ? reason.slice(0, 500) : '';
-      const doc = await RobloxExclusionModel.findOneAndUpdate(
-        { guildId, robloxUserId },
-        { guildId, robloxUserId, robloxUsername: robloxUsername.trim(), reason: cleanReason },
-        { upsert: true, returnDocument: 'after' }
-      ).lean();
-      await log(req, `Excluded Roblox user ${robloxUsername.trim()} (${robloxUserId})`);
-      return { exclusion: doc };
-    }
-  );
-
-  app.delete(
-    '/api/v1/guilds/:guildId/roblox/exclusions/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'roblox', 'delete')] },
-    async (req) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      await RobloxExclusionModel.deleteOne({ _id: id, guildId });
-      return { ok: true };
-    }
-  );
-
-  app.get('/api/v1/roblox/account', { preHandler: [requireAuth] }, async (req) => {
-    const link = await RobloxLinkModel.findOne({ discordUserId: req.authUser!.userId }).lean();
-    return { link, pendingCode: getPendingVerification(req.authUser!.userId)?.code ?? null };
-  });
-
-  app.post(
-    '/api/v1/guilds/:guildId/roblox/prompt',
-    { preHandler: [requireGuildRbac(discordClient, 'roblox', 'edit')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const guild = discordClient.guilds.cache.get(guildId)!;
-      const cfg = req.guildConfig!.roblox;
-      const channel = cfg.verificationChannelId
-        ? await guild.channels.fetch(cfg.verificationChannelId).catch(() => null)
-        : null;
-      if (!channel?.isTextBased() || channel.isDMBased()) {
-        return badRequest(reply, 'INVALID_CHANNEL', 'Pick and save a prompt channel first.');
-      }
-      try {
-        await postRobloxPrompt(guild, channel, req.guildConfig!);
-      } catch {
-        return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
-      }
-      await log(req, 'Posted the Roblox verification message');
-      return { ok: true };
-    }
-  );
-
-  app.get('/api/v1/roblox/search', { preHandler: [requireAuth, verifyLimiter] }, async (req) => {
-    const { q } = req.query as { q?: string };
-    return { results: typeof q === 'string' && q.trim() ? await searchRobloxUsers(q.trim().slice(0, 50)) : [] };
-  });
-
-  app.post('/api/v1/roblox/verify/start', { preHandler: [requireAuth, verifyLimiter] }, async (req, reply) => {
-    const { username } = (req.body ?? {}) as { username?: unknown };
-    if (typeof username !== 'string' || !username.trim() || username.length > 50) {
-      return reply.code(400).send({ error: 'MISSING_USERNAME' });
-    }
-    const started = await startVerification(req.authUser!.userId, username);
-    if (!started.ok) {
-      return started.error === 'NOT_FOUND'
-        ? reply.code(404).send({ error: 'ROBLOX_USER_NOT_FOUND' })
-        : reply.code(503).send({ error: 'TRY_AGAIN_LATER' });
-    }
-    return { code: started.code, profile: started.profile, expiresInSec: VERIFICATION_TTL_MS / 1000 };
-  });
-
-  app.post('/api/v1/roblox/verify/confirm', { preHandler: [requireAuth, verifyLimiter] }, async (req, reply) => {
-    const userId = req.authUser!.userId;
-    const result = await confirmVerification(userId);
-    if (!result.ok) {
-      return result.error === 'CODE_NOT_FOUND'
-        ? reply.code(400).send({ error: 'CODE_NOT_FOUND_IN_BIO', code: result.code })
-        : reply.code(400).send({ error: 'NO_PENDING_VERIFICATION' });
-    }
-    // Discord and Roblox can be slow; the page should not wait for every shared server.
-    void syncMemberEverywhere(discordClient, userId).catch((err) =>
-      console.error('[NightBot] Roblox sync after website verification failed:', err)
-    );
-    return { link: result.link };
-  });
-
-  app.delete('/api/v1/roblox/account', { preHandler: [requireAuth] }, async (req) => {
-    await RobloxLinkModel.deleteOne({ discordUserId: req.authUser!.userId });
-    cancelVerification(req.authUser!.userId);
-    return { ok: true };
-  });
 }
