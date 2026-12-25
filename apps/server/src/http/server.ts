@@ -11,6 +11,7 @@ import type { Connection } from '../services/sockets.ts';
 import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
 import { downloadUrl, page, privacyPage, resultPage, termsPage, wordmark } from './pages.ts';
+import { prototypeFile, prototypePage } from './prototype/index.ts';
 
 const HEARTBEAT_MS = 25_000;
 const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
@@ -78,6 +79,17 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       const { type, body } = build();
       return reply.header('content-type', type).send(body);
     });
+  // PROTOTYPE, throwaway: `/?variant=A`, B or C shows a new design of the website. Remove with ./prototype.
+  if (backend.config.DEV_LOGIN) {
+    app.addHook('onRequest', async (request, reply) => {
+      const url = new URL(request.raw.url!, 'http://localhost');
+      if (url.pathname === '/' && url.searchParams.has('variant')) {
+        return reply.type('text/html; charset=utf-8').send(prototypePage({ status: backend.status(), links: backend.links, base: '' }));
+      }
+      const file = url.pathname.startsWith('/prototype/') ? await prototypeFile(url.pathname.slice(11)) : null;
+      if (file) return reply.type(file.type).send(file.body);
+    });
+  }
   site('/', () => html(page(backend.status(), backend.links)));
   site('/privacy', () => html(privacyPage(backend.links)));
   site('/terms', () => html(termsPage(backend.links)));
