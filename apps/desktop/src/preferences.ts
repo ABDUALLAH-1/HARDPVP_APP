@@ -12,9 +12,7 @@ export interface Preferences {
   soundVolume: number;
   hudScale: number;
   hudTop: number;
-  /** How solid panels are over the game, 0 to 1. */
-  panelStrength: number;
-  /** The game keeps the keyboard while a panel is open. */
+  /** The game keeps the keyboard while something is open. */
   keepPlaying: boolean;
   showHud: boolean;
   showFeed: boolean;
@@ -34,7 +32,6 @@ const defaults: Preferences = {
   soundVolume: 0.6,
   hudScale: 1,
   hudTop: 12,
-  panelStrength: 0.7,
   keepPlaying: true,
   showHud: true,
   showFeed: true,

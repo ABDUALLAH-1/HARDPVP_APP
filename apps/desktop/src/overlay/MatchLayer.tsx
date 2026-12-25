@@ -48,26 +48,31 @@ function Accept({ match: m }: { match: MatchView }) {
   const left = Math.max(0, m.endsAt! - now);
   const team = (side: 'us' | 'them', players: MatchPlayerView[]) => (
     <div className={`half ${side}`}>
+      <div className={`line-up of${players.length}`}>
         {players.map((p) => {
           // Opponents stay a secret until they accept, so nobody can dodge a player they dislike.
           const secret = side === 'them' && !p.accepted;
           return (
             <div key={`${p.id}${secret}`} className={p.accepted ? (secret ? '' : 'land') : 'unready'}>
-              <Body src={p.bodyUrl} height="9rem" hidden={secret} />
+              <Body src={p.bodyUrl} height="30em" hidden={secret} />
               {secret ? <strong className="soft">Not ready yet</strong> : <PlayerName player={p} center />}
             </div>
           );
         })}
+      </div>
     </div>
   );
   return (
-    <div className="drop found" role="alertdialog" aria-label="Match found">
+    <div className="found" role="alertdialog" aria-label="Match found">
       {team('us', inTheMiddle(teamOf(m, m.yourTeam), (p) => p.id === myId))}
-      <div className="call">
-        <span className="verdict land">Match found</span>
-        <span className="soft">
+      {team('them', teamOf(m, theirsOf(m)))}
+      <div className="head land">
+        <span className="verdict">Match found</span>
+        <span>
           {m.mode} {m.ranked ? 'ranked' : 'unranked'}
         </span>
+      </div>
+      <div className="foot">
         {mine ? (
           <strong className="num">
             {ready} of {m.players.length} players are ready
@@ -77,11 +82,10 @@ function Accept({ match: m }: { match: MatchView }) {
             Press <span className="key">{menuKey}</span> to accept
           </div>
         )}
-        <div className="meter" style={{ width: '100%' }}>
+        <div className="meter" style={{ width: '26rem' }}>
           <i style={{ transform: `scaleX(${left / total.current})` }} />
         </div>
       </div>
-      {team('them', teamOf(m, theirsOf(m)))}
     </div>
   );
 }
@@ -91,19 +95,13 @@ function Accept({ match: m }: { match: MatchView }) {
 function Vote({ match: m }: { match: MatchView }) {
   const now = useNow(200);
   const vote = m.vote!;
-  const { menuKey } = usePreferences();
   const myId = useApp((s) => s.me?.id) ?? '';
   const left = Math.max(0, Math.ceil((m.endsAt! - now) / 1000));
   return (
-    <div className="drop glass">
-      <div className="row" style={{ gap: '1.2rem' }}>
-        <span className="score" style={{ fontSize: '2.2rem', minWidth: '1.4em', textAlign: 'right' }} aria-label={`${left} seconds left`}>
-          {left}
-        </span>
-        <div>
-          <h2>Pick a map</h2>
-          <p className="soft">Each side picks one, then one of the two is drawn.</p>
-        </div>
+    <div className="stage" style={{ background: 'rgba(0,0,0,.9)' }}>
+      <div style={{ textAlign: 'center' }}>
+        <h1>Pick a map</h1>
+        <p className="soft">Each side picks one, then one of the two is drawn. You play the whole match on it.</p>
       </div>
       <div className="arenas" data-panel>
         {vote.options.map((a) => (
@@ -119,16 +117,16 @@ function Vote({ match: m }: { match: MatchView }) {
               {m.players
                 .filter((p) => vote.picks[p.id] === a.id)
                 .map((p) => (
-                  <Avatar key={p.id} src={p.avatarUrl} name={p.name} size="1.4rem" leaning />
+                  <Avatar key={p.id} src={p.avatarUrl} name={p.name} size="1.9rem" leaning />
                 ))}
             </span>
             <span className="name">{a.name}</span>
           </button>
         ))}
       </div>
-      <p className="faint">
-        In first person, press <span className="key">{menuKey}</span> to free your mouse.
-      </p>
+      <span className="score" style={{ fontSize: '2.8rem' }} aria-label={`${left} seconds left`}>
+        {left}
+      </span>
     </div>
   );
 }
@@ -137,8 +135,8 @@ function Vote({ match: m }: { match: MatchView }) {
 
 function Transition({ match: m }: { match: MatchView }) {
   const now = useNow(100);
-  const counting = m.blackoutAt !== null && now >= m.blackoutAt;
-  if (counting) return <Countdown match={m} now={now} />;
+  const black = m.blackoutAt !== null && now >= m.blackoutAt;
+  if (black) return <Countdown match={m} now={now} />;
   return m.rounds.length > 0 || m.replaying ? <RoundEnd match={m} /> : <Drawn match={m} />;
 }
 
@@ -163,8 +161,8 @@ function Drawn({ match: m }: { match: MatchView }) {
   const chosen = settled ? m.arena?.id : picks[lit];
   const options = m.vote?.options ?? (m.arena ? [m.arena] : []);
   return (
-    <div className="drop glass">
-      <h2>{settled ? m.arena?.name : 'Drawing the map'}</h2>
+    <div className="stage" style={{ background: 'rgba(0,0,0,.9)' }}>
+      <h1>{settled ? m.arena?.name : 'Drawing the map'}</h1>
       <div className="arenas">
         {options.map((a) => (
           <div
@@ -197,8 +195,8 @@ function RoundEnd({ match: m }: { match: MatchView }) {
   const replay = m.replaying;
   const name = (id: string) => m.players.find((p) => p.id === id)?.name ?? '';
   return (
-    <div className="drop glass">
-      <h1 className={`land ${won && !replay ? 'brand-text' : ''}`}>
+    <div className="band">
+      <h1 className={`land ${won && !replay ? 'brand-text' : ''}`} style={{ fontSize: '3rem' }}>
         {replay ? 'This round is played again' : won ? 'Round won' : 'Round lost'}
       </h1>
       <Tally match={m} />
@@ -224,7 +222,7 @@ function Countdown({ match: m, now }: { match: MatchView; now: number }) {
     last.current = left;
   }, [left]);
   return (
-    <div className="drop glass" role="timer">
+    <div className="stage solid" role="timer">
       <div className="versus">
         <Corner players={teamOf(m, m.yourTeam)} match={m} />
         <span key={left} className="score count land">
@@ -232,7 +230,7 @@ function Countdown({ match: m, now }: { match: MatchView; now: number }) {
         </span>
         <Corner players={teamOf(m, theirsOf(m))} match={m} />
       </div>
-      <div className="row" style={{ gap: '1rem' }}>
+      <div className="stack" style={{ justifyItems: 'center' }}>
         <Pips match={m} />
         <p className="soft">
           Round {m.round} on {m.arena?.name}
@@ -247,12 +245,12 @@ function Corner({ players, match }: { players: MatchPlayerView[]; match: MatchVi
     <div className="corner">
       {players.map((p) => (
         <div className="row" key={p.id} style={{ opacity: p.forfeited ? 0.35 : 1 }}>
-          <Avatar src={p.avatarUrl} name={p.name} size="2.4rem" leaning />
+          <Avatar src={p.avatarUrl} name={p.name} size="4.4rem" leaning />
           <span>
             <PlayerName player={p} />
-            {p.forfeited && <span className="soft">Left the match</span>}
+            <span className="soft">{p.forfeited ? 'Left the match' : p.ranks[ladderOf(match.mode)].label}</span>
           </span>
-          <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="2.9rem" named />
+          <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="4.4rem" />
         </div>
       ))}
     </div>
@@ -354,7 +352,6 @@ function Result({ match: m }: { match: MatchView }) {
     void: 'The match was cancelled. Nobody won or lost any rank.',
   }[result?.reason ?? 'void'];
 
-  const { menuKey } = usePreferences();
   const best = result?.mvpId;
   // The best player stands in the middle, or whoever killed most when the best one was an opponent.
   const ranking = teamOf(m, m.yourTeam).sort((a, b) => Number(b.id === best) - Number(a.id === best) || b.kills - a.kills);
@@ -363,19 +360,21 @@ function Result({ match: m }: { match: MatchView }) {
 
   return (
     <div data-panel className={`result ${cancelled ? 'cancelled' : won ? 'won' : 'lost'}`}>
-      <header className="row between">
-        <span className="headline land">{cancelled ? 'Cancelled' : won ? 'Victory' : 'Defeat'}</span>
-        <Tally match={m} />
-      </header>
-      <div className="line-up">
+      <span className="headline land">{cancelled ? 'Cancelled' : won ? 'Victory' : 'Defeat'}</span>
+      <div className={`line-up of${team.length}`}>
         {team.map((p) => (
           <div key={p.id} className={p === first ? 'first' : ''}>
-            <Body src={p.bodyUrl} height={p === first ? '13rem' : '11rem'} />
+            <Body src={p.bodyUrl} height={p === first ? '34em' : '27em'} />
             <div className="deeds">
               {p.id === best && <BestPlayer />}
               <PlayerName player={p} center />
-              <span className="score" style={{ fontSize: '1.25rem' }} aria-label={`${p.kills} kills, ${p.deaths} deaths`}>
-                {p.kills} / {p.deaths}
+              <span className="row num">
+                <span>
+                  <b className="score">{p.kills}</b> {p.kills === 1 ? 'kill' : 'kills'}
+                </span>
+                <span>
+                  <b className="score">{p.deaths}</b> {p.deaths === 1 ? 'death' : 'deaths'}
+                </span>
               </span>
               {p.forfeited ? <span className="alarm">Left the match</span> : <Moved move={result?.moves[p.id]} />}
             </div>
@@ -383,6 +382,7 @@ function Result({ match: m }: { match: MatchView }) {
         ))}
       </div>
       <aside>
+        <Tally match={m} />
         {why && <p className="soft">{why}</p>}
         {move && <RankMove {...move} />}
         <div>
@@ -392,7 +392,7 @@ function Result({ match: m }: { match: MatchView }) {
               .sort((a, b) => b.kills - a.kills)
               .map((p) => (
                 <div className="person" key={p.id}>
-                  <Avatar src={p.avatarUrl} name={p.name} size="1.9rem" />
+                  <Avatar src={p.avatarUrl} name={p.name} />
                   <span className="grow">
                     <PlayerName player={p} />
                     {p.forfeited && <span className="alarm">Left the match</span>}
@@ -406,9 +406,9 @@ function Result({ match: m }: { match: MatchView }) {
           </div>
         </div>
         <div className="row">
-          {leader && <Action size="small" onClick={() => void again()}>Search again</Action>}
-          <Quiet onClick={() => void close()} style={{ minHeight: '2.35rem' }}>
-            Close <span className="key">{menuKey}</span>
+          {leader && <Action onClick={() => void again()}>Search again</Action>}
+          <Quiet onClick={() => void close()} style={{ minHeight: '3.25rem', padding: '0 1.6rem' }}>
+            Close
           </Quiet>
         </div>
       </aside>
@@ -427,12 +427,12 @@ function Moved({ move }: { move: { bars: number; to: Rank } | undefined }) {
   if (!move) return null;
   return (
     <span className="row soft" style={{ gap: '.5rem' }}>
-      <RankIcon rank={move.to} size="1.9rem" /> {move.to.label}
+      <RankIcon rank={move.to} size="2.8em" /> {move.to.label}
     </span>
   );
 }
 
-/** Starts on the rank before the match, then moves to the new one. A new level gets the whole panel first. */
+/** Starts on the rank before the match, then moves to the new one. A new level gets the whole screen first. */
 function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
   const [step, setStep] = useState<'before' | 'level' | 'after'>('before');
   const up = promotion(from, to);
@@ -455,13 +455,13 @@ function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
       {step === 'level' && <NewLevel rank={to} first={from.level === null} onSkip={() => setStep('after')} />}
       <div className="row" style={{ gap: '1.2rem' }}>
         <span key={shown.label} className={moved && up ? 'land' : ''}>
-          <RankIcon rank={shown} size="4.2rem" />
+          <RankIcon rank={shown} size="6.5rem" />
         </span>
         <div className="grow stack" style={{ gap: '.5rem' }}>
           <div className="row between">
-            <strong style={{ fontSize: '1.3rem', lineHeight: 1.1 }}>{shown.label}</strong>
+            <strong style={{ fontSize: '1.6rem', lineHeight: 1.1 }}>{shown.label}</strong>
             {to.placementsLeft === 0 && from.placementsLeft === 0 && (
-              <span className="score" style={{ fontSize: '1.1rem' }}>
+              <span className="score" style={{ fontSize: '1.3rem' }}>
                 {bars === 0 ? 'No bar lost' : barsText(bars)}
               </span>
             )}
@@ -481,10 +481,10 @@ function NewLevel({ rank, first, onSkip }: { rank: Rank; first: boolean; onSkip:
       <i />
       <i />
       <span className="icon">
-        <RankIcon rank={rank} size="10rem" />
+        <RankIcon rank={rank} size="24rem" />
       </span>
       <strong className="verdict">{rank.label}</strong>
-      <span>
+      <span style={{ fontSize: '1.25rem' }}>
         {first ? 'Your first rank' : rank.level === 'hardinet' ? 'You are one of the best ten' : 'You reached a new level'}
       </span>
     </div>

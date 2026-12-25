@@ -27,8 +27,6 @@ pub struct Reach {
     panels: Vec<[i32; 4]>,
     /// The overlay needs the keyboard, normally because the player is writing something.
     keyboard: bool,
-    /// The player opened something to use. In first person the game holds the mouse and has to let go of it.
-    opened: bool,
 }
 
 impl Reach {
@@ -269,7 +267,7 @@ mod platform {
                 .filter(|game| front == *game || front == self.overlay);
             let corner = self.area.filter(|_| game.is_some());
 
-            let opened = reach.opened && corner.is_some();
+            let opened = !reach.panels.is_empty() && corner.is_some();
             if opened != self.opened {
                 self.opened = opened;
                 self.mouse_held = opened && self.game.is_some_and(holds_mouse);

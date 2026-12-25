@@ -20,8 +20,6 @@ export interface Reach {
   panels: [number, number, number, number][];
   /** The overlay needs the keyboard, normally because the player is writing something. */
   keyboard: boolean;
-  /** The player opened something to use, so in first person the game has to let go of the mouse. */
-  opened: boolean;
 }
 
 /** What the app needs from the computer it runs on. */

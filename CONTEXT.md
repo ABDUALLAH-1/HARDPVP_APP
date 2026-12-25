@@ -53,7 +53,7 @@ One fight within a Match. It ends when every member of one Team is dead.
 _Avoid_: Match, set
 
 **Round Transition**:
-The gap between two Rounds in which Players are healed and returned to their Spawn Slots.
+The blacked-out gap between two Rounds in which Players are healed and returned to their Spawn Slots.
 _Avoid_: Loading, intermission
 
 **Ranked Match**:

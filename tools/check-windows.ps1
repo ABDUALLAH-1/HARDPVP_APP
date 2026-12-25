@@ -126,11 +126,11 @@ $middle = New-Object W+POINT; $middle.X = 500; $middle.Y = 400
 Check 'the game is what the mouse hits' ([W]::GetAncestor([W]::WindowFromPoint($middle), 2) -eq $gameWindow)
 Check 'the game keeps the focus' ([W]::GetForegroundWindow() -eq $gameWindow)
 
-# Where things are in the menu, from the sizes in styles.css: one rem is 12.5 pixels in a game this small.
+# Where things are in the menu, from the sizes in styles.css: one rem is 12 pixels in a game this small.
 $client = (Area $gameWindow).Split(',') | ForEach-Object { [int]$_ }
-$menuTop = [int](($client[3] - 422) / 2)
-function At([int]$x, [int]$y) { return ($client[0] + $x), ($client[1] + $menuTop + $y) }
-$friends = At 314 402; $search = At 485 33; $beside = At 800 200
+$menuTop = [int](($client[3] - 534) / 2); $menuLeft = [int](($client[2] - 816) / 2)
+function At([int]$x, [int]$y) { return ($client[0] + $menuLeft + $x), ($client[1] + $menuTop + $y) }
+$friends = At 408 505; $search = At 661 39; $beside = At -45 200
 $log = "$standIn.log"
 function Since([scriptblock]$do) { $from = @(Get-Content $log -ErrorAction SilentlyContinue).Count; & $do | Out-Null; Start-Sleep -Milliseconds 500; return (@(Get-Content $log -ErrorAction SilentlyContinue) | Select-Object -Skip $from) -join ', ' }
 
