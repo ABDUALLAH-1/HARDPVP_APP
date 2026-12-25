@@ -26,13 +26,15 @@ interface HeldMember {
 interface SecurityStatus {
   isOwner: boolean;
   antiNuke: AntiNukeConfig;
+  originalAntiNuke: AntiNukeConfig;
   health: { missingPermissions: string[]; rolesOutOfReach: string[] };
   quarantined: HeldMember[];
 }
 
 export function SecurityPage() {
   const { guildId } = useParams();
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<SecurityConfig>('security');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<SecurityConfig>('security');
   const [status, setStatus] = useState<SecurityStatus | null>(null);
   const [antiNuke, setAntiNuke] = useState<AntiNukeConfig | null>(null);
   const [savingNuke, setSavingNuke] = useState(false);
@@ -89,7 +91,13 @@ export function SecurityPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="security" />
+      <PluginHeader
+        pluginId="security"
+        onShowOriginal={async () => {
+          await showOriginal();
+          if (status?.isOwner) setAntiNuke(status.originalAntiNuke);
+        }}
+      />
       {loading || !data || !status || !antiNuke ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Security...')}</p>
       ) : (

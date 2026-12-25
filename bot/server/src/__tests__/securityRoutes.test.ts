@@ -223,7 +223,7 @@ describe('the public check page', () => {
 
   it('shows the server, and nothing for a link that is not ours', async () => {
     const call = await app();
-    expect((await call('GET', link())).body).toMatchObject({ guild: { name: 'Town' }, passed: false, language: 'en' });
+    expect((await call('GET', link())).body).toMatchObject({ guild: { name: 'Town' }, passed: false, language: 'ar' });
     expect((await call('GET', '/api/v1/portal/verify/abc.def')).body.error).toBe('LINK_NOT_VALID');
     member = null;
     expect((await call('GET', link())).body.error).toBe('NOT_IN_SERVER');

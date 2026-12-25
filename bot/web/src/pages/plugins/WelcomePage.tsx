@@ -57,7 +57,8 @@ function WelcomeCardEditor({ card, onChange }: { card?: WelcomeCard; onChange: (
 }
 
 export function WelcomePage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<WelcomeConfig>('welcome');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<WelcomeConfig>('welcome');
 
   const addMessage = () => {
     if (!data) return;
@@ -83,7 +84,7 @@ export function WelcomePage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="welcome" />
+      <PluginHeader pluginId="welcome" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Welcome settings...')}</p>
       ) : (

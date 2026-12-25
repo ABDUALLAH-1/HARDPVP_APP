@@ -141,7 +141,7 @@ export const GuildCoreSettingsSchema = z.object({
   restrictSayToMods: z.boolean().default(true),
   useDiscordReply: z.boolean().default(false),
   respondWithEmbeds: z.boolean().default(false),
-  language: z.enum(['en', 'ar']).default('en'),
+  language: z.enum(['en', 'ar']).default('ar'),
   botProfile: z
     .object({
       nickname: z.string().max(32).default(''),

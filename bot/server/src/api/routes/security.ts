@@ -21,6 +21,7 @@ import { ServerBackupModel } from '../../db/models/Security.js';
 import { checkTurnstile, isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { readVerificationToken } from '../../services/verificationLink.js';
+import { originalSettings } from '../../setup/wire.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
 
@@ -85,6 +86,7 @@ export async function registerSecurityRoutes(app: FastifyInstance, discordClient
     return {
       isOwner,
       antiNuke: req.guildConfig!.antiNuke,
+      originalAntiNuke: originalSettings(req.guildConfig!).antiNuke,
       health: securityHealth(guild),
       quarantined: held.map((q) => ({
         userId: q.userId,

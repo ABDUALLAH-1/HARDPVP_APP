@@ -47,5 +47,11 @@ export function useSectionConfig<T extends object>(section: string) {
 
   const reset = () => setData(saved);
 
-  return { guildId, data, setData, loading, saving, dirty, save, reset };
+  /** Fills the page with the settings RockHard Bot arrived with. Nothing changes until it is saved. */
+  const showOriginal = async () => {
+    const res = await apiFetch<{ data: T }>(`/api/v1/guilds/${guildId}/config/${section}/original`).catch(() => null);
+    if (res) setData(res.data);
+  };
+
+  return { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal };
 }

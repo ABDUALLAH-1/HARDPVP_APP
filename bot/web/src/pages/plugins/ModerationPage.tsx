@@ -12,7 +12,8 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx } from '../../i18n/tx.js';
 
 export function ModerationPage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<ModerationConfig>('moderation');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<ModerationConfig>('moderation');
   const [shortcut, setShortcut] = useState('');
   const [reason, setReason] = useState('');
 
@@ -28,7 +29,7 @@ export function ModerationPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="moderation" />
+      <PluginHeader pluginId="moderation" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Moderation settings...')}</p>
       ) : (

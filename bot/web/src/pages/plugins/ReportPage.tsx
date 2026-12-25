@@ -12,11 +12,11 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx } from '../../i18n/tx.js';
 
 export function ReportPage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<ReportConfig>('report');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } = useSectionConfig<ReportConfig>('report');
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="report" />
+      <PluginHeader pluginId="report" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Report configuration...')}</p>
       ) : (

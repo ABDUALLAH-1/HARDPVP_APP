@@ -19,7 +19,8 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx, txListed, txWord } from '../../i18n/tx.js';
 
 export function AutomodPage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<AutomodConfig>('automod');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<AutomodConfig>('automod');
   const [editingKey, setEditingKey] = useState<AutomodFilterKey | null>(null);
 
   const updateFilter = (key: AutomodFilterKey, patch: Partial<AutomodFilterConfig>) => {
@@ -37,7 +38,7 @@ export function AutomodPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="automod" />
+      <PluginHeader pluginId="automod" onShowOriginal={showOriginal} />
 
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Automod configuration...')}</p>

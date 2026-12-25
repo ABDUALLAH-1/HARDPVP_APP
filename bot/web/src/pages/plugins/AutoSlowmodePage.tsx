@@ -11,7 +11,7 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx } from '../../i18n/tx.js';
 
 export function AutoSlowmodePage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<{
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } = useSectionConfig<{
     channels: AutoSlowmodeManagedChannel[];
   }>('autoSlowmode');
 
@@ -36,7 +36,7 @@ export function AutoSlowmodePage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="auto-slowmode" />
+      <PluginHeader pluginId="auto-slowmode" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Slowmode...')}</p>
       ) : (

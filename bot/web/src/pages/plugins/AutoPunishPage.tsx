@@ -10,7 +10,8 @@ import { useSectionConfig } from './useSectionConfig.js';
 import { tx, txWord } from '../../i18n/tx.js';
 
 export function AutoPunishPage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<AutoPunishConfig>('autoPunish');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<AutoPunishConfig>('autoPunish');
 
   const addRule = () => {
     if (!data) return;
@@ -28,7 +29,7 @@ export function AutoPunishPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="auto-punish" />
+      <PluginHeader pluginId="auto-punish" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Punish...')}</p>
       ) : (

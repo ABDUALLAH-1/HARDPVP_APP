@@ -12,6 +12,7 @@ import { languageOf } from '../../i18n/index.js';
 import { applyBotGuildProfile } from '../../services/botProfileService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
+import { originalSettings } from '../../setup/wire.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 import { containsMongoOperators, isPlainObject, isSnowflake, isSnowflakeArray, isStringArray } from '../validation.js';
 
@@ -37,6 +38,15 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
       dashboardPermissions: req.guildConfig!.dashboardPermissions,
       enabledPlugins: req.guildConfig!.enabledPlugins,
     })
+  );
+
+  app.get(
+    '/api/v1/guilds/:guildId/settings/original',
+    { preHandler: [requireGuildRbac(discordClient, 'settings', 'view')] },
+    async (req) => {
+      const { core, dashboardPermissions } = originalSettings(req.guildConfig!);
+      return { core, dashboardPermissions };
+    }
   );
 
   app.patch(

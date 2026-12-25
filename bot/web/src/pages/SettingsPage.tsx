@@ -48,6 +48,15 @@ export function SettingsPage() {
     });
   }, [guildId]);
 
+  const showOriginal = async () => {
+    const res = await apiFetch<{ core: GuildCoreSettings; dashboardPermissions: DashboardPermissionsConfig }>(
+      `/api/v1/guilds/${guildId}/settings/original`
+    ).catch(() => null);
+    if (!res) return;
+    setCore(res.core);
+    setRbac(res.dashboardPermissions);
+  };
+
   const dirty =
     JSON.stringify(core) !== JSON.stringify(savedCore) || JSON.stringify(rbac) !== JSON.stringify(savedRbac);
 
@@ -99,7 +108,7 @@ export function SettingsPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="settings" />
+      <PluginHeader pluginId="settings" onShowOriginal={showOriginal} />
 
       {!core || !rbac ? (
         <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>

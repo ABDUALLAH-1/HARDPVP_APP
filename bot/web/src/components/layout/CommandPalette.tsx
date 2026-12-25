@@ -69,6 +69,13 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         path: activeGuildId ? `${base}/settings` : '/dashboard',
       },
       {
+        id: 'set-setup',
+        group: 'settings',
+        title: tx('Setup'),
+        subtitle: tx('Pick or make the channels and roles RockHard Bot uses'),
+        path: activeGuildId ? `${base}/setup` : '/dashboard',
+      },
+      {
         id: 'set-commands',
         group: 'settings',
         title: t('nav.commands'),

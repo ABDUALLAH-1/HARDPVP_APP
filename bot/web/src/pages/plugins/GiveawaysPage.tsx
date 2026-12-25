@@ -348,13 +348,13 @@ function GiveawayList({ guildId, state, version }: { guildId: string; state: Lis
 }
 
 export function GiveawaysPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<GiveawaysConfig>('giveaways');
   const [version, setVersion] = useState(0);
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="giveaways" />
+      <PluginHeader pluginId="giveaways" onShowOriginal={showOriginal} />
       <Tabs defaultSelectedKey="running" className="space-y-4 pb-20">
         <Tabs.ListContainer>
           <Tabs.List>

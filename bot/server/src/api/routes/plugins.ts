@@ -36,12 +36,14 @@ import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
+import { publishSavedMessage } from '../../services/savedMessages.js';
 import { panelButtonRows, panelMenuRow, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
 import { DEFAULT_COLUMNS } from '../../i18n/defaultTexts.js';
 import { tr } from '../../i18n/index.js';
 import { isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
+import { originalSettings } from '../../setup/wire.js';
 import {
   applySectionPatch,
   containsMongoOperators,
@@ -216,6 +218,16 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const { section } = req.params as { section: string };
       const cfg = req.guildConfig as unknown as Record<string, unknown>;
       return { section, data: cfg[section] };
+    }
+  );
+
+  // For "Back to original": the page shows these values, and staff save them like any other change.
+  app.get(
+    '/api/v1/guilds/:guildId/config/:section/original',
+    { preHandler: [requireSectionRbac(discordClient, 'view')] },
+    async (req) => {
+      const { section } = req.params as { section: string };
+      return { section, data: (originalSettings(req.guildConfig!) as unknown as Record<string, unknown>)[section] };
     }
   );
 
@@ -636,35 +648,10 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const doc = await SavedMessageModel.findOne({ _id: id, guildId });
       if (!doc) return reply.code(404).send({ error: 'NOT_FOUND' });
 
-      const guild = discordClient.guilds.cache.get(guildId)!;
-      const ch = await guild.channels.fetch(doc.channelId).catch(() => null);
-      if (!ch || !ch.isTextBased() || ch.isDMBased() || ch.guildId !== guildId) {
-        return reply.code(400).send({ error: 'INVALID_CHANNEL' });
-      }
-      const payload = { ...(doc.payload as MessagePayload), allowMentions: Boolean(doc.allowMentions) };
-      const rendered = await renderMessagePayload(payload, {
-        scope: 'message_builder',
-        guild: { id: guild.id, name: guild.name, memberCount: guild.memberCount },
-      });
-
-      if (doc.publishedMessageId && doc.publishedChannelId === doc.channelId) {
-        const existing = await (ch as TextChannel).messages.fetch(doc.publishedMessageId).catch(() => null);
-        if (existing) {
-          await existing.edit(rendered as never);
-          doc.hasUnpublishedChanges = false;
-          await doc.save();
-          await log(req, `Updated published message "${doc.name}"`);
-          return { ok: true, messageId: existing.id, edited: true };
-        }
-      }
-
-      const sent = await (ch as TextChannel).send(rendered);
-      doc.publishedChannelId = doc.channelId;
-      doc.publishedMessageId = sent.id;
-      doc.hasUnpublishedChanges = false;
-      await doc.save();
-      await log(req, `Published message "${doc.name}"`);
-      return { ok: true, messageId: sent.id, edited: false };
+      const posted = await publishSavedMessage(req.guildActor!.guild, doc);
+      if (!posted) return reply.code(400).send({ error: 'INVALID_CHANNEL' });
+      await log(req, `${posted.edited ? 'Updated published message' : 'Published message'} "${doc.name}"`);
+      return { ok: true, ...posted };
     }
   );
 

@@ -1,5 +1,9 @@
 /** Arabic for everything RockHard Bot writes in Discord, keyed by the English text. */
 export const BOT_ARABIC = {
+  'Staff application form': 'نموذج التقديم للإدارة',
+  'Rules and guides': 'القوانين والشروح',
+  'Buttons for new members and tickets': 'أزرار الأعضاء الجدد والتذاكر',
+  'This command needs the Ban Members permission in Discord.': 'يحتاج هذا الأمر إلى صلاحية حظر الأعضاء في ديسكورد.',
   '\n**Duration:** {time}': '\n**المدة:** {time}',
   '\n**Moderator:** {authorTag}': '\n**المشرف:** {authorTag}',
   '\n**Reason:** {reason}': '\n**السبب:** {reason}',

@@ -253,7 +253,8 @@ function CountersCard({ data, onChange }: ListProps) {
 }
 
 export function VoicePage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } = useSectionConfig<VoiceConfig>('voice');
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<VoiceConfig>('voice');
   const [status, setStatus] = useState<VoiceStatus | null>(null);
 
   const load = useCallback(async () => {
@@ -268,7 +269,7 @@ export function VoicePage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="voice" />
+      <PluginHeader pluginId="voice" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Voice Channels...')}</p>
       ) : (

@@ -3,8 +3,7 @@ import { COMMAND_DURATION_BOUNDS, parseDuration, type DurationBounds } from '@ro
 import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
-import { evaluateAutoPunish } from '../../services/autoPunishService.js';
-import { applyAutomaticPunishment } from '../../services/punishmentService.js';
+import { punishForPoints } from '../../services/punishmentService.js';
 import {
   createModCase,
   editModCaseReason,
@@ -89,24 +88,6 @@ function parseLeadingDurationAndReason(
 async function pendingReplyId(ctx: UnifiedCommandContext): Promise<string | null> {
   const reply = await ctx.interaction?.fetchReply().catch(() => null);
   return reply?.id ?? null;
-}
-
-async function runAutoPunishHook(ctx: UnifiedCommandContext, targetId: string) {
-  if (!ctx.config.enabledPlugins?.['auto-punish']) return;
-  const cases = await ModCaseModel.find({ guildId: ctx.guild.id, targetId })
-    .select('action voided automatic createdAt')
-    .lean();
-  const evalRes = evaluateAutoPunish(ctx.config.autoPunish, cases as never[]);
-  if (!evalRes) return;
-
-  const { action, durationMs, reason } = evalRes.rule;
-  await applyAutomaticPunishment({
-    guild: ctx.guild,
-    targetId,
-    action,
-    durationMs,
-    reason: reason || tr(ctx.config, 'Auto Punish triggered ({score})', { score: evalRes.currentScore }),
-  });
 }
 
 async function dmUserNotice(
@@ -234,7 +215,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         points: config.autoPunish.pointValues.warn,
       });
       await sendModLogEntry(ctx, created.caseNumber, 'warn', targetRes.targetUserId, reason, null);
-      await runAutoPunishHook(ctx, targetRes.targetUserId);
+      await punishForPoints(ctx.guild, ctx.config, targetRes.targetUserId);
       const caseTxt = config.moderation.showCaseNumberOnConfirmation
         ? tr(ctx.config, ' (Case #{caseNumber})', { caseNumber: created.caseNumber })
         : '';
@@ -343,7 +324,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         });
       }
       await sendModLogEntry(ctx, created.caseNumber, 'mute', member.id, reason, durationMs);
-      await runAutoPunishHook(ctx, member.id);
+      await punishForPoints(ctx.guild, ctx.config, member.id);
       await ctx.reply({
         content: tr(ctx.config, 'Muted <@{member}>{duration} (Case #{caseNumber}).', {
           member: member.id,

@@ -12,6 +12,7 @@ const PublicBanAppealPage = lazy(() =>
 );
 const DashboardHome = lazy(() => import('./pages/DashboardHome.js').then((m) => ({ default: m.DashboardHome })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
+const SetupPage = lazy(() => import('./pages/SetupPage.js').then((m) => ({ default: m.SetupPage })));
 const CommandsPage = lazy(() => import('./pages/CommandsPage.js').then((m) => ({ default: m.CommandsPage })));
 const UsageLogsPage = lazy(() => import('./pages/UsageLogsPage.js').then((m) => ({ default: m.UsageLogsPage })));
 
@@ -100,6 +101,7 @@ export function App() {
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
           <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
+          <Route path="/dashboard/:guildId/setup" element={<SetupPage />} />
           <Route path="/dashboard/:guildId/commands" element={<CommandsPage />} />
           <Route path="/dashboard/:guildId/usage-logs" element={<UsageLogsPage />} />
 

@@ -90,6 +90,8 @@ export function buildSlashCommandPayloads() {
     const level = cmd.defaultPermission;
     if (level === 'admin') {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+    } else if (cmd.name === 'ban' || cmd.name === 'softban' || cmd.name === 'unban') {
+      builder.setDefaultMemberPermissions(PermissionFlagsBits.BanMembers);
     } else if (level === 'moderator' || cmd.name === 'say') {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     }
@@ -106,13 +108,14 @@ export function buildSlashCommandPayloads() {
     return builder.toJSON();
   });
 
-  const MOD_CONTEXT_COMMANDS = new Set(['Ban User', 'Mute User', 'View Modlogs', 'View Points']);
+  const MOD_CONTEXT_COMMANDS = new Set(['Mute User', 'View Modlogs', 'View Points']);
   const ctxDefs = CONTEXT_MENU_COMMANDS.map((c) => {
     const builder = new ContextMenuCommandBuilder()
       .setName(c.defaultName)
       .setType(c.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message)
       .setContexts(InteractionContextType.Guild);
-    if (MOD_CONTEXT_COMMANDS.has(c.defaultName))
+    if (c.defaultName === 'Ban User') builder.setDefaultMemberPermissions(PermissionFlagsBits.BanMembers);
+    else if (MOD_CONTEXT_COMMANDS.has(c.defaultName))
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     return builder.toJSON();
   });

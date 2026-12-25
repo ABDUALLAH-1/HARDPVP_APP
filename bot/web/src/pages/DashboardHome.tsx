@@ -56,6 +56,20 @@ export function DashboardHome() {
             </div>
           </div>
 
+          {guildSummary.canSetUp && !guildSummary.setupDone && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5">
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold">{tx('Run Setup to finish')}</h2>
+                <p className="max-w-xl text-sm text-muted">
+                  {tx('Everything is ready. RockHard Bot only needs to know which channels and roles to use.')}
+                </p>
+              </div>
+              <Link to={`/dashboard/${guildId}/setup`} className="rh-go">
+                {tx('Open Setup')}
+              </Link>
+            </div>
+          )}
+
           {/* KPI Strip */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[

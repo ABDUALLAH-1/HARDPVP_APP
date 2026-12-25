@@ -5,6 +5,7 @@ import { DatabaseBackup, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmModal } from '../../components/common/ConfirmModal.js';
 import { SwitchField } from '../../components/common/fields.js';
+import { ProgressBar } from '../../components/common/ProgressBar.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { tx, txDate } from '../../i18n/tx.js';
@@ -131,18 +132,7 @@ export function ServerBackupPage() {
                   ? tx('Rebuilding: {done} of {total}', { done: job.done, total: job.total })
                   : tx('The last restore is finished')}
               </p>
-              <div
-                role="progressbar"
-                aria-label={tx('Restore progress')}
-                aria-valuenow={job.done}
-                aria-valuemax={job.total}
-                className="h-2 w-full overflow-hidden rounded-full bg-surface-tertiary"
-              >
-                <div
-                  className="h-full rounded-full bg-accent transition-[width]"
-                  style={{ width: `${Math.round((job.done / Math.max(1, job.total)) * 100)}%` }}
-                />
-              </div>
+              <ProgressBar label={tx('Restore progress')} done={job.done} total={job.total} />
               {job.state === 'done' && (
                 <p className="text-sm text-muted">
                   {tx(

@@ -115,7 +115,10 @@ describe('the Social Alerts page', () => {
 
   it('sends a test that pings nobody, only into this server', async () => {
     expect((await call('POST', '/social-alerts/test', account)).statusCode).toBe(200);
-    expect(sent[0]).toMatchObject({ content: 'Sara: This is a test alert', allowedMentions: { parse: [], roles: [] } });
+    expect(sent[0]).toMatchObject({
+      content: expect.stringMatching(/^Sara: /),
+      allowedMentions: { parse: [], roles: [] },
+    });
     const elsewhere = { ...account, channelId: '999999999999999999' };
     expect((await call('POST', '/social-alerts/test', elsewhere)).json().error).toBe('INVALID_CHANNEL');
   });

@@ -160,7 +160,7 @@ function KanbanColumn({
 }
 
 export function SuggestionsPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<SuggestionsConfig>('suggestions');
   const { t } = useTranslation();
 
@@ -215,7 +215,7 @@ export function SuggestionsPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="suggestions" />
+      <PluginHeader pluginId="suggestions" onShowOriginal={showOriginal} />
 
       <Tabs defaultSelectedKey="board" className="space-y-4 pb-20">
         <Tabs.ListContainer>

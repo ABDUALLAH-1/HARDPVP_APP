@@ -25,7 +25,7 @@ interface AppealSubmissionDoc {
 }
 
 export function BanAppealPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<BanAppealConfig>('banAppeal');
   const [appeals, setAppeals] = useState<AppealSubmissionDoc[]>([]);
 
@@ -60,6 +60,7 @@ export function BanAppealPage() {
     <AppShell showSidebar>
       <PluginHeader
         pluginId="ban-appeal"
+        onShowOriginal={showOriginal}
         extraActions={
           <Button
             size="sm"

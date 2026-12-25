@@ -17,7 +17,7 @@ interface InviteStatus {
 }
 
 export function InviteTrackerPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<InviteTrackerConfig>('inviteTracker');
   const [status, setStatus] = useState<InviteStatus | null>(null);
 
@@ -30,7 +30,7 @@ export function InviteTrackerPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="invite-tracker" />
+      <PluginHeader pluginId="invite-tracker" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading the Invite Tracker...')}</p>
       ) : (

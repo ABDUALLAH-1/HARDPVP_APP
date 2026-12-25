@@ -3,7 +3,7 @@ import { SuggestionColumnModel } from '../db/models/Community.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from './index.js';
 
-/** The texts a new server starts with (see `GuildConfig`), in Arabic. Staff can rewrite all of them. */
+/** The texts the bot starts with (db/models/defaults.ts), in Arabic. Staff can rewrite all of them. */
 export const DEFAULT_TEXTS = {
   'Appeal Your Ban — {server.name}': 'طلب فك الحظر — {server.name}',
   'Estimated turnaround: {appealTurnover} day(s).': 'مدة المراجعة المتوقعة بالأيام: {appealTurnover}.',
@@ -12,12 +12,39 @@ export const DEFAULT_TEXTS = {
   'Press the button below to show that you are a real person and open **{server.name}**.':
     'اضغط على الزر أدناه لإثبات أنك شخص حقيقي والدخول إلى **{server.name}**.',
   'I am a real person': 'أنا شخص حقيقي',
-  Support: 'الدعم',
+  Help: 'مساعدة',
   'Thank you for opening a ticket, {user}. Tell us how we can help, and staff will answer soon.':
     'شكرًا على فتح التذكرة {user}. اكتب ما تحتاج إليه، وسيتم الرد من الإدارة قريبًا.',
+  'Report a player': 'بلاغ عن لاعب',
+  'Thank you for the report, {user}. Add your clips or screenshots here, and staff will look at them.':
+    'شكرًا على البلاغ {user}. أضف المقاطع أو الصور هنا، وستراجعها الإدارة.',
+  'Roblox name of the player': 'اسم اللاعب في Roblox',
+  'What happened, and when?': 'ماذا حدث، ومتى؟',
+  'Account problem': 'مشكلة في الحساب',
+  'We will look at your account, {user}. Never send a password here: staff will not ask for one.':
+    'سنراجع حسابك {user}. لا ترسل كلمة مرور هنا أبدًا، فالإدارة لن تطلبها.',
+  'Your Roblox name': 'اسمك في Roblox',
+  'What is the problem?': 'ما المشكلة؟',
+  'Game Ban appeal': 'تظلم من حظر اللعبة',
+  'Your appeal has arrived, {user}. Staff will read it and answer you here.':
+    'وصل تظلمك {user}. ستقرؤه الإدارة وترد عليك هنا.',
+  'Why were you banned?': 'لماذا تم حظرك؟',
+  'Why should we let you back?': 'لماذا نسمح لك بالعودة؟',
   'Need help?': 'تحتاج إلى مساعدة؟',
-  'Press the button below to talk to the staff of **{server.name}** in private.':
-    'اضغط على الزر أدناه للتحدث مع إدارة **{server.name}** على انفراد.',
+  'Press the button that fits, and a private channel with the staff of **{server.name}** opens.':
+    'اضغط على الزر المناسب لفتح قناة خاصة بينك وبين إدارة **{server.name}**.',
+  'Insults or harassment': 'إساءة أو مضايقة',
+  Spam: 'رسائل مزعجة',
+  'Scam or harmful link': 'احتيال أو رابط ضار',
+  'Unfit content': 'محتوى غير لائق',
+  "{user.nick}'s room": 'غرفة {user.nick}',
+  'Welcome to **{server.name}**, {user}!': 'أهلًا بك في **{server.name}** {user}!',
+  'Welcome, {user.nick}': 'أهلًا بك {user.nick}',
+  'Member number {server.members}': 'العضو رقم {server.members}',
+  Accept: 'قبول',
+  Accepted: 'مقبول',
+  Decline: 'رفض',
+  Declined: 'مرفوض',
   'Submit a Suggestion': 'إرسال اقتراح',
   Suggestion: 'الاقتراح',
   'New Suggestion': 'اقتراح جديد',
@@ -32,7 +59,8 @@ export const DEFAULT_COLUMNS = ['Pending Review', 'Under Consideration', 'Planne
 const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
 const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
 
-type TranslatedSection = 'banAppeal' | 'joinVerification' | 'suggestions' | 'tickets';
+const TRANSLATED = ['banAppeal', 'joinVerification', 'report', 'suggestions', 'tickets', 'voice', 'welcome'] as const;
+type TranslatedSection = (typeof TRANSLATED)[number];
 
 function replaceTexts<T>(value: T, words: Map<string, string>): T {
   if (typeof value === 'string') return (words.get(value) ?? value) as T;
@@ -40,6 +68,9 @@ function replaceTexts<T>(value: T, words: Map<string, string>): T {
   if (value === null || typeof value !== 'object' || value instanceof Date) return value;
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceTexts(item, words)])) as T;
 }
+
+/** The defaults are written in English (db/models/defaults.ts) and stored in Arabic. */
+export const inArabic = <T>(value: T): T => replaceTexts(value, TO_ARABIC);
 
 /**
  * The sections that change when a server switches its Bot Language: texts still equal to the default
@@ -50,11 +81,9 @@ export function translateDefaultTexts(
   to: Language
 ): Partial<Pick<GuildConfigDoc, TranslatedSection>> {
   const words = to === 'ar' ? TO_ARABIC : TO_ENGLISH;
-  const { banAppeal, joinVerification, suggestions, tickets } = config;
-  const next = replaceTexts({ banAppeal, joinVerification, suggestions, tickets }, words);
   return Object.fromEntries(
-    Object.entries(next).filter(
-      ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key as keyof typeof next])
+    TRANSLATED.map((key) => [key, replaceTexts<unknown>(config[key], words)] as const).filter(
+      ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key])
     )
   );
 }

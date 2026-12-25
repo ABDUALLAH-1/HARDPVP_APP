@@ -2,6 +2,10 @@ import type { AutoPunishRule } from '@rockhard/shared';
 import type { Guild } from 'discord.js';
 import { safeApplyTimeout } from '../bot/plugins/automodEngine.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
+import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
+import { ModCaseModel } from '../db/models/Moderation.js';
+import { tr } from '../i18n/index.js';
+import { evaluateAutoPunish } from './autoPunishService.js';
 import { createModCase } from './caseService.js';
 
 export type AutomaticAction = AutoPunishRule['action'];
@@ -88,4 +92,23 @@ export async function applyAutomaticPunishment(input: {
     console.error(`[RockHard Bot] Automatic ${action} failed in guild ${guild.id}:`, err);
     return false;
   }
+}
+
+/** Auto Punish: looks at what a member collected after a new warning or mute, and punishes when a rule says so. */
+export async function punishForPoints(guild: Guild, cfg: GuildConfigDoc, targetId: string): Promise<boolean> {
+  if (!cfg.enabledPlugins?.['auto-punish']) return false;
+  const cases = await ModCaseModel.find({ guildId: guild.id, targetId })
+    .select('action voided automatic createdAt')
+    .lean();
+  const found = evaluateAutoPunish(cfg.autoPunish, cases as never[]);
+  if (!found) return false;
+
+  const { action, durationMs, reason } = found.rule;
+  return applyAutomaticPunishment({
+    guild,
+    targetId,
+    action,
+    durationMs,
+    reason: reason || tr(cfg, 'Auto Punish triggered ({score})', { score: found.currentScore }),
+  });
 }

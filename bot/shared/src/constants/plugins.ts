@@ -67,7 +67,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'ShieldAlert',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'auto-punish',
@@ -80,7 +80,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'Scale',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'auto-reply',
@@ -119,7 +119,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'Gavel',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'custom-commands',
@@ -132,7 +132,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'automation',
     icon: 'Terminal',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'forms',
@@ -145,7 +145,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'ClipboardList',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'giveaways',
@@ -158,7 +158,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Gift',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'invite-tracker',
@@ -184,7 +184,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'BadgeCheck',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'logging',
@@ -197,7 +197,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'core',
     icon: 'ScrollText',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'message-builder',
@@ -210,7 +210,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'automation',
     icon: 'LayoutTemplate',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'moderation',
@@ -236,7 +236,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'UserCheck',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'recurring-reminders',
@@ -262,7 +262,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'Flag',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'security',
@@ -275,7 +275,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'Lock',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'server-backup',
@@ -288,7 +288,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'moderation',
     icon: 'DatabaseBackup',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'social-alerts',
@@ -314,7 +314,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Lightbulb',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'tickets',
@@ -327,7 +327,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Ticket',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'voice',
@@ -340,7 +340,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'AudioLines',
     hasCreateEditDelete: false,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: 'welcome',
@@ -353,7 +353,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Sparkles',
     hasCreateEditDelete: true,
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
 ] as const;
 

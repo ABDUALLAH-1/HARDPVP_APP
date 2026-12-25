@@ -3,13 +3,15 @@ import { GuildConfigModel, type GuildConfigDoc } from '../db/models/GuildConfig.
 import { DEFAULT_TEXTS, translateDefaultTexts } from '../i18n/defaultTexts.js';
 
 const fresh = () => new GuildConfigModel({ _id: '1' }).toObject() as unknown as GuildConfigDoc;
+const english = () => apply(fresh(), 'en');
 const apply = (config: GuildConfigDoc, language: 'en' | 'ar') =>
   ({ ...config, ...translateDefaultTexts(config, language) }) as GuildConfigDoc;
 
 describe('default messages follow the Bot Language', () => {
   it('translates every default text of a new server, and back again', () => {
-    const before = fresh();
+    const before = english();
     const after = apply(before, 'ar');
+    expect(after).toEqual(fresh());
     expect(after.suggestions.modalTitle).toBe('إرسال اقتراح');
     expect(after.suggestions.newSuggestionMessage.embed?.footerText).toContain('{suggestion.status}');
     expect(after.banAppeal.appearance.title).toContain('{server.name}');
@@ -17,7 +19,7 @@ describe('default messages follow the Bot Language', () => {
   });
 
   it('never touches what staff wrote themselves', () => {
-    const config = fresh();
+    const config = english();
     config.suggestions.modalTitle = 'Tell us your idea';
     const after = apply(config, 'ar');
     expect(after.suggestions.modalTitle).toBe('Tell us your idea');
@@ -25,11 +27,11 @@ describe('default messages follow the Bot Language', () => {
   });
 
   it('changes nothing when the texts already fit', () => {
-    expect(translateDefaultTexts(fresh(), 'en')).toEqual({});
+    expect(translateDefaultTexts(fresh(), 'ar')).toEqual({});
   });
 
   it('every default text has an Arabic version with the same variables', () => {
-    const ar = JSON.stringify(translateDefaultTexts(fresh(), 'ar'));
+    const ar = JSON.stringify(translateDefaultTexts(english(), 'ar'));
     for (const [english, arabic] of Object.entries(DEFAULT_TEXTS)) {
       const variables = (t: string) => (t.match(/\{[\w.]+\}/g) ?? []).sort();
       expect(variables(arabic), english).toEqual(variables(english));
@@ -38,7 +40,7 @@ describe('default messages follow the Bot Language', () => {
     }
     // Anything left with English words is a default text nobody translated.
     const words = [...ar.matchAll(/"(?:title|description|label|submitLabel|modalTitle|footerText)":"([^"]*)"/g)]
-      .map((m) => m[1]!.replace(/\{[\w.]+\}/g, ''))
+      .map((m) => m[1]!.replace(/\{[\w.]+\}|Roblox/g, ''))
       .filter((text) => /[A-Za-z]{3,}/.test(text));
     expect(words).toEqual([]);
   });

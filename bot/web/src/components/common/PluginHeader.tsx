@@ -1,14 +1,23 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, Switch, toast } from '@heroui/react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, History } from 'lucide-react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { apiFetch } from '../../lib/api.js';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
-import { txListed } from '../../i18n/tx.js';
+import { tx, txListed } from '../../i18n/tx.js';
 
-export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; extraActions?: React.ReactNode }) {
+export function PluginHeader({
+  pluginId,
+  extraActions,
+  onShowOriginal,
+}: {
+  pluginId: PluginId;
+  extraActions?: React.ReactNode;
+  /** Fills the page with the original settings, for staff to look at and save. */
+  onShowOriginal?: () => Promise<void>;
+}) {
   const { activeGuildId, guildSummary, refreshGuildSummary, hasPagePerm } = useAuth();
   const { t } = useTranslation();
   const [toggling, setToggling] = useState(false);
@@ -49,6 +58,20 @@ export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; e
 
       <div className="flex flex-wrap items-center gap-3">
         {extraActions}
+        {onShowOriginal && meta && hasPagePerm(meta.pageKey, 'edit') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={() =>
+              void onShowOriginal().then(() =>
+                toast(tx('These are the original settings. Save to use them, or discard to keep yours.'))
+              )
+            }
+          >
+            <History className="h-4 w-4 me-1.5" />
+            {tx('Back to original')}
+          </Button>
+        )}
         <Link to={`/docs#${meta?.slug ?? pluginId}`}>
           <Button variant="ghost" size="sm">
             <BookOpen className="h-4 w-4 me-1.5" />

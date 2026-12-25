@@ -1,5 +1,6 @@
 import {
   MessageFlags,
+  PermissionFlagsBits,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type InteractionEditReplyOptions,
@@ -58,6 +59,8 @@ export function requiredLevelFor(
   return level;
 }
 
+const BAN_COMMANDS = new Set(['ban', 'softban', 'unban']);
+
 export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, guild, member, config } = ctx;
   const meta = builtInByAlias.get(commandName);
@@ -108,6 +111,15 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
         (requiredLevel === 'admin'
           ? tr(ctx.config, 'This command requires Administrator or Manage Server permission.')
           : tr(ctx.config, 'This command is for server moderators only.')),
+      ephemeral: true,
+    });
+    return true;
+  }
+
+  // Moderators may kick and time out; banning is for whoever Discord lets ban (docs/BOT.md).
+  if (BAN_COMMANDS.has(canonicalName) && !isAdmin && !member.permissions.has(PermissionFlagsBits.BanMembers)) {
+    await ctx.reply({
+      content: tr(ctx.config, 'This command needs the Ban Members permission in Discord.'),
       ephemeral: true,
     });
     return true;

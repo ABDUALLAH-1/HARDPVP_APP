@@ -100,7 +100,8 @@ function EventOptions({
 }
 
 export function LoggingPage() {
-  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<LoggingConfig>('logging');
+  const { data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<LoggingConfig>('logging');
 
   const [openKey, setOpenKey] = useState<LoggingEventKey | null>(null);
   const openEvent = LOG_EVENTS.find((ev) => ev.key === openKey);
@@ -113,7 +114,7 @@ export function LoggingPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="logging" />
+      <PluginHeader pluginId="logging" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Logging configuration...')}</p>
       ) : (

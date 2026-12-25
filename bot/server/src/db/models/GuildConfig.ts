@@ -4,7 +4,6 @@ import {
   PLUGINS_REGISTRY,
   type AntiNukeConfig,
   type AutomodConfig,
-  type AutomodFilterKey,
   type AutoPunishConfig,
   type AutoSlowmodeManagedChannel,
   type BanAppealConfig,
@@ -25,61 +24,19 @@ import {
   type VoiceConfig,
   type WelcomeConfig,
 } from '@rockhard/shared';
-
-function buildDefaultFilters(): AutomodConfig['filters'] {
-  const base = {
-    action: 'disabled' as const,
-    ignoredChannels: [] as string[],
-    ignoredCategories: [] as string[],
-    ignoredRoles: [] as string[],
-  };
-  const keys: AutomodFilterKey[] = [
-    'antiSpam',
-    'multiUserSpam',
-    'scamPatterns',
-    'badWords',
-    'imageSpam',
-    'stickers',
-    'inviteLinks',
-    'excessiveCaps',
-    'duplicatedText',
-    'emojiSpam',
-    'antiMention',
-    'links',
-    'files',
-    'newlines',
-    'massMentions',
-    'noHeaders',
-    'maxLength',
-    'ghostMentions',
-  ];
-  const filters = {} as AutomodConfig['filters'];
-  for (const k of keys) {
-    filters[k] = { ...base };
-  }
-  filters.antiSpam.maxCount = 5;
-  filters.antiSpam.windowSec = 5;
-  filters.multiUserSpam.maxUsers = 3;
-  filters.multiUserSpam.maxCount = 4;
-  filters.multiUserSpam.windowSec = 10;
-  filters.badWords.words = [];
-  filters.badWords.antiBypass = true;
-  filters.imageSpam.maxCount = 3;
-  filters.excessiveCaps.minLength = 8;
-  filters.excessiveCaps.percent = 70;
-  filters.duplicatedText.maxCount = 6;
-  filters.emojiSpam.maxCount = 6;
-  filters.antiMention.vipUsers = [];
-  filters.antiMention.vipRoles = [];
-  filters.links.mode = 'all';
-  filters.links.domains = [];
-  filters.files.blockedExtensions = ['exe', 'bat', 'scr', 'msi'];
-  filters.newlines.maxCount = 8;
-  filters.massMentions.maxCount = 5;
-  filters.maxLength.maxChars = 1500;
-  filters.ghostMentions.windowSec = 60;
-  return filters;
-}
+import { inArabic } from '../../i18n/defaultTexts.js';
+import {
+  BRAND_COLOR,
+  defaultAutoPunish,
+  defaultBanAppeal,
+  defaultFilters,
+  defaultLogging,
+  defaultReport,
+  defaultSuggestions,
+  defaultTickets,
+  defaultVoice,
+  defaultWelcome,
+} from './defaults.js';
 
 export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
   const out = {} as Record<PluginId, boolean>;
@@ -87,6 +44,16 @@ export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
     out[plugin.id] = plugin.defaultEnabled;
   }
   return out;
+}
+
+/** Ids by blueprint key (setup/blueprint.ts), and the messages Setup posted. */
+export interface SetupRecord {
+  channels: Record<string, string>;
+  roles: Record<string, string>;
+  /** The category new Tickets go into. */
+  helpCategoryId: string | null;
+  posted: Record<string, string>;
+  ranAt: Date;
 }
 
 export interface GuildConfigDoc {
@@ -126,6 +93,8 @@ export interface GuildConfigDoc {
    */
   ticketPanelPosts?: Record<string, { channelId: string; messageId: string }>;
   welcome: WelcomeConfig;
+  /** What Setup used or made. Missing until it has run. Not a setting. */
+  setup?: SetupRecord;
   updatedAt: Date;
 }
 
@@ -148,7 +117,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         restrictSayToMods: true,
         useDiscordReply: false,
         respondWithEmbeds: false,
-        language: 'en',
+        language: 'ar',
         botProfile: { nickname: '', avatarUrl: '', bannerUrl: '', bio: '' },
       }),
     },
@@ -168,61 +137,24 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         ignoredChannels: [],
         ignoredCategories: [],
         ignoredRoles: [],
-        dmOnWarn: false,
+        dmOnWarn: true,
+        // Automod warnings count in Auto Punish, so this second way to punish them starts off.
         repeatOffender: {
           enabled: false,
           maxViolations: 3,
           action: 'temp_mute',
-          durationMs: 300_000,
+          durationMs: 3_600_000,
         },
-        filters: buildDefaultFilters(),
+        filters: defaultFilters(),
       }),
     },
-    autoPunish: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        mode: 'points',
-        pointValues: { warn: 1, mute: 2, kick: 3, softban: 4, ban: 5 },
-        rules: [],
-      }),
-    },
+    autoPunish: { type: Schema.Types.Mixed, default: () => defaultAutoPunish() },
     autoSlowmode: {
       type: Schema.Types.Mixed,
       default: () => ({ channels: [] }),
     },
-    banAppeal: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        enabled: false,
-        turnaroundMode: 'manual',
-        turnaroundDays: 3,
-        alertRoles: [],
-        bannedReasonSnippets: [],
-        allowTempAppeals: false,
-        minTempBanDays: 0,
-        allowMultipleAppeals: false,
-        appealCooldownDays: 7,
-        appearance: {
-          title: 'Appeal Your Ban — {server.name}',
-          description: 'Estimated turnaround: {appealTurnover} day(s).',
-          submitLabel: 'Submit Appeal',
-          accentColor: '#5DE0E6',
-        },
-        questions: [],
-      }),
-    },
-    logging: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        mode: 'embed',
-        separateEvents: false,
-        ignoredChannels: [],
-        ignoredRoles: [],
-        pluralKitGraceMs: 1200,
-        events: {},
-        privateChannelLogs: [],
-      }),
-    },
+    banAppeal: { type: Schema.Types.Mixed, default: () => inArabic(defaultBanAppeal()) },
+    logging: { type: Schema.Types.Mixed, default: () => defaultLogging() },
     moderation: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -250,26 +182,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         autoPurge: [],
       }),
     },
-    report: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        notifyRoles: [],
-        blockedRoles: [],
-        exemptRoles: [],
-        askReason: false,
-        allowCustomMessageReason: false,
-        messageReasons: [],
-        allowCustomUserReason: false,
-        userReasons: [],
-        allowAnonymous: false,
-        allowMultipleUsersOnSameMessage: true,
-        requireMultipleReports: false,
-        requiredReportCount: 2,
-        autoDeleteEnabled: false,
-        autoDeleteThreshold: 3,
-        notifyReportersOnReview: false,
-      }),
-    },
+    report: { type: Schema.Types.Mixed, default: () => inArabic(defaultReport()) },
     security: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -280,114 +193,39 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     },
     antiNuke: {
       type: Schema.Types.Mixed,
-      default: () => ({ enabled: false, limit: 5, trustedLimit: 15, windowSec: 60, trustedUsers: [] }),
+      default: () => ({ enabled: true, limit: 5, trustedLimit: 15, windowSec: 60, trustedUsers: [] }),
     },
-    tickets: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        types: [
-          {
-            id: 'support',
-            name: 'Support',
-            emoji: '🎫',
-            style: 'blurple',
-            staffRoles: [],
-            pingStaff: true,
-            openingText: 'Thank you for opening a ticket, {user}. Tell us how we can help, and staff will answer soon.',
-            questions: [],
-          },
-        ],
-        panels: [
-          {
-            id: 'main',
-            typeIds: ['support'],
-            message: {
-              mode: 'embed',
-              allowMentions: false,
-              embed: {
-                title: 'Need help?',
-                description: 'Press the button below to talk to the staff of **{server.name}** in private.',
-                color: '#5DE0E6',
-              },
-            },
-          },
-        ],
-        sendTranscriptToMember: true,
-        membersCanClose: true,
-        blockedRoles: [],
-      }),
-    },
+    tickets: { type: Schema.Types.Mixed, default: () => inArabic(defaultTickets()) },
     ticketPanelPosts: { type: Schema.Types.Mixed },
+    setup: { type: Schema.Types.Mixed },
     giveaways: {
       type: Schema.Types.Mixed,
-      default: () => ({ managerRoles: [], dmWinners: true, color: '#5DE0E6' }),
+      default: () => ({ managerRoles: [], dmWinners: true, color: BRAND_COLOR }),
     },
     socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
-    voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
+    voice: { type: Schema.Types.Mixed, default: () => inArabic(defaultVoice()) },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     joinVerification: {
       type: Schema.Types.Mixed,
-      default: () => ({
-        method: 'button',
-        promptMessage: {
-          mode: 'embed',
-          allowMentions: false,
-          embed: {
-            title: 'Welcome! One quick check',
-            description: 'Press the button below to show that you are a real person and open **{server.name}**.',
-            color: '#5DE0E6',
+      default: () =>
+        inArabic({
+          method: 'button',
+          promptMessage: {
+            mode: 'embed',
+            allowMentions: false,
+            embed: {
+              title: 'Welcome! One quick check',
+              description: 'Press the button below to show that you are a real person and open **{server.name}**.',
+              color: BRAND_COLOR,
+            },
           },
-        },
-        promptButtonLabel: 'I am a real person',
-        kickUnverified: false,
-        kickAfterHours: 24,
-      }),
+          promptButtonLabel: 'I am a real person',
+          kickUnverified: false,
+          kickAfterHours: 24,
+        }),
     },
-    suggestions: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        managerRoles: [],
-        notifyRoles: [],
-        notifyManagers: false,
-        submissionStyle: 'slash',
-        modalTitle: 'Submit a Suggestion',
-        modalFields: [{ id: 'f1', type: 'paragraph', label: 'Suggestion', required: true }],
-        newSuggestionMessage: {
-          mode: 'embed',
-          allowMentions: false,
-          embed: {
-            title: 'New Suggestion',
-            description: '{suggestion}',
-            color: '#5DE0E6',
-            footerText: 'Status: {suggestion.status}',
-            timestamp: true,
-          },
-        },
-        allowMemberVoting: true,
-        upvoteButton: { label: 'Upvote', emoji: '👍', style: 'green' },
-        downvoteButton: { label: 'Downvote', emoji: '👎', style: 'red' },
-        actions: [],
-        reviewButtons: [],
-        exclusions: {
-          ignoredChannels: [],
-          ignoredRoles: [],
-          ignoredUsers: [],
-          excludedPhrases: [],
-          showMatchedPhrases: true,
-          filterAutomodBadWords: false,
-        },
-      }),
-    },
-    welcome: {
-      type: Schema.Types.Mixed,
-      default: () => ({
-        regularAutoroles: [],
-        ignoreBotsForRegularAutoroles: true,
-        botAutoroles: [],
-        waitForMembershipScreening: false,
-        messages: [],
-      }),
-    },
+    suggestions: { type: Schema.Types.Mixed, default: () => inArabic(defaultSuggestions()) },
+    welcome: { type: Schema.Types.Mixed, default: () => inArabic(defaultWelcome()) },
   },
   { timestamps: true, collection: 'guild_configs' }
 );

@@ -33,6 +33,7 @@ import {
   Ticket,
   UserCheck,
   UserPlus,
+  Wand2,
   Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
@@ -111,6 +112,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             {t('nav.overview')}
           </span>
         </NavLink>
+        {guildSummary?.canSetUp && (
+          <NavLink to={`${base}/setup`} className={linkClass} onClick={onNavigate}>
+            <span className="inline-flex items-center gap-2.5">
+              <Wand2 className="h-4 w-4 shrink-0" />
+              {tx('Setup')}
+            </span>
+          </NavLink>
+        )}
         {hasPagePerm('settings', 'view') && (
           <NavLink to={`${base}/settings`} className={linkClass} onClick={onNavigate}>
             <span className="inline-flex items-center gap-2.5">

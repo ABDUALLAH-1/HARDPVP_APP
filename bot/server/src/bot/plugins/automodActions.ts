@@ -5,7 +5,7 @@ import { AutomodInfractionModel } from '../../db/models/Moderation.js';
 import { findRecentAuditEntry } from '../../services/auditLog.js';
 import { createModCase } from '../../services/caseService.js';
 import { isOwnDeletion, markOwnDeletion } from '../../services/ownDeletions.js';
-import { applyAutomaticPunishment } from '../../services/punishmentService.js';
+import { applyAutomaticPunishment, punishForPoints } from '../../services/punishmentService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
 import { buildBotEmbed, isMemberMod } from '../commands/helpers.js';
 import {
@@ -147,6 +147,7 @@ export async function enforceAutomodHit(message: Message, cfg: GuildConfigDoc, h
       automatic: true,
     });
     await sendWarning(message, cfg, hit);
+    await punishForPoints(message.guild!, cfg, who.userId);
     await punishRepeatOffender(message, cfg);
   }
 

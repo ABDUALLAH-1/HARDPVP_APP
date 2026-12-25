@@ -70,4 +70,22 @@ describe('AutoPunishService', () => {
     expect(res?.rule.id).toBe('th1');
     expect(res?.rule.action).toBe('kick');
   });
+
+  it('gives no points for the punishments it hands out itself', () => {
+    const now = Date.now();
+    const config = {
+      mode: 'points' as const,
+      pointValues: { warn: 1, mute: 2, kick: 3, softban: 4, ban: 5 },
+      rules: [
+        { id: 'three', threshold: 3, timeframeMs: null, action: 'temp_mute' as const },
+        { id: 'five', threshold: 5, timeframeMs: null, action: 'temp_mute' as const },
+      ],
+    };
+    const warn = { action: 'warn' as const, voided: false, automatic: false, createdAt: new Date(now) };
+    const ownMute = { ...warn, action: 'mute' as const, automatic: true };
+    expect(evaluateAutoPunish(config, [warn, warn, warn, ownMute, warn], now)).toMatchObject({
+      currentScore: 4,
+      rule: { id: 'three' },
+    });
+  });
 });

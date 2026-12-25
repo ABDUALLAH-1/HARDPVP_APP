@@ -139,6 +139,8 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         },
         enabledPlugins: cfg.enabledPlugins,
         core: cfg.core,
+        setupDone: Boolean(cfg.setup),
+        canSetUp: isAdminOrManageGuild,
         permissionsByPage,
         channels,
         roles,

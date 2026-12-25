@@ -17,7 +17,8 @@ export type AutoPunishConfigWithToggle = AutoPunishConfig & {
 };
 
 function caseMatchesTimeframe(c: AutoPunishCaseInput, timeframeMs: number | null, nowMs: number): boolean {
-  if (c.voided) return false;
+  // A punishment the bot gave for points is not a new offence, so it adds no points itself.
+  if (c.voided || (c.automatic && c.action !== 'warn')) return false;
   if (timeframeMs === null || timeframeMs <= 0) return true;
   return nowMs - c.createdAt.getTime() <= timeframeMs;
 }

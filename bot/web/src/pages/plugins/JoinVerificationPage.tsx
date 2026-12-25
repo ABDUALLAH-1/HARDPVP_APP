@@ -14,7 +14,7 @@ import { apiFetch } from '../../lib/api.js';
 import { useSectionConfig } from './useSectionConfig.js';
 
 export function JoinVerificationPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<JoinVerificationConfig>('joinVerification');
   const [websiteReady, setWebsiteReady] = useState(true);
 
@@ -32,7 +32,7 @@ export function JoinVerificationPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="join-verification" />
+      <PluginHeader pluginId="join-verification" onShowOriginal={showOriginal} />
       {loading || !data ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Join Verification...')}</p>
       ) : (

@@ -107,7 +107,7 @@ function AddAccount({
 }
 
 export function SocialAlertsPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } =
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
     useSectionConfig<SocialAlertsConfig>('socialAlerts');
   const [status, setStatus] = useState<Status | null>(null);
 
@@ -127,7 +127,7 @@ export function SocialAlertsPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="social-alerts" />
+      <PluginHeader pluginId="social-alerts" onShowOriginal={showOriginal} />
       {loading || !data || !status ? (
         <p className="py-10 text-center text-sm text-muted">{tx('Loading Social Alerts...')}</p>
       ) : (

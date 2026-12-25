@@ -118,7 +118,8 @@ function TicketList({ guildId, state }: { guildId: string; state: ListState }) {
 }
 
 export function TicketsPage() {
-  const { guildId, data, setData, loading, saving, dirty, save, reset } = useSectionConfig<TicketsConfig>('tickets');
+  const { guildId, data, setData, loading, saving, dirty, save, reset, showOriginal } =
+    useSectionConfig<TicketsConfig>('tickets');
   const [missing, setMissing] = useState<string[]>([]);
 
   useEffect(() => {
@@ -137,7 +138,7 @@ export function TicketsPage() {
 
   return (
     <AppShell showSidebar>
-      <PluginHeader pluginId="tickets" />
+      <PluginHeader pluginId="tickets" onShowOriginal={showOriginal} />
       {missing.length > 0 && (
         <Card className="mb-6 border border-warning/40 bg-warning/10" role="alert">
           <Card.Content className="flex items-start gap-2 text-sm">

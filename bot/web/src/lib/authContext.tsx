@@ -75,6 +75,9 @@ export interface GuildSummary {
   };
   enabledPlugins: Record<PluginId, boolean>;
   core: GuildCoreSettings;
+  setupDone: boolean;
+  /** Setup is only for the server owner and administrators. */
+  canSetUp: boolean;
   permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }>;
   channels: GuildChannelItem[];
   roles: GuildRoleItem[];
