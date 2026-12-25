@@ -7,6 +7,7 @@ import type { PlayerDoc } from '../db/store.ts';
 import { Admin } from '../services/admin.ts';
 import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
+import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
 import { downloadUrl, page, privacyPage, resultPage, termsPage, wordmark } from './pages.ts';
 
@@ -41,6 +42,14 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const header = request.headers.authorization ?? '';
     return header.startsWith('Bearer ') ? header.slice(7) : '';
   };
+  // The bot has its own limits and headers, so its requests go straight on.
+  const toBot = backend.config.BOT_PORT ? dashboardForward(backend.config.BOT_PORT) : null;
+  app.addHook('onRequest', async (request, reply) => {
+    if (!toBot || !isDashboard(request.raw.url!)) return;
+    reply.hijack();
+    toBot(request.raw, reply.raw);
+  });
+
   // The app authenticates with a token it adds itself, so other origins gain nothing from reading replies.
   app.addHook('onRequest', async (request, reply) => {
     reply.header('access-control-allow-origin', '*');

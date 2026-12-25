@@ -72,6 +72,34 @@ OWNER_DISCORD_IDS=
 4. من **Maps** اقف في مكان الـ hub وسجّله، وبعدين ضيف كل ماب: اسمها وصورتها، واقف في مكان بداية كل فريق وسجّله. المابات اللي فوق مباني محتاجة تكتب الارتفاع بإيدك.
 5. لما اللاعيبة كلها يبقى عندها التطبيق، من **Rules** شغّل **Kick players without the app**.
 
+## 8. RockHard Bot
+
+البوت بيشتغل على نفس سيرفر HARDPVP، ومن غير السطور دي مابيشتغلش خالص.
+
+1. من لوحة Awtad رقّي سيرفر HARDPVP للخطة 2 (400 MB). الخطة 1 مش هتكفي الاتنين.
+2. من [discord.com/developers/applications](https://discord.com/developers/applications) اعمل **New Application** جديدة باسم RockHard Bot، غير بتاعة تسجيل الدخول في التطبيق.
+3. من **Bot** شغّل **Server Members Intent** و**Message Content Intent**، ودوس **Reset Token** وانسخ التوكن.
+4. من **OAuth2** ضيف الـ redirect ده، وخد الـ **Client ID** والـ **Client Secret**:
+
+   ```
+   https://hardpvp.awtadlabs.com/api/auth/callback
+   ```
+5. في Discord شغّل **Developer Mode**، ودوس كليك يمين على اسم السيرفر ثم **Copy Server ID**. ابدأ بسيرفر خاص للتجربة، وبعدين غيّره للسيرفر الحقيقي.
+6. ضيف السطور دي في نفس ملف `.env`. التوكن مايتبعتش في أي شات:
+
+   ```
+   BOT_DISCORD_TOKEN=
+   BOT_DISCORD_CLIENT_ID=
+   BOT_DISCORD_CLIENT_SECRET=
+   BOT_DISCORD_GUILD_ID=
+   ```
+7. ارفع `deploy/index.js` الجديد مكان القديم، واعمل restart. أول مرة بتاخد دقيقة أو اتنين لأن البوت بينزل.
+8. افتح `hardpvp.awtadlabs.com/dashboard` وسجّل دخول. الصفحة هتديك زرار يضيف البوت للسيرفر.
+9. في Discord، من **Server Settings** ثم **Roles**، ارفع رول البوت فوق كل الرولات اللي هيديها.
+10. من الداشبورد افتح **الإعداد**، راجع القايمة، وشغّله.
+
+مفاتيح اختيارية زي تنبيهات Twitch وKick مشروحة في [bot/README.md](../bot/README.md)، وبتتكتب بنفس الطريقة: قبل اسم كل مفتاح `BOT_`.
+
 ## أيقونات الرانكات في Discord
 
 الصور جاهزة وخلفيتها شفافة في `docs/ranks`: صورة لكل درجة، و`all.png` فيها كلهم مع بعض. ارفعهم Emojis في سيرفر Discord، أو Role icons لو سيرفرك Boost Level 2.

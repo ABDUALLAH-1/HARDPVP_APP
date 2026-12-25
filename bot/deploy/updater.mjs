@@ -69,32 +69,31 @@ export function extractTarGz(buffer, targetDir) {
   }
 }
 
-async function githubFetch(url, token, accept, timeoutMs) {
+async function githubFetch(url, accept, timeoutMs) {
   const res = await fetch(url, {
-    headers: { Accept: accept, Authorization: `Bearer ${token}`, 'User-Agent': 'rockhard-updater' },
+    headers: { Accept: accept, 'User-Agent': 'rockhard-updater' },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`GitHub answered HTTP ${res.status}`);
   return res;
 }
 
-export async function fetchLatestRelease({ repo, token, apiBase = 'https://api.github.com' }) {
-  const res = await githubFetch(
-    `${apiBase}/repos/${repo}/releases/latest`,
-    token,
-    'application/vnd.github+json',
-    15_000
-  );
-  const release = await res.json();
-  const asset = release.assets?.find((a) => a.name === ASSET_NAME);
-  if (!asset) throw new Error(`Release ${release.tag_name} has no ${ASSET_NAME}`);
+/** The app has its releases in the same place, and GitHub's "latest" is always the app. So this takes the newest with a bot in it. */
+export async function fetchLatestRelease({ repo, apiBase = 'https://api.github.com' }) {
+  const res = await githubFetch(`${apiBase}/repos/${repo}/releases?per_page=50`, 'application/vnd.github+json', 15_000);
+  const botIn = (release) => release.assets?.find((a) => a.name === ASSET_NAME);
+  const release = (await res.json())
+    .filter((r) => !r.draft && botIn(r))
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  if (!release) throw new Error('There is no release of the bot yet');
+  const asset = botIn(release);
   if (!/^[\w.-]+$/.test(release.tag_name) || /^\.+$/.test(release.tag_name))
     throw new Error('Release tag has an unexpected format');
   return { tag: release.tag_name, url: asset.url, digest: asset.digest };
 }
 
-async function downloadAsset({ url, digest }, token) {
-  const res = await githubFetch(url, token, 'application/octet-stream', 120_000);
+async function downloadAsset({ url, digest }) {
+  const res = await githubFetch(url, 'application/octet-stream', 120_000);
   const data = Buffer.from(await res.arrayBuffer());
   const actual = `sha256:${crypto.createHash('sha256').update(data).digest('hex')}`;
   if (!digest || digest !== actual) throw new Error('Release checksum does not match');
@@ -103,7 +102,9 @@ async function downloadAsset({ url, digest }, token) {
 
 export function npmInstall(root) {
   const args = ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'];
-  const res = spawnSync('npm', args, { cwd: root, stdio: 'inherit', timeout: 300_000 });
+  // The game runs beside this on a small server, so npm gets a limit.
+  const env = { ...process.env, NODE_OPTIONS: '--max-old-space-size=180' };
+  const res = spawnSync('npm', args, { cwd: root, stdio: 'inherit', timeout: 300_000, env });
   if (res.status !== 0) throw new Error('npm install failed');
 }
 
@@ -169,7 +170,7 @@ export function rollBackIfFailing(root, { install = npmInstall, log = console.lo
   const state = readState(root);
   if (state.healthy) return false;
   const previousDir = state.previous && path.join(root, 'backups', state.previous);
-  if (state.failedStarts < MAX_FAILED_STARTS || !previousDir || !fs.existsSync(previousDir)) {
+  if (state.failedStarts < MAX_FAILED_STARTS || !previousDir || !fs.existsSync(path.join(previousDir, 'server'))) {
     writeState(root, { ...state, failedStarts: state.failedStarts + 1 });
     return false;
   }
@@ -187,16 +188,16 @@ export function rollBackIfFailing(root, { install = npmInstall, log = console.lo
 }
 
 /** Installs the latest release if it is not the current one. Returns the new tag, or null when nothing changed. */
-export async function updateToLatest(root, { repo, token, apiBase, install = npmInstall, log = console.log }) {
+export async function updateToLatest(root, { repo, apiBase, install = npmInstall, log = console.log }) {
   const state = readState(root);
-  const release = await fetchLatestRelease({ repo, token, apiBase });
+  const release = await fetchLatestRelease({ repo, apiBase });
   if (release.tag === state.tag || state.skipped.includes(release.tag)) return null;
 
   log(`[Deploy] Installing ${release.tag} (current: ${state.tag})`);
   const staging = path.join(root, 'backups', '.incoming');
   fs.rmSync(staging, { recursive: true, force: true });
   try {
-    extractTarGz(await downloadAsset(release, token), staging);
+    extractTarGz(await downloadAsset(release), staging);
     for (const name of MANAGED)
       if (!fs.existsSync(path.join(staging, name))) throw new Error(`Release is missing ${name}`);
     swap(root, staging, path.join(root, 'backups', state.tag), install, log);

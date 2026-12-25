@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, toast } from '@heroui/react';
-import { Globe } from 'lucide-react';
+import { toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { BotMark } from '../components/BotLogo.js';
 import { useAuth } from '../lib/authContext.js';
@@ -30,12 +29,11 @@ export function EntryPage() {
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
-      <BotMark height={900} className="absolute -z-10 -top-16 start-[32vw] opacity-20 rtl:-scale-x-100" />
+      <BotMark height={900} className="absolute -z-10 -top-16 start-[32vw] opacity-20" />
       <header className="flex justify-end p-4">
-        <Button variant="ghost" size="sm" onPress={() => setLanguage(lang === 'en' ? 'ar' : 'en')}>
-          <Globe className="me-1.5 h-4 w-4" />
+        <button type="button" className="rh-word" onClick={() => setLanguage(lang === 'en' ? 'ar' : 'en')}>
           {lang === 'en' ? 'العربية' : 'English'}
-        </Button>
+        </button>
       </header>
       <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-6 px-6 pb-24">
         <h1 dir="ltr" className="rh-name justify-self-start text-5xl leading-none sm:text-7xl">

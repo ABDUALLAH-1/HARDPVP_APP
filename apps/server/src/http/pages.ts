@@ -56,8 +56,10 @@ export function page(status: GameServerStatus): string {
   );
 }
 
-export const resultPage = (message: string): string =>
-  layout('HARDPVP', `<main class="wrap"><article>${wordmark}<h1>Sign-in did not finish</h1><p>${escape(message)}</p></article></main>`);
+export const noticePage = (title: string, message: string): string =>
+  layout('HARDPVP', `<main class="wrap"><article>${wordmark}<h1>${escape(title)}</h1><p>${escape(message)}</p></article></main>`);
+
+export const resultPage = (message: string): string => noticePage('Sign-in did not finish', message);
 
 const escape = (text: string): string =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -67,9 +69,13 @@ export const privacyPage = (): string =>
     'Privacy | HARDPVP',
     `<main class="wrap"><article><a href="/">${wordmark}</a><h1>Privacy</h1><p>What the HARDPVP app and server know about you, and why.</p>
 <h2>What we keep</h2><ul>
-<li>From Discord: your user id, display name and avatar. We do not read your messages, servers or email.</li>
+<li>From Discord: your user id, display name and avatar. The app does not read your messages, servers or email.</li>
 <li>From Roblox: your user id, username, display name and avatar.</li>
 <li>From playing: your matches, kills, deaths and rank, the short text on your profile, your friends list, and any ban or queue delay.</li></ul>
+<h2>RockHard Bot on our Discord server</h2><p>The bot helps the staff of the HARDPVP Discord server. It works only there.</p><ul>
+<li>It reads messages in that server to stop spam, scams and harmful links. To show staff what was deleted or edited, it keeps a copy of messages for 5 days.</li>
+<li>It keeps warnings and other punishments with their reasons, your answers in forms and ban appeals, your suggestions and reports, who invited you, and who opened and closed a ticket. The conversation of a closed ticket is saved as a file in a staff channel and sent to you.</li>
+<li>If you sign in to the dashboard, it keeps your Discord id, name and avatar until the sign-in ends.</li></ul>
 <h2>What we use but do not keep</h2><ul>
 <li>Your position in the private server, to run matches and to decide who is close enough to hear you.</li>
 <li>Your voice. It is passed on live by LiveKit and never recorded.</li></ul>

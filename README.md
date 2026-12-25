@@ -54,4 +54,6 @@ Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` 
 
 Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch. When the checks pass, GitHub publishes the installer and the backend. Installed apps offer the update by themselves, and the host picks up the backend on its next restart.
 
+The Discord bot in `bot/` has its own releases, published when that folder changes on the default branch.
+
 HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.

@@ -48,7 +48,7 @@ New ones:
 
 ## Setup
 
-An admin sees which existing channels and roles will be used and what is missing before anything is created.
+An admin sees which existing channels and roles will be used and what is missing before anything is created. Setup only fills in settings that are empty, never changes the permissions of an existing channel, and can run again. A channel is offered once its Plugin exists, so `app-updates`, `game-alerts` and the HARDPVP group come with stages 2 and 3.
 
 - **Start:** `welcome`, `rules`, `link-account`, `announcements`, `app-updates`
 - **HARDPVP:** `live`, `results`, `promotions`, `leaderboards`, `events`, `queue-alerts`
@@ -59,20 +59,26 @@ An admin sees which existing channels and roles will be used and what is missing
 Protection from the start:
 
 - **Automod** removes spam, scam links, server invites, mass mentions and dangerous files. The caps and sticker filters are off.
-- **Auto Punish** gives a 1 hour timeout at 3 points and a day at 5. It never bans.
+- **Auto Punish** gives a 1 hour timeout at 3 points and a day at 5. Automod warnings count, the timeouts it gives do not. It never bans.
 - **Security** watches for raids and nukes, and the server is backed up daily.
+
+## Dashboard
+
+It looks and works like the HARDPVP app and website: black, white and ice, the Saira typeface, a title bar with plain words, sections held apart by lines instead of cards, and the slanted action. There is no light version.
 
 ## How it runs
 
 - The bot and the backend share the HARDPVP host as two processes, see [ADR 0005](adr/0005-the-bot-is-its-own-process.md). The host needs plan 2 (400 MB) before the first deployment.
 - Bot releases must never be marked as the latest release on GitHub. The app, the download page and the host all read the latest release to find the app and the backend.
-- `deploy/index.js` does not update itself, so the new one is uploaded to the host by hand once.
+- `deploy/index.js` starts the bot when `BOT_DISCORD_TOKEN` is set, installs it the first time and starts it again if it stops. It does not update itself, so the new one is uploaded to the host by hand once.
+- The bot's settings are in the host's `.env` with `BOT_` in front of their names.
+- A merge to the default branch that changes `bot/` publishes a release of the bot. The host installs it at its next restart.
 
 ## Order
 
 Each stage is tried on a private Discord server before the real one.
 
-1. The bot with the HARDPVP brand, the 24 Plugins and Setup
+1. The bot with the HARDPVP brand, the 24 Plugins and Setup (built, waiting for its trial)
 2. Players, Ranks, Game Staff
 3. Matches, Leaderboards, Queue Alerts, Events, App Updates
 4. Running the game from the dashboard

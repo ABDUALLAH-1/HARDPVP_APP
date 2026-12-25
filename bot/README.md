@@ -1,7 +1,7 @@
 # RockHard Bot
 
-A Discord moderation and community bot with a web dashboard (moderation, automod, auto-punish,
-custom commands, forms, ban appeals, reaction roles, reminders, suggestions, starboard, Roblox verification).
+The Discord bot of HARDPVP and its dashboard. It started as a copy of NightBot and serves one Discord server.
+What it does and why is in [docs/BOT.md](../docs/BOT.md). Setting it up is in [docs/SETUP.md](../docs/SETUP.md) (Arabic).
 
 | Folder | What it is |
 |---|---|
@@ -24,15 +24,19 @@ custom commands, forms, ban appeals, reaction roles, reminders, suggestions, sta
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill it in. The important values:
+On the HARDPVP host, these go into the `.env` of the host with `BOT_` in front: `BOT_DISCORD_TOKEN`, and so on.
+`MONGODB_URI` and `PUBLIC_URL` are shared with the backend, and `SESSION_SECRET` is made from the token.
+
+On your own computer, copy `.env.example` to `.env` and fill it in. The important values:
 
 | Variable | Notes |
 |---|---|
 | `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | From the Developer Portal |
+| `DISCORD_GUILD_ID` | The one Discord server the bot serves. It leaves any other |
 | `PUBLIC_URL` | e.g. `https://hardpvp.awtadlabs.com`; also the only origin allowed by CORS |
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`. Above this, RockHard Bot sends text instead of image cards |
+| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`, and `260` on the HARDPVP host. Above this, RockHard Bot sends text instead of image cards |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
@@ -76,30 +80,19 @@ npm run lint
 npm run format:check   # npm run format fixes it
 ```
 
-## Deploy (Awtad)
+## Deploy
 
-Every push to `main` that passes CI publishes a GitHub Release with the compiled app
-(`rockhard-release.tar.gz`; no source and no `.env`). When the server starts, `deploy/start.mjs` installs the latest
-release if it is newer, then starts the bot. **So a deploy is: merge to `main`, wait for the release, restart the server.**
-
-**One-time setup on the server**
-
-1. On GitHub, create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that can access only
-   this repository, with **Contents: Read-only**.
-2. Add `DEPLOY_GITHUB_TOKEN=<token>` to the server's `.env`.
-3. Upload `rockhard-release.tar.gz` from the latest release to the server root, extract it there, and restart.
-   The startup command stays `node .`.
-
-Without the token the server just runs the version it has, and step 3 is also how to deploy by hand
-(run `npm install --omit=dev` as well when dependencies changed).
+A merge to the default branch that changes this folder publishes a GitHub release (`bot-<number>-<code>`) once the checks
+pass. When the HARDPVP host restarts, `deploy/start.mjs` installs it and starts the bot. **So a deploy is: merge, wait for
+the release, restart the server.** `../deploy/index.js` does the first install and starts the bot again if it stops.
 
 **Going back**
 
-- The replaced version is kept on the server in `backups/<release>/` (the last 3 are kept).
+- The replaced version is kept on the host in `bot/backups/<release>/` (the last 3 are kept).
 - If a new version fails to start three times in a row, the previous one is restored automatically.
-- To go back yourself, delete the bad release on GitHub and restart: the latest remaining release is installed.
+- To go back yourself, delete the bad release on GitHub and restart: the newest remaining release is installed.
 
-Backups cover the app files only. Keep your own copy of `.env`; the bot's data lives in MongoDB.
+Backups cover the app files only. The bot's data lives in MongoDB.
 
 `npm run build && npm run package` makes the same archive locally in `release/`.
 
@@ -121,11 +114,9 @@ They hold no messages and not who had which role. Quarantine remembers a member'
 For a ticket, RockHard Bot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
 posted as a file in the channel staff picked, and sent to the member.
 
-With Levels on, RockHard Bot stores each member's XP, and their name and avatar address for the leaderboard. XP is kept when a
-member leaves, so they can continue later; staff can reset it with `/xp reset`. Uploaded card backgrounds are stored as
-small copies without hidden data, and deleted when no card uses them.
+Uploaded card backgrounds are stored as small copies without hidden data, and deleted when no card uses them.
 
-Birthdays are stored as a day and a month, never the year, and deleted when the member leaves. Giveaway entries are
+Giveaway entries are
 deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
 
 For a temporary voice channel, RockHard Bot stores who owns it and who was let in or kicked, until the channel is deleted.

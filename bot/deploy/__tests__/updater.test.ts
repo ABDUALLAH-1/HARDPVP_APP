@@ -13,7 +13,6 @@ let root: string;
 let server: http.Server;
 let apiBase: string;
 let release: { tag: string; data: Buffer; digest?: string };
-let seenTokens: Array<string | undefined>;
 const install = vi.fn();
 const log = () => undefined;
 
@@ -35,24 +34,27 @@ function makeRelease(tag: string, dependencies = 'deps-1', leaveOut?: string) {
 }
 
 const live = () => fs.readFileSync(path.join(root, 'server/version.txt'), 'utf8');
-const update = () => updateToLatest(root, { repo: 'o/r', token: 'secret', apiBase, install, log });
+const update = () => updateToLatest(root, { repo: 'o/r', apiBase, install, log });
 
 beforeEach(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rh-deploy-'));
   root = path.join(tmp, 'server-root');
   writeVersion(root, 'v0', 'deps-1');
   fs.writeFileSync(path.join(root, '.env'), 'KEEP=me');
-  seenTokens = [];
   install.mockReset();
   server = http.createServer((req, res) => {
-    seenTokens.push(req.headers.authorization);
-    if (req.url === '/repos/o/r/releases/latest') {
+    if (req.url === '/repos/o/r/releases?per_page=50') {
       const digest = release.digest ?? `sha256:${crypto.createHash('sha256').update(release.data).digest('hex')}`;
       res.end(
-        JSON.stringify({
-          tag_name: release.tag,
-          assets: [{ name: 'rockhard-release.tar.gz', url: `${apiBase}/asset`, digest }],
-        })
+        JSON.stringify([
+          { tag_name: 'v9.0.0', published_at: '2026-12-31T00:00:00Z', assets: [{ name: 'HARDPVP-setup.exe' }] },
+          { tag_name: 'bot-old', published_at: '2026-01-01T00:00:00Z', assets: [{ name: 'rockhard-release.tar.gz' }] },
+          {
+            tag_name: release.tag,
+            published_at: '2026-06-01T00:00:00Z',
+            assets: [{ name: 'rockhard-release.tar.gz', url: `${apiBase}/asset`, digest }],
+          },
+        ])
       );
     } else if (req.url === '/asset') res.end(release.data);
     else res.writeHead(404).end();
@@ -74,7 +76,6 @@ describe('server updater', () => {
     expect(fs.readFileSync(path.join(root, 'backups/before-first-release/server/version.txt'), 'utf8')).toBe('v0');
     expect(fs.readFileSync(path.join(root, '.env'), 'utf8')).toBe('KEEP=me');
     expect(fs.existsSync(path.join(root, 'backups/before-first-release/.env'))).toBe(false);
-    expect(seenTokens).toEqual(['Bearer secret', 'Bearer secret']);
     expect(install).not.toHaveBeenCalled();
     expect(await update()).toBeNull();
   });
@@ -118,7 +119,7 @@ describe('server updater', () => {
       const messages: string[] = [];
       await updateToLatest(root, {
         repo: 'o/r',
-        token: 'secret',
+
         apiBase,
         install,
         log: (m: string) => messages.push(m),
@@ -182,6 +183,16 @@ describe('server updater', () => {
     for (let start = 0; start < 5; start++) expect(rollBackIfFailing(root, { install, log })).toBe(false);
     expect(live()).toBe('build-5');
     expect(fs.readdirSync(path.join(root, 'backups')).sort()).toEqual(['build-2', 'build-3', 'build-4', 'state.json']);
+  });
+
+  it('installs into an empty folder, and never goes back to nothing', async () => {
+    fs.rmSync(root, { recursive: true });
+    fs.mkdirSync(root);
+    makeRelease('build-1');
+    expect(await update()).toBe('build-1');
+    expect(install).toHaveBeenCalledOnce();
+    for (let start = 0; start < 5; start++) expect(rollBackIfFailing(root, { install, log })).toBe(false);
+    expect(live()).toBe('build-1');
   });
 
   it('rejects archives that write outside the target folder', () => {
