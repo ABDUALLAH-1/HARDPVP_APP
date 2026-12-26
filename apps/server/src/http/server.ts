@@ -121,7 +121,8 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.post('/v1/auth/claim', async (request) => {
     if (!signInLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
     const result = await backend.auth.claim(claimInput.parse(request.body));
-    backend.sendMe(result.me.id);
+    const doc = backend.people.cached(result.me.id);
+    if (doc) backend.linked(doc);
     return result;
   });
   app.post('/v1/auth/code/begin', async (request) => {
@@ -132,10 +133,11 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   app.post('/v1/auth/code/finish', async (request) => {
     const doc = await signedIn(request);
+    if (doc.roblox) return { me: backend.people.me(doc) };
     const { code } = z.object({ code: z.string().max(80) }).parse(request.body);
-    const me = await backend.auth.linkProven(doc._id, backend.linkCodes.finish(doc._id, code));
-    backend.sendMe(me.id);
-    return { me };
+    const linked = await backend.auth.link(doc._id, await backend.auth.named(backend.linkCodes.finish(doc._id, code)));
+    backend.linked(linked);
+    return { me: backend.people.me(linked) };
   });
   app.post('/v1/auth/out', async (request) => {
     await backend.auth.signOut(tokenOf(request));
@@ -243,7 +245,8 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const send = (message: ServerMessage) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
     };
-    const deadline = setTimeout(() => connection ?? ws.close(4001, 'signed_out'), 10_000);
+    // Not 4001, which signs the player out: a slow connection says nothing about who they are.
+    const deadline = setTimeout(() => connection ?? ws.close(4000, 'too_slow'), 15_000);
     const heartbeat = setInterval(() => {
       if (!alive) return ws.terminate();
       alive = false;

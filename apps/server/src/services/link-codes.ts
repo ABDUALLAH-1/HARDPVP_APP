@@ -23,22 +23,20 @@ interface Pending {
 }
 
 const VALID_MS = 10 * 60_000;
-const AGAIN_MS = 40_000;
-const MAX_TRIES = 5;
+const AGAIN_MS = 20_000;
+/** Few, because a code has only four digits. */
+const MAX_TRIES = 3;
 /** Messages one Roblox player can be sent in half an hour, so nobody can be pestered through us. */
 const PER_TARGET = 4;
 const TARGET_WINDOW_MS = 30 * 60_000;
 /** How long the player waits to hear whether ER:LC took the message. */
-const ANSWER_MS = 11_000;
+const ANSWER_MS = 4_000;
 
-/** Words, because numbers can be hidden by the game's chat filter. Short, and hard to mix up. */
-const WORDS =
-  'ACID ALPHA ANCHOR ARROW ATLAS BASALT BEACON BISON BLADE BOLT BRAVO BRONZE CANYON CARBON CASTLE CIRCUIT COBALT COMET CORAL COYOTE DELTA DESERT DRAGON EAGLE ECHO EMBER FALCON FLINT FOREST GALAXY GLACIER GRANITE HARBOR HAWK HORIZON INDIGO IRON JAGUAR LASER LEGEND LION MAGNET MARBLE METEOR NEBULA NOVA OCEAN ONYX ORBIT PANTHER PHANTOM PILOT PYTHON RAPTOR RIVER ROCKET SABER SHADOW SILVER SUMMIT THUNDER TIGER TITAN VIPER'.split(
-    ' ',
-  );
-export const PREFIX = 'TRY HARD #';
-
-const letters = (text: string): string => text.toUpperCase().replace(/[^A-Z]/g, '');
+/**
+ * The whole message. Roblox's chat filter replaced a longer one, with words and an explanation, by `####`,
+ * so it says nothing but this.
+ */
+const messageWith = (code: string): string => `YOUR CODE : ${code}`;
 
 /**
  * Proves that a player owns a Roblox account: a code is sent to that account inside the Game Server,
@@ -83,9 +81,9 @@ export class LinkCodes {
       throw new UserError('slow_down', `${target.name} was sent too many codes. Try again in half an hour.`, 429);
     }
 
-    const code = `${WORDS[randomInt(WORDS.length)]} ${WORDS[randomInt(WORDS.length)]}`;
+    const code = String(randomInt(1_000, 10_000));
     const [job] = commands.add({
-      command: privateMessage(target.name, `${PREFIX}${code} | Type this in the HARDPVP app to link your account. Not you? Ignore it.`),
+      command: privateMessage(target.name, messageWith(code)),
       label: `Link code for ${target.name}`,
       priority: PRIORITY.staff,
       retryable: false,
@@ -110,14 +108,14 @@ export class LinkCodes {
       this.#pending.delete(playerId);
       throw new UserError('code_gone', 'That code has expired. Ask for a new one.');
     }
-    // People may type the whole message or only the part after the #.
-    if (letters(typed).replace(/^TRYHARD/, '') !== letters(pending.code)) {
+    // People may type the whole message or only the numbers.
+    if (typed.replace(/\D/g, '') !== pending.code) {
       pending.tries += 1;
       if (pending.tries >= MAX_TRIES) {
         this.#pending.delete(playerId);
         throw new UserError('code_gone', 'That was not the code either. Ask for a new one.');
       }
-      throw new UserError('code_wrong', 'That is not the code. It is the two words after TRY HARD # in the message.');
+      throw new UserError('code_wrong', 'That is not the code. It is the 4 numbers after YOUR CODE in the message.');
     }
     this.#pending.delete(playerId);
     return pending.roblox;

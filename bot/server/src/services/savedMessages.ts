@@ -1,4 +1,4 @@
-import type { Guild, TextChannel } from 'discord.js';
+import { MessageFlags, type Guild, type TextChannel } from 'discord.js';
 import type { MessagePayload } from '@rockhard/shared';
 import { SavedMessageModel } from '../db/models/Automation.js';
 import { renderMessagePayload } from './messageRenderer.js';
@@ -20,8 +20,15 @@ export async function publishSavedMessage(
 
   if (doc.publishedMessageId && doc.publishedChannelId === doc.channelId) {
     const existing = await (ch as TextChannel).messages.fetch(doc.publishedMessageId).catch(() => null);
-    if (existing) {
-      await existing.edit(rendered as never);
+    const newLayout = rendered.flags === MessageFlags.IsComponentsV2;
+    const hadNewLayout = Boolean(existing?.flags.has(MessageFlags.IsComponentsV2));
+    if (existing && hadNewLayout && !newLayout) {
+      // Discord cannot turn a Components V2 message back into an ordinary one, so it is posted again below.
+      await existing.delete().catch(() => null);
+    } else if (existing) {
+      // Fields left out of an edit keep their old value, and Discord refuses the new layout next to old text or embeds.
+      const cleared = hadNewLayout ? {} : { content: rendered.content ?? null, embeds: rendered.embeds ?? [] };
+      await existing.edit({ ...rendered, ...cleared } as never);
       doc.hasUnpublishedChanges = false;
       await doc.save();
       return { messageId: existing.id, edited: true };

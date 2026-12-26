@@ -20,7 +20,7 @@ function setup(send: (command: string) => Promise<string> = async () => 'Success
     isTaken: async (id) => taken.has(id),
     wait: () => clock.run(100, () => commands.tick()),
   });
-  const code = () => /#([A-Z]+ [A-Z]+) /.exec(sent.at(-1)!)![1]!;
+  const code = () => / (\d{4})$/.exec(sent.at(-1)!)![1]!;
   return { clock, codes, sent, taken, code };
 }
 
@@ -29,7 +29,7 @@ describe('link codes', () => {
     const { codes, sent, code } = setup();
     await codes.begin('me', 'alpha');
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatch(/^:pm Alpha TRY HARD #/);
+    expect(sent[0]).toMatch(/^:pm Alpha YOUR CODE : \d{4}$/);
     expect(codes.isLinking('1')).toBe(true);
     expect(codes.finish('me', code())).toEqual({ id: '1', username: 'Alpha' });
     expect(codes.isLinking('1')).toBe(false);
@@ -46,9 +46,15 @@ describe('link codes', () => {
     const { codes, code } = setup();
     await codes.begin('me', 'Alpha');
     expect(() => codes.finish('thief', code())).toThrow('expired');
-    for (let i = 0; i < 4; i++) expect(() => codes.finish('me', 'NOPE NOPE')).toThrow('not the code');
-    expect(() => codes.finish('me', 'NOPE NOPE')).toThrow('Ask for a new one');
+    for (let i = 0; i < 2; i++) expect(() => codes.finish('me', '0000')).toThrow('not the code');
+    expect(() => codes.finish('me', '0000')).toThrow('Ask for a new one');
     expect(() => codes.finish('me', code())).toThrow('expired');
+  });
+
+  it('may be typed with the rest of the message', async () => {
+    const { codes, code } = setup();
+    await codes.begin('me', 'Alpha');
+    expect(codes.finish('me', `your code : ${code()} `).id).toBe('1');
   });
 
   it('runs out after ten minutes', async () => {

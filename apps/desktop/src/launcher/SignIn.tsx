@@ -43,7 +43,7 @@ function useBrowserSignIn(provider: Provider) {
     setWaiting(true);
     try {
       const { token, me } = await throughBrowser(provider, (c) => (cancel.current = c), setPage);
-      if (token) await session.start(token);
+      if (token) await session.start(token, me);
       else useApp.setState({ me });
     } catch (error) {
       if ((error as Error).message !== 'cancelled') await attempt(Promise.reject(error));
@@ -96,49 +96,59 @@ export function SignIn() {
 }
 
 /**
- * Two ways to prove which Roblox account is yours: a code sent to it inside the game,
- * or signing in to Roblox, once that has been set up.
+ * Two ways to prove which Roblox account is yours: signing in to Roblox, once that has been set up,
+ * or a code sent to that account inside the game.
  */
 export function LinkRoblox() {
   const roblox = useBrowserSignIn('roblox');
-  const { data } = useLoad('providers', () => api.get<{ providers: { roblox: boolean } }>('/v1/info'));
+  const [other, setOther] = useState(false);
+  const { data, error } = useLoad('providers', () => insist(() => api.get<{ providers: { roblox: boolean } }>('/v1/info')));
+  if (!data && !error) return <p className="soft">Loading</p>;
+  if (!data?.providers.roblox) return <LinkWithCode />;
+  if (other) return <LinkWithCode back={() => setOther(false)} />;
   return (
     <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start' }}>
-      <LinkWithCode />
-      {data?.providers.roblox &&
-        (roblox.waiting ? (
-          <InBrowser page={roblox.page} stop={roblox.stop} />
-        ) : (
-          <button type="button" className="link" onClick={roblox.start}>
-            Sign in to Roblox instead
-          </button>
-        ))}
+      <p style={{ fontSize: '1.15rem', maxWidth: '30rem' }}>One step left: link the Roblox account you play with.</p>
+      {roblox.waiting ? (
+        <InBrowser page={roblox.page} stop={roblox.stop} />
+      ) : (
+        <Action size="big" onClick={roblox.start}>
+          Sign in with Roblox
+        </Action>
+      )}
+      <button
+        type="button"
+        className="link"
+        onClick={() => {
+          roblox.stop();
+          setOther(true);
+        }}
+      >
+        Try another way
+      </button>
     </div>
   );
 }
 
-function LinkWithCode() {
+function LinkWithCode({ back }: { back?: () => void }) {
   const { server, me } = useApp();
   const [username, setUsername] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const run = async (work: () => Promise<void>) => {
+  const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     await attempt(work());
     setBusy(false);
   };
-  const send = () =>
+  const send = (name: string) =>
     run(async () => {
-      const answer = await api.post<{ username: string }>('/v1/auth/code/begin', { username });
-      setSentTo(answer.username);
+      const answer = await api.post<{ username: string }>('/v1/auth/code/begin', { username: name });
       setCode('');
+      setSentTo(answer.username);
     });
-  const finish = () =>
-    run(async () => {
-      const { me } = await api.post<{ me: Me }>('/v1/auth/code/finish', { code });
-      useApp.setState({ me });
-    });
+  const finish = (typed: string) =>
+    run(async () => useApp.setState({ me: (await insist(() => api.post<{ me: Me }>('/v1/auth/code/finish', { code: typed }))).me }));
 
   if (sentTo) {
     return (
@@ -147,51 +157,73 @@ function LinkWithCode() {
         style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
         onSubmit={(e) => {
           e.preventDefault();
-          void finish();
+          if (!busy && code.length === 4) void finish(code);
         }}
       >
         <p style={{ fontSize: '1.15rem' }}>
-          Look at Roblox. {sentTo} got a message that starts with <strong>TRY HARD #</strong>. Type the two words after it.
+          Look at Roblox. {sentTo} gets a message that says <strong>YOUR CODE</strong> with 4 numbers. Type them here.
         </p>
         <div className="row" style={{ alignItems: 'end' }}>
-          <TextBox label="TRY HARD #" value={code} maxLength={60} autoFocus onChange={setCode} />
-          <Action type="submit" disabled={busy || code.trim().length < 5}>
-            Link account
+          <TextBox
+            label="Your code"
+            value={code}
+            maxLength={30}
+            autoFocus
+            onChange={(text) => {
+              const typed = text.replace(/\D/g, '').slice(0, 4);
+              setCode(typed);
+              if (!busy && typed.length === 4 && typed !== code) void finish(typed);
+            }}
+          />
+          <Action type="submit" disabled={busy || code.length < 4}>
+            {busy ? 'Checking' : 'Link account'}
           </Action>
         </div>
-        <button type="button" className="link" onClick={() => setSentTo(null)}>
-          No message? Send it again
-        </button>
+        <div className="row" style={{ gap: '1.6rem' }}>
+          <button type="button" className="link" disabled={busy} onClick={() => void send(sentTo)}>
+            No message? Send a new code
+          </button>
+          <button type="button" className="link" disabled={busy} onClick={() => setSentTo(null)}>
+            Other account
+          </button>
+        </div>
+        <p className="soft">If Roblox shows #### instead of the numbers, ask the staff to link you.</p>
       </form>
     );
   }
+  const ready = !busy && username.trim().length >= 3;
   return (
     <form
       className="stack"
       style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
       onSubmit={(e) => {
         e.preventDefault();
-        void send();
+        if (ready) void send(username);
       }}
     >
       <p style={{ fontSize: '1.15rem' }}>
-        One step left. Join our server with the Roblox account you want to link, then we send it a code inside the game.
+        {back ? '' : 'One step left. '}Join our server with the Roblox account you want to link, then we send it a code inside the game.
       </p>
       <Quiet disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
         Join server
       </Quiet>
       <div className="row" style={{ alignItems: 'end' }}>
         <TextBox label="Your Roblox username" value={username} maxLength={20} onChange={setUsername} />
-        <Action type="submit" disabled={busy || username.trim().length < 3}>
+        <Action type="submit" disabled={!ready}>
           {busy ? 'Sending' : 'Send code'}
         </Action>
       </div>
+      {back && (
+        <button type="button" className="link" onClick={back}>
+          Sign in with Roblox instead
+        </button>
+      )}
       {me?.role === 'owner' && (
         <button
           type="button"
           className="link"
-          disabled={busy || username.trim().length < 3}
-          onClick={() => void run(async () => void (await api.staff('linkByName', { username, number: me.number })))}
+          disabled={!ready}
+          onClick={() => void run(() => api.staff('linkByName', { username, number: me.number }))}
         >
           Link without a code (owners only)
         </button>

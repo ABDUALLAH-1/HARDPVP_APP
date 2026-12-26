@@ -39,7 +39,8 @@
    https://hardpvp.awtadlabs.com/auth/roblox/callback
    ```
 4. الـ Entry Link هو `https://hardpvp.awtadlabs.com`، والخصوصية `https://hardpvp.awtadlabs.com/privacy`، والشروط `https://hardpvp.awtadlabs.com/terms`.
-5. قبل المراجعة الحد 10 لاعبين. مش محتاج تستنى: من غير Roblox OAuth اللاعب يدخل السيرفر، ويكتب اسمه في التطبيق، ويوصله جوه اللعبة كود يبدأ بـ `TRY HARD #` يكتبه في التطبيق. ولو الكود ماوصلش، الستاف يقدر يربطه من **Staff** ثم **Players** ثم **Link**.
+5. قبل المراجعة الحد 10 لاعبين. مش محتاج تستنى: من غير Roblox OAuth اللاعب يدخل السيرفر، ويكتب اسمه في التطبيق، وتوصله جوه اللعبة رسالة `YOUR CODE : 1234` يكتب أرقامها في التطبيق. ولو الرسالة ظهرت `####`، الستاف يقدر يربطه من **Staff** ثم **Players** ثم **Link**.
+6. حط الـ Client ID والـ Client Secret في `.env` باسم `ROBLOX_CLIENT_ID` و`ROBLOX_CLIENT_SECRET`، واعمل restart. بعدها زرار **Sign in with Roblox** بيظهر لوحده، والطريقة التانية بتفضل تحت **Try another way**.
 
 ## 4. ER:LC
 
