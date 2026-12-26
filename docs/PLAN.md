@@ -26,6 +26,15 @@ What HARDPVP is made of, the rules it plays by, and the order it is built in. Vo
 - **Search:** the closest rank first, at most 8 bars apart, growing while waiting. After a minute anyone will do.
 - **No app, no entry:** a player without the app open is kicked after two minutes. Staff are exempt, and Match commands always go first. This stays off until an admin turns it on.
 
+## Linking Roblox
+
+A Player signs in with Discord and then links one Roblox Account, in one of two ways:
+
+- **Sign in with Roblox** (OAuth). The main way, shown once `ROBLOX_CLIENT_ID` and `ROBLOX_CLIENT_SECRET` are set.
+- **A code inside the game**, under "Try another way", or the only way until OAuth is set up. The Player joins the Game Server, gets the private message `YOUR CODE : 1234` and types the numbers in the app. A code is good for ten minutes and three tries.
+
+Staff can link a Player who is in the Game Server, and owners anyone by username. Why the message says so little: [ADR 0010](adr/0010-linking-roblox.md).
+
 ## Working around ER:LC
 
 - One command every 5 seconds. A Round Transition needs a heal and a teleport per Team, so about 10 seconds. The countdown starts from the reserved slots.

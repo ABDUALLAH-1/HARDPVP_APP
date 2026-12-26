@@ -404,6 +404,11 @@ export class Backend {
   freshen(doc: PlayerDoc): void {
     this.#later(this.auth.refreshLooks(doc).then((fresh) => fresh !== doc && this.sendMe(doc._id)));
   }
+  /** Tells the player's windows about an account that was linked just now, and fetches its avatar. */
+  linked(doc: PlayerDoc): void {
+    this.sendMe(doc._id);
+    this.freshen(doc);
+  }
   sendMe(playerId: string): void {
     const doc = this.people.cached(playerId);
     if (doc) this.sockets.send(playerId, { t: 'me', me: this.people.me(doc) });

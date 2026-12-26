@@ -13,7 +13,7 @@ import type {
   VoicePlan,
 } from '@hardpvp/shared';
 import { create } from 'zustand';
-import { setToken, whenSignedOut } from './net/api.ts';
+import { api, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
@@ -112,9 +112,16 @@ export async function attempt(work: Promise<unknown>, done?: string): Promise<bo
   }
 }
 
-function begin(token: string): void {
+/** Shows the account as soon as anything knows it. The live connection can take longer, and may not come up at all. */
+function begin(token: string, me: Me | null = null): void {
   setToken(token);
-  set({ session: 'in' });
+  set({ session: 'in', me });
+  if (!me) {
+    void api.get<{ me: Me }>('/v1/me').then(
+      (answer) => set((s) => (s.session === 'in' && !s.me ? { me: answer.me } : s)),
+      () => {},
+    );
+  }
   live.start({
     message: receive,
     state: (connected) => set({ connected }),
@@ -134,15 +141,17 @@ const channel = new BroadcastChannel('session');
 export const session = {
   async restore(): Promise<void> {
     whenSignedOut(() => void signedOut());
+    addEventListener('online', () => live.wake());
+    addEventListener('focus', () => live.wake());
     // The overlay follows the launcher when the player signs in or out there.
     channel.onmessage = ({ data }) => (data ? begin(data as string) : void signedOut());
     const token = await platform.loadSession().catch(() => null);
     if (token) begin(token);
     else set({ session: 'out' });
   },
-  async start(token: string): Promise<void> {
+  async start(token: string, me: Me): Promise<void> {
     await platform.saveSession(token);
-    begin(token);
+    begin(token, me);
     channel.postMessage(token);
   },
   async end(): Promise<void> {
