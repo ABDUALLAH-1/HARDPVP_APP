@@ -3,6 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Backend } from '../src/backend.ts';
 import { createServer } from '../src/http/server.ts';
+import type { Contact } from '../src/http/website/legal.ts';
+import { deleteDataPage, legalPage, privacyPage, termsPage } from '../src/http/website/legal.ts';
 import { homePage } from '../src/http/website/home.ts';
 
 const links: Links = { website: 'https://hardpvp.example', discord: 'https://discord.gg/x?a=1&b=2', dashboard: null };
@@ -86,6 +88,33 @@ it('gives the climb the real ranks', () => {
   rungs.slice(1).forEach((rung, i) => expect(rung.floor, rung.label).toBe(rungs[i]!.floor + rungs[i]!.size));
 });
 
+describe('the legal pages', () => {
+  const pages = { legalPage, privacyPage, termsPage, deleteDataPage };
+  const all = (contact: Contact) => Object.entries(pages).map(([name, page]) => [name, page(contact)] as const);
+
+  it('cover the app and the bot, and lead to each other', () => {
+    for (const [name, html] of all({ links })) {
+      expect(html, name).toContain('RockHard Bot');
+      expect(html, name).toContain('HARDPVP app');
+      for (const path of ['/privacy', '/terms', '/delete-data']) expect(html, name).toContain(`href="${path}"`);
+      const ids = [...html.matchAll(/ id="([\w-]+)"/g)].map((match) => match[1]);
+      expect(new Set(ids).size, name).toBe(ids.length);
+      for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) expect(ids, name).toContain(id);
+    }
+  });
+
+  it('say how to reach us, with an email only when there is one', () => {
+    for (const [name, html] of all({ links, email: 'help@hardpvp.example' })) {
+      expect(html, name).toContain('href="mailto:help@hardpvp.example"');
+      expect(html, name).toContain('href="https://discord.gg/x?a=1&amp;b=2"');
+    }
+    for (const [name, html] of all({ links: noDiscord })) {
+      expect(html, name).not.toMatch(/mailto:|undefined|null/);
+      expect(html, name).toContain('HARDPVP Discord server');
+    }
+  });
+});
+
 describe('the files of the website', () => {
   let app: FastifyInstance;
   beforeEach(async () => {
@@ -108,6 +137,14 @@ describe('the files of the website', () => {
     }
     expect((await app.inject('/site/home.css')).headers['content-type']).toContain('text/css');
     expect((await app.inject('/')).statusCode).toBe(200);
+  });
+
+  it('come with the legal pages', async () => {
+    for (const url of ['/legal', '/privacy', '/terms', '/delete-data']) {
+      const page = await app.inject(url);
+      expect(page.statusCode, url).toBe(200);
+      expect(page.headers['content-type'], url).toContain('text/html');
+    }
   });
 
   it('are only those files', async () => {

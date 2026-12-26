@@ -57,7 +57,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 
 | Address | Answered by |
 |---|---|
-| `/`, `/privacy`, `/terms`, `/download`, `/site/...` | Backend: the website and its files |
+| `/`, `/legal`, `/privacy`, `/terms`, `/delete-data`, `/download`, `/site/...` | Backend: the website and its files |
 | `/v1/...`, `/ws` | Backend: the app |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/bot/players` | Backend: only for RockHard Bot, with a key made new at each start |
@@ -83,7 +83,8 @@ The bot takes away only roles it gave. When one side is down, the other keeps wo
 | A message between the app and the backend | `packages/shared/src/protocol.ts` |
 | A page of the app, the overlay, the staff pages | `apps/desktop/src/pages`, `overlay`, `staff` |
 | Something only Windows can do | `apps/desktop/src-tauri` |
-| The website | `apps/server/src/http/website`: `home.ts` for the texts and questions, `status.ts` for the state of the server, `assets` for pictures, styles and the script. The build puts them inside the backend's one file |
+| The website | `apps/server/src/http/website`: `home.ts` for the texts and questions, `status.ts` for the state of the server, `legal.ts` for the privacy policy and the terms, `assets` for pictures, styles and the script. The build puts them inside the backend's one file |
+| What any part collects, keeps or shares about people | The same change goes in `apps/server/src/http/website/legal.ts`, with its date |
 | What the bot knows about Players | `apps/server/src/services/roster.ts` gives it, `bot/server/src/services/game.ts` reads it. `apps/server/test/roster.json` is the example both are tested against |
 | A plugin of the bot | `bot/shared/src/constants/plugins.ts`, then the section in `bot/server/src/db/models/GuildConfig.ts` and the page in `bot/web/src/pages/plugins` |
 | A color, the logo or the art of the Ranks | `packages/brand` |

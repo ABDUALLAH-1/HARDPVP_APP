@@ -26,6 +26,7 @@
 3. من نفس الصفحة خد الـ **Client ID** والـ **Client Secret**.
 4. من **Bot** شغّل **Server Members Intent** و**Message Content Intent**، ودوس **Reset Token** وانسخ التوكن. التوكن مايتبعتش في أي شات.
 5. في Discord شغّل **Developer Mode**، ودوس كليك يمين على اسم السيرفر ثم **Copy Server ID**.
+6. من **General Information** حط الـ **Terms of Service URL**: `https://hardpvp.awtadlabs.com/terms`، والـ **Privacy Policy URL**: `https://hardpvp.awtadlabs.com/privacy`. نفس الصفحتين بيغطوا التطبيق والبوت، فاستخدمهم في أي مكان تاني يطلبهم، زي Microsoft Store. ولو حد طلب صفحة لحذف البيانات: `https://hardpvp.awtadlabs.com/delete-data`.
 
 ## 3. Roblox
 
@@ -63,6 +64,7 @@ DISCORD_CLIENT_SECRET=
 DISCORD_BOT_TOKEN=
 DISCORD_GUILD_ID=
 DISCORD_INVITE_URL=
+CONTACT_EMAIL=
 ROBLOX_CLIENT_ID=
 ROBLOX_CLIENT_SECRET=
 ERLC_SERVER_KEY=
@@ -75,6 +77,8 @@ OWNER_DISCORD_IDS=
 `DISCORD_BOT_TOKEN` بيشغّل البوت، وبيحدّث صور وأسامي اللاعبين من Discord مرة في اليوم. `DISCORD_GUILD_ID` هو الـ Server ID بتاع سيرفر Discord، ومن غيره البوت والداشبورد مابيشتغلوش وباقي HARDPVP شغال عادي.
 
 `DISCORD_INVITE_URL` اختياري: دعوة للسيرفر مابتنتهيش، وبتظهر في الموقع وفي إعدادات التطبيق.
+
+`CONTACT_EMAIL` اختياري: إيميل للدعم والخصوصية، وبيظهر لأي حد في الصفحات القانونية. استخدم إيميل معمول لـ HARDPVP، مش إيميلك الشخصي.
 
 `OWNER_DISCORD_IDS` هو الـ Discord user ID بتاعك، عشان تدخل لوحة الستاف من أول مرة. بعد كده الصلاحيات بتيجي من السيرفر نفسه: صاحب السيرفر والـ co-owners والـ admins والـ mods.
 

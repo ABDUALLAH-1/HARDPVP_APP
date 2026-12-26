@@ -12,7 +12,8 @@ import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
 import { SITE_FILES, siteFile } from './website/files.ts';
 import { homePage } from './website/home.ts';
-import { downloadUrl, privacyPage, resultPage, termsPage, wordmark } from './website/pages.ts';
+import { deleteDataPage, legalPage, privacyPage, termsPage } from './website/legal.ts';
+import { downloadUrl, resultPage, wordmark } from './website/pages.ts';
 
 const HEARTBEAT_MS = 25_000;
 const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
@@ -83,8 +84,9 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       return reply.header('content-type', type).send(body);
     });
   site('/', () => html(homePage(backend.status(), backend.links)));
-  site('/privacy', () => html(privacyPage(backend.links)));
-  site('/terms', () => html(termsPage(backend.links)));
+  // Discord, Roblox and Microsoft are given these addresses, so they stay the same.
+  for (const [path, page] of [['/legal', legalPage], ['/privacy', privacyPage], ['/terms', termsPage], ['/delete-data', deleteDataPage]] as const)
+    site(path, () => html(page({ links: backend.links, email: backend.config.CONTACT_EMAIL })));
   site('/wordmark.svg', () => ({ type: 'image/svg+xml', body: wordmark }));
   app.get<{ Params: { name: string } }>(`${SITE_FILES}:name`, (request, reply) => {
     const file = siteFile(request.params.name);
