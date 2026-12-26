@@ -36,13 +36,13 @@ describe('lists that keep growing', () => {
 
   it('are suggestions, because Discord allows no more than 25 fixed choices', () => {
     expect(suggestFrom('', [...plugins, ...plugins])).toHaveLength(25);
-    expect(suggestFrom('give', plugins)).toEqual([{ name: 'Giveaways', value: 'giveaways' }]);
+    expect(suggestFrom('appe', plugins)).toEqual([{ name: 'Ban Appeal', value: 'ban-appeal' }]);
   });
 
   it('are found by their Arabic name too', () => {
     const ar = { core: { language: 'ar' as const } };
-    expect(suggestFrom('السحو', plugins, ar)).toEqual([{ name: 'السحوبات', value: 'giveaways' }]);
-    expect(suggestFrom('giveaways', plugins, ar)).toEqual([{ name: 'السحوبات', value: 'giveaways' }]);
+    expect(suggestFrom('فك الح', plugins, ar)).toEqual([{ name: 'طلبات فك الحظر', value: 'ban-appeal' }]);
+    expect(suggestFrom('ban-appeal', plugins, ar)).toEqual([{ name: 'طلبات فك الحظر', value: 'ban-appeal' }]);
   });
 });
 
@@ -114,10 +114,6 @@ describe('buildSlashArgs', () => {
   it('builds subcommands and defaults', () => {
     expect(build('note', { user: TARGET, text: 'hi' }, 'edit')).toEqual({ args: ['edit', TARGET, 'last', 'hi'] });
     expect(build('case')).toEqual({ args: ['last'] });
-    expect(build('remindme', { duration: '2h', text: '1 day left' }, 'set')).toEqual({
-      args: ['1 day left'],
-      duration: '2h',
-    });
     expect(build('ping')).toEqual({ args: [] });
   });
 

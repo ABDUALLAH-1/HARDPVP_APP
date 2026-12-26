@@ -1,7 +1,7 @@
-import { isChoiceQuestion, type FormDefinition, type FormQuestion } from '@rockhard/shared';
+import { isChoiceQuestion } from '@rockhard/shared';
 import { tx } from '../i18n/tx.js';
 
-/** The parts of a question that Forms and Ban Appeals share. */
+/** A question of a Ban Appeal, as its editor and its public page use it. */
 export interface EditableQuestion {
   id: string;
   type: string;
@@ -14,10 +14,6 @@ export interface EditableQuestion {
   scaleMax?: number;
   scaleMinLabel?: string;
   scaleMaxLabel?: string;
-}
-
-export function newQuestion(id: string): FormQuestion {
-  return { id, pageId: 'page_1', type: 'short_answer', title: tx('New Question'), required: true };
 }
 
 /** Switches a question to another type, keeping only the settings that type uses. */
@@ -38,16 +34,4 @@ export function withType<Q extends EditableQuestion, T extends Q['type']>(questi
     delete next.scaleMaxLabel;
   }
   return next;
-}
-
-export function newForm(): Pick<FormDefinition, 'name' | 'description' | 'isOpen' | 'questions'> {
-  return {
-    name: tx('Staff Application'),
-    description: tx('Apply to join our server moderation team.'),
-    isOpen: false,
-    questions: [
-      { ...newQuestion('q1'), title: tx('What is your age and time zone?') },
-      { ...newQuestion('q2'), type: 'paragraph', title: tx('Why would you like to help moderate this community?') },
-    ],
-  };
 }

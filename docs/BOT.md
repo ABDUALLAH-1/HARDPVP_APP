@@ -14,8 +14,9 @@ What the Discord bot is, what it does and the order it is built in, as agreed on
 
 | | |
 |---|---|
-| On from the start | Settings, Moderation, Automod, Auto Punish, Security, Logging, Join Verification, Report, Ban Appeal, Server Backup, Welcome, Tickets, Suggestions, Giveaways, Voice, Reaction Roles, Message Builder, Custom Commands, Forms |
-| There, but off | Auto Reply, Auto Slowmode, Recurring Reminders, Social Alerts, Invite Tracker |
+| On from the start | Settings, Moderation, Automod, Auto Punish, Security, Logging, Join Verification, Report, Ban Appeal, Server Backup, Tickets, Message Builder, Custom Commands |
+| There, but off | Auto Reply, Auto Slowmode |
+| Removed on 26 December 2026 | Setup, Welcome, Suggestions, Giveaways, Voice, Reaction Roles, Forms, Recurring Reminders, Social Alerts, Invite Tracker, `/remindme` and `/highlight`, see [ADR 0004](../bot/docs/adr/0004-fewer-plugins-and-no-setup.md) |
 | Left out of the copy | Levels, Economy, Roblox, Birthdays, Starboard, and the fun commands |
 
 New ones. Players and Ranks are built and on from the start:
@@ -47,15 +48,9 @@ New ones. Players and Ranks are built and on from the start:
 - The owner of the Discord server and its Administrators can always reach the Plugin pages. The game pages need an ER:LC role, or a place in `OWNER_DISCORD_IDS`.
 - **Arenas** are recorded in the app, since staff have to stand in them. Everything else staff do in the app is on the dashboard too.
 
-## Setup
+## Channels and roles
 
-An admin sees which existing channels and roles will be used and what is missing before anything is created. Setup only fills in settings that are empty, never changes the permissions of an existing channel, and can run again. A channel is offered once its Plugin exists, so `app-updates`, `game-alerts` and the rest of the HARDPVP group come with the later stages. `promotions` and the roles of the Levels are there now.
-
-- **Start:** `welcome`, `rules`, `link-account`, `announcements`, `app-updates`
-- **HARDPVP:** `live`, `results`, `promotions`, `leaderboards`, `events`, `queue-alerts`
-- **Community:** `chat`, `clips`, `suggestions`, `giveaways`, and a voice channel that makes a room for whoever joins it
-- **Help:** `support`, with four Ticket types: help, report a player, account problem, Game Ban appeal
-- **Staff:** `staff-chat`, `game-alerts`, `reports`, `appeals`, `applications`, `mod-log`, `transcripts`
+The bot makes no channels or roles by itself. An admin picks the ones each Plugin uses on its dashboard page, and until then that Plugin has nowhere to post. Restoring a server backup is the one thing that makes channels and roles.
 
 Protection from the start:
 
@@ -80,7 +75,7 @@ It looks and works like the HARDPVP app and website: black, white and ice, the S
 
 Each stage is tried on a private Discord server before the real one.
 
-1. The bot with the HARDPVP brand, the 24 Plugins and Setup (built, waiting for its trial)
+1. The bot with the HARDPVP brand, its Plugins (built)
 2. Players and Ranks (built), Game Staff
 3. Matches, Leaderboards, Queue Alerts, Events, App Updates
 4. Running the game from the dashboard

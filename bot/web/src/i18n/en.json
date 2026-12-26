@@ -28,7 +28,6 @@
   },
   "overview": {
     "activeCases": "Active Cases",
-    "openSuggestions": "Suggestions",
     "pendingAppeals": "Pending Appeals"
   },
   "palette": {
@@ -46,18 +45,9 @@
     "variablesHelp": "Variables Reference",
     "allowMentions": "Allow Mentions"
   },
-  "forms": {
-    "submit": "Submit Application",
-    "loginRequired": "Sign in with Discord to submit this form.",
-    "submittedSuccess": "Your application has been submitted cleanly!"
-  },
   "appeals": {
     "portalTitle": "Ban Appeal Portal",
     "notBanned": "You are not currently banned in this server.",
     "submitAppeal": "Submit Ban Appeal"
-  },
-  "suggestions": {
-    "boardTitle": "Suggestions Kanban Board",
-    "addColumn": "Add Column"
   }
 }

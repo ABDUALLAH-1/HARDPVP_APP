@@ -18,10 +18,10 @@ import { tr, trText } from '../../i18n/index.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { isQuarantined } from '../../services/quarantineService.js';
+import { roleBlockReason } from '../../services/roleSafety.js';
 import { ALERT_COLORS, postAlert } from '../../services/securityAlerts.js';
 import { isTurnstileReady } from '../../services/turnstile.js';
 import { createVerificationToken } from '../../services/verificationLink.js';
-import { reactionRoleBlockReason } from './reactionRoles.js';
 import { admitMember } from '../memberJoin.js';
 
 export const JOIN_CHECK_ID = 'rh_jv_start';
@@ -72,13 +72,13 @@ export type VerificationOutcome = 'done' | 'already' | 'off' | 'cannot_give';
 
 const passing = new Set<string>();
 
-/** Gives the role, then everything that waited for it: the welcome message and automatic roles. */
+/** Gives the role, then what waited for it: the roles and name from Players and Ranks. */
 export async function passJoinVerification(member: GuildMember, cfg: GuildConfigDoc): Promise<VerificationOutcome> {
   const { guild } = member;
   const role = verifiedRole(guild, cfg);
   if (!cfg.enabledPlugins?.['join-verification'] || !role) return 'off';
   const key = `${guild.id}:${member.id}`;
-  // A double click must not welcome someone twice.
+  // A double click must not let someone in twice.
   if (member.roles.cache.has(role.id) || passing.has(key)) return 'already';
   passing.add(key);
   try {
@@ -94,7 +94,7 @@ export async function passJoinVerification(member: GuildMember, cfg: GuildConfig
         color,
       });
 
-    const blocked = reactionRoleBlockReason(guild, role);
+    const blocked = roleBlockReason(guild, role);
     const given =
       !blocked &&
       !(await isQuarantined(guild.id, member.id)) &&

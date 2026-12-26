@@ -9,7 +9,6 @@ const scheduledTaskSchema = new Schema(
         'temp_ban_expire',
         'temp_mute_expire',
         'temp_lock_expire',
-        'personal_reminder',
         'guild_data_delete',
         'quarantine_renew',
         'verification_kick',

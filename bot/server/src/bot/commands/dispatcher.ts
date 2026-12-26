@@ -7,7 +7,6 @@ import {
   type InteractionReplyOptions,
   type MessageCreateOptions,
   type Message,
-  type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
 import { BUILT_IN_COMMANDS, findArabicCommand } from '@rockhard/shared';
@@ -17,7 +16,6 @@ import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { logCommandUse } from '../plugins/logging.js';
-import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
 import { executeEventCommand } from './events.js';
@@ -307,15 +305,6 @@ async function handleSlashCustomCommand(interaction: ChatInputCommandInteraction
 }
 
 /** The pop-up to show instead of running a slash command right away, or null. */
-function commandForm(commandName: string, args: string[], cfg: GuildConfigDoc): ModalBuilder | null {
-  if (commandName === 'suggest' && cfg.enabledPlugins?.suggestions) {
-    const { submissionStyle, modalFields } = cfg.suggestions;
-    if (submissionStyle === 'modal' && modalFields.length > 0)
-      return buildSuggestionForm(cfg.suggestions, args.join(' '));
-  }
-  return null;
-}
-
 export async function handleChatInputCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.guild || !interaction.member) return;
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
@@ -334,13 +323,6 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId, cfg);
   if (typeof built === 'string') {
     await interaction.reply({ content: built, flags: MessageFlags.Ephemeral }).catch(() => null);
-    return;
-  }
-
-  const form = commandForm(commandName, built.args, cfg);
-  if (form) {
-    // A form can only be opened instead of "RockHard Bot is thinking…". Submitting it runs all permission checks.
-    await interaction.showModal(form);
     return;
   }
 

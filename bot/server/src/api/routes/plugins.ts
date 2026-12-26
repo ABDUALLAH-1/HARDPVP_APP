@@ -1,5 +1,5 @@
 import { slashNameProblem, syncSlashCommands, MAX_SLASH_CUSTOM } from '../../services/tools/slashCustom.js';
-import type { Client, MessageCreateOptions, TextChannel } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import {
@@ -7,45 +7,31 @@ import {
   BanAppealConfigSchema,
   AutoPurgeSchema,
   CustomCommandSchema,
-  GiveawaysConfigSchema,
-  InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
   PlayersConfigSchema,
   RanksConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
-  SocialAlertsConfigSchema,
   TicketsConfigSchema,
-  VoiceConfigSchema,
-  WelcomeCardSchema,
   type DashboardPageKey,
-  type MessagePayload,
   type RbacAction,
 } from '@rockhard/shared';
 import {
   AutoReplyModel,
   CommandCategoryModel,
   CustomCommandModel,
-  ReactionRolePanelModel,
-  RecurringReminderModel,
   SavedMessageModel,
 } from '../../db/models/Automation.js';
-import { SuggestionColumnModel, SuggestionModel } from '../../db/models/Community.js';
 import { defaultSections } from '../../db/models/GuildConfig.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
-import { computeNextRecurringRun, type RecurringIntervalUnit } from '../../scheduler/taskScheduler.js';
 import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
-import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { publishSavedMessage } from '../../services/savedMessages.js';
-import { panelButtonRows, panelMenuRow, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
-import { DEFAULT_COLUMNS } from '../../i18n/defaultTexts.js';
-import { tr } from '../../i18n/index.js';
 import { isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
-import { originalSettings } from '../../setup/wire.js';
+import { originalSettings } from '../../services/originalSettings.js';
 import {
   applySectionPatch,
   containsMongoOperators,
@@ -53,7 +39,6 @@ import {
   isGuildChannel,
   isPlainObject,
   isSnowflake,
-  isSnowflakeArray,
   OPTIONAL_SECTION_FIELDS,
   rejectUnsafeRoles,
   stripReserved,
@@ -65,8 +50,6 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   autoPunish: 'auto-punish',
   autoSlowmode: 'auto-slowmode',
   banAppeal: 'ban-appeal',
-  giveaways: 'giveaways',
-  inviteTracker: 'invite-tracker',
   joinVerification: 'join-verification',
   logging: 'logging',
   moderation: 'moderation',
@@ -74,29 +57,18 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   ranks: 'ranks',
   report: 'report',
   security: 'security',
-  socialAlerts: 'social-alerts',
-  suggestions: 'suggestions',
   tickets: 'tickets',
-  voice: 'voice',
-  welcome: 'welcome',
 };
 
 /** Sections whose values are checked in full, not only by type. */
 const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
-  giveaways: GiveawaysConfigSchema,
-  inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
   players: PlayersConfigSchema,
   ranks: RanksConfigSchema,
   security: SecurityConfigSchema,
-  socialAlerts: SocialAlertsConfigSchema,
   tickets: TicketsConfigSchema,
-  voice: VoiceConfigSchema,
 };
-
-const INTERVAL_UNITS: RecurringIntervalUnit[] = ['minutes', 'hours', 'days', 'weeks', 'months'];
-const AUTO_DELETE_MODES = ['none', 'sticky_if_not_bottom', 'always_delete_resend'];
 
 /** RBAC for /config/:section uses the plugin's own page key, not "overview". */
 function requireSectionRbac(discordClient: Client, action: RbacAction) {
@@ -130,7 +102,7 @@ function log(req: FastifyRequest, summary: string, dangerous = false) {
   });
 }
 
-/** Common checks for free-form document bodies (reaction roles, saved messages, reminders). */
+/** Common checks for free-form document bodies (custom commands, auto replies, saved messages). */
 function sanitizeDocBody(req: FastifyRequest, reply: FastifyReply): Record<string, unknown> | null {
   const raw = req.body;
   if (!isPlainObject(raw)) {
@@ -159,45 +131,6 @@ function checkName(body: Record<string, unknown>, required: boolean): string | n
 function checkChannel(req: FastifyRequest, body: Record<string, unknown>, required: boolean): string | null {
   if (body.channelId === undefined) return required ? 'A channel is required.' : null;
   if (!isGuildChannel(req.guildActor!.guild, body.channelId)) return 'Channel must be a channel in this server.';
-  return null;
-}
-
-function checkReactionRoleEntries(body: Record<string, unknown>): string | null {
-  if (body.roles === undefined) return null;
-  if (!Array.isArray(body.roles) || body.roles.length > 25) return 'roles must be a list of up to 25 entries.';
-  for (const entry of body.roles) {
-    if (!isPlainObject(entry) || !isSnowflake(entry.roleId)) return 'Every reaction role entry needs a valid roleId.';
-  }
-  for (const key of ['globalAllowedRoles', 'globalIgnoredRoles'] as const) {
-    if (body[key] !== undefined && !isSnowflakeArray(body[key])) return `${key} must be a list of role IDs.`;
-  }
-  return null;
-}
-
-function checkReminderFields(body: Record<string, unknown>): string | null {
-  if (body.intervalValue !== undefined) {
-    const v = Number(body.intervalValue);
-    if (!Number.isInteger(v) || v < 1 || v > 1000) return 'intervalValue must be a whole number between 1 and 1000.';
-  }
-  if (body.intervalUnit !== undefined && !INTERVAL_UNITS.includes(body.intervalUnit as RecurringIntervalUnit)) {
-    return `intervalUnit must be one of: ${INTERVAL_UNITS.join(', ')}.`;
-  }
-  if (
-    body.daysOfWeek !== undefined &&
-    !(Array.isArray(body.daysOfWeek) && body.daysOfWeek.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))
-  ) {
-    return 'daysOfWeek must be a list of numbers 0-6.';
-  }
-  if (body.autoDeleteMode !== undefined && !AUTO_DELETE_MODES.includes(String(body.autoDeleteMode))) {
-    return `autoDeleteMode must be one of: ${AUTO_DELETE_MODES.join(', ')}.`;
-  }
-  if (body.enabled !== undefined && typeof body.enabled !== 'boolean') return 'enabled must be true or false.';
-  return null;
-}
-
-/** Checked on the reminder as it will be, since a change may name only one of the two. */
-function tooOften(value: number, unit: string): string | null {
-  if (unit === 'minutes' && value < 5) return 'Reminders cannot repeat more often than every 5 minutes.';
   return null;
 }
 
@@ -304,15 +237,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         }
       }
 
-      // Autoroles, form/suggestion role actions etc. must not hand out roles above the editor.
+      // Settings must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
-
-      if (section === 'welcome' && body.messages !== undefined) {
-        // The rest of a Welcome message is free-form, but a card decides what the server draws.
-        const cards = (Array.isArray(body.messages) ? body.messages : []).map((m) => (m as { card?: unknown })?.card);
-        const issues = cards.flatMap((card) => (card ? (WelcomeCardSchema.safeParse(card).error?.issues ?? []) : []));
-        if (issues.length > 0) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues });
-      }
 
       const merged = applySectionPatch(existing, body, optional);
       const updated = await updateGuildConfig(guildId, { $set: { [section]: merged } });
@@ -505,108 +431,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     }
   );
 
-  // 4. Reaction Roles CRUD & Publish
-  app.get(
-    '/api/v1/guilds/:guildId/reaction-roles',
-    { preHandler: [requireGuildRbac(discordClient, 'reaction-roles', 'view')] },
-    async (req) => ({
-      items: await ReactionRolePanelModel.find({ guildId: (req.params as { guildId: string }).guildId }).lean(),
-    })
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/reaction-roles',
-    { preHandler: [requireGuildRbac(discordClient, 'reaction-roles', 'create')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const body = sanitizeDocBody(req, reply);
-      if (!body) return;
-      const problem = checkName(body, true) ?? checkChannel(req, body, true) ?? checkReactionRoleEntries(body);
-      if (problem) return badRequest(reply, 'VALIDATION_ERROR', problem);
-      if (rejectUnsafeRoles(req, reply, { roles: body.roles })) return;
-      const created = await ReactionRolePanelModel.create({ ...body, guildId });
-      await log(req, `Created reaction role panel "${String(body.name)}"`);
-      return { item: created.toObject() };
-    }
-  );
-
-  app.put(
-    '/api/v1/guilds/:guildId/reaction-roles/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'reaction-roles', 'edit')] },
-    async (req, reply) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const body = sanitizeDocBody(req, reply);
-      if (!body) return;
-      const problem = checkName(body, false) ?? checkChannel(req, body, false) ?? checkReactionRoleEntries(body);
-      if (problem) return badRequest(reply, 'VALIDATION_ERROR', problem);
-      if (rejectUnsafeRoles(req, reply, { roles: body.roles })) return;
-      const updated = await ReactionRolePanelModel.findOneAndUpdate(
-        { _id: id, guildId },
-        { $set: body },
-        { returnDocument: 'after' }
-      ).lean();
-      if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
-      await log(req, 'Edited a reaction role panel');
-      return { item: updated };
-    }
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/reaction-roles/:id/publish',
-    { preHandler: [requireGuildRbac(discordClient, 'reaction-roles', 'edit')] },
-    async (req, reply) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const panel = await ReactionRolePanelModel.findOne({ _id: id, guildId });
-      if (!panel) return reply.code(404).send({ error: 'NOT_FOUND' });
-
-      const guild = discordClient.guilds.cache.get(guildId)!;
-      const ch = await guild.channels.fetch(panel.channelId).catch(() => null);
-      if (!ch || !ch.isTextBased() || ch.isDMBased() || ch.guildId !== guildId) {
-        return reply.code(400).send({ error: 'INVALID_CHANNEL' });
-      }
-
-      const rendered = await renderMessagePayload(panel.message as MessagePayload, {
-        scope: 'message_builder',
-        guild: { id: guild.id, name: guild.name, memberCount: guild.memberCount },
-      });
-
-      const buttons =
-        panel.creationType === 'buttons' ? panelButtonRows(guild, (panel.roles ?? []) as PanelRoleEntry[]) : [];
-      const menu =
-        panel.creationType === 'dropdown'
-          ? panelMenuRow(
-              guild,
-              (panel.roles ?? []) as PanelRoleEntry[],
-              Boolean(panel.maxOne),
-              tr(req.guildConfig!, 'Pick a role')
-            )
-          : [];
-      const components = [...(rendered.components ?? []), ...buttons, ...menu];
-      const sent = await (ch as TextChannel).send({ ...rendered, components } as MessageCreateOptions);
-      if (panel.creationType === 'reactions') {
-        for (const entry of (panel.roles ?? []) as Array<{ emoji?: string }>) {
-          if (entry.emoji) await sent.react(entry.emoji).catch(() => null);
-        }
-      }
-      panel.messageId = sent.id;
-      await panel.save();
-      await log(req, `Published reaction role panel "${panel.name}"`);
-      return { ok: true, messageId: sent.id };
-    }
-  );
-
-  app.delete(
-    '/api/v1/guilds/:guildId/reaction-roles/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'reaction-roles', 'delete')] },
-    async (req) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const res = await ReactionRolePanelModel.deleteOne({ _id: id, guildId });
-      if (res.deletedCount) await log(req, 'Deleted a reaction role panel');
-      return { ok: true };
-    }
-  );
-
-  // 5. Message Builder Saved Messages CRUD & Publish
+  // 4. Message Builder Saved Messages CRUD & Publish
   app.get(
     '/api/v1/guilds/:guildId/messages',
     { preHandler: [requireGuildRbac(discordClient, 'message-builder', 'view')] },
@@ -676,100 +501,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     }
   );
 
-  // 6. Recurring Reminders CRUD
-  app.get(
-    '/api/v1/guilds/:guildId/reminders',
-    { preHandler: [requireGuildRbac(discordClient, 'recurring-reminders', 'view')] },
-    async (req) => ({
-      items: await RecurringReminderModel.find({ guildId: (req.params as { guildId: string }).guildId }).lean(),
-    })
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/reminders',
-    { preHandler: [requireGuildRbac(discordClient, 'recurring-reminders', 'create')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const body = sanitizeDocBody(req, reply);
-      if (!body) return;
-      const problem = checkName(body, true) ?? checkChannel(req, body, true) ?? checkReminderFields(body);
-      if (problem) return badRequest(reply, 'VALIDATION_ERROR', problem);
-      delete body.nextRunAt;
-      const intervalValue = Number(body.intervalValue || 1);
-      const intervalUnit = (body.intervalUnit as RecurringIntervalUnit) || 'hours';
-      const often = tooOften(Number(intervalValue), intervalUnit);
-      if (often) return badRequest(reply, 'VALIDATION_ERROR', often);
-      const daysOfWeek = (body.daysOfWeek as number[]) || [0, 1, 2, 3, 4, 5, 6];
-      const nextRunAt = computeNextRecurringRun(new Date(), intervalValue, intervalUnit, daysOfWeek);
-      const created = await RecurringReminderModel.create({
-        ...body,
-        intervalValue,
-        intervalUnit,
-        daysOfWeek,
-        guildId,
-        nextRunAt,
-      });
-      await log(req, `Created recurring reminder "${String(body.name)}"`);
-      return { item: created.toObject() };
-    }
-  );
-
-  app.put(
-    '/api/v1/guilds/:guildId/reminders/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'recurring-reminders', 'edit')] },
-    async (req, reply) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const body = sanitizeDocBody(req, reply);
-      if (!body) return;
-      const problem = checkName(body, false) ?? checkChannel(req, body, false) ?? checkReminderFields(body);
-      if (problem) return badRequest(reply, 'VALIDATION_ERROR', problem);
-      delete body.nextRunAt;
-
-      const scheduleChanged =
-        body.intervalValue !== undefined || body.intervalUnit !== undefined || body.daysOfWeek !== undefined;
-      const setPayload: Record<string, unknown> = { ...body };
-      if (scheduleChanged) {
-        const current = await RecurringReminderModel.findOne({ _id: id, guildId }).lean<{
-          intervalValue: number;
-          intervalUnit: RecurringIntervalUnit;
-          daysOfWeek: number[];
-        } | null>();
-        if (!current) return reply.code(404).send({ error: 'NOT_FOUND' });
-        const intervalValue = Number(body.intervalValue ?? current.intervalValue);
-        const intervalUnit = (body.intervalUnit as RecurringIntervalUnit) ?? current.intervalUnit;
-        const often = tooOften(intervalValue, intervalUnit);
-        if (often) return badRequest(reply, 'VALIDATION_ERROR', often);
-        setPayload.nextRunAt = computeNextRecurringRun(
-          new Date(),
-          intervalValue,
-          intervalUnit,
-          (body.daysOfWeek as number[]) ?? current.daysOfWeek
-        );
-      }
-
-      const updated = await RecurringReminderModel.findOneAndUpdate(
-        { _id: id, guildId },
-        { $set: setPayload },
-        { returnDocument: 'after' }
-      ).lean();
-      if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
-      await log(req, 'Edited a recurring reminder');
-      return { item: updated };
-    }
-  );
-
-  app.delete(
-    '/api/v1/guilds/:guildId/reminders/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'recurring-reminders', 'delete')] },
-    async (req) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const res = await RecurringReminderModel.deleteOne({ _id: id, guildId });
-      if (res.deletedCount) await log(req, 'Deleted a recurring reminder');
-      return { ok: true };
-    }
-  );
-
-  // 7. Moderation Cases & Notes
+  // 5. Moderation Cases & Notes
   app.get(
     '/api/v1/guilds/:guildId/cases',
     { preHandler: [requireGuildRbac(discordClient, 'moderation', 'view')] },
@@ -818,91 +550,6 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       if (!item) return reply.code(404).send({ error: 'NOT_FOUND' });
       await log(req, `Voided case #${num}`, true);
       return { item };
-    }
-  );
-
-  // 8. Suggestions Kanban Board + Columns
-  app.get(
-    '/api/v1/guilds/:guildId/suggestions/board',
-    { preHandler: [requireGuildRbac(discordClient, 'suggestions', 'view')] },
-    async (req) => {
-      const { guildId } = req.params as { guildId: string };
-      let columns = await SuggestionColumnModel.find({ guildId }).sort({ order: 1 }).lean();
-      if (columns.length === 0) {
-        const inserted = await SuggestionColumnModel.insertMany(
-          DEFAULT_COLUMNS.map((name, order) => ({ guildId, name: tr(req.guildConfig!, name), order }))
-        );
-        columns = inserted.map((d) => d.toObject());
-      }
-      const suggestions = await SuggestionModel.find({ guildId }).sort({ order: 1, suggestionNumber: -1 }).lean();
-      return { columns, suggestions };
-    }
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/suggestions/columns',
-    { preHandler: [requireGuildRbac(discordClient, 'suggestions', 'create')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const { name } = (req.body ?? {}) as { name?: unknown };
-      if (typeof name !== 'string' || !name.trim() || name.length > 50) {
-        return badRequest(reply, 'VALIDATION_ERROR', 'Column name must be 1-50 characters.');
-      }
-      const count = await SuggestionColumnModel.countDocuments({ guildId });
-      if (count >= 20) return badRequest(reply, 'TOO_MANY_COLUMNS', 'A board can have at most 20 columns.');
-      const created = await SuggestionColumnModel.create({
-        guildId,
-        name: name.trim(),
-        order: count,
-      });
-      return { column: created.toObject() };
-    }
-  );
-
-  app.delete(
-    '/api/v1/guilds/:guildId/suggestions/columns/:colId',
-    { preHandler: [requireGuildRbac(discordClient, 'suggestions', 'delete')] },
-    async (req) => {
-      const { guildId, colId } = req.params as { guildId: string; colId: string };
-      await SuggestionColumnModel.deleteOne({ _id: colId, guildId });
-      // Cards in a deleted column fall back to "no column" instead of pointing at nothing.
-      await SuggestionModel.updateMany({ guildId, columnId: colId }, { $set: { columnId: null } });
-      return { ok: true };
-    }
-  );
-
-  app.patch(
-    '/api/v1/guilds/:guildId/suggestions/:id/move',
-    { preHandler: [requireGuildRbac(discordClient, 'suggestions', 'edit')] },
-    async (req, reply) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const { columnId, order, status } = (req.body ?? {}) as { columnId?: unknown; order?: unknown; status?: unknown };
-      if (columnId !== null && columnId !== undefined) {
-        if (typeof columnId !== 'string')
-          return badRequest(reply, 'VALIDATION_ERROR', 'columnId must be a string or null.');
-        const exists = await SuggestionColumnModel.exists({ _id: columnId, guildId });
-        if (!exists) return badRequest(reply, 'INVALID_COLUMN', 'That column does not exist on this board.');
-      }
-      const setPayload: Record<string, unknown> = {};
-      if (columnId !== undefined) setPayload.columnId = columnId;
-      if (order !== undefined) {
-        if (typeof order !== 'number' || !Number.isFinite(order))
-          return badRequest(reply, 'VALIDATION_ERROR', 'order must be a number.');
-        setPayload.order = order;
-      }
-      if (status !== undefined) {
-        if (typeof status !== 'string' || !status.trim() || status.length > 50) {
-          return badRequest(reply, 'VALIDATION_ERROR', 'status must be 1-50 characters.');
-        }
-        setPayload.status = status.trim();
-      }
-      const updated = await SuggestionModel.findOneAndUpdate(
-        { _id: id, guildId },
-        { $set: setPayload },
-        { returnDocument: 'after' }
-      ).lean();
-      if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
-      return { suggestion: updated };
     }
   );
 }

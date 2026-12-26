@@ -10,7 +10,6 @@ const state = vi.hoisted(() => ({
   held: false,
   raid: false,
 }));
-vi.mock('../services/shop.js', () => ({ restorePurchases: async () => undefined }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => state.cfg }));
 vi.mock('../db/models/System.js', async (orig) => ({
   ...(await orig<object>()),
@@ -23,8 +22,8 @@ vi.mock('../services/quarantineService.js', () => ({
   isQuarantined: async () => state.held,
   holdIfQuarantined: async () => state.held,
 }));
-vi.mock('../bot/plugins/welcome.js', () => ({
-  handleMemberWelcomeJoin: async (m: any) => void state.welcomed.push(m.id),
+vi.mock('../services/playerSync.js', () => ({
+  welcomePlayer: async (m: any) => void state.welcomed.push(m.id),
 }));
 vi.mock('../bot/plugins/raid.js', () => ({ handleRaidJoin: async () => state.raid }));
 vi.mock('../bot/plugins/logging.js', () => ({ emitGuildLog: async (l: any) => void state.logs.push(l.title) }));
@@ -34,12 +33,12 @@ const { createVerificationToken, readVerificationToken, LINK_VALID_MS } =
 const { checkTurnstile } = await import('../services/turnstile.js');
 const { handleJoinCheckButton, kickIfUnverified, needsJoinVerification, passJoinVerification } =
   await import('../bot/plugins/joinVerification.js');
-const { handleMemberJoin, handleScreeningPassed } = await import('../bot/memberJoin.js');
+const { handleMemberJoin } = await import('../bot/memberJoin.js');
 
 const GUILD = '100000000000000000';
 const USER = '222222222222222222';
 
-function setup(over: { join?: object; role?: any; on?: boolean; wait?: boolean } = {}) {
+function setup(over: { join?: object; role?: any; on?: boolean } = {}) {
   const role = {
     id: '444444444444444444',
     name: 'Verified',
@@ -52,7 +51,6 @@ function setup(over: { join?: object; role?: any; on?: boolean; wait?: boolean }
   state.cfg = {
     core: { language: 'en' },
     enabledPlugins: { 'join-verification': over.on ?? true },
-    welcome: { waitForMembershipScreening: over.wait ?? false },
     joinVerification: {
       method: 'button',
       verifiedRoleId: role.id,
@@ -166,7 +164,7 @@ describe('the Cloudflare check', () => {
 });
 
 describe('joining a server with Join Verification', () => {
-  it('holds back the welcome and roles until the member passes, then gives them once', async () => {
+  it('holds back the roles and name until the member passes, then gives them once', async () => {
     const { member } = setup();
     await handleMemberJoin(member, state.cfg);
     expect(state.welcomed).toEqual([]);
@@ -202,19 +200,6 @@ describe('joining a server with Join Verification', () => {
     await handleMemberJoin(member, state.cfg);
     expect(state.logs).toHaveLength(1);
     expect(state.welcomed).toEqual([]);
-  });
-
-  it("Discord's own rules screen does not let anyone around the check, or welcome twice", async () => {
-    const before = { pending: true } as any;
-    const { member } = setup({ wait: true });
-    await handleScreeningPassed(before, member, state.cfg);
-    expect(state.welcomed).toEqual([]);
-    member.roles.cache.set('444444444444444444', {});
-    await handleScreeningPassed(before, member, state.cfg);
-    expect(state.welcomed).toEqual([USER]);
-    const second = setup({ on: false, wait: false });
-    await handleScreeningPassed(before, second.member, state.cfg);
-    expect(state.welcomed).toHaveLength(1);
   });
 
   it('never gives a powerful role, and tells staff when it cannot let someone in', async () => {

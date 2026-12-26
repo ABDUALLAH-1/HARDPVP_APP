@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
-import { APPEAL_QUESTION_TYPES, FORM_QUESTION_TYPES, FORM_VALIDATION_RULES } from '../constants/forms.js';
+import { APPEAL_QUESTION_TYPES } from '../constants/forms.js';
 import { DISCORD_LIMITS, BOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
@@ -31,12 +31,11 @@ export const EmbedPayloadSchema = z.object({
 });
 
 export const ComponentsV2ButtonSchema = z.object({
-  kind: z.enum(['link', 'role', 'interaction']),
+  kind: z.enum(['link', 'interaction']),
   label: z.string().max(DISCORD_LIMITS.BUTTON_MAX_LABEL).optional(),
   emoji: z.string().max(128).optional(),
   style: z.enum(['blurple', 'grey', 'green', 'red']).optional(),
   url: z.string().max(DISCORD_LIMITS.BUTTON_MAX_URL).optional(),
-  roleId: z.string().optional(),
   interactionId: z.string().optional(),
 });
 
@@ -215,154 +214,6 @@ export const AutoReplySchema = z.object({
     })
     .default({ requiredChannels: [], requiredRoles: [], ignoredChannels: [], ignoredRoles: [] }),
 });
-
-/** Forms have one page unless the editor adds more. */
-const FIRST_PAGE_ID = 'page_1';
-
-export const FormQuestionSchema = z.object({
-  id: z.string().min(1),
-  pageId: z.string().min(1).default(FIRST_PAGE_ID),
-  type: z.enum(FORM_QUESTION_TYPES.map((t) => t.type)),
-  title: z.string().min(1).max(500),
-  description: z.string().max(1000).optional(),
-  required: z.boolean().default(false),
-  minLength: z.number().int().min(0).max(DISCORD_LIMITS.FORM_MAX_ANSWER_LENGTH).optional(),
-  maxLength: z.number().int().min(1).max(DISCORD_LIMITS.FORM_MAX_ANSWER_LENGTH).optional(),
-  validation: z
-    .object({
-      rule: z.enum(FORM_VALIDATION_RULES.map((r) => r.rule)).default('none'),
-      param: z.string().max(256).optional(),
-      errorMessage: z.string().max(300).optional(),
-    })
-    .optional(),
-  options: z.array(z.string().max(256)).max(DISCORD_LIMITS.FORM_MAX_CHOICES_PER_QUESTION).optional(),
-  allowMultiple: z.boolean().optional(),
-  scaleMin: z.number().int().min(0).max(10).optional(),
-  scaleMax: z.number().int().min(1).max(10).optional(),
-  scaleMinLabel: z.string().max(64).optional(),
-  scaleMaxLabel: z.string().max(64).optional(),
-  points: z.number().min(0).max(1000).optional(),
-  correctAnswers: z.array(z.string()).optional(),
-});
-
-export const FormSchema = z.object({
-  name: z.string().min(1).max(120),
-  description: z.string().max(2000).default(''),
-  headerImageUrl: urlString.optional(),
-  isOpen: z.boolean().default(false),
-  theme: z
-    .object({
-      backgroundColor: z.string().default('#05070B'),
-      accentColor: z.string().default('#5DE0E6'),
-      fontStyle: z.enum(['sans', 'serif', 'mono']).default('sans'),
-      bannerUrl: urlString.optional(),
-      showProgressBar: z.boolean().default(true),
-      shuffleQuestions: z.boolean().default(false),
-    })
-    .default({
-      backgroundColor: '#05070B',
-      accentColor: '#5DE0E6',
-      fontStyle: 'sans',
-      showProgressBar: true,
-      shuffleQuestions: false,
-    }),
-  responseSettings: z
-    .object({
-      serverMembersOnly: z.boolean().default(true),
-      isApplication: z.boolean().default(true),
-      isQuiz: z.boolean().default(false),
-      passingPoints: z.number().min(0).default(0),
-      autoReviewQuiz: z.boolean().default(false),
-      showMissedQuestions: z.boolean().default(true),
-      showCorrectAnswers: z.boolean().default(false),
-      showPointValues: z.boolean().default(true),
-      allowAnonymous: z.boolean().default(false),
-      showSubmitAnother: z.boolean().default(false),
-      onePerMember: z.boolean().default(false),
-      cooldownDays: z.number().int().min(0).max(365).default(0),
-      allowEditAfterSubmit: z.boolean().default(false),
-      editLimit: z.number().int().min(0).max(100).default(0),
-      minAccountAgeDays: z.number().int().min(0).max(3650).default(0),
-      minMemberAgeDays: z.number().int().min(0).max(3650).default(0),
-    })
-    .default({
-      serverMembersOnly: true,
-      isApplication: true,
-      isQuiz: false,
-      passingPoints: 0,
-      autoReviewQuiz: false,
-      showMissedQuestions: true,
-      showCorrectAnswers: false,
-      showPointValues: true,
-      allowAnonymous: false,
-      showSubmitAnother: false,
-      onePerMember: false,
-      cooldownDays: 0,
-      allowEditAfterSubmit: false,
-      editLimit: 0,
-      minAccountAgeDays: 0,
-      minMemberAgeDays: 0,
-    }),
-  submissionSettings: z
-    .object({
-      channelId: z.string().nullable().default(null),
-      alertRoles: z.array(z.string()).default([]),
-      reviewerRoles: z.array(z.string()).default([]),
-      managerRoles: z.array(z.string()).default([]),
-      confirmationMessage: z.string().max(1000).default('Thank you! Your response has been recorded.'),
-      closedMessage: z.string().max(1000).default('This form is currently closed.'),
-    })
-    .default({
-      channelId: null,
-      alertRoles: [],
-      reviewerRoles: [],
-      managerRoles: [],
-      confirmationMessage: 'Thank you! Your response has been recorded.',
-      closedMessage: 'This form is currently closed.',
-    }),
-  autoClose: z
-    .object({
-      enabled: z.boolean().default(false),
-      closeAt: z.string().nullable().default(null),
-      maxResponses: z.number().int().min(1).max(10000).nullable().default(null),
-      notifyChannel: z.boolean().default(true),
-    })
-    .default({ enabled: false, closeAt: null, maxResponses: null, notifyChannel: true }),
-  approvalActions: z
-    .array(
-      z.object({
-        type: z.enum(['send_message', 'send_dm', 'add_roles', 'remove_roles']),
-        channelId: z.string().optional(),
-        message: z.string().max(2000).optional(),
-        roleIds: z.array(z.string()).optional(),
-      })
-    )
-    .default([]),
-  rejectionActions: z
-    .array(
-      z.object({
-        type: z.enum(['send_message', 'send_dm', 'add_roles', 'remove_roles']),
-        channelId: z.string().optional(),
-        message: z.string().max(2000).optional(),
-        roleIds: z.array(z.string()).optional(),
-      })
-    )
-    .default([]),
-  pages: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        title: z.string().max(200).default(''),
-        description: z.string().max(1000).default(''),
-        headerImageUrl: urlString.optional(),
-      })
-    )
-    .max(DISCORD_LIMITS.FORM_MAX_PAGES)
-    .default([{ id: FIRST_PAGE_ID, title: '', description: '' }]),
-  questions: z.array(FormQuestionSchema).max(DISCORD_LIMITS.FORM_MAX_QUESTIONS),
-});
-export type FormDefinition = z.infer<typeof FormSchema>;
-export type FormQuestion = z.infer<typeof FormQuestionSchema>;
 
 export const BanAppealConfigSchema = z.object({
   enabled: z.boolean().default(false),

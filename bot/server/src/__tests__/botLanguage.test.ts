@@ -7,7 +7,6 @@ import { allStrings, unwrappedBotTexts } from '../../../scripts/text-audit.mjs';
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({}), updateGuildConfig: vi.fn() }));
 
 const { BOT_ARABIC } = await import('../i18n/ar.js');
-const { DEFAULT_COLUMNS } = await import('../i18n/defaultTexts.js');
 const { tr, trAction, trDuration, trListed } = await import('../i18n/index.js');
 const { toReplyBody, checkModerationTarget } = await import('../bot/commands/helpers.js');
 const { executeInfoCommand } = await import('../bot/commands/info.js');
@@ -33,7 +32,7 @@ describe('Bot Language', () => {
   it('nothing goes to Discord without a translation, and no Arabic text is left over', () => {
     const SRC = path.resolve(import.meta.dirname, '..');
     expect(unwrappedBotTexts([path.join(SRC, 'bot'), path.join(SRC, 'scheduler')])).toEqual([]);
-    const used = new Set([...allStrings(SRC), ...DEFAULT_COLUMNS]);
+    const used = new Set(allStrings(SRC));
     const actions = [
       'WARN',
       'MUTE',
@@ -62,7 +61,7 @@ describe('Bot Language', () => {
     expect(trAction(arabic, 'ban')).toBe('حظر');
     expect(trAction(english, 'ban')).toBe('BAN');
     expect(trDuration(arabic, 7_200_000)).toBe('ساعتين');
-    expect(trListed(arabic, 'Welcome')).toBe('الترحيب');
+    expect(trListed(arabic, 'Ban Appeal')).toBe('طلبات فك الحظر');
   });
 
   const run = async (config: any, commandName: string, args: string[] = []) => {
@@ -98,7 +97,7 @@ describe('Bot Language', () => {
     for (const args of [[], ['ban'], ['moderation'], ['plugins']]) {
       expect(await run(arabic, 'help', args)).toMatch(ARABIC_LETTERS);
     }
-    expect(await run(arabic, 'plugins')).toContain('الترحيب');
+    expect(await run(arabic, 'plugins')).toContain('طلبات فك الحظر');
     expect(await run(arabic, 'help')).toContain('`ban` (حظر)');
     expect(await run(arabic, 'help', ['حظر'])).toContain('باند');
     expect(await run(english, 'help')).not.toMatch(ARABIC_LETTERS);

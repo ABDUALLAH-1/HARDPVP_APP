@@ -1,85 +1,73 @@
-import type { FormValidationRule } from '@rockhard/shared';
+import { allowsSeveral, isBoxQuestion, isChoiceQuestion, type BanAppealQuestion } from '@rockhard/shared';
+import { isPlainObject, jsonSize } from '../validation.js';
 
-export function validateFormAnswer(answer: string, rule: FormValidationRule, param?: string): boolean {
-  const val = String(answer ?? '').trim();
-  switch (rule) {
-    case 'none':
-      return true;
-    case 'discord_id':
-      return /^\d{17,21}$/.test(val);
-    case 'whole_number':
-      return /^-?\d+$/.test(val);
-    case 'decimal_number':
-      return /^-?\d+(?:\.\d+)?$/.test(val);
-    case 'positive_number':
-      return /^\d+(?:\.\d+)?$/.test(val) && Number(val) > 0;
-    case 'numbers_only':
-      return /^\d+$/.test(val);
-    case 'letters_only':
-      return /^[\p{L}]+$/u.test(val);
-    case 'letters_spaces_only':
-      return /^[\p{L}\s]+$/u.test(val);
-    case 'letters_numbers_only':
-      return /^[\p{L}0-9]+$/u.test(val);
-    case 'no_letters':
-      return !/[\p{L}]/u.test(val);
-    case 'no_numbers':
-      return !/\d/.test(val);
-    case 'url':
-      try {
-        const u = new URL(val);
-        return u.protocol === 'http:' || u.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    case 'contains_text':
-      return param ? val.toLowerCase().includes(param.toLowerCase()) : true;
-    case 'not_contains_text':
-      return param ? !val.toLowerCase().includes(param.toLowerCase()) : true;
-    case 'starts_with':
-      return param ? val.toLowerCase().startsWith(param.toLowerCase()) : true;
-    case 'ends_with':
-      return param ? val.toLowerCase().endsWith(param.toLowerCase()) : true;
-    case 'exact_text':
-      return param !== undefined ? val.toLowerCase() === param.toLowerCase() : true;
-    default:
-      return true;
-  }
+const MAX_ANSWER_CHARS = 4000;
+const MAX_ANSWER_ITEMS = 50;
+const MAX_ANSWERS_BYTES = 64 * 1024;
+
+interface AnswerProblem {
+  error: string;
+  message: string;
+  questionId?: string;
 }
 
-export function scoreFormQuiz(
-  questions: Array<{ id: string; points?: number; correctAnswers?: string[] }>,
-  answers: Record<string, string | string[]>,
-  passingPoints: number
-): { score: number; maxScore: number; passed: boolean } {
-  let score = 0;
-  let maxScore = 0;
+/** What is wrong with a non-empty answer, or null. */
+function answerProblem(q: BanAppealQuestion, values: string[]): Omit<AnswerProblem, 'questionId'> | null {
+  const [value = ''] = values;
+  if (isChoiceQuestion(q.type)) {
+    const known = values.every((v) => q.options?.includes(v));
+    return known && (values.length === 1 || allowsSeveral(q))
+      ? null
+      : { error: 'INVALID_CHOICE', message: `Please pick one of the choices for "${q.title}".` };
+  }
+  if (q.type === 'linear_scale') {
+    const n = Number(value);
+    return Number.isInteger(n) && n >= (q.scaleMin ?? 1) && n <= (q.scaleMax ?? 5)
+      ? null
+      : { error: 'INVALID_CHOICE', message: `Please pick a number on the scale for "${q.title}".` };
+  }
+  if (q.minLength && value.trim().length < q.minLength) {
+    return { error: 'ANSWER_TOO_SHORT', message: `"${q.title}" needs at least ${q.minLength} characters.` };
+  }
+  if (q.maxLength && value.length > q.maxLength) {
+    return { error: 'ANSWER_TOO_LONG', message: `"${q.title}" can have at most ${q.maxLength} characters.` };
+  }
+  return null;
+}
 
-  for (const q of questions) {
-    const pts = q.points ?? 0;
-    const expected = (q.correctAnswers ?? []).map((s) => s.trim().toLowerCase()).sort();
-    if (pts <= 0 || expected.length === 0) continue;
-
-    maxScore += pts;
-    const rawAns = answers[q.id];
-    const given = Array.isArray(rawAns)
-      ? rawAns.map((s) => String(s).trim().toLowerCase()).sort()
-      : [
-          String(rawAns ?? '')
-            .trim()
-            .toLowerCase(),
-        ];
-
-    if (given.length === expected.length && expected.every((val, idx) => val === given[idx])) {
-      score += pts;
-    }
+/** Keeps the answers that belong to the Ban Appeal and checks each one; returns the first problem found. */
+export function sanitizeAnswers(
+  questions: BanAppealQuestion[],
+  raw: unknown
+): { answers: Record<string, string | string[]> } | AnswerProblem {
+  if (raw !== undefined && !isPlainObject(raw)) {
+    return { error: 'INVALID_ANSWERS', message: 'The answers could not be read.' };
+  }
+  const input = (raw ?? {}) as Record<string, unknown>;
+  if (jsonSize(input) > MAX_ANSWERS_BYTES) {
+    return { error: 'ANSWERS_TOO_LARGE', message: 'Your answers are too long.' };
   }
 
-  return {
-    score,
-    maxScore,
-    passed: score >= passingPoints,
-  };
+  const answers: Record<string, string | string[]> = {};
+  for (const q of questions) {
+    if (isBoxQuestion(q.type)) continue;
+    const given = input[q.id];
+    const list = (Array.isArray(given) ? given : given === undefined || given === null ? [] : [given]).map(String);
+    const values = list.filter((v) => v.trim());
+    if (values.length === 0) {
+      if (q.required) {
+        return { error: 'REQUIRED_QUESTION_MISSING', message: `Please answer "${q.title}".`, questionId: q.id };
+      }
+      continue;
+    }
+    if (values.length > MAX_ANSWER_ITEMS || values.some((v) => v.length > MAX_ANSWER_CHARS)) {
+      return { error: 'ANSWER_TOO_LONG', message: `The answer to "${q.title}" is too long.`, questionId: q.id };
+    }
+    const problem = answerProblem(q, values);
+    if (problem) return { ...problem, questionId: q.id };
+    answers[q.id] = Array.isArray(given) ? values : values[0]!;
+  }
+  return { answers };
 }
 
 export function checkAppealEligibility(params: {

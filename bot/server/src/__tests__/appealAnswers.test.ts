@@ -1,17 +1,13 @@
+import type { BanAppealQuestion } from '@rockhard/shared';
 import { describe, expect, it } from 'vitest';
-import { sanitizeAnswers } from '../api/routes/forms.js';
+import { sanitizeAnswers } from '../api/routes/portalHelpers.js';
 
-const q = (over: object) => ({ id: 'q', type: 'short_answer', title: 'Question', ...over });
-const check = (question: object, answer: unknown) => sanitizeAnswers([q(question)], { q: answer });
-
-describe('form answers', () => {
-  it('follow the rule staff set, with their own error text', () => {
-    const rule = { validation: { rule: 'whole_number', errorMessage: 'Numbers please' } };
-    expect(check(rule, '12')).toEqual({ answers: { q: '12' } });
-    expect(check(rule, 'twelve')).toMatchObject({ error: 'VALIDATION_FAILED', message: 'Numbers please' });
-    expect(check({ validation: { rule: 'starts_with', param: 'https' } }, 'http')).toHaveProperty('error');
+const check = (question: object, answer: unknown) =>
+  sanitizeAnswers([{ id: 'q', type: 'short_answer', title: 'Question', ...question } as BanAppealQuestion], {
+    q: answer,
   });
 
+describe('answers in a Ban Appeal', () => {
   it('respect the length limits', () => {
     expect(check({ minLength: 5 }, 'abc')).toMatchObject({ error: 'ANSWER_TOO_SHORT' });
     expect(check({ maxLength: 2 }, 'abc')).toMatchObject({ error: 'ANSWER_TOO_LONG' });
@@ -29,17 +25,14 @@ describe('form answers', () => {
     expect(check({ type: 'multiple_choice', options }, ['Red', 'Blue'])).toMatchObject({ error: 'INVALID_CHOICE' });
   });
 
-  it('scales, dates and times must be real ones', () => {
+  it('a scale only accepts its own numbers', () => {
     const scale = { type: 'linear_scale', scaleMin: 1, scaleMax: 5 };
     expect(check(scale, '5')).toHaveProperty('answers');
-    expect(check(scale, '6')).toHaveProperty('error');
-    expect(check({ type: 'date' }, '2026-02-30')).toHaveProperty('error');
-    expect(check({ type: 'date' }, '2026-02-28')).toHaveProperty('answers');
-    expect(check({ type: 'time' }, '25:00')).toHaveProperty('error');
+    expect(check(scale, '6')).toMatchObject({ error: 'INVALID_CHOICE' });
   });
 
   it('an optional question may stay empty whatever its type', () => {
-    for (const type of ['dropdown', 'checkboxes', 'date', 'linear_scale']) {
+    for (const type of ['dropdown', 'checkboxes', 'linear_scale']) {
       expect(check({ type, options: ['A'] }, type === 'checkboxes' ? [] : '')).toHaveProperty('answers');
     }
   });

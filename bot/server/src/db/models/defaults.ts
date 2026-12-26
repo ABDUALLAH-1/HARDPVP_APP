@@ -6,15 +6,12 @@ import type {
   LoggingConfig,
   LoggingEventKey,
   ReportConfig,
-  SuggestionsConfig,
   TicketsConfig,
-  VoiceConfig,
-  WelcomeConfig,
 } from '@rockhard/shared';
 
 /**
  * How RockHard Bot arrives (docs/BOT.md). The texts are in English here and are stored in Arabic
- * (i18n/defaultTexts.ts). Channels and roles are filled in by Setup (setup/wire.ts).
+ * (i18n/defaultTexts.ts). Staff pick the channels and roles on the dashboard.
  */
 export const BRAND_COLOR = '#5DE0E6';
 const HOUR_MS = 3_600_000;
@@ -230,85 +227,4 @@ export const defaultTickets = (): TicketsConfig => ({
   sendTranscriptToMember: true,
   membersCanClose: true,
   blockedRoles: [],
-});
-
-export const defaultSuggestions = (): SuggestionsConfig => ({
-  managerRoles: [],
-  notifyRoles: [],
-  notifyManagers: false,
-  submissionStyle: 'modal',
-  modalTitle: 'Submit a Suggestion',
-  modalFields: [{ id: 'f1', type: 'paragraph', label: 'Suggestion', required: true }],
-  newSuggestionMessage: {
-    mode: 'embed',
-    allowMentions: false,
-    embed: {
-      title: 'New Suggestion',
-      description: '{suggestion}',
-      color: BRAND_COLOR,
-      footerText: 'Status: {suggestion.status}',
-      timestamp: true,
-    },
-  },
-  allowMemberVoting: true,
-  upvoteButton: { label: 'Upvote', emoji: '👍', style: 'green' },
-  downvoteButton: { label: 'Downvote', emoji: '👎', style: 'red' },
-  actions: [
-    {
-      id: 'accept',
-      name: 'Accept',
-      newStatus: 'Accepted',
-      askReason: false,
-      messageMode: 'none',
-      removeButtonsAfter: true,
-    },
-    {
-      id: 'decline',
-      name: 'Decline',
-      newStatus: 'Declined',
-      askReason: true,
-      messageMode: 'none',
-      removeButtonsAfter: true,
-    },
-  ],
-  reviewButtons: [
-    { id: 'accept', label: 'Accept', style: 'blurple', actionId: 'accept', allowedRoles: [] },
-    { id: 'decline', label: 'Decline', style: 'grey', actionId: 'decline', allowedRoles: [] },
-  ],
-  exclusions: {
-    ignoredChannels: [],
-    ignoredRoles: [],
-    ignoredUsers: [],
-    excludedPhrases: [],
-    showMatchedPhrases: true,
-    filterAutomodBadWords: true,
-  },
-});
-
-export const defaultVoice = (): VoiceConfig => ({
-  creators: [{ id: 'main', nameTemplate: "{user.nick}'s room", userLimit: 0 }],
-  counters: [],
-});
-
-export const defaultWelcome = (): WelcomeConfig => ({
-  regularAutoroles: [],
-  ignoreBotsForRegularAutoroles: true,
-  botAutoroles: [],
-  waitForMembershipScreening: false,
-  messages: [
-    {
-      id: 'join',
-      type: 'join',
-      sendInDm: false,
-      deleteAfterMinutes: null,
-      skipOnRejoin: true,
-      message: { mode: 'text', content: 'Welcome to **{server.name}**, {user}!', allowMentions: true },
-      card: {
-        enabled: true,
-        title: 'Welcome, {user.nick}',
-        subtitle: 'Member number {server.members}',
-        style: { backgroundColor: '#000000', accentColor: BRAND_COLOR, textColor: '#FFFFFF' },
-      },
-    },
-  ],
 });

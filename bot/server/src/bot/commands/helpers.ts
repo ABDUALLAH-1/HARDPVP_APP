@@ -12,7 +12,6 @@ import { BOT_BRAND } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { loadEnv } from '../../config/env.js';
 import { tr, type Text } from '../../i18n/index.js';
-import type { ModalAnswer, ModalFile } from '../modalForm.js';
 
 export interface CommandReplyPayload {
   content?: string;
@@ -47,8 +46,6 @@ export interface UnifiedCommandContext {
   anonymous?: boolean;
   /** Answers from the report pop-up, used instead of the reason in `args`. */
   reportForm?: { preset: string; text: string };
-  /** Answers from the suggestion pop-up. */
-  suggestionForm?: { answers: ModalAnswer[]; files: ModalFile[] };
   /** Set for context-menu runs: a denied command must still answer the deferred reply. */
   alwaysRespond?: boolean;
 }

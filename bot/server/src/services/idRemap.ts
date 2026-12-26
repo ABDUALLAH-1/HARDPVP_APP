@@ -1,13 +1,5 @@
 import type { Model } from 'mongoose';
-import {
-  AutoReplyModel,
-  CustomCommandModel,
-  ReactionRolePanelModel,
-  RecurringReminderModel,
-  SavedMessageModel,
-} from '../db/models/Automation.js';
-import { FormModel } from '../db/models/Community.js';
-import { GiveawayModel } from '../db/models/Events.js';
+import { AutoReplyModel, CustomCommandModel, SavedMessageModel } from '../db/models/Automation.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { QuarantineModel } from '../db/models/Security.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';
@@ -21,16 +13,9 @@ export function replaceIds<T>(value: T, ids: Map<string, string>): T {
 }
 
 /** Everything staff set up that names a channel or role. Records of the past, such as Cases, stay as they were. */
-const SETTINGS = [
-  AutoReplyModel,
-  CustomCommandModel,
-  ReactionRolePanelModel,
-  RecurringReminderModel,
-  SavedMessageModel,
-  FormModel,
-  GiveawayModel,
-  QuarantineModel,
-] as unknown as Array<Model<Record<string, unknown>>>;
+const SETTINGS = [AutoReplyModel, CustomCommandModel, SavedMessageModel, QuarantineModel] as unknown as Array<
+  Model<Record<string, unknown>>
+>;
 
 async function remapDocuments(
   model: Model<Record<string, unknown>>,

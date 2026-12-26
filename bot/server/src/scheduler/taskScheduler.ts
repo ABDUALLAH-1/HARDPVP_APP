@@ -1,16 +1,8 @@
 import type { Client, TextChannel } from 'discord.js';
-import type { MessagePayload } from '@rockhard/shared';
 import { ScheduledTaskModel } from '../db/models/System.js';
-import { RecurringReminderModel } from '../db/models/Automation.js';
 import { ModCaseModel } from '../db/models/Moderation.js';
-import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
-import { prepareInvites } from '../services/inviteTracker.js';
-import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
-import { tidyTempVoice } from '../services/tempVoice.js';
-import { updateCounters } from '../services/voiceCounters.js';
-import { checkSocialAlerts } from '../services/social/alerts.js';
 import { runAutoPurge } from '../services/tools/autoPurge.js';
 import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
 import { runDailyBackups } from '../services/serverBackup.js';
@@ -20,55 +12,6 @@ import { pruneAntiNuke } from '../bot/plugins/antiNuke.js';
 import { kickIfUnverified } from '../bot/plugins/joinVerification.js';
 import { closeFinishedRaids } from '../bot/plugins/raid.js';
 import { tr } from '../i18n/index.js';
-
-export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
-
-export function computeNextRecurringRun(
-  fromDate: Date,
-  intervalValue: number,
-  intervalUnit: RecurringIntervalUnit,
-  allowedDaysOfWeek: number[] = [0, 1, 2, 3, 4, 5, 6]
-): Date {
-  const next = new Date(fromDate.getTime());
-  const val = Math.max(1, intervalValue);
-
-  switch (intervalUnit) {
-    case 'minutes':
-      next.setUTCMinutes(next.getUTCMinutes() + val);
-      break;
-    case 'hours':
-      next.setUTCHours(next.getUTCHours() + val);
-      break;
-    case 'days':
-      next.setUTCDate(next.getUTCDate() + val);
-      break;
-    case 'weeks':
-      next.setUTCDate(next.getUTCDate() + val * 7);
-      break;
-    case 'months':
-      next.setUTCMonth(next.getUTCMonth() + val);
-      break;
-  }
-
-  if (allowedDaysOfWeek.length > 0) {
-    for (let guard = 0; guard < 14; guard++) {
-      if (allowedDaysOfWeek.includes(next.getUTCDay())) break;
-      next.setUTCDate(next.getUTCDate() + 1);
-    }
-  }
-
-  return next;
-}
-
-export function isStickyReminderAtBottom(
-  autoDeleteMode: 'none' | 'sticky_if_not_bottom' | 'always_delete_resend',
-  lastReminderMessageId: string | null | undefined,
-  channelLatestMessageId: string | null | undefined
-): boolean {
-  if (autoDeleteMode !== 'sticky_if_not_bottom') return false;
-  if (!lastReminderMessageId || !channelLatestMessageId) return false;
-  return lastReminderMessageId === channelLatestMessageId;
-}
 
 export class TaskScheduler {
   private timer: NodeJS.Timeout | null = null;
@@ -97,19 +40,8 @@ export class TaskScheduler {
     const { client } = this;
     const jobs: Array<[name: string, run: () => unknown]> = [
       ['tasks', () => this.processScheduledTasks()],
-      ['reminders', () => this.processRecurringReminders()],
       ['raids', () => closeFinishedRaids(client)],
       ['anti-nuke', () => pruneAntiNuke()],
-      ['giveaways', () => endDueGiveaways(client)],
-      ['giveaway counts', () => refreshEntryCounts(client)],
-      ['invites', () => prepareInvites(client)],
-      ['temporary channels', () => tidyTempVoice(client)],
-      ['live counters', () => updateCounters(client)],
-      // Not waited for: web services can be slow.
-      [
-        'social alerts',
-        () => void checkSocialAlerts(client).catch((err) => console.error('[RockHard Bot] Social alerts failed:', err)),
-      ],
       [
         'auto-purge',
         () => void runAutoPurge(client).catch((err) => console.error('[RockHard Bot] Auto-purge failed:', err)),
@@ -213,22 +145,6 @@ export class TaskScheduler {
           const guild = this.client.guilds.cache.get(task.guildId);
           if (guild) await kickIfUnverified(guild, task.targetId, (task.payload as { joinedAt?: number })?.joinedAt);
           task.status = 'done';
-        } else if (task.kind === 'personal_reminder') {
-          const user = await this.client.users.fetch(task.targetId).catch(() => null);
-          const cfg = task.guildId ? await getGuildConfig(task.guildId) : {};
-          const reminderText = String((task.payload as { text?: string })?.text ?? tr(cfg, 'Reminder'));
-          const messageUrl = (task.payload as { messageUrl?: string })?.messageUrl;
-          if (user) {
-            await user
-              .send(
-                tr(cfg, '⏰ **Reminder:** {reminderText}{link}', {
-                  reminderText,
-                  link: messageUrl ? tr(cfg, '\nJump to message: {messageUrl}', { messageUrl }) : '',
-                })
-              )
-              .catch(() => null);
-          }
-          task.status = 'done';
         }
         task.attempts = (task.attempts ?? 0) + 1;
         await task.save();
@@ -237,82 +153,6 @@ export class TaskScheduler {
         task.lastError = err instanceof Error ? err.message : String(err);
         if (task.attempts >= 3) task.status = 'failed_perms';
         await task.save();
-      }
-    }
-  }
-
-  private async processRecurringReminders(): Promise<void> {
-    if (!this.client) return;
-    const now = new Date();
-    const due = await RecurringReminderModel.find({
-      enabled: true,
-      nextRunAt: { $lte: now },
-      $or: [{ pausedUntil: null }, { pausedUntil: { $lte: now } }],
-    })
-      .limit(25)
-      .exec();
-
-    for (const rem of due) {
-      const nextRunAt = computeNextRecurringRun(
-        now,
-        rem.intervalValue,
-        rem.intervalUnit as RecurringIntervalUnit,
-        rem.daysOfWeek
-      );
-      try {
-        const cfg = await getGuildConfig(rem.guildId);
-        if (!cfg.enabledPlugins?.['recurring-reminders']) {
-          rem.nextRunAt = nextRunAt;
-          await rem.save();
-          continue;
-        }
-        const channel = await this.client.channels.fetch(rem.channelId).catch(() => null);
-        // Only ever post into a channel of the reminder's own server.
-        if (!channel || !channel.isTextBased() || channel.isDMBased() || channel.guildId !== rem.guildId) {
-          rem.nextRunAt = nextRunAt;
-          await rem.save();
-          continue;
-        }
-
-        const textChannel = channel as TextChannel;
-        if (
-          isStickyReminderAtBottom(
-            rem.autoDeleteMode as 'none' | 'sticky_if_not_bottom' | 'always_delete_resend',
-            rem.lastMessageId,
-            textChannel.lastMessageId
-          )
-        ) {
-          rem.nextRunAt = nextRunAt;
-          await rem.save();
-          continue;
-        }
-
-        if (rem.autoDeleteMode !== 'none' && rem.lastMessageId) {
-          await textChannel.messages.delete(rem.lastMessageId).catch(() => null);
-        }
-
-        const rendered = await renderMessagePayload(rem.payload as MessagePayload, {
-          scope: 'reminder',
-          guild: {
-            id: textChannel.guild.id,
-            name: textChannel.guild.name,
-            memberCount: textChannel.guild.memberCount,
-          },
-          channel: {
-            id: textChannel.id,
-            name: textChannel.name,
-            mention: `<#${textChannel.id}>`,
-          },
-        });
-
-        const sent = await textChannel.send(rendered);
-        rem.lastMessageId = sent.id;
-        rem.nextRunAt = nextRunAt;
-        await rem.save();
-      } catch (err) {
-        console.error('[RockHard Bot Reminder] Failed sending reminder:', err);
-        rem.nextRunAt = nextRunAt;
-        await rem.save();
       }
     }
   }

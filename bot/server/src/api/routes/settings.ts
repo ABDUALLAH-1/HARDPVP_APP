@@ -7,12 +7,12 @@ import {
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
 } from '@rockhard/shared';
-import { translateDefaultColumns, translateDefaultTexts } from '../../i18n/defaultTexts.js';
+import { translateDefaultTexts } from '../../i18n/defaultTexts.js';
 import { languageOf } from '../../i18n/index.js';
 import { applyBotGuildProfile } from '../../services/botProfileService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
-import { originalSettings } from '../../setup/wire.js';
+import { originalSettings } from '../../services/originalSettings.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 import { containsMongoOperators, isPlainObject, isSnowflake, isSnowflakeArray, isStringArray } from '../validation.js';
 
@@ -85,7 +85,6 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
 
       const newLanguage = nextCore.language !== languageOf(req.guildConfig!);
       const translated = newLanguage ? translateDefaultTexts(req.guildConfig!, nextCore.language) : {};
-      if (newLanguage) await translateDefaultColumns(guildId, nextCore.language);
       const updated = await updateGuildConfig(guildId, { $set: { core: nextCore, ...translated } });
       await recordUsageLog({
         guildId,

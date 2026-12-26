@@ -12,8 +12,7 @@ import { decryptToken } from '../../services/tokenCrypto.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, resolveOptionalAuthUser } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
-import { sanitizeAnswers } from './forms.js';
-import { checkAppealEligibility } from './portalHelpers.js';
+import { checkAppealEligibility, sanitizeAnswers } from './portalHelpers.js';
 
 /**
  * Eligibility for a banned user, used by both the portal page and the submit endpoint so the
@@ -219,10 +218,7 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
     if (!elig.eligible) return reply.code(403).send({ error: elig.reasonCode, message: elig.message });
 
     const body = (req.body ?? {}) as { answers?: unknown; dmOnReview?: unknown; autoRejoin?: unknown };
-    const checked = sanitizeAnswers(
-      (cfg.banAppeal.questions ?? []) as unknown as Parameters<typeof sanitizeAnswers>[0],
-      body.answers
-    );
+    const checked = sanitizeAnswers(cfg.banAppeal.questions ?? [], body.answers);
     if ('error' in checked) return reply.code(400).send(checked);
 
     const appeal = await BanAppealModel.create({

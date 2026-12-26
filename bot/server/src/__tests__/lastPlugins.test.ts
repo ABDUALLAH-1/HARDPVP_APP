@@ -1,19 +1,14 @@
-import { ButtonStyle, PermissionsBitField } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   cases: [] as Array<Record<string, unknown>>,
   notes: [] as Array<Record<string, unknown>>,
-  panel: null as Record<string, unknown> | null,
   reviewed: [] as Array<{ createdAt: Date; reviewedAt: Date }>,
 }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({}) }));
 vi.mock('../services/caseService.js', () => ({ getUserCases: async () => [...db.cases] }));
 vi.mock('../db/models/Moderation.js', () => ({
   MemberNoteModel: { find: () => ({ sort: () => ({ lean: async () => db.notes }) }) },
-}));
-vi.mock('../db/models/Automation.js', () => ({
-  ReactionRolePanelModel: { findOne: () => ({ lean: async () => db.panel }) },
 }));
 vi.mock('../db/models/Community.js', () => ({
   BanAppealModel: {
@@ -22,64 +17,7 @@ vi.mock('../db/models/Community.js', () => ({
 }));
 
 const { buildModlogsPage } = await import('../bot/plugins/modlogPages.js');
-const { handleReactionRoleButton, panelButtonRows } = await import('../bot/plugins/reactionRoles.js');
 const { appealAppearance, averageTurnaroundDays } = await import('../services/appealPage.js');
-
-describe('Reaction Roles', () => {
-  const role = (id: string, name: string) => ({
-    id,
-    name,
-    managed: false,
-    position: 1,
-    permissions: new PermissionsBitField(0n),
-  });
-  const roles = new Map([
-    ['r1', role('r1', 'Red')],
-    ['r2', role('r2', 'Blue')],
-  ]);
-
-  it('buttons mode makes a button for every role, named after the role unless staff chose a text', () => {
-    const rows = panelButtonRows({ roles: { cache: roles } } as never, [
-      { roleId: 'r1', emoji: '🔴', style: 'red' },
-      { roleId: 'r2', label: 'Join Blue' },
-      { roleId: 'gone' },
-    ]).map((r) => r.toJSON() as unknown as { components: Array<Record<string, unknown>> });
-    expect(rows[0]!.components).toMatchObject([
-      { label: 'Red', style: ButtonStyle.Danger, custom_id: 'rh_rr:r1:0' },
-      { label: 'Join Blue', custom_id: 'rh_rr:r2:1' },
-    ]);
-  });
-
-  it('puts five buttons in a row', () => {
-    const many = Array.from({ length: 12 }, () => ({ roleId: 'r1' }));
-    expect(panelButtonRows({ roles: { cache: roles } } as never, many)).toHaveLength(3);
-  });
-
-  it.each([
-    [true, ['You now have the role **Red** in **Server**.']],
-    [false, []],
-  ])('DM when a role changes: %s', async (dmOnToggle, expected) => {
-    db.panel = { roles: [{ roleId: 'r1', mode: 'toggle' }], dmOnToggle };
-    const dms: string[] = [];
-    const member = {
-      roles: { cache: new Map(), add: async () => null },
-      send: async (t: string) => void dms.push(t),
-    };
-    await handleReactionRoleButton({
-      customId: 'rh_rr:r1:0',
-      user: { id: 'u' },
-      message: { id: 'm' },
-      reply: async () => null,
-      guild: {
-        id: 'g',
-        name: 'Server',
-        roles: { cache: roles },
-        members: { fetch: async () => member, me: { roles: { highest: { position: 50 } } } },
-      },
-    } as never);
-    expect(dms).toEqual(expected);
-  });
-});
 
 describe('/modlogs pages', () => {
   const cfg = (over: object = {}) =>

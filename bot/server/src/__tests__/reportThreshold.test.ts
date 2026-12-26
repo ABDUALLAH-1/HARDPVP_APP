@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateReportThreshold } from '../bot/plugins/reports.js';
 
-describe('Event plugins logic', () => {
+describe('reports', () => {
   it('evaluates report queue threshold and auto-delete threshold cleanly without off-by-one', () => {
     expect(
       evaluateReportThreshold({

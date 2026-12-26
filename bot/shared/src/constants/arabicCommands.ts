@@ -52,16 +52,11 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   emojis: ['إيموجيات'],
   enlarge: ['تكبير'],
   quote: ['اقتباس'],
-  remindme: ['ذكرني', 'تذكير'],
   report: ['بلاغ', 'إبلاغ'],
-  suggest: ['اقتراح', 'اقترح'],
   ticket: ['تذكرة', 'تكت'],
   afk: ['غائب', 'مشغول'],
-  highlight: ['تنبيهي', 'كلماتي'],
-  giveaway: ['سحب', 'قيف', 'جيف'],
   poll: ['تصويت', 'استطلاع'],
   profile: ['بروفايل', 'رانك'],
-  invites: ['دعوات', 'الدعوات', 'دعواتي'],
 };
 
 const simplify = (name: string) => normalizeArabic(name.toLowerCase()).replace(/[-_]/g, '');

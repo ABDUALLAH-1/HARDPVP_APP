@@ -60,8 +60,6 @@ async function buildDiscordButton(
   if (btn.kind === 'link' && btn.url) {
     const resolvedUrl = (await resolveVariables(btn.url, ctx)).text;
     builder.setStyle(ButtonStyle.Link).setURL(resolvedUrl);
-  } else if (btn.kind === 'role' && btn.roleId) {
-    builder.setStyle(mapButtonStyle(btn.style)).setCustomId(`rh_rr:${btn.roleId}:${fallbackIdx}`);
   } else {
     const id = btn.interactionId || `rh_act:${fallbackIdx}`;
     builder.setStyle(mapButtonStyle(btn.style)).setCustomId(id);

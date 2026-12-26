@@ -9,9 +9,7 @@ import {
   type BanAppealConfig,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
-  type GiveawaysConfig,
   type GuildCoreSettings,
-  type InviteTrackerConfig,
   type JoinVerificationConfig,
   type LoggingConfig,
   type ModerationConfig,
@@ -20,11 +18,7 @@ import {
   type RanksConfig,
   type ReportConfig,
   type SecurityConfig,
-  type SocialAlertsConfig,
-  type SuggestionsConfig,
   type TicketsConfig,
-  type VoiceConfig,
-  type WelcomeConfig,
 } from '@rockhard/shared';
 import { inArabic } from '../../i18n/defaultTexts.js';
 import {
@@ -34,10 +28,7 @@ import {
   defaultFilters,
   defaultLogging,
   defaultReport,
-  defaultSuggestions,
   defaultTickets,
-  defaultVoice,
-  defaultWelcome,
 } from './defaults.js';
 
 export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
@@ -48,26 +39,12 @@ export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
   return out;
 }
 
-/** Ids by blueprint key (setup/blueprint.ts), and the messages Setup posted. */
-export interface SetupRecord {
-  channels: Record<string, string>;
-  roles: Record<string, string>;
-  /** What staff told Setup not to make. */
-  leftOut: string[];
-  /** The category new Tickets go into. */
-  helpCategoryId: string | null;
-  posted: Record<string, string>;
-  ranAt: Date;
-}
-
 export interface GuildConfigDoc {
   _id: string;
   /** The bot account that serves this server (see guildDataService). */
   botId?: string | null;
   caseCounter: number;
-  suggestionCounter: number;
   ticketCounter: number;
-  giveawayCounter: number;
   core: GuildCoreSettings;
   dashboardPermissions: DashboardPermissionsConfig;
   commands: Record<string, CommandOverrideConfig>;
@@ -84,23 +61,15 @@ export interface GuildConfigDoc {
   security: SecurityConfig;
   /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
   antiNuke: AntiNukeConfig;
-  giveaways: GiveawaysConfig;
-  inviteTracker: InviteTrackerConfig;
   players: PlayersConfig;
   ranks: RanksConfig;
   joinVerification: JoinVerificationConfig;
-  suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
-  voice: VoiceConfig;
-  socialAlerts: SocialAlertsConfig;
   /**
    * Where each ticket panel was posted, by panel id. Missing until the first one is posted.
    * Not a setting, so saving the page never overwrites it.
    */
   ticketPanelPosts?: Record<string, { channelId: string; messageId: string }>;
-  welcome: WelcomeConfig;
-  /** What Setup used or made. Missing until it has run. Not a setting. */
-  setup?: SetupRecord;
   updatedAt: Date;
 }
 
@@ -109,9 +78,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     _id: { type: String, required: true },
     botId: { type: String, default: null, index: true },
     caseCounter: { type: Number, default: 0 },
-    suggestionCounter: { type: Number, default: 0 },
     ticketCounter: { type: Number, default: 0 },
-    giveawayCounter: { type: Number, default: 0 },
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -203,14 +170,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     },
     tickets: { type: Schema.Types.Mixed, default: () => inArabic(defaultTickets()) },
     ticketPanelPosts: { type: Schema.Types.Mixed },
-    setup: { type: Schema.Types.Mixed },
-    giveaways: {
-      type: Schema.Types.Mixed,
-      default: () => ({ managerRoles: [], dmWinners: true, color: BRAND_COLOR }),
-    },
-    socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
-    voice: { type: Schema.Types.Mixed, default: () => inArabic(defaultVoice()) },
-    inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     players: { type: Schema.Types.Mixed, default: () => ({ syncNames: true }) },
     ranks: { type: Schema.Types.Mixed, default: () => ({ roles: {} }) },
     joinVerification: {
@@ -232,8 +191,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
           kickAfterHours: 24,
         }),
     },
-    suggestions: { type: Schema.Types.Mixed, default: () => inArabic(defaultSuggestions()) },
-    welcome: { type: Schema.Types.Mixed, default: () => inArabic(defaultWelcome()) },
   },
   { timestamps: true, collection: 'guild_configs' }
 );
@@ -260,10 +217,7 @@ export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
 }
 
 /** The next number of a counter, such as the Case number. Numbers are never given twice. */
-async function nextNumber(
-  guildId: string,
-  counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter' | 'giveawayCounter'
-) {
+async function nextNumber(guildId: string, counter: 'caseCounter' | 'ticketCounter') {
   const updated = await GuildConfigModel.findByIdAndUpdate(
     guildId,
     { $inc: { [counter]: 1 }, $setOnInsert: { _id: guildId } },
@@ -273,6 +227,4 @@ async function nextNumber(
 }
 
 export const allocateCaseNumber = (guildId: string) => nextNumber(guildId, 'caseCounter');
-export const allocateSuggestionNumber = (guildId: string) => nextNumber(guildId, 'suggestionCounter');
 export const allocateTicketNumber = (guildId: string) => nextNumber(guildId, 'ticketCounter');
-export const allocateGiveawayNumber = (guildId: string) => nextNumber(guildId, 'giveawayCounter');

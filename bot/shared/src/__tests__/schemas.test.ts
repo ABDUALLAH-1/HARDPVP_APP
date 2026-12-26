@@ -5,7 +5,6 @@ import {
   ComponentsV2MessageSchema,
   CustomCommandSchema,
   AutoReplySchema,
-  FormSchema,
   BanAppealConfigSchema,
 } from '../schemas/config.js';
 
@@ -64,14 +63,7 @@ describe('Shared Zod schemas', () => {
     expect(cc.success).toBe(true);
   });
 
-  it('validates Forms max 50 questions / 20 pages and Ban Appeal turnaround', () => {
-    const formTooMany = FormSchema.safeParse({
-      name: 'Big Form',
-      pages: Array.from({ length: 21 }, (_, i) => ({ id: `p${i}`, title: `Page ${i}` })),
-      questions: [],
-    });
-    expect(formTooMany.success).toBe(false);
-
+  it('validates the Ban Appeal turnaround', () => {
     const appealOk = BanAppealConfigSchema.safeParse({
       enabled: true,
       turnaroundMode: 'automatic',

@@ -155,7 +155,7 @@ describe('what only the server owner can do', () => {
     const toggle = (enabled: boolean, id = 'security') => call('PATCH', `/plugins/${id}/toggle`, { enabled });
     expect((await toggle(false)).body.error).toBe('OWNER_REQUIRED');
     expect((await toggle(true)).status).toBe(200);
-    expect((await toggle(false, 'welcome')).status).toBe(200);
+    expect((await toggle(false, 'report')).status).toBe(200);
     state.cfg.antiNuke.enabled = false;
     expect((await toggle(false)).status).toBe(200);
     state.cfg.antiNuke.enabled = true;

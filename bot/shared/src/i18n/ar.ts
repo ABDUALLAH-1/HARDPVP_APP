@@ -8,9 +8,6 @@ export const SHARED_ARABIC = {
   'Announcement Published': 'نشر إعلان',
   'Any Custom Emoji': 'أي إيموجي مخصص',
   'Any Sticker': 'أي ملصق',
-  Anything: 'أي شيء',
-  'Assign regular/bot autoroles and send join, goodbye, and ban announcements.':
-    'رتب تلقائية للأعضاء والبوتات ورسائل الدخول والمغادرة والحظر.',
   'Assign, remove, or inspect roles with Role Safety protection.': 'إعطاء الرتب أو سحبها أو فحصها مع حماية الرتب.',
   'Audit messages, members, roles, channels, voice activity, invites, and AutoMod events.':
     'تسجيل أحداث الرسائل والأعضاء والرتب والقنوات والصوت والدعوات والإشراف التلقائي.',
@@ -49,39 +46,29 @@ export const SHARED_ARABIC = {
   'Check RockHard Bot gateway latency in seconds or milliseconds.': 'قياس سرعة استجابة RockHard Bot.',
   'Checkboxes (pick several)': 'مربعات اختيار (عدة خيارات)',
   'Clean recent RockHard Bot messages from the current channel.': 'تنظيف رسائل RockHard Bot الأخيرة من هذه القناة.',
-  'Collect ideas via /suggest or modals, vote, review with actions, and track on a Kanban board.':
-    'اجمع الأفكار عبر /suggest أو نموذج، مع التصويت والمراجعة والمتابعة على لوحة كانبان.',
   'Collect, review, and automatically process ban appeals directly on your web portal.':
     'استقبال طلبات فك الحظر ومراجعتها ومعالجتها مباشرة من موقعك.',
   Color: 'اللون',
   'Command Used': 'استخدام أمر',
   "Configure RockHard Bot's prefix, global exclusions, per-server profile, and dashboard access.":
     'اضبط بادئة RockHard Bot والاستثناءات العامة وملف البوت في السيرفر وصلاحيات لوحة التحكم.',
-  'Contains...': 'يحتوي على...',
   'Core Settings': 'الإعدادات الأساسية',
   'Create a new server role with optional hex color.': 'إنشاء رتبة جديدة مع لون اختياري.',
-  'Create applications, quizzes, and surveys with automated role/message actions.':
-    'أنشئ طلبات تقديم واختبارات واستبيانات مع إجراءات تلقائية للرتب والرسائل.',
-  'Create, list, edit, duplicate, or remove personal DM reminders.': 'إنشاء تذكيرات خاصة وعرضها وتعديلها وحذفها.',
   'Custom Commands': 'الأوامر المخصصة',
   'Danger Box': 'صندوق تحذير',
-  Date: 'تاريخ',
   'Delete an existing server role safely.': 'حذف رتبة من السيرفر بأمان.',
   Description: 'الوصف',
   'Design, save, publish, and live-edit reusable Embed and Components V2 messages.':
     'صمّم رسائل إيمبد و Components V2 واحفظها وانشرها وعدّلها بعد النشر.',
   'Diagnose RockHard Bot permissions, channel access, and plugin configuration.':
     'فحص صلاحيات RockHard Bot ووصوله للقنوات وإعدادات الإضافات.',
-  'Digits only': 'أرقام فقط',
   'Discord AutoMod Rule Created': 'إنشاء قاعدة AutoMod في ديسكورد',
   'Discord AutoMod Rule Deleted': 'حذف قاعدة AutoMod في ديسكورد',
   'Discord AutoMod Rule Updated': 'تحديث قاعدة AutoMod في ديسكورد',
-  'Discord ID': 'معرّف ديسكورد',
   'Discord Invite': 'دعوة ديسكورد',
   'Display RockHard Bot version, guild statistics, and quick links.':
     'عرض إصدار RockHard Bot وإحصاءات السيرفرات وروابط سريعة.',
   'Display total, human, and bot member counts in the server.': 'عرض عدد الأعضاء والبوتات في السيرفر.',
-  'Does not contain...': 'لا يحتوي على...',
   Dropdown: 'قائمة منسدلة',
   'Dry-run an Automod filter against sample message content.': 'تجربة فلتر من الإشراف التلقائي على رسالة نموذجية.',
   'Dynamically raise and lower channel slowmode based on live chat velocity.':
@@ -94,9 +81,7 @@ export const SHARED_ARABIC = {
   'Emoji Removed': 'حذف إيموجي',
   'Emoji Renamed': 'تغيير اسم إيموجي',
   'Emojis and Stickers': 'الإيموجي والملصقات',
-  'Ends with...': 'ينتهي بـ...',
   'Enlarge any custom emoji or role icon to full resolution.': 'تكبير أي إيموجي مخصص أو أيقونة رتبة بالحجم الكامل.',
-  Forms: 'النماذج',
   'Generate a direct link to the RockHard Bot web dashboard or a specific plugin.':
     'رابط مباشر إلى لوحة تحكم RockHard Bot أو إضافة محددة.',
   Icon: 'الأيقونة',
@@ -110,16 +95,10 @@ export const SHARED_ARABIC = {
   'Invite Created': 'إنشاء دعوة',
   'Invite Deleted': 'حذف دعوة',
   Invites: 'الدعوات',
-  'Is exactly...': 'يطابق تماماً...',
   'Issue an official warning to a member with DM notice and modlog entry.':
     'توجيه تحذير رسمي لعضو مع رسالة خاصة وتسجيله.',
   'Keyword or {*}': 'كلمة أو {*}',
   'Kick a member from the server with optional reason and --silent.': 'طرد عضو من السيرفر مع سبب اختياري و --silent.',
-  'Let members self-assign roles with interactive buttons, legacy reactions, and custom DMs.':
-    'دع الأعضاء يختارون رتبهم بالأزرار أو التفاعلات مع رسائل خاصة.',
-  'Letters and digits': 'حروف وأرقام',
-  'Letters and spaces': 'حروف ومسافات',
-  'Letters only': 'حروف فقط',
   'List active timed, permanent, or failed moderation actions.': 'عرض العقوبات النشطة المؤقتة والدائمة والفاشلة.',
   'List all configured moderator and administrator roles in the server.': 'عرض رتب المشرفين والإداريين في السيرفر.',
   'List all server roles with member counts or filter by query/bot/user.':
@@ -155,13 +134,8 @@ export const SHARED_ARABIC = {
   'Mute User': 'كتم العضو',
   Name: 'الاسم',
   Nickname: 'اللقب',
-  'No digits': 'بدون أرقام',
-  'No letters': 'بدون حروف',
-  Number: 'رقم',
-  'Number above 0': 'رقم أكبر من 0',
   'Other File': 'ملف آخر',
   Owner: 'المالك',
-  Paragraph: 'فقرة',
   'Permanently or temporarily ban a member with optional message deletion and --silent.':
     'حظر عضو بشكل دائم أو مؤقت، مع حذف رسائله أو استخدام --silent.',
   Permissions: 'الصلاحيات',
@@ -170,8 +144,6 @@ export const SHARED_ARABIC = {
     'احمِ مجتمعك بأوامر الإشراف وسجل عقوبات وملاحظات وأسباب جاهزة.',
   'Quote or forward a message by URL, ID, or search query.':
     'اقتباس رسالة أو إعادة توجيهها بالرابط أو المعرّف أو البحث.',
-  'Reaction Roles': 'رتب التفاعل',
-  'Recurring Reminders': 'التذكيرات المتكررة',
   'Remove timeout or muted role from a member and restore saved roles.': 'إلغاء كتم عضو وإعادة رتبه المحفوظة.',
   Report: 'البلاغات',
   'Report a member or message to server moderators.': 'التبليغ عن عضو أو رسالة لمشرفي السيرفر.',
@@ -181,8 +153,6 @@ export const SHARED_ARABIC = {
   'Role Updated': 'تحديث رتبة',
   Roles: 'الرتب',
   Scale: 'مقياس',
-  'Schedule repeating announcements and sticky channel reminders on flexible intervals.':
-    'جدولة إعلانات متكررة وتذكيرات ثابتة في القنوات على فترات مرنة.',
   'Scheduled Event Created': 'إنشاء فعالية مجدولة',
   'Scheduled Event Deleted': 'حذف فعالية مجدولة',
   'Scheduled Event Updated': 'تحديث فعالية مجدولة',
@@ -204,15 +174,11 @@ export const SHARED_ARABIC = {
   'Specific Custom Emoji': 'إيموجي مخصص محدد',
   'Specific Sticker': 'ملصق محدد',
   'Spotify Link': 'رابط سبوتيفاي',
-  'Starts with...': 'يبدأ بـ...',
   'Sticker Added': 'إضافة ملصق',
   'Sticker ID': 'معرّف الملصق',
   'Sticker Removed': 'حذف ملصق',
   'Sticker Updated': 'تحديث ملصق',
-  'Submit a suggestion to the server Suggestions workflow.': 'إرسال اقتراح إلى قسم الاقتراحات في السيرفر.',
-  Suggestions: 'الاقتراحات',
   'Text Match ({*} = any)': 'تطابق نص ({*} = أي شيء)',
-  Time: 'وقت',
   Timeout: 'التايم أوت',
   Topic: 'الموضوع',
   'Transfer all modlogs from one user ID to another with confirmation.': 'نقل كل العقوبات من حساب إلى آخر بعد التأكيد.',
@@ -245,9 +211,6 @@ export const SHARED_ARABIC = {
   'Void a single case, all cases for a user, or cases by action with confirmation.':
     'إلغاء حالة واحدة أو كل حالات عضو أو حسب نوع العقوبة بعد التأكيد.',
   'Warning Box': 'صندوق تنبيه',
-  'Web link': 'رابط موقع',
-  Welcome: 'الترحيب',
-  'Whole number': 'عدد صحيح',
   'Anti Spam': 'منع السبام',
   'Limits rapid consecutive messages per member.': 'يحد من إرسال العضو رسائل متتالية بسرعة.',
   'Multi-User Spam': 'سبام جماعي',
@@ -305,23 +268,8 @@ export const SHARED_ARABIC = {
     'قناة خاصة بين العضو والإدارة، مع حفظ المحادثة عند الإغلاق.',
   'Close or claim the ticket you are in, or add and remove people.':
     'إغلاق التذكرة الحالية أو استلامها، أو إضافة أشخاص إليها وإزالتهم.',
-  Giveaways: 'السحوبات',
-  'Give away prizes to random members, with requirements and bonus entries.':
-    'سحوبات على جوائز لأعضاء عشوائيين، مع شروط وفرص إضافية.',
-  'Invite Tracker': 'متتبع الدعوات',
-  'See who invited whom, without fake accounts and people who left.':
-    'معرفة من دعا كل عضو، دون الحسابات الوهمية ومن غادر.',
-  'Start, end, reroll, or list giveaways. For staff.': 'بدء السحوبات أو إنهاؤها أو إعادتها أو عرضها. للإدارة.',
   'Start a Discord poll with up to 10 answers.': 'بدء تصويت في ديسكورد بعشرة خيارات كحد أقصى.',
-  'Show how many people a member invited, or who invited the most.': 'عرض عدد من دعاهم العضو، أو أكثر من دعا أعضاء.',
-  'Voice Channels': 'القنوات الصوتية',
-  'Voice channels members make for themselves, and channels that count your members.':
-    'قنوات صوتية ينشئها الأعضاء لأنفسهم، وقنوات تعرض عدد الأعضاء.',
-  'Social Alerts': 'تنبيهات المنصات',
-  'Tell your members about new YouTube videos and Twitch and Kick streams.':
-    'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
   'Say that you are away. People who mention you are told.': 'أخبر الآخرين أنك غير متواجد، ويتم إعلام من يمنشنك.',
-  'Get a DM when a word of yours is said.': 'تصلك رسالة خاصة عند ذكر إحدى كلماتك.',
   Players: 'اللاعبون',
   'Give a role to everyone who linked their account in the HARDPVP app, and call them by their Roblox name.':
     'رتبة لكل من ربط حسابه في تطبيق HARDPVP، واسمه في Roblox يصبح اسمه في السيرفر.',

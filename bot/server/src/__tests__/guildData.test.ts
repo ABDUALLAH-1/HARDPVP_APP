@@ -66,7 +66,7 @@ describe('deleting a server that removed the bot', () => {
     expect(config).toHaveBeenCalledWith({ _id: GUILD });
   });
 
-  it("keeps members' own reminders and the running deletion task", async () => {
+  it('keeps the running deletion task', async () => {
     for (const m of Object.values(mongoose.models)) {
       if (m.schema.path('guildId')) vi.spyOn(m, 'deleteMany').mockResolvedValue({} as never);
     }
@@ -74,7 +74,7 @@ describe('deleting a server that removed the bot', () => {
     await deleteGuildData(GUILD);
     expect(ScheduledTaskModel.deleteMany).toHaveBeenCalledWith({
       guildId: GUILD,
-      kind: { $nin: ['guild_data_delete', 'personal_reminder'] },
+      kind: { $ne: 'guild_data_delete' },
     });
   });
 

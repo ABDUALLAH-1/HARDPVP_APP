@@ -21,7 +21,7 @@ import { ServerBackupModel } from '../../db/models/Security.js';
 import { checkTurnstile, isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { readVerificationToken } from '../../services/verificationLink.js';
-import { originalSettings } from '../../setup/wire.js';
+import { originalSettings } from '../../services/originalSettings.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
 

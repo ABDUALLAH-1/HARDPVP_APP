@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for Discord and database objects */
-import { ChannelType, Collection, PermissionsBitField } from 'discord.js';
+import { Collection, PermissionsBitField } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ rows: {} as Record<string, any[]>, cfg: {} as any, commands: [] as any[] }));
@@ -21,7 +21,6 @@ const model = vi.hoisted(() => (name: string) => {
 });
 vi.mock('../db/models/Tools.js', () => ({
   AfkModel: model('afk'),
-  HighlightModel: model('highlight'),
   AutoPurgeModel: model('purge'),
 }));
 vi.mock('../db/models/Automation.js', () => ({
@@ -32,7 +31,6 @@ vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => 
 const HOUR = 3_600_000;
 const T0 = Date.parse('2026-12-25T12:00:00Z');
 let afk: typeof import('../services/tools/afk.js');
-let marks: typeof import('../services/tools/highlights.js');
 let purge: typeof import('../services/tools/autoPurge.js');
 let slash: typeof import('../services/tools/slashCustom.js');
 const en = { core: { language: 'en' } };
@@ -42,7 +40,6 @@ beforeEach(async () => {
   db.commands = [];
   vi.resetModules();
   afk = await import('../services/tools/afk.js');
-  marks = await import('../services/tools/highlights.js');
   purge = await import('../services/tools/autoPurge.js');
   slash = await import('../services/tools/slashCustom.js');
 });
@@ -74,53 +71,6 @@ describe('AFK', () => {
     await afk.handleAfkMessage(back, en, T0 + 2000);
     expect(back.replies[0].content).toContain('Welcome back');
     expect(db.rows.afk).toEqual([]);
-  });
-});
-
-describe('highlights', () => {
-  it('match whole words only, also in Arabic', () => {
-    expect(marks.saysWord('A Giveaway, now!', 'giveaway')).toBe(true);
-    expect(marks.saysWord('giveaways', 'giveaway')).toBe(false);
-    expect(marks.saysWord('فيه سَحْب اليوم', 'سحب')).toBe(true);
-    expect(marks.saysWord('a.b', 'a+b')).toBe(false);
-  });
-
-  const setup = (canSee = true, type = ChannelType.GuildText) => {
-    const dms: any[] = [];
-    const member = { send: async (b: any) => void dms.push(b) };
-    const say = (author: string, content: string) => {
-      const m = message(author, content);
-      m.guild = { id: 'g', name: 'Town', members: { fetch: async () => member } };
-      m.channel = {
-        id: 'c',
-        type,
-        isDMBased: () => false,
-        permissionsFor: () => new PermissionsBitField(canSee ? ['ViewChannel', 'ReadMessageHistory'] : []),
-      };
-      m.url = 'https://discord.com/x';
-      return m;
-    };
-    return { dms, say };
-  };
-
-  it('are sent by DM, not too often, and never while the person is talking there', async () => {
-    const s = setup();
-    await marks.saveWords('g', 'sara', ['night']);
-    await marks.handleHighlights(s.say('omar', 'good night'), en, T0);
-    await marks.handleHighlights(s.say('omar', 'night again'), en, T0 + 60_000);
-    expect(s.dms).toHaveLength(1);
-    expect(s.dms[0].allowedMentions).toEqual({ parse: [] });
-    await marks.handleHighlights(s.say('sara', 'hi'), en, T0 + HOUR);
-    await marks.handleHighlights(s.say('omar', 'night'), en, T0 + HOUR + 1000);
-    expect(s.dms).toHaveLength(1);
-  });
-
-  it('never leave channels the person cannot see, or private threads', async () => {
-    await marks.saveWords('g', 'sara', ['night']);
-    for (const s of [setup(false), setup(true, ChannelType.PrivateThread)]) {
-      await marks.handleHighlights(s.say('omar', 'night'), en, T0);
-      expect(s.dms).toEqual([]);
-    }
   });
 });
 

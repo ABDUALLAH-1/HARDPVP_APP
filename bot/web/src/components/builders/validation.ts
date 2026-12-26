@@ -64,8 +64,6 @@ function validateButton(btn: ComponentsV2Button, errors: string[], prefix: strin
     if (!isValidHttpUrl(btn.url)) {
       errors.push(tx('{prefix}: link button requires a valid http(s) URL.', { prefix }));
     }
-  } else if (btn.kind === 'role' && !btn.roleId) {
-    errors.push(tx('{prefix}: role button must target a role.', { prefix }));
   }
 }
 

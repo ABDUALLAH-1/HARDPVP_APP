@@ -1,6 +1,5 @@
 import { ChannelType } from 'discord.js';
 import {
-  GIVEAWAY_LIMITS,
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
   parseDuration,
@@ -163,14 +162,6 @@ const caseNumber: SlashOption = {
   min: 1,
 };
 
-const giveawayNumber: SlashOption = {
-  name: 'number',
-  description: 'The number at the bottom of the giveaway',
-  type: 'integer',
-  required: true,
-  min: 1,
-};
-
 /**
  * Typed options per slash command. Only what the command handlers really support is listed;
  * commands that take no input are left out.
@@ -231,22 +222,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     toArgs: pick('user', 'reason', 'silent'),
   },
   afk: { options: [text('reason', 'Why you are away', false, 150)], toArgs: pick('reason') },
-  highlight: {
-    subcommands: {
-      add: {
-        description: 'Get a DM when this word is said',
-        options: [text('word', 'The word', true, 30)],
-        toArgs: (v) => ({ args: ['add', String(v.word)] }),
-      },
-      remove: {
-        description: 'Stop watching a word',
-        options: [text('word', 'The word', true, 30)],
-        toArgs: (v) => ({ args: ['remove', String(v.word)] }),
-      },
-      list: { description: 'Show your words', toArgs: () => ({ args: ['list'] }) },
-      clear: { description: 'Remove all your words', toArgs: () => ({ args: ['clear'] }) },
-    },
-  },
   note: {
     subcommands: {
       add: {
@@ -429,24 +404,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     toArgs: (v) => (v.emoji || v.role ? pick('emoji', 'role')(v) : { text: 'Set `emoji` or `role`.' }),
   },
   quote: { options: [text('message', 'Message link or ID', true)], toArgs: pick('message') },
-  remindme: {
-    subcommands: {
-      set: {
-        description: 'Set a reminder',
-        options: [
-          duration(COMMAND_DURATION_BOUNDS.remindme, 'When (e.g. 2h or 1d 6h)', true),
-          text('text', 'What to remind you about', true, 1000),
-        ],
-        toArgs: pick('text'),
-      },
-      list: { description: 'Show your reminders', toArgs: () => ({ args: ['list'] }) },
-      remove: {
-        description: 'Remove a reminder',
-        options: [text('id', 'The ID shown by /remindme list', true)],
-        toArgs: (v) => ({ args: ['remove', String(v.id)] }),
-      },
-    },
-  },
   report: {
     subcommands: {
       user: {
@@ -462,42 +419,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     },
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
-  suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
-  giveaway: {
-    subcommands: {
-      start: {
-        description: 'Start a giveaway (more options on the dashboard)',
-        options: [
-          text('prize', 'What the winners get', true, GIVEAWAY_LIMITS.PRIZE),
-          duration(COMMAND_DURATION_BOUNDS.giveaway, 'How long it runs (e.g. 1d or 12h)', true),
-          { name: 'winners', description: 'How many winners (default 1)', type: 'integer', min: 1, max: 20 },
-          channel('Where to post it (default: here)'),
-          { name: 'role', description: 'Role to ping', type: 'role' },
-        ],
-        toArgs: (v) => ({
-          duration: String(v.duration),
-          args: [
-            'start',
-            String(v.winners ?? 1),
-            ...(v.channel ? [`<#${v.channel}>`] : []),
-            ...(v.role ? [`<@&${v.role}>`] : []),
-            String(v.prize),
-          ],
-        }),
-      },
-      end: {
-        description: 'End a giveaway now and draw the winners',
-        options: [giveawayNumber],
-        toArgs: (v) => ({ args: ['end', String(v.number)] }),
-      },
-      reroll: {
-        description: 'Draw new winners',
-        options: [giveawayNumber, user('Only replace this winner', false)],
-        toArgs: (v) => ({ args: ['reroll', String(v.number), ...(v.user ? [String(v.user)] : [])] }),
-      },
-      list: { description: 'Show the running giveaways', toArgs: () => ({ args: ['list'] }) },
-    },
-  },
   poll: {
     options: [
       text('question', 'What to ask', true, 300),
@@ -519,16 +440,6 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     }),
   },
   profile: { options: [user('Player (default: you)', false)], toArgs: pick('user') },
-  invites: {
-    subcommands: {
-      show: {
-        description: 'Show how many people a member invited',
-        options: [user('Whose invites (default: you)', false)],
-        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
-      },
-      top: { description: 'Show who invited the most people', toArgs: () => ({ args: ['top'] }) },
-    },
-  },
   ticket: {
     subcommands: {
       close: {

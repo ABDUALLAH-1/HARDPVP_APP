@@ -9,14 +9,10 @@ const NOT_READ_BY_THE_SERVER: Record<string, string> = {
   'AutoPunishRule.id': 'only identifies the row in the editor',
   'PrivateChannelLogRule.id': 'only identifies the row in the editor',
   'AutoPurgeRule.id': 'only identifies the row in the editor',
-  'VoiceCounter.id': 'only identifies the row in the editor',
   'BanAppealConfig.appearance.accentColor': 'used by the public appeal page in the browser',
   'BanAppealConfig.appearance.bannerUrl': 'used by the public appeal page in the browser',
   'BanAppealConfig.appearance.submitLabel': 'used by the public appeal page in the browser',
   'BanAppealConfig.vanitySlug': 'looked up with a database query by name (appeals.ts)',
-  'SuggestionsConfig.downvoteButton.emoji': 'read through the same type as the upvote button',
-  'SuggestionsConfig.downvoteButton.label': 'read through the same type as the upvote button',
-  'SuggestionsConfig.downvoteButton.style': 'read through the same type as the upvote button',
 };
 
 describe('plugin settings', () => {

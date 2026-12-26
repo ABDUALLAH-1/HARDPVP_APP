@@ -1,10 +1,10 @@
 import { GAME_LEVELS, levelIndex } from '@rockhard/shared';
 import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { needsJoinVerification } from '../bot/plugins/joinVerification.js';
-import { reactionRoleBlockReason } from '../bot/plugins/reactionRoles.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { PlayerRecordModel, type PlayerRecordDoc } from '../db/models/Players.js';
 import { tr } from '../i18n/index.js';
+import { roleBlockReason } from './roleSafety.js';
 import { gamePlayers, gameVersion, refreshGame, type Player } from './game.js';
 import { getGuildConfig } from './guildConfigCache.js';
 import { isQuarantined } from './quarantineService.js';
@@ -23,7 +23,7 @@ const isOn = (cfg: GuildConfigDoc) => Boolean(cfg.enabledPlugins?.players || cfg
 /** The role, if it exists and is safe to give away. */
 function giveable(guild: Guild, roleId: string | undefined): string | null {
   const role = roleId ? guild.roles.cache.get(roleId) : undefined;
-  return role && !reactionRoleBlockReason(guild, role) ? role.id : null;
+  return role && !roleBlockReason(guild, role) ? role.id : null;
 }
 
 /** What the member should have. A plugin that is off leaves its part the way it is. */
@@ -47,8 +47,6 @@ async function syncMember(
 ): Promise<Outcome> {
   const { guild } = member;
   if (member.user.bot || (!player && !record)) return 'same';
-  // A role would let them skip Discord's own rules screen.
-  if (cfg.welcome.waitForMembershipScreening && member.pending) return 'same';
   const now: Kept = record ?? { linkedRoleId: null, levelRoleId: null, bestLevel: null };
   const next = wanted(member, cfg, player, now);
 

@@ -1,10 +1,9 @@
 import { AUTO_REPLY_TRIGGERS, AutoReplySchema } from '@rockhard/shared';
 import { EmbedBuilder } from 'discord.js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildBotEmbed, toReplyBody } from '../bot/commands/helpers.js';
 import { matchesAutoReplyRule, type AutoReplyEventContext } from '../bot/plugins/autoReply.js';
 import { resolveLogChannelId } from '../bot/plugins/logging.js';
-import { handleMemberWelcomeLeave, noteBan } from '../bot/plugins/welcome.js';
 
 describe('Auto Reply triggers', () => {
   const rule = (type: string, value = '') =>
@@ -42,87 +41,6 @@ describe('Auto Reply triggers', () => {
     expect(saved.success).toBe(true);
     expect(matchesAutoReplyRule(rule(type, value), ctx)).toBe(true);
     expect(matchesAutoReplyRule(rule(type, value), { eventType: 'message', content: 'nothing' })).toBe(false);
-  });
-});
-
-describe('Welcome: banned members', () => {
-  const sent: string[] = [];
-  const guild = {
-    id: '111111111111111111',
-    name: 'T',
-    memberCount: 1,
-    ownerId: '1',
-    channels: {
-      fetch: async () => ({
-        isTextBased: () => true,
-        isDMBased: () => false,
-        send: async (p: { content: string }) => void sent.push(p.content),
-      }),
-    },
-  };
-  const member = (id: string) =>
-    ({
-      id,
-      guild,
-      nickname: null,
-      joinedTimestamp: 0,
-      user: { username: 'sam', createdTimestamp: 0, displayAvatarURL: () => 'https://x.test/a.png' },
-    }) as never;
-  const item = (type: string) => ({
-    id: type,
-    type,
-    channelId: '333333333333333333',
-    message: { mode: 'text', content: `${type} message` },
-  });
-  const cfg = (...types: string[]) =>
-    ({ enabledPlugins: { welcome: true }, welcome: { messages: types.map(item) } }) as never;
-
-  beforeEach(() => {
-    sent.length = 0;
-    vi.useFakeTimers();
-  });
-  const leave = async (id: string, c: never) => {
-    const done = handleMemberWelcomeLeave(member(id), c);
-    await vi.runAllTimersAsync();
-    await done;
-    vi.useRealTimers();
-  };
-
-  it('get the ban message only', async () => {
-    noteBan(guild.id, 'u1');
-    await leave('u1', cfg('goodbye', 'ban'));
-    expect(sent).toEqual(['ban message']);
-  });
-
-  it('get the ban message even when Discord reports the ban second', async () => {
-    const done = handleMemberWelcomeLeave(member('u2'), cfg('goodbye', 'ban'));
-    noteBan(guild.id, 'u2');
-    await vi.runAllTimersAsync();
-    await done;
-    vi.useRealTimers();
-    expect(sent).toEqual(['ban message']);
-  });
-
-  it('still get the goodbye when no ban message is set up', async () => {
-    noteBan(guild.id, 'u3');
-    await leave('u3', cfg('goodbye'));
-    expect(sent).toEqual(['goodbye message']);
-  });
-
-  it('a ban from earlier is not repeated when the member is back and leaves again', async () => {
-    noteBan(guild.id, 'u5', Date.now() - 2 * 60_000);
-    await leave('u5', cfg('goodbye', 'ban'));
-    vi.useFakeTimers();
-    noteBan(guild.id, 'u6');
-    await leave('u6', cfg('goodbye', 'ban'));
-    vi.useFakeTimers();
-    await leave('u6', cfg('goodbye', 'ban'));
-    expect(sent).toEqual(['goodbye message', 'ban message', 'goodbye message']);
-  });
-
-  it('members who simply leave get the goodbye', async () => {
-    await leave('u4', cfg('goodbye', 'ban'));
-    expect(sent).toEqual(['goodbye message']);
   });
 });
 

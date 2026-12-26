@@ -27,12 +27,11 @@ export interface EmbedPayload {
 }
 
 export interface ComponentsV2Button {
-  kind: 'link' | 'role' | 'interaction';
+  kind: 'link' | 'interaction';
   label?: string;
   emoji?: string;
   style?: Exclude<ButtonStyleName, 'link'>;
   url?: string;
-  roleId?: string;
   interactionId?: string;
 }
 
@@ -344,29 +343,6 @@ export interface LoggingConfig {
   privateChannelLogs: PrivateChannelLogRule[];
 }
 
-/** How an Image Card looks. Shared by every Plugin that draws one. */
-export interface ImageCardStyle {
-  backgroundColor: string;
-  /** An uploaded picture (docs/adr/0004). It covers the background color. */
-  backgroundId?: string | null;
-  accentColor: string;
-  textColor: string;
-}
-
-export interface WelcomeCard {
-  enabled: boolean;
-  title: string;
-  subtitle: string;
-  style: ImageCardStyle;
-}
-
-export interface GiveawaysConfig {
-  /** May run giveaways, besides moderators. */
-  managerRoles: string[];
-  dmWinners: boolean;
-  color: string;
-}
-
 export interface PlayersConfig {
   /** Given to everyone who linked both accounts in the app. */
   linkedRoleId?: string;
@@ -388,128 +364,6 @@ export interface GameStatus {
   players: number;
   /** How many of them are in this server. */
   here: number;
-}
-
-export interface InviteTrackerConfig {
-  logChannelId?: string;
-  /** Younger accounts count as fake. */
-  minAccountDays: number;
-}
-
-export interface VoiceCreator {
-  id: string;
-  channelId?: string | null;
-  /** Where the new channels go. Empty means next to the Creator Channel. */
-  categoryId?: string | null;
-  nameTemplate: string;
-  /** 0 means no limit. */
-  userLimit: number;
-}
-
-export interface VoiceCounter {
-  id: string;
-  channelId?: string | null;
-  kind: 'members' | 'online' | 'voice' | 'boosts' | 'role';
-  /** Only for the kind `role`. */
-  roleId?: string | null;
-  /** The name of the channel, with {count} where the number goes. */
-  template: string;
-}
-
-export interface VoiceConfig {
-  creators: VoiceCreator[];
-  counters: VoiceCounter[];
-}
-
-export type SocialPlatform = 'youtube' | 'twitch' | 'kick';
-
-/** One account a server follows. */
-export interface SocialAccount {
-  id: string;
-  platform: SocialPlatform;
-  /** The id of the account on that service. */
-  accountId: string;
-  name: string;
-  url: string;
-  channelId?: string | null;
-  pingRoleId?: string | null;
-  message: MessagePayload;
-}
-
-export interface SocialAlertsConfig {
-  accounts: SocialAccount[];
-}
-
-export interface WelcomeMessageItem {
-  id: string;
-  type: 'join' | 'goodbye' | 'ban';
-  channelId?: string;
-  sendInDm?: boolean;
-  deleteAfterMinutes?: number | null;
-  skipOnRejoin?: boolean;
-  message: MessagePayload;
-  card?: WelcomeCard;
-}
-
-export interface WelcomeConfig {
-  regularAutoroles: string[];
-  ignoreBotsForRegularAutoroles: boolean;
-  botAutoroles: string[];
-  waitForMembershipScreening: boolean;
-  messages: WelcomeMessageItem[];
-}
-
-export interface SuggestionsConfig {
-  channelId?: string;
-  managerRoles: string[];
-  notifyRoles: string[];
-  /** Also ping the manager roles on every new suggestion. */
-  notifyManagers?: boolean;
-  submissionStyle: 'slash' | 'modal';
-  modalTitle: string;
-  modalFields: Array<{
-    id: string;
-    type: 'short' | 'paragraph' | 'dropdown' | 'checkbox' | 'radio' | 'file_upload';
-    label: string;
-    placeholder?: string;
-    required: boolean;
-    allowMultiple?: boolean;
-    options?: string[];
-  }>;
-  newSuggestionMessage: MessagePayload;
-  allowMemberVoting: boolean;
-  upvoteButton: { label: string; emoji?: string; style: Exclude<ButtonStyleName, 'link'> };
-  downvoteButton: { label: string; emoji?: string; style: Exclude<ButtonStyleName, 'link'> };
-  actions: Array<{
-    id: string;
-    name: string;
-    newStatus?: string;
-    askReason: boolean;
-    messageMode: 'none' | 'edit_original' | 'send_original' | 'send_channel';
-    targetChannelId?: string;
-    message?: MessagePayload;
-    removeButtonsAfter: boolean;
-    /** Board column the card moves to. */
-    moveToColumnId?: string;
-  }>;
-  reviewButtons: Array<{
-    id: string;
-    label: string;
-    emoji?: string;
-    style: ButtonStyleName;
-    actionId?: string;
-    linkUrl?: string;
-    allowedRoles: string[];
-  }>;
-  exclusions: {
-    ignoredChannels: string[];
-    ignoredRoles: string[];
-    ignoredUsers: string[];
-    excludedPhrases: string[];
-    showMatchedPhrases: boolean;
-    filterAutomodBadWords: boolean;
-  };
-  defaultBoardColumnId?: string;
 }
 
 export interface ReportConfig {
@@ -551,6 +405,17 @@ export interface AntiNukeConfig {
   trustedUsers: string[];
 }
 
+/** One question of a Discord pop-up. */
+export interface ModalField {
+  id: string;
+  type: 'short' | 'paragraph' | 'dropdown' | 'checkbox' | 'radio' | 'file_upload';
+  label: string;
+  placeholder?: string;
+  required: boolean;
+  allowMultiple?: boolean;
+  options?: string[];
+}
+
 /** One reason to open a Ticket, such as "Support" or "Buy a role". Each has its own button and staff. */
 export interface TicketType {
   id: string;
@@ -563,7 +428,7 @@ export interface TicketType {
   staffRoles: string[];
   pingStaff: boolean;
   openingText: string;
-  questions: SuggestionsConfig['modalFields'];
+  questions: ModalField[];
 }
 
 /** A message with one button for each of its ticket types. */
@@ -640,22 +505,3 @@ export interface BanAppealConfig {
   };
   questions: BanAppealQuestion[];
 }
-
-export type FormValidationRule =
-  | 'none'
-  | 'discord_id'
-  | 'whole_number'
-  | 'decimal_number'
-  | 'positive_number'
-  | 'numbers_only'
-  | 'letters_only'
-  | 'letters_spaces_only'
-  | 'letters_numbers_only'
-  | 'no_letters'
-  | 'no_numbers'
-  | 'url'
-  | 'contains_text'
-  | 'not_contains_text'
-  | 'starts_with'
-  | 'ends_with'
-  | 'exact_text';

@@ -6,13 +6,11 @@ import { tx } from './i18n/tx.js';
 
 const EntryPage = lazy(() => import('./pages/EntryPage.js').then((m) => ({ default: m.EntryPage })));
 const DocsPage = lazy(() => import('./pages/DocsPage.js').then((m) => ({ default: m.DocsPage })));
-const PublicFormPage = lazy(() => import('./pages/PublicFormPage.js').then((m) => ({ default: m.PublicFormPage })));
 const PublicBanAppealPage = lazy(() =>
   import('./pages/PublicBanAppealPage.js').then((m) => ({ default: m.PublicBanAppealPage }))
 );
 const DashboardHome = lazy(() => import('./pages/DashboardHome.js').then((m) => ({ default: m.DashboardHome })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
-const SetupPage = lazy(() => import('./pages/SetupPage.js').then((m) => ({ default: m.SetupPage })));
 const CommandsPage = lazy(() => import('./pages/CommandsPage.js').then((m) => ({ default: m.CommandsPage })));
 const UsageLogsPage = lazy(() => import('./pages/UsageLogsPage.js').then((m) => ({ default: m.UsageLogsPage })));
 
@@ -32,15 +30,6 @@ const BanAppealPage = lazy(() =>
 const CustomCommandsPage = lazy(() =>
   import('./pages/plugins/CustomCommandsPage.js').then((m) => ({ default: m.CustomCommandsPage }))
 );
-const FormsListPage = lazy(() =>
-  import('./pages/plugins/FormsListPage.js').then((m) => ({ default: m.FormsListPage }))
-);
-const FormEditorPage = lazy(() =>
-  import('./pages/plugins/FormEditorPage.js').then((m) => ({ default: m.FormEditorPage }))
-);
-const FormReviewPage = lazy(() =>
-  import('./pages/plugins/FormReviewPage.js').then((m) => ({ default: m.FormReviewPage }))
-);
 const JoinVerificationPage = lazy(() =>
   import('./pages/plugins/JoinVerificationPage.js').then((m) => ({ default: m.JoinVerificationPage }))
 );
@@ -48,18 +37,8 @@ const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((
 const ServerBackupPage = lazy(() =>
   import('./pages/plugins/ServerBackupPage.js').then((m) => ({ default: m.ServerBackupPage }))
 );
-const SocialAlertsPage = lazy(() =>
-  import('./pages/plugins/SocialAlertsPage.js').then((m) => ({ default: m.SocialAlertsPage }))
-);
 const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
-const VoicePage = lazy(() => import('./pages/plugins/VoicePage.js').then((m) => ({ default: m.VoicePage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
-const GiveawaysPage = lazy(() =>
-  import('./pages/plugins/GiveawaysPage.js').then((m) => ({ default: m.GiveawaysPage }))
-);
-const InviteTrackerPage = lazy(() =>
-  import('./pages/plugins/InviteTrackerPage.js').then((m) => ({ default: m.InviteTrackerPage }))
-);
 const PlayersPage = lazy(() => import('./pages/plugins/PlayersPage.js').then((m) => ({ default: m.PlayersPage })));
 const RanksPage = lazy(() => import('./pages/plugins/RanksPage.js').then((m) => ({ default: m.RanksPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
@@ -69,17 +48,7 @@ const MessageBuilderPage = lazy(() =>
 const ModerationPage = lazy(() =>
   import('./pages/plugins/ModerationPage.js').then((m) => ({ default: m.ModerationPage }))
 );
-const ReactionRolesPage = lazy(() =>
-  import('./pages/plugins/ReactionRolesPage.js').then((m) => ({ default: m.ReactionRolesPage }))
-);
-const RecurringRemindersPage = lazy(() =>
-  import('./pages/plugins/RecurringRemindersPage.js').then((m) => ({ default: m.RecurringRemindersPage }))
-);
 const ReportPage = lazy(() => import('./pages/plugins/ReportPage.js').then((m) => ({ default: m.ReportPage })));
-const SuggestionsPage = lazy(() =>
-  import('./pages/plugins/SuggestionsPage.js').then((m) => ({ default: m.SuggestionsPage }))
-);
-const WelcomePage = lazy(() => import('./pages/plugins/WelcomePage.js').then((m) => ({ default: m.WelcomePage })));
 
 export function App() {
   // Draws every page again when the language changes, without losing what is being edited.
@@ -97,13 +66,11 @@ export function App() {
         <Routes>
           <Route path="/dashboard" element={<EntryPage />} />
           <Route path="/docs" element={<DocsPage />} />
-          <Route path="/forms/:formId" element={<PublicFormPage />} />
           <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
           <Route path="/verify/:token" element={<VerifyPage />} />
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
           <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
-          <Route path="/dashboard/:guildId/setup" element={<SetupPage />} />
           <Route path="/dashboard/:guildId/commands" element={<CommandsPage />} />
           <Route path="/dashboard/:guildId/usage-logs" element={<UsageLogsPage />} />
 
@@ -113,27 +80,16 @@ export function App() {
           <Route path="/dashboard/:guildId/auto-slowmode" element={<AutoSlowmodePage />} />
           <Route path="/dashboard/:guildId/ban-appeal" element={<BanAppealPage />} />
           <Route path="/dashboard/:guildId/custom-commands" element={<CustomCommandsPage />} />
-          <Route path="/dashboard/:guildId/forms" element={<FormsListPage />} />
-          <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
-          <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
           <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
-          <Route path="/dashboard/:guildId/giveaways" element={<GiveawaysPage />} />
-          <Route path="/dashboard/:guildId/invite-tracker" element={<InviteTrackerPage />} />
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
           <Route path="/dashboard/:guildId/players" element={<PlayersPage />} />
           <Route path="/dashboard/:guildId/ranks" element={<RanksPage />} />
-          <Route path="/dashboard/:guildId/reaction-roles" element={<ReactionRolesPage />} />
-          <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
           <Route path="/dashboard/:guildId/report" element={<ReportPage />} />
           <Route path="/dashboard/:guildId/security" element={<SecurityPage />} />
           <Route path="/dashboard/:guildId/server-backup" element={<ServerBackupPage />} />
-          <Route path="/dashboard/:guildId/social-alerts" element={<SocialAlertsPage />} />
-          <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
           <Route path="/dashboard/:guildId/tickets" element={<TicketsPage />} />
-          <Route path="/dashboard/:guildId/voice" element={<VoicePage />} />
-          <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

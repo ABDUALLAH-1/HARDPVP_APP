@@ -6,25 +6,16 @@ export type PluginId =
   | 'auto-slowmode'
   | 'ban-appeal'
   | 'custom-commands'
-  | 'forms'
-  | 'giveaways'
-  | 'invite-tracker'
   | 'join-verification'
   | 'logging'
   | 'message-builder'
   | 'moderation'
   | 'players'
   | 'ranks'
-  | 'reaction-roles'
-  | 'recurring-reminders'
   | 'report'
   | 'security'
   | 'server-backup'
-  | 'social-alerts'
-  | 'suggestions'
-  | 'tickets'
-  | 'voice'
-  | 'welcome';
+  | 'tickets';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
 
@@ -129,42 +120,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: true,
   },
   {
-    id: 'forms',
-    slug: 'forms',
-    pageKey: 'forms',
-    nameKey: 'plugins.forms.name',
-    defaultName: 'Forms',
-    descriptionKey: 'plugins.forms.desc',
-    defaultDescription: 'Create applications, quizzes, and surveys with automated role/message actions.',
-    category: 'engagement',
-    hasCreateEditDelete: true,
-    defaultEnabled: true,
-  },
-  {
-    id: 'giveaways',
-    slug: 'giveaways',
-    pageKey: 'giveaways',
-    nameKey: 'plugins.giveaways.name',
-    defaultName: 'Giveaways',
-    descriptionKey: 'plugins.giveaways.desc',
-    defaultDescription: 'Give away prizes to random members, with requirements and bonus entries.',
-    category: 'engagement',
-    hasCreateEditDelete: false,
-    defaultEnabled: true,
-  },
-  {
-    id: 'invite-tracker',
-    slug: 'invite-tracker',
-    pageKey: 'invite-tracker',
-    nameKey: 'plugins.inviteTracker.name',
-    defaultName: 'Invite Tracker',
-    descriptionKey: 'plugins.inviteTracker.desc',
-    defaultDescription: 'See who invited whom, without fake accounts and people who left.',
-    category: 'engagement',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
     id: 'join-verification',
     slug: 'join-verification',
     pageKey: 'join-verification',
@@ -238,30 +193,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: true,
   },
   {
-    id: 'reaction-roles',
-    slug: 'reaction-roles',
-    pageKey: 'reaction-roles',
-    nameKey: 'plugins.reactionRoles.name',
-    defaultName: 'Reaction Roles',
-    descriptionKey: 'plugins.reactionRoles.desc',
-    defaultDescription: 'Let members self-assign roles with interactive buttons, legacy reactions, and custom DMs.',
-    category: 'engagement',
-    hasCreateEditDelete: true,
-    defaultEnabled: true,
-  },
-  {
-    id: 'recurring-reminders',
-    slug: 'recurring-reminders',
-    pageKey: 'recurring-reminders',
-    nameKey: 'plugins.recurringReminders.name',
-    defaultName: 'Recurring Reminders',
-    descriptionKey: 'plugins.recurringReminders.desc',
-    defaultDescription: 'Schedule repeating announcements and sticky channel reminders on flexible intervals.',
-    category: 'automation',
-    hasCreateEditDelete: true,
-    defaultEnabled: false,
-  },
-  {
     id: 'report',
     slug: 'report',
     pageKey: 'report',
@@ -298,30 +229,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: true,
   },
   {
-    id: 'social-alerts',
-    slug: 'social-alerts',
-    pageKey: 'social-alerts',
-    nameKey: 'plugins.socialAlerts.name',
-    defaultName: 'Social Alerts',
-    descriptionKey: 'plugins.socialAlerts.desc',
-    defaultDescription: 'Tell your members about new YouTube videos and Twitch and Kick streams.',
-    category: 'integrations',
-    hasCreateEditDelete: false,
-    defaultEnabled: false,
-  },
-  {
-    id: 'suggestions',
-    slug: 'suggestions',
-    pageKey: 'suggestions',
-    nameKey: 'plugins.suggestions.name',
-    defaultName: 'Suggestions',
-    descriptionKey: 'plugins.suggestions.desc',
-    defaultDescription: 'Collect ideas via /suggest or modals, vote, review with actions, and track on a Kanban board.',
-    category: 'engagement',
-    hasCreateEditDelete: true,
-    defaultEnabled: true,
-  },
-  {
     id: 'tickets',
     slug: 'tickets',
     pageKey: 'tickets',
@@ -331,30 +238,6 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Give members a private channel with your staff, and keep the conversation when it closes.',
     category: 'engagement',
     hasCreateEditDelete: false,
-    defaultEnabled: true,
-  },
-  {
-    id: 'voice',
-    slug: 'voice',
-    pageKey: 'voice',
-    nameKey: 'plugins.voice.name',
-    defaultName: 'Voice Channels',
-    descriptionKey: 'plugins.voice.desc',
-    defaultDescription: 'Voice channels members make for themselves, and channels that count your members.',
-    category: 'engagement',
-    hasCreateEditDelete: false,
-    defaultEnabled: true,
-  },
-  {
-    id: 'welcome',
-    slug: 'welcome',
-    pageKey: 'welcome',
-    nameKey: 'plugins.welcome.name',
-    defaultName: 'Welcome',
-    descriptionKey: 'plugins.welcome.desc',
-    defaultDescription: 'Assign regular/bot autoroles and send join, goodbye, and ban announcements.',
-    category: 'engagement',
-    hasCreateEditDelete: true,
     defaultEnabled: true,
   },
 ] as const;

@@ -10,10 +10,8 @@ import { getGuildConfig } from '../services/guildConfigCache.js';
 import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete } from './commands/dispatcher.js';
 import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
 import { buildModerationForm, readModerationForm } from './moderationForm.js';
-import { handleGiveawayButton, isGiveawayButton } from './plugins/giveaways.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
-import { handleReactionRoleButton, handleReactionRoleMenu, MENU_ID } from './plugins/reactionRoles.js';
 import {
   buildReportForm,
   handleReportInteraction,
@@ -21,16 +19,6 @@ import {
   needsReportForm,
   readReportForm,
 } from './plugins/reports.js';
-import {
-  buildSuggestionForm,
-  handleSuggestionInteraction,
-  handleSuggestionReason,
-  isSuggestionForm,
-  isSuggestionReason,
-  readSuggestionForm,
-  SUGGESTION_OPEN_ID,
-} from './plugins/suggestions.js';
-import { handleVoiceInteraction, isVoiceId } from './plugins/tempVoice.js';
 import { handleTicketInteraction, isTicketId } from './plugins/tickets.js';
 
 const USER_MENU_COMMANDS: Record<string, string> = {
@@ -75,26 +63,15 @@ async function runPrivately(
 
 async function routeButton(interaction: ButtonInteraction): Promise<void> {
   const id = interaction.customId;
-  if (id.startsWith('rh_rr:')) return handleReactionRoleButton(interaction);
   if (id.startsWith('rh_ml:')) return handleModlogsButton(interaction);
-  if (id === SUGGESTION_OPEN_ID && interaction.guild) {
-    const cfg = await getGuildConfig(interaction.guild.id);
-    await interaction.showModal(buildSuggestionForm(cfg.suggestions));
-    return;
-  }
-  if (id.startsWith('rh_sug_')) return handleSuggestionInteraction(interaction);
   if (id.startsWith('rh_rep_')) return handleReportInteraction(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
-  if (isVoiceId(id)) return handleVoiceInteraction(interaction);
-  if (isGiveawayButton(id)) return handleGiveawayButton(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (!interaction.guild) return;
-  if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
   if (isTicketId(interaction.customId)) return handleTicketInteraction(interaction);
-  if (isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
   const moderation = readModerationForm(interaction, cfg);
   if (moderation) {
@@ -104,11 +81,6 @@ async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (isReportForm(interaction.customId)) {
     const { args, ...answers } = readReportForm(interaction, cfg);
     return runPrivately(interaction, 'report', args, answers);
-  }
-  if (isSuggestionForm(interaction.customId)) {
-    return runPrivately(interaction, 'suggest', [], {
-      suggestionForm: readSuggestionForm(interaction, cfg.suggestions),
-    });
   }
 }
 
@@ -128,8 +100,6 @@ export async function routeInteraction(interaction: Interaction): Promise<void> 
   if (interaction.isAutocomplete()) return handleSlashAutocomplete(interaction);
   if (interaction.isButton()) return routeButton(interaction);
   if (interaction.isModalSubmit()) return routeForm(interaction);
-  if (interaction.isStringSelectMenu() && interaction.customId === MENU_ID) return handleReactionRoleMenu(interaction);
-  if (interaction.isUserSelectMenu() && isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
   if (interaction.isUserContextMenuCommand()) {
     const command = USER_MENU_COMMANDS[interaction.commandName];

@@ -15,7 +15,6 @@ const PICKERS: Array<[string, string]> = [
   ['moderation', 'modlogChannelId'],
   ['moderation', 'mutedRoleId'],
   ['report', 'queueChannelId'],
-  ['suggestions', 'channelId'],
 ];
 
 describe('saving plugin settings on a server that never set them', () => {
@@ -25,31 +24,25 @@ describe('saving plugin settings on a server that never set them', () => {
     expect(validateSectionPatch(shape, { ...shape, [field]: ID }, optional)).toBeNull();
   });
 
-  it.each([
-    ['banAppeal', 'vanitySlug', 'my-server'],
-    ['suggestions', 'defaultBoardColumnId', '64b7f0c2a1b2c3d4e5f60718'],
-  ])('%s.%s can be set', (section, field, value) => {
-    expect(validateSectionPatch(defaults[section], { [field]: value }, OPTIONAL_SECTION_FIELDS[section])).toBeNull();
+  it('banAppeal.vanitySlug can be set', () => {
+    const patch = { vanitySlug: 'my-server' };
+    expect(validateSectionPatch(defaults.banAppeal, patch, OPTIONAL_SECTION_FIELDS.banAppeal)).toBeNull();
   });
 
   it('a picker only accepts a Discord ID', () => {
-    const res = validateSectionPatch(
-      defaults.suggestions,
-      { channelId: 'general' },
-      OPTIONAL_SECTION_FIELDS.suggestions
-    );
-    expect(res).toMatchObject({ error: 'INVALID_FIELD_TYPE', field: 'channelId' });
+    const res = validateSectionPatch(defaults.report, { queueChannelId: 'general' }, OPTIONAL_SECTION_FIELDS.report);
+    expect(res).toMatchObject({ error: 'INVALID_FIELD_TYPE', field: 'queueChannelId' });
   });
 
   it('settings that do not exist are still refused', () => {
-    const res = validateSectionPatch(defaults.suggestions, { nope: ID }, OPTIONAL_SECTION_FIELDS.suggestions);
+    const res = validateSectionPatch(defaults.report, { nope: ID }, OPTIONAL_SECTION_FIELDS.report);
     expect(res).toMatchObject({ error: 'UNKNOWN_FIELD', field: 'nope' });
   });
 
   it('an emptied picker removes the stored channel and keeps everything else', () => {
-    const existing = { channelId: ID, modalTitle: 5 };
-    expect(applySectionPatch(existing, { channelId: null }, OPTIONAL_SECTION_FIELDS.suggestions)).toEqual({
-      modalTitle: 5,
+    const existing = { queueChannelId: ID, autoDeleteThreshold: 5 };
+    expect(applySectionPatch(existing, { queueChannelId: null }, OPTIONAL_SECTION_FIELDS.report)).toEqual({
+      autoDeleteThreshold: 5,
     });
   });
 

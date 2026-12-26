@@ -14,8 +14,7 @@ function ChannelIcon({ isCategory, type }: { isCategory?: boolean; type?: number
 }
 
 interface PickerPropsBase {
-  /** `postable` is any channel RockHard Bot can post a suggestion in: text or forum. */
-  filter?: 'text' | 'category' | 'forum' | 'postable' | 'voice' | 'all';
+  filter?: 'text' | 'category';
   placeholder?: string;
 }
 
@@ -35,12 +34,7 @@ export function SingleChannelPicker({
 
   const channels = useMemo(() => {
     return (guildSummary?.channels ?? []).filter((c) => {
-      if (filter === 'category') return c.isCategory;
-      if (filter === 'forum') return c.isForum;
-      if (filter === 'voice') return c.type === GUILD_VOICE;
-      if (filter === 'postable') return (c.isText || c.isForum) && !c.isCategory;
-      if (filter === 'text') return c.isText && !c.isCategory;
-      return true;
+      return filter === 'category' ? c.isCategory : c.isText && !c.isCategory;
     });
   }, [guildSummary, filter]);
 
@@ -58,10 +52,7 @@ export function SingleChannelPicker({
           onPress={() => setOpen((o) => !o)}
         >
           <span className="inline-flex items-center gap-1.5 truncate">
-            <ChannelIcon
-              isCategory={filter === 'category' || selected?.isCategory}
-              type={filter === 'voice' ? GUILD_VOICE : selected?.type}
-            />
+            <ChannelIcon isCategory={filter === 'category' || selected?.isCategory} type={selected?.type} />
             <span>{selected ? selected.name : placeholder || t('common.selectChannel')}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 text-muted shrink-0" />
@@ -133,11 +124,7 @@ export function MultiChannelPicker({
 
   const channels = useMemo(() => {
     return (guildSummary?.channels ?? []).filter((c) => {
-      if (filter === 'category') return c.isCategory;
-      if (filter === 'forum') return c.isForum;
-      if (filter === 'postable') return (c.isText || c.isForum) && !c.isCategory;
-      if (filter === 'text') return c.isText && !c.isCategory;
-      return true;
+      return filter === 'category' ? c.isCategory : c.isText && !c.isCategory;
     });
   }, [guildSummary, filter]);
 

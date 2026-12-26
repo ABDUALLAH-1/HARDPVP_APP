@@ -18,24 +18,6 @@ const afkSchema = new Schema<AfkDoc>(
 afkSchema.index({ guildId: 1, userId: 1 }, { unique: true });
 export const AfkModel = (mongoose.models.Afk as mongoose.Model<AfkDoc>) || mongoose.model<AfkDoc>('Afk', afkSchema);
 
-export interface HighlightDoc {
-  guildId: string;
-  userId: string;
-  words: string[];
-}
-const highlightSchema = new Schema<HighlightDoc>(
-  {
-    guildId: { type: String, required: true },
-    userId: { type: String, required: true },
-    words: { type: [String], default: [] },
-  },
-  { versionKey: false, collection: 'highlights' }
-);
-highlightSchema.index({ guildId: 1, userId: 1 }, { unique: true });
-export const HighlightModel =
-  (mongoose.models.Highlight as mongoose.Model<HighlightDoc>) ||
-  mongoose.model<HighlightDoc>('Highlight', highlightSchema);
-
 /** When each channel was last purged, so a restart does not purge early. */
 export interface AutoPurgeDoc {
   guildId: string;

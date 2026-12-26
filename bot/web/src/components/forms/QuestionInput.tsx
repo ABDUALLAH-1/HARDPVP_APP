@@ -77,7 +77,7 @@ function Scale({
   );
 }
 
-/** One question on a public form or ban appeal page. */
+/** One question on the public Ban Appeal page. */
 export function QuestionInput(props: { question: EditableQuestion; value: Answer; onChange: (next: Answer) => void }) {
   const { question: q, value, onChange } = props;
   const text = Array.isArray(value) ? value.join(', ') : value;
@@ -98,7 +98,6 @@ export function QuestionInput(props: { question: EditableQuestion; value: Answer
   const id = `question-${q.id}`;
   const field = () => {
     switch (q.type) {
-      case 'paragraph':
       case 'long_answer':
         return (
           <TextArea id={id} required={q.required} rows={4} value={text} onChange={(e) => onChange(e.target.value)} />
@@ -125,12 +124,8 @@ export function QuestionInput(props: { question: EditableQuestion; value: Answer
         );
       case 'linear_scale':
         return <Scale question={q} value={value} onChange={onChange} />;
-      default: {
-        const type = q.type === 'date' || q.type === 'time' ? q.type : 'text';
-        return (
-          <Input id={id} type={type} required={q.required} value={text} onChange={(e) => onChange(e.target.value)} />
-        );
-      }
+      default:
+        return <Input id={id} required={q.required} value={text} onChange={(e) => onChange(e.target.value)} />;
     }
   };
 

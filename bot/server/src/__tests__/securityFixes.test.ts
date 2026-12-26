@@ -4,7 +4,7 @@ import { checkModerationTarget, memberMeetsLevel } from '../bot/commands/helpers
 import { pruneAutomodState } from '../bot/plugins/automodActions.js';
 import { safeListener } from '../bot/safeListener.js';
 import { isSafeRedirect } from '../api/routes/auth.js';
-import { sanitizeAnswers, toPublicQuestions } from '../api/routes/forms.js';
+import { sanitizeAnswers } from '../api/routes/portalHelpers.js';
 import {
   collectRoleIds,
   containsMongoOperators,
@@ -157,19 +157,7 @@ describe('request body validation', () => {
   });
 });
 
-describe('public form portal', () => {
-  it('never exposes quiz answers', () => {
-    const out = toPublicQuestions([{ id: 'q1', title: 'Color', points: 5, correctAnswers: ['Blue'] }], true) as Array<
-      Record<string, unknown>
-    >;
-    expect(out[0]).not.toHaveProperty('correctAnswers');
-    expect(out[0]!.points).toBe(5);
-    const hidden = toPublicQuestions([{ id: 'q1', points: 5, correctAnswers: ['Blue'] }], false) as Array<
-      Record<string, unknown>
-    >;
-    expect(hidden[0]).not.toHaveProperty('points');
-  });
-
+describe('answers of a Ban Appeal', () => {
   it('keeps only known answers and enforces required/limits', () => {
     const qs = [
       { id: 'a', type: 'short_answer', title: 'Name', required: true },

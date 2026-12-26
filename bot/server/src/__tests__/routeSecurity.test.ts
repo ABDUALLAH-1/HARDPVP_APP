@@ -3,16 +3,13 @@ import cookie from '@fastify/cookie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const GUILD_ID = '111111111111111111';
-const OTHER_GUILD_ID = '111111111111111112';
 const USER_ID = '222222222222222222';
 const OWNER_ID = '999999999999999999';
 const CHANNEL_ID = '333333333333333333';
-const FOREIGN_CHANNEL_ID = '444444444444444444';
 
 const state = vi.hoisted(() => ({
   entries: [] as unknown[],
   isAdmin: false,
-  createdReminders: [] as Array<Record<string, unknown>>,
   updates: [] as unknown[],
 }));
 
@@ -54,18 +51,6 @@ vi.mock('../services/guildConfigCache.js', () => ({
   invalidateGuildConfig: vi.fn(),
 }));
 
-vi.mock('../db/models/Automation.js', async (orig) => ({
-  ...(await orig<object>()),
-  RecurringReminderModel: {
-    findOne: () => ({ lean: async () => ({ intervalValue: 1, intervalUnit: 'hours', daysOfWeek: [1] }) }),
-    findOneAndUpdate: () => ({ lean: async () => ({}) }),
-    create: vi.fn(async (doc: Record<string, unknown>) => {
-      state.createdReminders.push(doc);
-      return { toObject: () => doc };
-    }),
-  },
-}));
-
 const { registerPluginRoutes } = await import('../api/routes/plugins.js');
 const { registerSettingsRoutes } = await import('../api/routes/settings.js');
 
@@ -104,7 +89,6 @@ describe('dashboard route security', () => {
   beforeEach(() => {
     state.entries = [];
     state.isAdmin = false;
-    state.createdReminders = [];
     state.updates = [];
   });
 
@@ -144,44 +128,6 @@ describe('dashboard route security', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it('a reminder cannot repeat more often than every 5 minutes, even when only the unit changes', async () => {
-    const app = await buildApp();
-    grant({ 'recurring-reminders': { edit: true } });
-    const change = (payload: object) =>
-      app.inject({ method: 'PUT', url: `/api/v1/guilds/${GUILD_ID}/reminders/r1`, cookies, payload });
-    expect((await change({ intervalUnit: 'minutes' })).statusCode).toBe(400);
-    expect((await change({ intervalUnit: 'minutes', intervalValue: 5 })).statusCode).toBe(200);
-  });
-
-  it('a reminder cannot target another server', async () => {
-    const app = await buildApp();
-    grant({ 'recurring-reminders': { create: true } });
-
-    const foreign = await app.inject({
-      method: 'POST',
-      url: `/api/v1/guilds/${GUILD_ID}/reminders`,
-      cookies,
-      payload: { name: 'x', channelId: FOREIGN_CHANNEL_ID, payload: {}, intervalValue: 1, intervalUnit: 'hours' },
-    });
-    expect(foreign.statusCode).toBe(400);
-
-    const spoofed = await app.inject({
-      method: 'POST',
-      url: `/api/v1/guilds/${GUILD_ID}/reminders`,
-      cookies,
-      payload: {
-        name: 'x',
-        guildId: OTHER_GUILD_ID,
-        channelId: CHANNEL_ID,
-        payload: {},
-        intervalValue: 1,
-        intervalUnit: 'hours',
-      },
-    });
-    expect(spoofed.statusCode).toBe(200);
-    expect(state.createdReminders[0]!.guildId).toBe(GUILD_ID);
-  });
-
   it('only Discord admins can change dashboard permissions', async () => {
     const app = await buildApp();
     grant({ settings: { view: true, edit: true } });
@@ -205,7 +151,7 @@ describe('dashboard route security', () => {
 
   it('requests without a session are rejected', async () => {
     const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/api/v1/guilds/${GUILD_ID}/reminders` });
+    const res = await app.inject({ method: 'GET', url: `/api/v1/guilds/${GUILD_ID}/messages` });
     expect(res.statusCode).toBe(401);
   });
 });

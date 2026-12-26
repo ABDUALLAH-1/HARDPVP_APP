@@ -1,7 +1,5 @@
 import type { Language } from '@rockhard/shared';
-import { SuggestionColumnModel } from '../db/models/Community.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
-import { tr } from './index.js';
 
 /** The texts the bot starts with (db/models/defaults.ts), in Arabic. Staff can rewrite all of them. */
 export const DEFAULT_TEXTS = {
@@ -37,29 +35,12 @@ export const DEFAULT_TEXTS = {
   Spam: 'رسائل مزعجة',
   'Scam or harmful link': 'احتيال أو رابط ضار',
   'Unfit content': 'محتوى غير لائق',
-  "{user.nick}'s room": 'غرفة {user.nick}',
-  'Welcome to **{server.name}**, {user}!': 'أهلًا بك في **{server.name}** {user}!',
-  'Welcome, {user.nick}': 'أهلًا بك {user.nick}',
-  'Member number {server.members}': 'العضو رقم {server.members}',
-  Accept: 'قبول',
-  Accepted: 'مقبول',
-  Decline: 'رفض',
-  Declined: 'مرفوض',
-  'Submit a Suggestion': 'إرسال اقتراح',
-  Suggestion: 'الاقتراح',
-  'New Suggestion': 'اقتراح جديد',
-  'Status: {suggestion.status}': 'الحالة: {suggestion.status}',
-  Upvote: 'تأييد',
-  Downvote: 'معارضة',
 } as const satisfies Record<string, string>;
-
-/** The columns a new suggestion board starts with. */
-export const DEFAULT_COLUMNS = ['Pending Review', 'Under Consideration', 'Planned', 'Implemented'] as const;
 
 const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
 const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
 
-const TRANSLATED = ['banAppeal', 'joinVerification', 'report', 'suggestions', 'tickets', 'voice', 'welcome'] as const;
+const TRANSLATED = ['banAppeal', 'joinVerification', 'report', 'tickets'] as const;
 type TranslatedSection = (typeof TRANSLATED)[number];
 
 function replaceTexts<T>(value: T, words: Map<string, string>): T {
@@ -84,17 +65,6 @@ export function translateDefaultTexts(
   return Object.fromEntries(
     TRANSLATED.map((key) => [key, replaceTexts<unknown>(config[key], words)] as const).filter(
       ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key])
-    )
-  );
-}
-
-/** Renames board columns that still have their default name. */
-export async function translateDefaultColumns(guildId: string, to: Language): Promise<void> {
-  const other = { core: { language: to === 'ar' ? 'en' : 'ar' } } as const;
-  const next = { core: { language: to } };
-  await Promise.all(
-    DEFAULT_COLUMNS.map((name) =>
-      SuggestionColumnModel.updateMany({ guildId, name: tr(other, name) }, { $set: { name: tr(next, name) } })
     )
   );
 }

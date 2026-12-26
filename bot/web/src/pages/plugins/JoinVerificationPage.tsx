@@ -103,7 +103,7 @@ export function JoinVerificationPage() {
                 />
               </div>
               <p className="text-xs text-muted sm:col-span-2">
-                {tx('Welcome messages and automatic roles wait until the member passes.')}
+                {tx('The roles and name from Players and Ranks wait until the member passes.')}
               </p>
             </Card.Content>
           </Card>

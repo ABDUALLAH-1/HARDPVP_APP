@@ -136,7 +136,7 @@ export function ServerBackupPage() {
               {job.state === 'done' && (
                 <p className="text-sm text-muted">
                   {tx(
-                    'RockHard Bot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.'
+                    'RockHard Bot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Tickets or the check for new members.'
                   )}
                 </p>
               )}

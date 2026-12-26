@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button, Card, Label } from '@heroui/react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { isBoxQuestion, isChoiceQuestion } from '@rockhard/shared';
@@ -7,14 +6,13 @@ import { NumberField, SelectField, SwitchField, TextField } from '../common/fiel
 import { TagInput } from '../common/TagInput.js';
 import { tx, txListed } from '../../i18n/tx.js';
 
-/** Edits a list of questions. `extras` adds settings only one of the pages has, such as quiz points. */
+/** Edits the list of questions of a Ban Appeal. */
 export function QuestionEditor<Q extends EditableQuestion>(props: {
   questions: Q[];
   types: ReadonlyArray<{ type: string; label: string }>;
   onChange: (next: Q[]) => void;
-  extras?: (question: Q, update: (patch: Partial<Q>) => void) => React.ReactNode;
 }) {
-  const { questions, types, onChange, extras } = props;
+  const { questions, types, onChange } = props;
   const move = (from: number, to: number) => {
     const next = [...questions];
     const [moved] = next.splice(from, 1);
@@ -130,7 +128,6 @@ export function QuestionEditor<Q extends EditableQuestion>(props: {
                   onChange={(required) => shared({ required })}
                 />
               )}
-              {!isBox && extras?.(q, update)}
             </Card.Content>
           </Card>
         );

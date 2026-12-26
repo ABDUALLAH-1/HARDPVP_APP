@@ -19,9 +19,6 @@ const SETTING_TYPES = new Set([
   'LoggingConfig',
   'LoggingEventConfig',
   'PrivateChannelLogRule',
-  'WelcomeConfig',
-  'WelcomeMessageItem',
-  'SuggestionsConfig',
   'ReportConfig',
   'BanAppealConfig',
   'SecurityConfig',
@@ -30,17 +27,8 @@ const SETTING_TYPES = new Set([
   'TicketsConfig',
   'TicketPanel',
   'TicketType',
-  'ImageCardStyle',
-  'WelcomeCard',
-  'GiveawaysConfig',
-  'InviteTrackerConfig',
   'PlayersConfig',
   'RanksConfig',
-  'VoiceConfig',
-  'VoiceCreator',
-  'VoiceCounter',
-  'SocialAlertsConfig',
-  'SocialAccount',
   'AutoPurgeRule',
 ]);
 
@@ -48,7 +36,6 @@ const SETTING_TYPES = new Set([
 const SAME_AS = {
   AutomodFilterSettings: 'AutomodFilterConfig',
   AutomodSettingsInput: 'AutomodConfig',
-  ModalField: 'SuggestionsConfig.modalFields',
   EditableQuestion: 'BanAppealQuestion',
 };
 

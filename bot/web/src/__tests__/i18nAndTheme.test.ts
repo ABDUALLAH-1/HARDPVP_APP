@@ -21,7 +21,7 @@ describe('i18n & Command Palette', () => {
     const enKeys = collectKeys(en);
     const arKeys = collectKeys(ar);
     expect(enKeys).toEqual(arKeys);
-    expect(enKeys.length).toBeGreaterThan(40);
+    expect(enKeys.length).toBeGreaterThan(30);
     expect(JSON.stringify(en).toLowerCase()).not.toContain('circle');
     expect(JSON.stringify(ar).toLowerCase()).not.toContain('circle');
   });

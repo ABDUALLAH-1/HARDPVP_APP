@@ -1,11 +1,9 @@
 import { Button, Label } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { SuggestionsConfig } from '@rockhard/shared';
+import type { ModalField } from '@rockhard/shared';
 import { tx, txOptions } from '../../i18n/tx.js';
 import { SelectField, SwitchField, TextField } from './fields.js';
 import { TagInput } from './TagInput.js';
-
-export type Question = SuggestionsConfig['modalFields'][number];
 
 const FIELD_TYPES = [
   ['short', 'Short answer'],
@@ -16,11 +14,17 @@ const FIELD_TYPES = [
   ['file_upload', 'File upload'],
 ] as const;
 
-const hasOptions = (type: Question['type']) => type === 'dropdown' || type === 'radio' || type === 'checkbox';
+const hasOptions = (type: ModalField['type']) => type === 'dropdown' || type === 'radio' || type === 'checkbox';
 
 /** The questions of a Discord pop-up form. */
-export function QuestionList({ questions, onChange }: { questions: Question[]; onChange: (next: Question[]) => void }) {
-  const update = (idx: number, patch: Partial<Question>) =>
+export function QuestionList({
+  questions,
+  onChange,
+}: {
+  questions: ModalField[];
+  onChange: (next: ModalField[]) => void;
+}) {
+  const update = (idx: number, patch: Partial<ModalField>) =>
     onChange(questions.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
 
   return (
@@ -92,8 +96,8 @@ export function AddQuestionButton({
   onChange,
   max,
 }: {
-  questions: Question[];
-  onChange: (next: Question[]) => void;
+  questions: ModalField[];
+  onChange: (next: ModalField[]) => void;
   max: number;
 }) {
   if (questions.length >= max) return null;

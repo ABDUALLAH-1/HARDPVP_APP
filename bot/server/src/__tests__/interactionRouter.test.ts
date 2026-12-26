@@ -26,12 +26,12 @@ const USER = '333333333333333333';
 const TARGET = '222222222222222222';
 const logged: string[] = [];
 
-function configure(report: object, suggestions: object = {}) {
+function configure(report: object) {
   state.cfg = {
     core: { ignoredChannels: [], ignoredRoles: [], restrictToMods: false, respondWithEmbeds: false },
     commands: {},
     moderation: { moderatorRoles: [] },
-    enabledPlugins: { report: true, suggestions: true, logging: true },
+    enabledPlugins: { report: true, logging: true },
     logging: {
       mode: 'embed',
       defaultChannelId: 'log',
@@ -50,7 +50,6 @@ function configure(report: object, suggestions: object = {}) {
       allowAnonymous: false,
       ...report,
     },
-    suggestions: { submissionStyle: 'slash', modalTitle: 'Idea', modalFields: [], ...suggestions },
   };
 }
 
@@ -142,24 +141,5 @@ describe('an anonymous report', () => {
     expect(everything).not.toContain(USER);
     expect(everything).not.toContain('sam');
     expect(everything).not.toContain('scam');
-  });
-});
-
-describe('/suggest', () => {
-  const options = { getSubcommand: () => null, get: () => ({ value: 'music night' }) };
-  const modalFields = [{ id: 'f1', type: 'paragraph', label: 'Idea', required: true }];
-
-  it('opens the form when the server uses forms', async () => {
-    configure({}, { submissionStyle: 'modal', modalFields });
-    const { interaction: i, calls } = interaction('slash', { commandName: 'suggest', options });
-    await routeInteraction(i);
-    expect(calls).toEqual(['form rh_sug_form']);
-  });
-
-  it('answers right away when it does not', async () => {
-    configure({}, { modalFields });
-    const { interaction: i, calls } = interaction('slash', { commandName: 'suggest', options });
-    await routeInteraction(i);
-    expect(calls[0]).toBe('public');
   });
 });

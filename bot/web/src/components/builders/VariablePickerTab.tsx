@@ -25,23 +25,6 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Utility', token: '{pick:Alpha, Beta, Gamma}', desc: 'Random choice from list' },
   { category: 'Commands', token: '{react:✅}', desc: 'React up to 3 emojis on trigger message' },
   { category: 'Commands', token: '{c!warn {1} {2+}}', desc: 'Run up to 5 nested built-in commands' },
-  { category: 'Forms', token: '{form.name}', desc: 'Submitted form name' },
-  { category: 'Forms', token: '{form.result}', desc: 'Approved or Rejected status' },
-  { category: 'Forms', token: '{form.score}', desc: 'Quiz points achieved' },
-  { category: 'Suggestions', token: '{suggestion}', desc: 'Submitted suggestion text' },
-  { category: 'Suggestions', token: '{suggestion.status}', desc: 'Current suggestion status' },
-  { category: 'Suggestions', token: '{form.1.answer}', desc: 'Answer to the first form question' },
-  { category: 'Suggestions', token: '{reviewer}', desc: 'Who reviewed it (review actions only)' },
-  { category: 'Suggestions', token: '{reviewer.reason}', desc: 'The reason they gave (review actions only)' },
-  {
-    category: 'Invites',
-    token: '{invite.inviter}',
-    desc: 'Who invited the new member (join message, Invite Tracker on)',
-  },
-  { category: 'Invites', token: '{invite.uses}', desc: 'How many people the inviter brought in' },
-  { category: 'Social', token: '{creator}', desc: 'Name of the followed account (social alerts only)' },
-  { category: 'Social', token: '{title}', desc: 'Title of the video or stream' },
-  { category: 'Social', token: '{url}', desc: 'Link to the video or stream' },
 ];
 
 export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => void }) {

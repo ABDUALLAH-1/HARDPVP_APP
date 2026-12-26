@@ -1,9 +1,5 @@
 import { setAfk } from '../../services/tools/afk.js';
-import { HIGHLIGHT_LIMITS, saveWords, wordsOf } from '../../services/tools/highlights.js';
-import { COMMAND_DURATION_BOUNDS, parseDuration } from '@rockhard/shared';
 import type { TextChannel } from 'discord.js';
-import { ScheduledTaskModel } from '../../db/models/System.js';
-import { handleSuggestionSubmission } from '../plugins/suggestions.js';
 import { handleReportSubmission } from '../plugins/reports.js';
 import { buildBotEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 import { tr, yesNo } from '../../i18n/index.js';
@@ -16,48 +12,6 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       await setAfk(guild.id, member.id, ctx.rawArgs);
       await ctx.reply({ content: tr(ctx.config, 'You are AFK now. It ends when you next write.'), ephemeral: true });
       return true;
-    }
-
-    case 'highlight': {
-      const answer = async (content: string) => {
-        await ctx.reply({ content, ephemeral: true });
-        return true;
-      };
-      const action = args[0]?.toLowerCase();
-      const word = args.slice(1).join(' ').trim().toLowerCase();
-      const words = await wordsOf(guild.id, member.id);
-      if (action === 'add') {
-        if (word.length < HIGHLIGHT_LIMITS.MIN || word.length > HIGHLIGHT_LIMITS.MAX) {
-          return answer(tr(ctx.config, 'A word needs 2 to 30 letters.'));
-        }
-        if (words.includes(word)) return answer(tr(ctx.config, 'You already watch this word.'));
-        if (words.length >= HIGHLIGHT_LIMITS.WORDS) {
-          return answer(tr(ctx.config, 'You can watch 10 words. Remove one first.'));
-        }
-        await saveWords(guild.id, member.id, [...words, word]);
-        return answer(tr(ctx.config, 'Added. Keep your DMs from this server open to get the messages.'));
-      }
-      if (action === 'remove') {
-        if (!words.includes(word)) return answer(tr(ctx.config, 'You do not watch this word.'));
-        await saveWords(
-          guild.id,
-          member.id,
-          words.filter((w) => w !== word)
-        );
-        return answer(tr(ctx.config, 'Removed.'));
-      }
-      if (action === 'clear') {
-        await saveWords(guild.id, member.id, []);
-        return answer(tr(ctx.config, 'Removed all your words.'));
-      }
-      if (action === 'list') {
-        return answer(
-          words.length
-            ? tr(ctx.config, 'Your words: {words}', { words: words.join(', ') })
-            : tr(ctx.config, 'You watch no word yet.')
-        );
-      }
-      return answer(tr(ctx.config, 'Usage: `highlight add|remove <word>`, `highlight list`, or `highlight clear`.'));
     }
 
     case 'avatar': {
@@ -251,78 +205,6 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
           })
         ).setAuthor({ name: msg.author.username, iconURL: msg.author.displayAvatarURL() }),
       });
-      return true;
-    }
-
-    case 'remindme': {
-      // With a duration option this is always a new reminder, even if its text is "list".
-      const sub = ctx.explicitDuration ? undefined : args[0]?.toLowerCase();
-      if (sub === 'list') {
-        const list = await ScheduledTaskModel.find({
-          kind: 'personal_reminder',
-          targetId: ctx.authorId,
-          status: 'pending',
-        })
-          .sort({ executeAt: 1 })
-          .limit(10)
-          .lean();
-        await ctx.reply({
-          embed: buildBotEmbed(
-            tr(ctx.config, 'Your Active Reminders'),
-            list.length > 0
-              ? list
-                  .map(
-                    (r) =>
-                      `\`${String(r._id).slice(-6)}\` <t:${Math.floor(new Date(r.executeAt).getTime() / 1000)}:R> — ${(r.payload as { text?: string })?.text ?? ''}`
-                  )
-                  .join('\n')
-              : tr(ctx.config, 'You have no pending reminders.')
-          ),
-        });
-        return true;
-      }
-      if (sub === 'remove' || sub === 'delete') {
-        const idSuffix = args[1];
-        const mine = await ScheduledTaskModel.find({
-          kind: 'personal_reminder',
-          targetId: ctx.authorId,
-          status: 'pending',
-        });
-        const match = mine.find((m) => String(m._id).endsWith(idSuffix ?? ''));
-        if (!match) {
-          await ctx.reply(tr(ctx.config, 'Reminder ID not found.'));
-          return true;
-        }
-        match.status = 'cancelled';
-        await match.save();
-        await ctx.reply(tr(ctx.config, 'Removed reminder.'));
-        return true;
-      }
-
-      const input = args.join(' ');
-      const parsed = args[0] ? parseDuration(ctx.explicitDuration ?? input, COMMAND_DURATION_BOUNDS.remindme) : null;
-      const text = (ctx.explicitDuration ? input : (parsed?.remainder ?? '')).trim();
-      if (!parsed || parsed.error || !text) {
-        await ctx.reply(tr(ctx.config, 'Usage: `remindme <duration> <text>` (between 1m and 1y) or `remindme list`.'));
-        return true;
-      }
-      const when = new Date(Date.now() + parsed.durationMs);
-      await ScheduledTaskModel.create({
-        kind: 'personal_reminder',
-        guildId: guild.id,
-        targetId: ctx.authorId,
-        channelId: ctx.channelId,
-        payload: { text, messageUrl: ctx.sourceMessage?.url },
-        executeAt: when,
-      });
-      await ctx.reply(
-        tr(ctx.config, 'I’ll remind you <t:{time}:R>: {text}', { time: Math.floor(when.getTime() / 1000), text })
-      );
-      return true;
-    }
-
-    case 'suggest': {
-      await handleSuggestionSubmission(ctx);
       return true;
     }
 

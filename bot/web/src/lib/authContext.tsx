@@ -27,7 +27,6 @@ export interface GuildChannelItem {
   position: number;
   isCategory: boolean;
   isText: boolean;
-  isForum: boolean;
   nsfw: boolean;
 }
 
@@ -69,15 +68,11 @@ export interface GuildSummary {
   stats: {
     activeCases: number;
     pendingAppeals: number;
-    openSuggestions: number;
     enabledPluginCount: number;
     totalPlugins: number;
   };
   enabledPlugins: Record<PluginId, boolean>;
   core: GuildCoreSettings;
-  setupDone: boolean;
-  /** Setup is only for the server owner and administrators. */
-  canSetUp: boolean;
   permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }>;
   channels: GuildChannelItem[];
   roles: GuildRoleItem[];

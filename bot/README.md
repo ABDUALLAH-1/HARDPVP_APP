@@ -30,7 +30,7 @@ The HARDPVP app signs players in with the same application, so the live one has 
 
 On the HARDPVP host nothing here is filled in by hand. `../deploy/index.js` hands the bot the Discord keys, the database
 cluster and the address of the backend, and makes `SESSION_SECRET` from the token. Only the optional settings below have
-lines of their own in the host's `.env`, with `BOT_` in front: `BOT_TWITCH_CLIENT_ID`, and so on.
+lines of their own in the host's `.env`, with `BOT_` in front: `BOT_TURNSTILE_SITE_KEY`, and so on.
 
 On your own computer, copy `.env.example` to `.env` and fill it in. The important values:
 
@@ -42,7 +42,6 @@ On your own computer, copy `.env.example` to `.env` and fill it in. The importan
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
 | `GAME_URL`, `GAME_KEY` | Optional. The HARDPVP backend and its `BOT_KEY`, for the plugins Players and Ranks |
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`, and `260` on the HARDPVP host. Above this, RockHard Bot sends text instead of image cards |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
@@ -56,18 +55,6 @@ Join Verification can send new members to a check on your website. It needs two 
 
 RockHard Bot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
 script, on that page only.
-
-### Twitch and Kick alerts (optional)
-
-Social Alerts needs no key for YouTube.
-
-- **Twitch:** at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps), register an application (any redirect
-  address, category "Application Integration"), then put its client ID and a new secret in `TWITCH_CLIENT_ID` and
-  `TWITCH_CLIENT_SECRET`.
-- **Kick:** in your Kick account settings, open **Developer**, create an app, and put its client ID and secret in
-  `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
-
-Restart RockHard Bot after changing `.env`.
 
 ## Development
 
@@ -122,13 +109,7 @@ They hold no messages and not who had which role. Quarantine remembers a member'
 For a ticket, RockHard Bot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
 posted as a file in the channel staff picked, and sent to the member.
 
-Uploaded card backgrounds are stored as small copies without hidden data, and deleted when no card uses them.
-
-Giveaway entries are deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
-
-For a temporary voice channel, RockHard Bot stores who owns it and who was let in or kicked, until the channel is deleted.
-
-For AFK and highlights, RockHard Bot stores the AFK reason and each member's words, until they remove them or leave.
+For AFK, RockHard Bot stores the reason until the member writes again.
 
 ## Permissions model
 
@@ -141,5 +122,5 @@ For AFK and highlights, RockHard Bot stores the AFK reason and each member's wor
   at or above their own highest role.
 - **Dashboard:** owner and Discord admins see everything. Other members only get access through
   *Settings → Dashboard Permissions*, and only Discord admins can change those permissions.
-- **Role safety:** reaction roles, form actions, autoroles and similar never hand out roles with
+- **Role safety:** Join Verification, Players and Ranks never hand out roles with
   Administrator/Manage Server, and dashboard users can't configure roles above their own.

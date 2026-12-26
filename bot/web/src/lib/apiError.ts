@@ -19,7 +19,6 @@ interface ErrorBody {
 const CODES: Record<string, UiText> = {
   NOT_FOUND: 'This no longer exists. Please reload the page.',
   APPEAL_NOT_FOUND: 'This no longer exists. Please reload the page.',
-  FORM_NOT_FOUND: 'This form does not exist.',
   PLUGIN_NOT_FOUND: 'This no longer exists. Please reload the page.',
   COMMAND_NOT_FOUND: 'This no longer exists. Please reload the page.',
   EXPORT_NOT_FOUND: 'This share code does not exist.',
@@ -28,7 +27,6 @@ const CODES: Record<string, UiText> = {
   GUILD_UNAVAILABLE: 'RockHard Bot is not in this server.',
   LOGIN_REQUIRED: 'Login with Discord required.',
   NOT_BANNED: 'You are not currently banned from this server.',
-  TEST_NOT_ALLOWED: 'You cannot test this form.',
   INVALID_CHANNEL: 'Choose a channel RockHard Bot can send messages in.',
   TRY_AGAIN_LATER: 'Please wait a few minutes and try again.',
   NO_PENDING_VERIFICATION: 'Your code has expired. Please start again.',
