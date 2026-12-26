@@ -1,19 +1,6 @@
 import { DISCORD_LIMITS, parseDuration } from '@rockhard/shared';
 
-export type VariableScope =
-  | 'custom_command'
-  | 'welcome'
-  | 'welcome_leave'
-  | 'auto_reply'
-  | 'logging'
-  | 'message_builder'
-  | 'forms'
-  | 'suggestions'
-  | 'report'
-  | 'reminder'
-  | 'ban_appeal'
-  | 'voice'
-  | 'social';
+export type VariableScope = 'custom_command' | 'message_builder';
 
 export interface UserVar {
   id: string;
@@ -110,37 +97,6 @@ export interface VariableContext {
   resolvedArgs?: Record<number, ResolvedArgEntry>;
   replyTo?: { id?: string; content?: string; url?: string; author?: UserVar };
   cooldown?: { remainingText?: string; remainingSeconds?: number };
-  form?: {
-    name?: string;
-    score?: number;
-    maxScore?: number;
-    result?: string;
-    comments?: string;
-    reviewer?: UserVar;
-    answers?: Array<{ label: string; answer: string }>;
-  };
-  suggestion?: {
-    id?: string;
-    number?: number;
-    text: string;
-    status: string;
-    upvotes: number;
-    downvotes: number;
-    commandArgs?: string[];
-    formFields?: Array<{ label: string; answer: string }>;
-  };
-  /** Who reviewed a suggestion, and why. */
-  review?: { reviewer: UserVar; reason: string };
-  /** Social Alerts: whose video or stream it is. */
-  social?: { creator: string; title: string; url: string; category: string };
-  invite?: {
-    code?: string;
-    uses?: number;
-    inviter?: UserVar;
-    /** Written when it is not known who invited the member. */
-    unknown?: string;
-  };
-  boostCount?: number;
   nowMs?: number;
 }
 
@@ -432,54 +388,7 @@ function lookupSimpleVariable(
   if (root === 'channel') return lookupChannelField(ctx.channel, parts.slice(1).join('.') || undefined);
   if (root === 'role') return lookupRoleField(ctx.role, parts.slice(1).join('.') || undefined);
 
-  // Forms / suggestion form fields
-  if (root === 'form') {
-    if (parts[1] && /^\d+$/.test(parts[1])) {
-      const fieldIdx = Number(parts[1]) - 1;
-      const fields = ctx.form?.answers ?? ctx.suggestion?.formFields ?? [];
-      const entry = fields[fieldIdx];
-      if (!entry) return '';
-      if (parts[2] === 'label') return entry.label;
-      if (parts[2] === 'answer' || !parts[2]) return entry.answer;
-    }
-    const f = ctx.form;
-    if (!f) return undefined;
-    if (parts[1] === 'reviewer') return lookupUserField(f.reviewer, parts.slice(2).join('.') || undefined);
-    const map: Record<string, string> = {
-      name: f.name ?? '',
-      score: String(f.score ?? 0),
-      maxScore: String(f.maxScore ?? 0),
-      result: f.result ?? '',
-      comments: f.comments ?? '',
-    };
-    return map[parts[1]];
-  }
-
-  // Suggestions
-  if (root === 'suggestion' && ctx.suggestion) {
-    if (parts.length === 1 || parts[1] === 'text') return ctx.suggestion.text;
-    const map: Record<string, string> = {
-      id: ctx.suggestion.id ?? '',
-      number: String(ctx.suggestion.number ?? ''),
-      text: ctx.suggestion.text,
-      status: ctx.suggestion.status,
-      upvotes: String(ctx.suggestion.upvotes),
-      downvotes: String(ctx.suggestion.downvotes),
-    };
-    return map[parts[1]];
-  }
-
-  if (root === 'reviewer' && ctx.review) {
-    if (parts[1] === 'reason') return ctx.review.reason;
-    const path = parts[1] === 'user' ? parts.slice(2) : parts.slice(1);
-    return lookupUserField(ctx.review.reviewer, path.join('.') || undefined);
-  }
-
-  if (ctx.social && parts.length === 1 && Object.hasOwn(ctx.social, root)) {
-    return ctx.social[root as keyof NonNullable<VariableContext['social']>];
-  }
-
-  // Reply / Cooldown / Invite / Boost
+  // Reply / Cooldown
   if (root === 'reply' && ctx.replyTo) {
     if (parts[1] === 'author' || parts[1] === 'user') {
       return lookupUserField(ctx.replyTo.author, parts.slice(2).join('.') || undefined);
@@ -492,19 +401,6 @@ function lookupSimpleVariable(
   if (root === 'cooldown' && ctx.cooldown) {
     if (parts[1] === 'remaining') return ctx.cooldown.remainingText ?? '';
     if (parts[1] === 'seconds') return String(ctx.cooldown.remainingSeconds ?? 0);
-  }
-
-  if (root === 'invite' && ctx.invite) {
-    if (parts[1] === 'code') return ctx.invite.code ?? '';
-    if (parts[1] === 'uses') return String(ctx.invite.uses ?? 0);
-    if (parts[1] === 'inviter') {
-      if (!ctx.invite.inviter) return ctx.invite.unknown;
-      return lookupUserField(ctx.invite.inviter, parts.slice(2).join('.') || undefined);
-    }
-  }
-
-  if (inner === 'boosts' && ctx.boostCount !== undefined) {
-    return String(ctx.boostCount);
   }
 
   return undefined;

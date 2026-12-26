@@ -2,18 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Client } from 'discord.js';
 import mongoose from 'mongoose';
 import { createApiServer } from '../api/server.js';
-import {
-  AutoReplyModel,
-  CustomCommandModel,
-  ReactionRolePanelModel,
-  RecurringReminderModel,
-  SavedMessageModel,
-} from '../db/models/Automation.js';
-import { FormModel, SuggestionColumnModel, SuggestionModel } from '../db/models/Community.js';
-import { GuildConfigModel, allocateCaseNumber, allocateSuggestionNumber } from '../db/models/GuildConfig.js';
-import { ModCaseModel } from '../db/models/Moderation.js';
+import { CustomCommandModel, SavedMessageModel } from '../db/models/Automation.js';
+import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { UsageLogModel, UserPreferenceModel, UserSessionModel } from '../db/models/System.js';
-import { editModCaseReason, voidModCase } from '../services/caseService.js';
 import { clearGuildConfigCache, getGuildConfig, updateGuildConfig } from '../services/guildConfigCache.js';
 
 function makeGuildStub(guildId: string, userId: string) {
@@ -76,15 +67,12 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
     vi.spyOn(GuildConfigModel.collection, 'findOne').mockResolvedValue(null);
     vi.spyOn(GuildConfigModel.collection, 'findOneAndUpdate').mockResolvedValue({
       _id: guildId,
-      caseCounter: 7,
-      suggestionCounter: 3,
       core: {
         prefix: '!',
         enablePrefixCommands: true,
         ignoredChannels: [],
         ignoredRoles: [],
         restrictToMods: false,
-        restrictSayToMods: true,
         useDiscordReply: false,
         respondWithEmbeds: false,
         botProfile: { nickname: '', avatarUrl: '', bannerUrl: '', bio: '' },
@@ -106,15 +94,6 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
     expect(mongooseWarnings).toEqual([]);
   }
 
-  it('allocates case and suggestion counters using returnDocument: after without Mongoose deprecation warning', async () => {
-    const caseNum = await allocateCaseNumber(guildId);
-    const sugNum = await allocateSuggestionNumber(guildId);
-
-    expect(caseNum).toBe(7);
-    expect(sugNum).toBe(3);
-    assertNoMongooseNewOptionWarnings();
-  });
-
   it('loads and updates guild config via GuildConfigCache without Mongoose deprecation warning', async () => {
     const initial = await getGuildConfig(guildId);
     expect(initial._id).toBe(guildId);
@@ -124,22 +103,7 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
     assertNoMongooseNewOptionWarnings();
   });
 
-  it('edits and voids moderation cases in CaseService without Mongoose deprecation warning', async () => {
-    const spy = vi
-      .spyOn(ModCaseModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ guildId, caseNumber: 1, reason: 'updated', voided: true } as never);
-
-    await editModCaseReason(guildId, 1, 'updated');
-    await voidModCase(guildId, 1, userId);
-
-    expect(spy).toHaveBeenCalledTimes(2);
-    for (const call of spy.mock.calls) {
-      expect(call[2]).toMatchObject({ returnDocument: 'after' });
-    }
-    assertNoMongooseNewOptionWarnings();
-  });
-
-  it('handles auth, forms, and plugin API update routes without Mongoose deprecation warning', async () => {
+  it('handles auth and plugin API update routes without Mongoose deprecation warning', async () => {
     const prefSpy = vi.spyOn(UserPreferenceModel.collection, 'findOneAndUpdate').mockResolvedValue({
       _id: userId,
       pinnedGuildIds: [],
@@ -148,29 +112,12 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
       language: 'en',
       theme: 'dark',
     } as never);
-    const formSpy = vi
-      .spyOn(FormModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, name: 'Staff' } as never);
     const ccSpy = vi
       .spyOn(CustomCommandModel.collection, 'findOneAndUpdate')
       .mockResolvedValue({ _id: docId, guildId, name: 'hi' } as never);
-    const arSpy = vi
-      .spyOn(AutoReplyModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, name: 'ar' } as never);
-    const rrSpy = vi
-      .spyOn(ReactionRolePanelModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, name: 'rr' } as never);
     const msgSpy = vi
       .spyOn(SavedMessageModel.collection, 'findOneAndUpdate')
       .mockResolvedValue({ _id: docId, guildId, name: 'msg' } as never);
-    const remSpy = vi
-      .spyOn(RecurringReminderModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, name: 'rem' } as never);
-    vi.spyOn(SuggestionColumnModel, 'exists').mockResolvedValue({ _id: docId } as never);
-    const sugSpy = vi
-      .spyOn(SuggestionModel.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: docId, guildId, status: 'Planned' } as never);
-
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('discord.com/api/v10/users/@me/guilds')) {
@@ -192,50 +139,15 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
       }),
       await app.inject({
         method: 'PUT',
-        url: `/api/v1/guilds/${guildId}/forms/${docId}`,
-        headers: authHeaders,
-        payload: { name: 'Staff', questions: [], pages: [] },
-      }),
-      await app.inject({
-        method: 'PUT',
         url: `/api/v1/guilds/${guildId}/custom-commands/${docId}`,
         headers: authHeaders,
         payload: { name: 'hi', response: { mode: 'text', content: 'hello' } },
       }),
       await app.inject({
         method: 'PUT',
-        url: `/api/v1/guilds/${guildId}/auto-replies/${docId}`,
-        headers: authHeaders,
-        payload: {
-          name: 'ar',
-          responseType: 'message',
-          triggers: [{ type: 'text', value: 'hi', wildcard: false }],
-          message: { mode: 'text', content: 'yo' },
-        },
-      }),
-      await app.inject({
-        method: 'PUT',
-        url: `/api/v1/guilds/${guildId}/reaction-roles/${docId}`,
-        headers: authHeaders,
-        payload: { name: 'rr' },
-      }),
-      await app.inject({
-        method: 'PUT',
         url: `/api/v1/guilds/${guildId}/messages/${docId}`,
         headers: authHeaders,
         payload: { name: 'msg' },
-      }),
-      await app.inject({
-        method: 'PUT',
-        url: `/api/v1/guilds/${guildId}/reminders/${docId}`,
-        headers: authHeaders,
-        payload: { name: 'rem' },
-      }),
-      await app.inject({
-        method: 'PATCH',
-        url: `/api/v1/guilds/${guildId}/suggestions/${docId}/move`,
-        headers: authHeaders,
-        payload: { columnId: docId, status: 'Planned' },
       }),
     ];
 
@@ -245,13 +157,8 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
       expect(r.statusCode, `${r.raw.req.url}: ${r.body}`).toBe(200);
     }
     expect(prefSpy).toHaveBeenCalledTimes(2);
-    expect(formSpy).toHaveBeenCalledTimes(1);
     expect(ccSpy).toHaveBeenCalledTimes(1);
-    expect(arSpy).toHaveBeenCalledTimes(1);
-    expect(rrSpy).toHaveBeenCalledTimes(1);
     expect(msgSpy).toHaveBeenCalledTimes(1);
-    expect(remSpy).toHaveBeenCalledTimes(1);
-    expect(sugSpy).toHaveBeenCalledTimes(1);
     assertNoMongooseNewOptionWarnings();
   }, 30_000); // boots the whole API server, which is slow on cold module loads
 });

@@ -18,21 +18,11 @@ export interface NavGroup {
 
 export const PLUGIN_GROUPS: Array<{ key: string; name: () => string; plugins: PluginId[] }> = [
   { key: 'game', name: () => tx('Game'), plugins: ['players', 'ranks'] },
-  { key: 'protection', name: () => tx('Protection'), plugins: ['security', 'join-verification', 'server-backup'] },
-  {
-    key: 'moderation',
-    name: () => tx('Moderation'),
-    plugins: ['moderation', 'automod', 'auto-punish', 'report', 'ban-appeal', 'auto-slowmode', 'logging'],
-  },
-  {
-    key: 'community',
-    name: () => tx('Community'),
-    plugins: ['welcome', 'tickets', 'suggestions', 'giveaways', 'voice', 'reaction-roles', 'forms', 'invite-tracker'],
-  },
+  { key: 'protection', name: () => tx('Protection'), plugins: ['security'] },
   {
     key: 'messages',
     name: () => tx('Messages'),
-    plugins: ['message-builder', 'custom-commands', 'auto-reply', 'recurring-reminders', 'social-alerts'],
+    plugins: ['message-builder', 'custom-commands'],
   },
 ];
 
@@ -56,7 +46,6 @@ export function navigationFor(
     name: tx('Server'),
     pages: [
       ...(hasPagePerm('settings', 'view') ? [{ slug: 'settings', name: tx('Settings') }] : []),
-      ...(summary.canSetUp ? [{ slug: 'setup', name: tx('Setup') }] : []),
       ...(hasPagePerm('commands', 'view') ? [{ slug: 'commands', name: tx('Commands') }] : []),
       ...(hasPagePerm('usage-logs', 'view') ? [{ slug: 'usage-logs', name: tx('Activity') }] : []),
     ],

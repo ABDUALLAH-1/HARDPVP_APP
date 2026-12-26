@@ -3,12 +3,8 @@ import { readFileSync } from 'node:fs';
 import { PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ cfg: null as any, records: new Map<string, any>(), held: new Set<string>() }));
+const db = vi.hoisted(() => ({ cfg: null as any, records: new Map<string, any>() }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => db.cfg, updateGuildConfig: vi.fn() }));
-vi.mock('../services/quarantineService.js', async (orig) => ({
-  ...(await orig<object>()),
-  isQuarantined: async (_g: string, id: string) => db.held.has(id),
-}));
 vi.mock('../db/models/Players.js', () => {
   const lean = (value: any) => ({ lean: async () => structuredClone(value) });
   return {
@@ -122,7 +118,6 @@ beforeEach(async () => {
     return { ok: true, json: async () => ({ ...answer, players: same ? null : answer.players }) };
   });
   db.records.clear();
-  db.held.clear();
   db.cfg = structuredClone(defaultSections());
   db.cfg.core.language = 'en';
   db.cfg.players.linkedRoleId = LINKED;
@@ -202,12 +197,8 @@ describe('Players and Ranks', () => {
     expect(rolesOf(alpha)).toEqual([]);
   });
 
-  it('waits for people who are quarantined, and gives new members everything at once', async () => {
-    const alpha = server.join(ALPHA, 'x');
-    db.held.add(ALPHA);
+  it('gives new members everything at once', async () => {
     await sync();
-    expect(rolesOf(alpha)).toEqual([]);
-    expect(alpha.displayName).toBe('x');
     const bravo = server.join(BRAVO, 'y');
     await welcome(bravo);
     expect(rolesOf(bravo)).toEqual([LINKED]);

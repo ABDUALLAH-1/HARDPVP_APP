@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { requiredLevelFor } from '../bot/commands/dispatcher.js';
-import { checkModerationTarget, memberMeetsLevel } from '../bot/commands/helpers.js';
-import { pruneAutomodState } from '../bot/plugins/automodActions.js';
+import { memberMeetsLevel } from '../bot/commands/helpers.js';
 import { safeListener } from '../bot/safeListener.js';
 import { isSafeRedirect } from '../api/routes/auth.js';
-import { sanitizeAnswers, toPublicQuestions } from '../api/routes/forms.js';
 import {
   collectRoleIds,
   containsMongoOperators,
@@ -17,79 +14,35 @@ import { DEFAULT_DEV_SESSION_SECRET, resolveSessionSecret } from '../config/env.
 
 const GUILD_ID = '111111111111111111';
 const OWNER_ID = '999999999999999999';
-const BOT_ID = '888888888888888888';
 
-function fakeMember(opts: { id: string; admin?: boolean; modPerm?: boolean; roleIds?: string[]; top?: number }) {
-  const guild = {
-    id: GUILD_ID,
-    ownerId: OWNER_ID,
-    client: { user: { id: BOT_ID } },
-    members: { me: { roles: { highest: { position: 50 } } } },
-  };
-  return {
+const fakeMember = (opts: { id: string; admin?: boolean; modPerm?: boolean }) =>
+  ({
     id: opts.id,
-    guild,
+    guild: { id: GUILD_ID, ownerId: OWNER_ID },
     permissions: {
       has: (flag: bigint) =>
         Boolean(opts.admin) || (Boolean(opts.modPerm) && (flag === 1n << 40n || flag === 1n << 2n)),
     },
-    roles: {
-      cache: {
-        has: (r: string) => (opts.roleIds ?? []).includes(r),
-        keys: () => (opts.roleIds ?? [])[Symbol.iterator](),
-      },
-      highest: { position: opts.top ?? 1 },
-    },
-  } as never;
-}
-
-const cfg = { moderation: { moderatorRoles: ['555555555555555555'] } } as never;
+  }) as never;
 
 describe('command permission levels', () => {
-  it('moderation and admin commands are not available to regular members', () => {
+  it('moderator and admin commands are not available to regular members', () => {
     const regular = fakeMember({ id: '222222222222222222' });
-    expect(memberMeetsLevel(regular, cfg, 'everyone')).toBe(true);
-    expect(memberMeetsLevel(regular, cfg, 'moderator')).toBe(false);
-    expect(memberMeetsLevel(regular, cfg, 'admin')).toBe(false);
+    expect(memberMeetsLevel(regular, 'everyone')).toBe(true);
+    expect(memberMeetsLevel(regular, 'moderator')).toBe(false);
+    expect(memberMeetsLevel(regular, 'admin')).toBe(false);
   });
 
-  it('configured moderator roles and Discord mod permissions count as moderator, not admin', () => {
-    const roleMod = fakeMember({ id: '222222222222222222', roleIds: ['555555555555555555'] });
-    const permMod = fakeMember({ id: '222222222222222223', modPerm: true });
-    expect(memberMeetsLevel(roleMod, cfg, 'moderator')).toBe(true);
-    expect(memberMeetsLevel(permMod, cfg, 'moderator')).toBe(true);
-    expect(memberMeetsLevel(roleMod, cfg, 'admin')).toBe(false);
+  it('whoever may time out or ban members on Discord counts as moderator, not admin', () => {
+    const mod = fakeMember({ id: '222222222222222223', modPerm: true });
+    expect(memberMeetsLevel(mod, 'moderator')).toBe(true);
+    expect(memberMeetsLevel(mod, 'admin')).toBe(false);
   });
 
   it('admins pass every level', () => {
     const admin = fakeMember({ id: '222222222222222222', admin: true });
-    expect(memberMeetsLevel(admin, cfg, 'admin')).toBe(true);
-    expect(memberMeetsLevel(admin, cfg, 'moderator')).toBe(true);
-  });
-
-  it('"say" always needs at least a moderator', () => {
-    expect(requiredLevelFor('say', 'everyone')).toBe('moderator');
-    expect(requiredLevelFor('say', 'admin')).toBe('admin');
-    expect(requiredLevelFor('ban', 'moderator')).toBe('moderator');
-    expect(requiredLevelFor('ping', 'everyone')).toBe('everyone');
-  });
-});
-
-describe('moderation target hierarchy', () => {
-  const mod = fakeMember({ id: '222222222222222222', modPerm: true, top: 10 });
-
-  it('blocks self, owner and bot', () => {
-    expect(checkModerationTarget(mod, null, '222222222222222222')?.text).toMatch(/yourself/);
-    expect(checkModerationTarget(mod, null, OWNER_ID)?.text).toMatch(/owner/);
-    expect(checkModerationTarget(mod, null, BOT_ID)?.text).toMatch(/itself/);
-  });
-
-  it('blocks targets at or above the moderator, allows lower ones and non-members', () => {
-    const higher = fakeMember({ id: '333333333333333333', top: 10 });
-    const lower = fakeMember({ id: '333333333333333334', top: 5 });
-    expect(checkModerationTarget(mod, higher, '333333333333333333')?.text).toMatch(/equal to or above/);
-    expect(checkModerationTarget(mod, lower, '333333333333333334')).toBeNull();
-    expect(checkModerationTarget(mod, null, '333333333333333335')).toBeNull();
+    expect(memberMeetsLevel(admin, 'admin')).toBe(true);
+    expect(memberMeetsLevel(admin, 'moderator')).toBe(true);
   });
 });
 
@@ -141,11 +94,11 @@ describe('request body validation', () => {
   });
 
   it('section patches only accept known keys with the right JSON type', () => {
-    const shape = { dmOnWarn: false, ignoredRoles: [], repeatOffender: { enabled: false }, defaultBanDurationMs: null };
-    expect(validateSectionPatch(shape, { dmOnWarn: true })).toBeNull();
-    expect(validateSectionPatch(shape, { defaultBanDurationMs: 5000 })).toBeNull();
+    const shape = { syncNames: false, ignoredRoles: [], honeypot: { enabled: false }, someTimeMs: null };
+    expect(validateSectionPatch(shape, { syncNames: true })).toBeNull();
+    expect(validateSectionPatch(shape, { someTimeMs: 5000 })).toBeNull();
     expect(validateSectionPatch(shape, { hacked: 1 })?.error).toBe('UNKNOWN_FIELD');
-    expect(validateSectionPatch(shape, { dmOnWarn: 'yes' })?.error).toBe('INVALID_FIELD_TYPE');
+    expect(validateSectionPatch(shape, { syncNames: 'yes' })?.error).toBe('INVALID_FIELD_TYPE');
     expect(validateSectionPatch(shape, { ignoredRoles: 'x' })?.error).toBe('INVALID_FIELD_TYPE');
   });
 
@@ -154,31 +107,6 @@ describe('request body validation', () => {
     expect(isSafeRedirect('//evil.example')).toBe(false);
     expect(isSafeRedirect('/\\evil.example')).toBe(false);
     expect(isSafeRedirect('https://evil.example')).toBe(false);
-  });
-});
-
-describe('public form portal', () => {
-  it('never exposes quiz answers', () => {
-    const out = toPublicQuestions([{ id: 'q1', title: 'Color', points: 5, correctAnswers: ['Blue'] }], true) as Array<
-      Record<string, unknown>
-    >;
-    expect(out[0]).not.toHaveProperty('correctAnswers');
-    expect(out[0]!.points).toBe(5);
-    const hidden = toPublicQuestions([{ id: 'q1', points: 5, correctAnswers: ['Blue'] }], false) as Array<
-      Record<string, unknown>
-    >;
-    expect(hidden[0]).not.toHaveProperty('points');
-  });
-
-  it('keeps only known answers and enforces required/limits', () => {
-    const qs = [
-      { id: 'a', type: 'short_answer', title: 'Name', required: true },
-      { id: 'b', type: 'info_box', title: 'Info' },
-    ];
-    expect(sanitizeAnswers(qs, { a: 'Sam', junk: 'x' })).toEqual({ answers: { a: 'Sam' } });
-    expect(sanitizeAnswers(qs, {})).toMatchObject({ error: 'REQUIRED_QUESTION_MISSING', questionId: 'a' });
-    expect(sanitizeAnswers(qs, { a: 'x'.repeat(5000) })).toMatchObject({ error: 'ANSWER_TOO_LONG' });
-    expect(sanitizeAnswers(qs, 'nope')).toMatchObject({ error: 'INVALID_ANSWERS' });
   });
 });
 
@@ -191,20 +119,6 @@ describe('runtime hardening', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
-  });
-
-  it('prunes stale automod tracking entries', () => {
-    const now = 1_000_000_000;
-    const state = {
-      userMessageTimestamps: new Map([
-        ['old', [now - 20 * 60_000]],
-        ['new', [now - 1000]],
-      ]),
-      recentChannelMessages: new Map([['c', [{ authorId: 'a', normalized: 'x', ts: now - 20 * 60_000 }]]]),
-    };
-    pruneAutomodState(state, now);
-    expect([...state.userMessageTimestamps.keys()]).toEqual(['new']);
-    expect(state.recentChannelMessages.size).toBe(0);
   });
 
   it('bot profile image fetch refuses private network addresses', () => {

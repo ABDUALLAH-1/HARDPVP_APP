@@ -14,7 +14,7 @@ const guideDocs = (): DocArticle[] => [
     slug: 'getting-started',
     category: 'getting-started',
     title: tx('Getting started'),
-    summary: tx('Put the bot in its place, run Setup, then change whatever you like.'),
+    summary: tx('Put the bot in its place, pick your channels and roles, then change whatever you like.'),
     sections: [
       {
         heading: tx('Role order'),
@@ -23,9 +23,9 @@ const guideDocs = (): DocArticle[] => [
         ),
       },
       {
-        heading: tx('Setup'),
+        heading: tx('Channels and roles'),
         body: tx(
-          'Setup shows which of your channels and roles it will use and which ones are missing. Nothing is made until you confirm.'
+          'Open the page of each plugin and pick the channels and roles it uses. RockHard Bot does not make any by itself.'
         ),
       },
       {
@@ -47,7 +47,7 @@ const guideDocs = (): DocArticle[] => [
         body: tx(
           'Open with Ctrl+K (or Cmd+K) and prefix your query: > for the language, / for Plugins, # for Settings, or ? for Documentation.'
         ),
-        code: '>arabic   /automod   #log channel   ?variables',
+        code: '>arabic   /ranks   #settings   ?variables',
       },
     ],
   },
@@ -90,7 +90,7 @@ const guideDocs = (): DocArticle[] => [
       {
         heading: tx('Categories & Essential Commands'),
         body: tx(
-          'Commands are grouped into Information, Moderation, Admin, and Utility, plus right-click menus. Help, Ping, and Diagnose are always on. Typed commands also have Arabic names.'
+          'Commands are grouped into Information, Admin, and Utility, and each has a slash command. Help and Ping are always on. Typed commands also have Arabic names.'
         ),
       },
     ],
@@ -113,7 +113,7 @@ const guideDocs = (): DocArticle[] => [
     slug: 'variable-reference',
     category: 'reference',
     title: tx('Dynamic Variable Reference'),
-    summary: tx('All dynamic placeholders across Custom Commands, Welcome, Forms, Suggestions, and Events.'),
+    summary: tx('All dynamic placeholders for Custom Commands and saved messages.'),
     sections: [
       {
         heading: tx('Core Variables'),
@@ -123,10 +123,8 @@ const guideDocs = (): DocArticle[] => [
         code: '{splitArgsWithPipe}Welcome {1.user.username} to {server.name} (#{server.membersSuffix})!',
       },
       {
-        heading: tx('Events & Scoped Variables'),
-        body: tx(
-          'Inspect scheduled events via {events.map:[name] ([userCount])|, }, forms via {form.result}/{form.score}, and suggestions via {suggestion.status}.'
-        ),
+        heading: tx('Server Events'),
+        body: tx('List the scheduled events of the server with {events.map:[name] ([userCount])|, }.'),
       },
     ],
   },
@@ -148,26 +146,6 @@ const pluginDocs = (): DocArticle[] =>
           }
         ),
       },
-      ...(p.slug === 'automod'
-        ? [
-            {
-              heading: tx('18 Anti-Bypass Filters'),
-              body: tx(
-                'Includes Anti-Spam, Multi-User Spam, Scam Patterns, Bad Words (zero-width/leetspeak normalization & poll scanning), Invite Links (backslash bypass detection), Subdomain-aware Links Allowlist/Blocklist, Ghost Mentions timeout protection, and Repeat Offender escalation.'
-              ),
-            },
-          ]
-        : []),
-      ...(p.slug === 'suggestions'
-        ? [
-            {
-              heading: tx('Kanban Board & Custom Review Actions'),
-              body: tx(
-                'Drag & drop suggestions between custom columns on the Suggestions Kanban board, link auto-move review actions, configure Slash or 5-field Modal submissions, and enforce phrase exclusions.'
-              ),
-            },
-          ]
-        : []),
     ],
   }));
 

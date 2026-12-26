@@ -26,11 +26,6 @@
     "selectChannels": "اختر القنوات...",
     "copied": "تم النسخ!"
   },
-  "overview": {
-    "activeCases": "الحالات النشطة",
-    "openSuggestions": "الاقتراحات",
-    "pendingAppeals": "طلبات فك الحظر"
-  },
   "palette": {
     "placeholder": "اكتب أمراً، >إجراء، /إضافة، #إعداد، أو ?شرح...",
     "hintActions": "> الإجراءات",
@@ -45,19 +40,5 @@
     "modeComponentsV2": "مكونات V2",
     "variablesHelp": "مرجع المتغيرات",
     "allowMentions": "السماح بالمنشن"
-  },
-  "forms": {
-    "submit": "إرسال النموذج",
-    "loginRequired": "سجل الدخول بحساب ديسكورد لإرسال هذا النموذج.",
-    "submittedSuccess": "تم إرسال طلبك بنجاح!"
-  },
-  "appeals": {
-    "portalTitle": "بوابة طلبات فك الحظر",
-    "notBanned": "أنت غير محظور حالياً في هذا السيرفر.",
-    "submitAppeal": "إرسال طلب فك الحظر"
-  },
-  "suggestions": {
-    "boardTitle": "لوحة الاقتراحات كانبان",
-    "addColumn": "إضافة عمود"
   }
 }

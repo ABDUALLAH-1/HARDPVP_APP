@@ -198,44 +198,4 @@ describe('VariableEngine', () => {
     expect(res.reactEmojis).toEqual(['✅', '962300635770945606', '🔥']);
     expect(res.nestedCommands).toHaveLength(5);
   });
-
-  it('resolves form, suggestion, reply, and cooldown variables in their scopes', async () => {
-    const formRes = await resolveVariables(
-      '{form.name}: {form.result} ({form.score}/{form.maxScore}) by {form.reviewer.username} - {form.comments}',
-      createBaseCtx({
-        scope: 'forms',
-        form: {
-          name: 'Staff App',
-          score: 85,
-          maxScore: 100,
-          result: 'approved',
-          comments: 'Great work',
-          reviewer: {
-            id: '1',
-            username: 'admin1',
-            globalName: 'Admin One',
-            discriminator: '0',
-            avatarURL: 'https://cdn.example/a.png',
-          },
-        },
-      })
-    );
-    expect(formRes.text).toBe('Staff App: approved (85/100) by admin1 - Great work');
-
-    const sugRes = await resolveVariables(
-      '{suggestion} [{suggestion.status}] +{suggestion.upvotes}/-{suggestion.downvotes} ({form.1.label}: {form.1.answer})',
-      createBaseCtx({
-        scope: 'suggestions',
-        suggestion: {
-          text: 'Movie Night',
-          status: 'Planned',
-          upvotes: 12,
-          downvotes: 1,
-          commandArgs: [],
-          formFields: [{ label: 'Title', answer: 'Movie Night' }],
-        },
-      })
-    );
-    expect(sugRes.text).toBe('Movie Night [Planned] +12/-1 (Title: Movie Night)');
-  });
 });

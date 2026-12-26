@@ -6,19 +6,11 @@ import cors from '@fastify/cors';
 import type { Client } from 'discord.js';
 import { loadEnv } from '../config/env.js';
 import { createRateLimiter } from './rateLimit.js';
-import { registerAppealRoutes } from './routes/appeals.js';
 import { registerAuthRoutes } from './routes/auth.js';
-import { registerEventRoutes } from './routes/events.js';
 import { registerGameRoutes } from './routes/game.js';
-import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
-import { registerCardRoutes } from './routes/cards.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSecurityRoutes } from './routes/security.js';
-import { registerSocialRoutes } from './routes/social.js';
-import { registerTicketRoutes } from './routes/tickets.js';
-import { registerVoiceRoutes } from './routes/voice.js';
-import { registerSetupRoutes } from './routes/setup.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerWebApp } from './webApp.js';
 
@@ -60,14 +52,14 @@ export async function createApiServer(discordClient: Client) {
     return payload;
   });
 
-  // Global API rate limit (per IP). Public portals have stricter limits on their own routes.
+  // Global API rate limit (per IP).
   const apiLimiter = createRateLimiter('api', 300, 60_000);
   app.addHook('onRequest', async (req, reply) => {
     if (req.url.startsWith('/api/')) await apiLimiter(req, reply);
   });
 
   app.setErrorHandler((err: FastifyError, req, reply) => {
-    // Malformed ObjectIds in URLs (e.g. /portal/forms/not-an-id) are "not found", not server errors.
+    // Malformed ObjectIds in URLs (e.g. /messages/not-an-id) are "not found", not server errors.
     if (err.name === 'CastError' || err.name === 'BSONError') {
       return reply.code(404).send({ error: 'NOT_FOUND' });
     }
@@ -87,17 +79,9 @@ export async function createApiServer(discordClient: Client) {
   await registerAuthRoutes(app, discordClient);
   await registerGuildRoutes(app, discordClient);
   await registerSettingsRoutes(app, discordClient);
-  await registerSetupRoutes(app, discordClient);
   await registerPluginRoutes(app, discordClient);
-  await registerFormRoutes(app, discordClient);
-  await registerAppealRoutes(app, discordClient);
   await registerSecurityRoutes(app, discordClient);
-  await registerTicketRoutes(app, discordClient);
-  await registerCardRoutes(app, discordClient);
-  await registerEventRoutes(app, discordClient);
   await registerGameRoutes(app, discordClient);
-  await registerVoiceRoutes(app, discordClient);
-  await registerSocialRoutes(app, discordClient);
 
   await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));
 

@@ -3,11 +3,10 @@ import type { Message, MessageCreateOptions } from 'discord.js';
 import type { MessagePayload } from '@rockhard/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
-import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
-import { logCommandUse } from './logging.js';
+import { isMemberMod } from '../commands/helpers.js';
 
 const cooldownBuckets = new Map<string, number>();
 
@@ -47,17 +46,15 @@ export async function handleCustomCommand(
   const isAdmin = Boolean(
     message.member?.permissions.has('Administrator') || message.member?.permissions.has('ManageGuild')
   );
-  const isMod = Boolean(isAdmin || cfg.moderation.moderatorRoles.some((r) => memberRoles.includes(r)));
   const parentId = 'parentId' in message.channel ? message.channel.parentId : null;
   const perms = (cmd.permissions ?? {}) as Record<string, string[]>;
 
   const permCheck = checkCommandPermission({
     isBuiltIn: false,
-    commandName: cmd.name,
     commandEnabled: cmd.enabled,
     canDisable: true,
     isGuildAdminOrManager: isAdmin,
-    isServerMod: isMod,
+    isServerMod: message.member ? isMemberMod(message.member) : false,
     memberRoleIds: memberRoles,
     channelId: message.channel.id,
     parentChannelId: parentId,
@@ -96,15 +93,6 @@ export async function handleCustomCommand(
     }
     cooldownBuckets.set(scopeKey, now + cd.seconds * 1000);
   }
-
-  void logCommandUse({
-    guild: message.guild,
-    cfg,
-    member: message.member,
-    userId: message.author.id,
-    channelId: message.channel.id,
-    text: message.content,
-  });
 
   const varCtx = {
     scope: 'custom_command' as const,
@@ -174,7 +162,6 @@ export async function handleCustomCommand(
   }
 
   if (cmd.deleteTrigger && message.deletable) {
-    markOwnDeletion(message.id);
     await message.delete().catch(() => null);
   }
 

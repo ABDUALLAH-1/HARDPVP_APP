@@ -1,16 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  APPEAL_QUESTION_TYPES,
-  AUTO_REPLY_TRIGGERS,
-  AUTOMOD_FILTERS,
-  BUILT_IN_COMMANDS,
-  CONTEXT_MENU_COMMANDS,
-  FORM_QUESTION_TYPES,
-  FORM_VALIDATION_RULES,
-  LOG_EVENT_GROUPS,
-  LOG_EVENTS,
-  PLUGINS_REGISTRY,
-} from '../index.js';
+import { BUILT_IN_COMMANDS, PLUGINS_REGISTRY } from '../index.js';
 import { SHARED_ARABIC } from '../i18n/ar.js';
 import { createTranslator, fillText } from '../i18n/text.js';
 
@@ -85,12 +74,6 @@ describe('Arabic for the shared lists', () => {
   const used = new Set<string>([
     ...PLUGINS_REGISTRY.flatMap((p) => [p.defaultName, p.defaultDescription]),
     ...BUILT_IN_COMMANDS.map((c) => c.description),
-    ...CONTEXT_MENU_COMMANDS.map((c) => c.defaultName),
-    ...AUTOMOD_FILTERS.flatMap((f) => [f.label, f.desc]),
-    ...LOG_EVENT_GROUPS.map((g) => g.label),
-    ...LOG_EVENTS.flatMap((e) => [e.label, ...(e.subEvents ?? []).map((s) => s.label)]),
-    ...AUTO_REPLY_TRIGGERS.flatMap((t) => [t.label, ...(t.placeholder ? [t.placeholder] : [])]),
-    ...[...FORM_QUESTION_TYPES, ...APPEAL_QUESTION_TYPES, ...FORM_VALIDATION_RULES].map((t) => t.label),
   ]);
 
   it('covers every text, and nothing that no longer exists', () => {

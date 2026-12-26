@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { shouldStoreMessages } from '../bot/plugins/logging.js';
-import { GuildConfigModel, type GuildConfigDoc } from '../db/models/GuildConfig.js';
+import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import {
   deleteGuildData,
@@ -15,25 +14,7 @@ const GUILD = '111111111111111111';
 const STAYED = '111111111111111112';
 const BOT = '888888888888888888';
 
-function config(loggingOn: boolean, events: Record<string, { enabled: boolean }>): GuildConfigDoc {
-  return { enabledPlugins: { logging: loggingOn }, logging: { events } } as unknown as GuildConfigDoc;
-}
-
 afterEach(() => vi.restoreAllMocks());
-
-describe('which messages are stored', () => {
-  it('nothing is stored while Logging is off', () => {
-    expect(shouldStoreMessages(config(false, { messageDelete: { enabled: true } }))).toBe(false);
-  });
-
-  it('nothing is stored when Logging is on but no message event is', () => {
-    expect(shouldStoreMessages(config(true, { memberJoin: { enabled: true } }))).toBe(false);
-  });
-
-  it.each(['messageDelete', 'messageEdit', 'bulkMessageDelete'])('messages are stored for %s', (event) => {
-    expect(shouldStoreMessages(config(true, { [event]: { enabled: true } }))).toBe(true);
-  });
-});
 
 describe('deleting a server that removed the bot', () => {
   it('is scheduled 30 days ahead and remembers which bot was removed', async () => {
@@ -50,7 +31,7 @@ describe('deleting a server that removed the bot', () => {
   it('removes the server from every collection that stores a server ID', async () => {
     const calls = new Map<string, unknown>();
     const guildModels = Object.values(mongoose.models).filter((m) => m.schema.path('guildId'));
-    expect(guildModels.length).toBeGreaterThan(15);
+    expect(guildModels.length).toBeGreaterThanOrEqual(4);
     for (const model of guildModels) {
       vi.spyOn(model, 'deleteMany').mockImplementation(((filter: unknown) => {
         calls.set(model.modelName, filter);
@@ -66,7 +47,7 @@ describe('deleting a server that removed the bot', () => {
     expect(config).toHaveBeenCalledWith({ _id: GUILD });
   });
 
-  it("keeps members' own reminders and the running deletion task", async () => {
+  it('keeps the running deletion task', async () => {
     for (const m of Object.values(mongoose.models)) {
       if (m.schema.path('guildId')) vi.spyOn(m, 'deleteMany').mockResolvedValue({} as never);
     }
@@ -74,7 +55,7 @@ describe('deleting a server that removed the bot', () => {
     await deleteGuildData(GUILD);
     expect(ScheduledTaskModel.deleteMany).toHaveBeenCalledWith({
       guildId: GUILD,
-      kind: { $nin: ['guild_data_delete', 'personal_reminder'] },
+      kind: { $ne: 'guild_data_delete' },
     });
   });
 

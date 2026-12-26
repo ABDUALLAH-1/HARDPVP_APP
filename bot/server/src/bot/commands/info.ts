@@ -1,12 +1,11 @@
 import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, findArabicCommand, PLUGINS_REGISTRY } from '@rockhard/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import { loadEnv } from '../../config/env.js';
-import { buildBotEmbed, type UnifiedCommandContext } from './helpers.js';
+import { buildBotEmbed, dashboardUrlForGuild, type UnifiedCommandContext } from './helpers.js';
 import { languageOf, tr, trDuration, trListed, type BotText } from '../../i18n/index.js';
 
 const CATEGORY_NAMES: Record<string, BotText> = {
   information: 'Information',
-  moderation: 'Moderation',
   admin: 'Admin',
   utility: 'Utility',
 };
@@ -129,6 +128,22 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       return true;
     }
 
+    case 'dashboard': {
+      const q = args.join(' ').trim().toLowerCase();
+      const match = q
+        ? PLUGINS_REGISTRY.find((p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q))
+        : undefined;
+      await ctx.reply(
+        match
+          ? tr(config, '**{defaultName} Settings:** {value}', {
+              defaultName: trListed(config, match.defaultName),
+              value: dashboardUrlForGuild(guild.id, match.slug),
+            })
+          : tr(config, 'Open RockHard Bot Dashboard: {value}', { value: dashboardUrlForGuild(guild.id) })
+      );
+      return true;
+    }
+
     case 'help': {
       const query = args[0]?.toLowerCase();
       if (query === 'custom') {
@@ -179,7 +194,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         }
       }
 
-      const categories = ['information', 'moderation', 'admin', 'utility'] as const;
+      const categories = ['information', 'admin', 'utility'] as const;
       const summary = categories
         .map((cat) => {
           const items = BUILT_IN_COMMANDS.filter((c) => c.category === cat).map((c) => shownName(c.name));

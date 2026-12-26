@@ -1,25 +1,10 @@
 import mongoose, { Schema } from 'mongoose';
-import { DISCORD_LIMITS } from '@rockhard/shared';
 
 const scheduledTaskSchema = new Schema(
   {
-    kind: {
-      type: String,
-      enum: [
-        'temp_ban_expire',
-        'temp_mute_expire',
-        'temp_lock_expire',
-        'personal_reminder',
-        'guild_data_delete',
-        'quarantine_renew',
-        'verification_kick',
-      ],
-      required: true,
-    },
+    kind: { type: String, enum: ['guild_data_delete'], required: true },
     guildId: { type: String, default: null, index: true },
     targetId: { type: String, required: true },
-    channelId: { type: String, default: null },
-    caseNumber: { type: Number, default: null },
     payload: { type: Schema.Types.Mixed, default: () => ({}) },
     executeAt: { type: Date, required: true, index: true },
     status: { type: String, enum: ['pending', 'done', 'failed_perms', 'cancelled'], default: 'pending', index: true },
@@ -44,27 +29,6 @@ const usageLogSchema = new Schema(
 );
 usageLogSchema.index({ guildId: 1, kind: 1, createdAt: -1 });
 export const UsageLogModel = mongoose.models.UsageLog || mongoose.model('UsageLog', usageLogSchema);
-
-const messageCacheSchema = new Schema(
-  {
-    _id: { type: String, required: true },
-    guildId: { type: String, required: true, index: true },
-    channelId: { type: String, required: true },
-    authorId: { type: String, required: true },
-    authorTag: { type: String, default: '' },
-    authorBot: { type: Boolean, default: false },
-    content: { type: String, default: '' },
-    attachmentUrls: { type: [String], default: [] },
-    stickers: { type: [Schema.Types.Mixed], default: [] },
-    embedsCount: { type: Number, default: 0 },
-    pollData: { type: Schema.Types.Mixed, default: null },
-    referencedMessageId: { type: String, default: null },
-    createdAt: { type: Date, default: () => new Date() },
-  },
-  { collection: 'message_cache' }
-);
-messageCacheSchema.index({ createdAt: 1 }, { expireAfterSeconds: DISCORD_LIMITS.MESSAGE_CACHE_TTL_SECONDS });
-export const MessageCacheModel = mongoose.models.MessageCache || mongoose.model('MessageCache', messageCacheSchema);
 
 const userSessionSchema = new Schema(
   {

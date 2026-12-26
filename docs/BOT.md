@@ -14,8 +14,8 @@ What the Discord bot is, what it does and the order it is built in, as agreed on
 
 | | |
 |---|---|
-| On from the start | Settings, Moderation, Automod, Auto Punish, Security, Logging, Join Verification, Report, Ban Appeal, Server Backup, Welcome, Tickets, Suggestions, Giveaways, Voice, Reaction Roles, Message Builder, Custom Commands, Forms |
-| There, but off | Auto Reply, Auto Slowmode, Recurring Reminders, Social Alerts, Invite Tracker |
+| On from the start | Settings, Security (only the Honeypot Channel), Message Builder, Custom Commands |
+| Removed on 26 December 2026 | Setup, Welcome, Suggestions, Giveaways, Voice, Reaction Roles, Forms, Recurring Reminders, Social Alerts, Invite Tracker, Moderation, Automod, Auto Punish, Anti-Raid, Anti-Nuke, Quarantine, Join Verification, Server Backup, Report, Ban Appeal, Auto Slowmode, Logging, Tickets, Auto Reply, and the commands that belonged to no Plugin except `/dashboard`, `/poll` and the information ones, see [ADR 0004](../bot/docs/adr/0004-fewer-plugins-and-no-setup.md) |
 | Left out of the copy | Levels, Economy, Roblox, Birthdays, Starboard, and the fun commands |
 
 New ones. Players and Ranks are built and on from the start:
@@ -33,35 +33,27 @@ New ones. Players and Ranks are built and on from the start:
 
 ## Rules
 
-- **Members without linked accounts** can see and talk once they pass Join Verification. Linking opens rank roles, Event sign-up and `/profile`.
+- **Members without linked accounts** see the channels that are open to `@everyone`. The bot gives new Members no role. Linking opens rank roles, Event sign-up and `/profile`.
 - **Bans** are separate. Whoever bans may choose both, if they are allowed to give a Game Ban.
 - **Staff** come from ER:LC, and the bot keeps their Discord roles in step. It takes away only roles it gave itself, so staff who have not linked yet lose nothing. It never gives a role with Administrator.
 
 | ER:LC | Discord | Dashboard |
 |---|---|---|
 | Owner, co-owner | Owner role | Everything |
-| Admin | Ban, kick, timeout | The game and the Plugins, not the security settings |
-| Moderator | Kick, timeout | Matches, players, Tickets and reports |
-| Helper | Tickets | Read only, and replies to Tickets |
+| Admin | Ban, kick, timeout | The game and the Plugins, not Security |
+| Moderator | Kick, timeout | Matches and players |
+| Helper | None | Read only |
 
 - The owner of the Discord server and its Administrators can always reach the Plugin pages. The game pages need an ER:LC role, or a place in `OWNER_DISCORD_IDS`.
 - **Arenas** are recorded in the app, since staff have to stand in them. Everything else staff do in the app is on the dashboard too.
 
-## Setup
+## Channels and roles
 
-An admin sees which existing channels and roles will be used and what is missing before anything is created. Setup only fills in settings that are empty, never changes the permissions of an existing channel, and can run again. A channel is offered once its Plugin exists, so `app-updates`, `game-alerts` and the rest of the HARDPVP group come with the later stages. `promotions` and the roles of the Levels are there now.
+The bot makes no channels or roles by itself. An admin picks the ones each Plugin uses on its dashboard page, and until then that Plugin has nowhere to post.
 
-- **Start:** `welcome`, `rules`, `link-account`, `announcements`, `app-updates`
-- **HARDPVP:** `live`, `results`, `promotions`, `leaderboards`, `events`, `queue-alerts`
-- **Community:** `chat`, `clips`, `suggestions`, `giveaways`, and a voice channel that makes a room for whoever joins it
-- **Help:** `support`, with four Ticket types: help, report a player, account problem, Game Ban appeal
-- **Staff:** `staff-chat`, `game-alerts`, `reports`, `appeals`, `applications`, `mod-log`, `transcripts`
+## Protection
 
-Protection from the start:
-
-- **Automod** removes spam, scam links, server invites, mass mentions and dangerous files. The caps and sticker filters are off.
-- **Auto Punish** gives a 1 hour timeout at 3 points and a day at 5. Automod warnings count, the timeouts it gives do not. It never bans.
-- **Security** watches for raids and nukes, and the server is backed up daily.
+The bot has one protection: the **Honeypot Channel** in Security. Whoever writes in it is removed. Spam, scam links, raids, timeouts and bans are left to Discord itself: AutoMod, Raid Protection and the Staff's own permissions.
 
 ## Dashboard
 
@@ -80,7 +72,7 @@ It looks and works like the HARDPVP app and website: black, white and ice, the S
 
 Each stage is tried on a private Discord server before the real one.
 
-1. The bot with the HARDPVP brand, the 24 Plugins and Setup (built, waiting for its trial)
+1. The bot with the HARDPVP brand, its Plugins (built)
 2. Players and Ranks (built), Game Staff
 3. Matches, Leaderboards, Queue Alerts, Events, App Updates
 4. Running the game from the dashboard

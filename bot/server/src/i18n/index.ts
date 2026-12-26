@@ -36,25 +36,3 @@ export const trListed = (config: HasLanguage, text: string): string => translate
 export const trText = (config: HasLanguage, { text, vars }: Text): string => tr(config, text, vars);
 
 export const trDuration = (config: HasLanguage, ms: number): string => formatDurationHuman(ms, languageOf(config));
-
-export const yesNo = (config: HasLanguage, value: unknown): string => tr(config, value ? 'Yes' : 'No');
-
-const ACTIONS = [
-  'WARN',
-  'MUTE',
-  'UNMUTE',
-  'KICK',
-  'SOFTBAN',
-  'BAN',
-  'UNBAN',
-  'LOCK',
-  'UNLOCK',
-  'QUARANTINE',
-  'UNQUARANTINE',
-] as const;
-
-/** The name of a moderation action as shown in cases, e.g. "SOFTBAN". */
-export function trAction(config: HasLanguage, action: string): string {
-  const known = ACTIONS.find((name) => name === action.toUpperCase());
-  return known ? tr(config, known) : action.toUpperCase();
-}

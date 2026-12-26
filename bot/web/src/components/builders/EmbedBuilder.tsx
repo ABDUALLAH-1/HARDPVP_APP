@@ -24,7 +24,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
             <Input
               value={embed.authorName ?? ''}
               onChange={(e) => patch({ authorName: e.target.value })}
-              placeholder={tx('RockHard Bot Moderation')}
+              placeholder={'HARDPVP'}
             />
           </div>
           <div>

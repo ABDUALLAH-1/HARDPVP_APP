@@ -42,7 +42,6 @@ export default defineConfig({
             ) {
               return 'ui-vendor';
             }
-            if (normalized.includes('/node_modules/@dnd-kit/')) return 'dnd';
             if (normalized.includes('/node_modules/i18next') || normalized.includes('/node_modules/react-i18next')) {
               return 'i18n';
             }

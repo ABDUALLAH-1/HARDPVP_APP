@@ -1,15 +1,6 @@
 import mongoose from 'mongoose';
 import '../db/models/Automation.js';
-import '../db/models/Community.js';
-import '../db/models/Cards.js';
-import '../db/models/Events.js';
-import '../db/models/Moderation.js';
 import '../db/models/Players.js';
-import '../db/models/Security.js';
-import '../db/models/Social.js';
-import '../db/models/Tools.js';
-import '../db/models/Tickets.js';
-import '../db/models/Voice.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';
@@ -80,8 +71,8 @@ export async function deleteGuildData(guildId: string): Promise<void> {
     if (!model.schema.path('guildId')) continue;
     const filter =
       model.modelName === ScheduledTaskModel.modelName
-        ? // Reminders belong to the member who set them; the running task must stay to be marked done.
-          { guildId, kind: { $nin: [DELETE_KIND, 'personal_reminder'] } }
+        ? // The running task must stay to be marked done.
+          { guildId, kind: { $ne: DELETE_KIND } }
         : { guildId };
     await model.deleteMany(filter);
   }

@@ -1,13 +1,11 @@
 import { GAME_LEVELS, levelIndex } from '@rockhard/shared';
 import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
-import { needsJoinVerification } from '../bot/plugins/joinVerification.js';
-import { reactionRoleBlockReason } from '../bot/plugins/reactionRoles.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { PlayerRecordModel, type PlayerRecordDoc } from '../db/models/Players.js';
 import { tr } from '../i18n/index.js';
+import { roleBlockReason } from './roleSafety.js';
 import { gamePlayers, gameVersion, refreshGame, type Player } from './game.js';
 import { getGuildConfig } from './guildConfigCache.js';
-import { isQuarantined } from './quarantineService.js';
 import { postAlert } from './securityAlerts.js';
 
 /** Discord allows about one change a second, so a full server is brought up to date over a few rounds. */
@@ -23,7 +21,7 @@ const isOn = (cfg: GuildConfigDoc) => Boolean(cfg.enabledPlugins?.players || cfg
 /** The role, if it exists and is safe to give away. */
 function giveable(guild: Guild, roleId: string | undefined): string | null {
   const role = roleId ? guild.roles.cache.get(roleId) : undefined;
-  return role && !reactionRoleBlockReason(guild, role) ? role.id : null;
+  return role && !roleBlockReason(guild, role) ? role.id : null;
 }
 
 /** What the member should have. A plugin that is off leaves its part the way it is. */
@@ -42,13 +40,10 @@ async function syncMember(
   member: GuildMember,
   cfg: GuildConfigDoc,
   player: Player | undefined,
-  record: PlayerRecordDoc | undefined,
-  admitted = false
+  record: PlayerRecordDoc | undefined
 ): Promise<Outcome> {
   const { guild } = member;
   if (member.user.bot || (!player && !record)) return 'same';
-  // A role would let them skip Discord's own rules screen.
-  if (cfg.welcome.waitForMembershipScreening && member.pending) return 'same';
   const now: Kept = record ?? { linkedRoleId: null, levelRoleId: null, bestLevel: null };
   const next = wanted(member, cfg, player, now);
 
@@ -68,7 +63,6 @@ async function syncMember(
     member.manageable &&
     guild.members.me?.permissions.has(PermissionFlagsBits.ManageNicknames);
   const changesDiscord = give.length > 0 || take.length > 0 || Boolean(rename);
-  if (changesDiscord && !admitted && (await isHeld(member, cfg))) return 'same';
 
   const who = { guildId: guild.id, userId: member.id };
   const save = (kept: Partial<Kept>) => PlayerRecordModel.updateOne(who, { $set: kept }, { upsert: true });
@@ -92,10 +86,6 @@ async function syncMember(
   }
   return changesDiscord ? 'changed' : 'same';
 }
-
-/** Whoever has not been let in yet, or is quarantined, gets nothing. */
-const isHeld = async (member: GuildMember, cfg: GuildConfigDoc): Promise<boolean> =>
-  needsJoinVerification(member, cfg) || (await isQuarantined(member.guild.id, member.id));
 
 async function announce(member: GuildMember, cfg: GuildConfigDoc, { bestLevel }: Kept): Promise<void> {
   const level = GAME_LEVELS[levelIndex(bestLevel)];
@@ -169,7 +159,7 @@ export async function syncPlayers(client: Client): Promise<void> {
   }
 }
 
-/** A Player who was just let into the server gets their roles and name right away. */
+/** A Player who just joined the server gets their roles and name right away. */
 export async function welcomePlayer(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
   const player = gamePlayers()?.get(member.id);
   if (!player || !isOn(cfg)) return;
@@ -177,5 +167,5 @@ export async function welcomePlayer(member: GuildMember, cfg: GuildConfigDoc): P
     guildId: member.guild.id,
     userId: member.id,
   }).lean<PlayerRecordDoc | null>();
-  await syncMember(member, cfg, player, record ?? undefined, true);
+  await syncMember(member, cfg, player, record ?? undefined);
 }

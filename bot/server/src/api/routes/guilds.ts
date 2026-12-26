@@ -1,8 +1,6 @@
 import { ChannelType, PermissionsBitField, type Client } from 'discord.js';
 import type { FastifyInstance } from 'fastify';
 import { DASHBOARD_PAGE_KEYS, PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
-import { ModCaseModel } from '../../db/models/Moderation.js';
-import { BanAppealModel, SuggestionModel } from '../../db/models/Community.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { getUsageLogs, recordUsageLog, type UsageLogKind } from '../../services/usageLogService.js';
@@ -69,12 +67,6 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         };
       }
 
-      const [activeCases, pendingAppeals, openSuggestions] = await Promise.all([
-        ModCaseModel.countDocuments({ guildId, voided: false }),
-        BanAppealModel.countDocuments({ guildId, status: 'pending' }),
-        SuggestionModel.countDocuments({ guildId }),
-      ]);
-
       const channels = [...guild.channels.cache.values()]
         .map((c) => ({
           id: c.id,
@@ -84,7 +76,6 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
           position: 'rawPosition' in c ? c.rawPosition : 0,
           isCategory: c.type === ChannelType.GuildCategory,
           isText: c.isTextBased(),
-          isForum: c.type === ChannelType.GuildForum,
           nsfw: 'nsfw' in c ? Boolean(c.nsfw) : false,
         }))
         .sort((a, b) => a.position - b.position);
@@ -131,16 +122,11 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
           isOwner,
         },
         stats: {
-          activeCases,
-          pendingAppeals,
-          openSuggestions,
-          enabledPluginCount: Object.values(cfg.enabledPlugins ?? {}).filter(Boolean).length,
+          enabledPluginCount: PLUGINS_REGISTRY.filter((p) => cfg.enabledPlugins?.[p.id]).length,
           totalPlugins: PLUGINS_REGISTRY.length,
         },
         enabledPlugins: cfg.enabledPlugins,
         core: cfg.core,
-        setupDone: Boolean(cfg.setup),
-        canSetUp: isAdminOrManageGuild,
         permissionsByPage,
         channels,
         roles,
@@ -165,14 +151,6 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
       }
 
       const nextVal = typeof enabled === 'boolean' ? enabled : !req.guildConfig!.enabledPlugins[pluginId];
-      // Otherwise a hacked admin would simply switch the protection off first.
-      const { isOwner } = req.guildActor!;
-      if (pluginId === 'security' && !nextVal && req.guildConfig!.antiNuke.enabled && !isOwner) {
-        return reply.code(403).send({
-          error: 'OWNER_REQUIRED',
-          message: 'Anti-nuke is on, so only the owner of the Discord server can turn Security off.',
-        });
-      }
       const updated = await updateGuildConfig(guildId, {
         $set: { [`enabledPlugins.${pluginId}`]: nextVal },
       });

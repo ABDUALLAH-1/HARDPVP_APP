@@ -11,17 +11,13 @@ import {
 import { BOT_BRAND } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { loadEnv } from '../../config/env.js';
-import { tr, type Text } from '../../i18n/index.js';
-import type { ModalAnswer, ModalFile } from '../modalForm.js';
+import { tr } from '../../i18n/index.js';
 
 export interface CommandReplyPayload {
   content?: string;
   embed?: EmbedBuilder;
-  components?: BaseMessageOptions['components'];
-  files?: BaseMessageOptions['files'];
   poll?: PollData;
   ephemeral?: boolean;
-  silent?: boolean;
 }
 
 export interface UnifiedCommandContext {
@@ -34,7 +30,6 @@ export interface UnifiedCommandContext {
   rawArgs: string;
   args: string[];
   config: GuildConfigDoc;
-  repliedMessageAuthorId: string | null;
   /**
    * The duration option of a slash command (already validated), or null when it was left empty.
    * Undefined for prefix commands, where the duration is part of the text.
@@ -43,14 +38,6 @@ export interface UnifiedCommandContext {
   reply: (payload: CommandReplyPayload | string) => Promise<void>;
   sourceMessage?: Message;
   interaction?: ChatInputCommandInteraction;
-  /** The member asked not to be named; nothing staff can read may identify them. */
-  anonymous?: boolean;
-  /** Answers from the report pop-up, used instead of the reason in `args`. */
-  reportForm?: { preset: string; text: string };
-  /** Answers from the suggestion pop-up. */
-  suggestionForm?: { answers: ModalAnswer[]; files: ModalFile[] };
-  /** Set for context-menu runs: a denied command must still answer the deferred reply. */
-  alwaysRespond?: boolean;
 }
 
 export function buildBotEmbed(
@@ -69,22 +56,17 @@ export function buildBotEmbed(
 export function toReplyBody(
   payload: CommandReplyPayload | string,
   cfg: Pick<GuildConfigDoc, 'core'>
-): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'files' | 'allowedMentions'> & { poll?: PollData } {
+): Pick<BaseMessageOptions, 'content' | 'embeds' | 'allowedMentions'> & { poll?: PollData } {
   const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-  const shared = {
-    allowedMentions: { parse: [] },
-    ...(p.components ? { components: p.components } : {}),
-    ...(p.files ? { files: p.files } : {}),
-  };
-  if (p.embed) return { embeds: [p.embed], ...shared };
+  const allowedMentions = { parse: [] };
+  if (p.embed) return { embeds: [p.embed], allowedMentions };
   if (p.poll) return { poll: p.poll };
-  if (p.files && !p.content) return shared;
   const text = p.content || tr(cfg, 'Done.');
-  if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };
+  if (!cfg.core.respondWithEmbeds) return { content: text, allowedMentions };
   const embed = new EmbedBuilder()
     .setDescription(text.slice(0, 4096))
     .setColor(Number.parseInt(BOT_BRAND.COLOR_PRIMARY_HEX.slice(1), 16));
-  return { embeds: [embed], ...shared };
+  return { embeds: [embed], allowedMentions };
 }
 
 export function isMemberAdmin(member: GuildMember): boolean {
@@ -95,58 +77,21 @@ export function isMemberAdmin(member: GuildMember): boolean {
   );
 }
 
-export function isMemberMod(member: GuildMember, cfg: GuildConfigDoc): boolean {
+export function isMemberMod(member: GuildMember): boolean {
   if (isMemberAdmin(member)) return true;
-  if (cfg.moderation.moderatorRoles.some((rid) => member.roles.cache.has(rid))) return true;
   return (
     member.permissions.has(PermissionsBitField.Flags.ModerateMembers) ||
     member.permissions.has(PermissionsBitField.Flags.BanMembers)
   );
 }
 
-/** Roles that make someone a moderator, to let them into a channel. Administrators see every channel anyway. */
-export const moderatorRoleIds = (guild: Guild, cfg: GuildConfigDoc): string[] =>
-  [...guild.roles.cache.values()]
-    .filter(
-      (r) =>
-        cfg.moderation.moderatorRoles.includes(r.id) ||
-        (!r.managed &&
-          r.id !== guild.id &&
-          !r.permissions.has(PermissionsBitField.Flags.Administrator) &&
-          (r.permissions.has(PermissionsBitField.Flags.ModerateMembers) ||
-            r.permissions.has(PermissionsBitField.Flags.BanMembers)))
-    )
-    .map((r) => r.id);
-
 export type CommandPermissionLevel = 'everyone' | 'moderator' | 'admin';
 
 /** Whether a member meets a command's required level (owner/admin > moderator > everyone). */
-export function memberMeetsLevel(member: GuildMember, cfg: GuildConfigDoc, level: CommandPermissionLevel): boolean {
+export function memberMeetsLevel(member: GuildMember, level: CommandPermissionLevel): boolean {
   if (level === 'everyone') return true;
   if (level === 'admin') return isMemberAdmin(member);
-  return isMemberMod(member, cfg);
-}
-
-/**
- * Hierarchy guard for actions against another member: you cannot moderate yourself, the owner,
- * the bot, or anyone whose highest role is not below yours (the owner bypasses the role check).
- * Returns an error message, or null when the action is allowed. A target that is not in the
- * server (e.g. ban by ID) is allowed.
- */
-export function checkModerationTarget(actor: GuildMember, target: GuildMember | null, targetId: string): Text | null {
-  const guild = actor.guild;
-  if (targetId === actor.id) return { text: 'You cannot use this on yourself.' };
-  if (targetId === guild.ownerId) return { text: 'You cannot moderate the server owner.' };
-  if (targetId === guild.client.user?.id) return { text: 'RockHard Bot cannot moderate itself.' };
-  if (!target) return null;
-  if (actor.id !== guild.ownerId && target.roles.highest.position >= actor.roles.highest.position) {
-    return { text: 'You cannot moderate a member whose highest role is equal to or above yours.' };
-  }
-  const me = guild.members.me;
-  if (me && target.roles.highest.position >= me.roles.highest.position) {
-    return { text: "RockHard Bot's highest role must be above this member's highest role." };
-  }
-  return null;
+  return isMemberMod(member);
 }
 
 export function parseSnowflake(arg: string | undefined): string | null {

@@ -139,10 +139,6 @@ _Avoid_: Rank up, level up
 A part of RockHard Bot with its own dashboard page and its own on/off switch.
 _Avoid_: Category (a group of Discord channels), module
 
-**Setup**:
-The step that matches what every Plugin needs with the channels and roles the Discord server already has, and creates only what is missing after an admin has seen the list.
-_Avoid_: Install, wizard
-
 **Discord Ban**:
 A ban from the HARDPVP Discord server. On its own it does not stop anyone from playing.
 _Avoid_: Ban on its own

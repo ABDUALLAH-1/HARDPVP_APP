@@ -4,7 +4,6 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } from '@rockhard/shared';
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { countComponentsV2Stats, validateComponentsV2Message } from './validation.js';
-import { SingleRolePicker } from '../common/RolePicker.js';
 import { tx, txNodes, txWord } from '../../i18n/tx.js';
 
 export function ComponentsV2Builder({
@@ -568,7 +567,6 @@ function ButtonConfigEditor({
         className="rounded-lg border border-transparent bg-default px-2 py-1.5 text-xs"
       >
         <option value="link">{tx('Link URL')}</option>
-        <option value="role">{tx('Role Toggle')}</option>
         <option value="interaction">{tx('Interactive Trigger')}</option>
       </select>
       <Input
@@ -583,10 +581,6 @@ function ButtonConfigEditor({
           placeholder="https://..."
           onChange={(e) => onChange({ ...btn, url: e.target.value })}
         />
-      ) : btn.kind === 'role' ? (
-        <div className="sm:col-span-2">
-          <SingleRolePicker value={btn.roleId} onChange={(roleId) => onChange({ ...btn, roleId })} />
-        </div>
       ) : (
         <Input
           className="sm:col-span-2"

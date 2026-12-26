@@ -38,9 +38,7 @@ export function UsageLogsPage() {
         <div className="flex items-center gap-3">
           <div>
             <h1 className="rh-title">{t('nav.usageLogs')}</h1>
-            <p className="text-sm text-muted">
-              {tx('Latest 50 dashboard audit events and moderation/command invocations.')}
-            </p>
+            <p className="text-sm text-muted">{tx('The latest 50 dashboard changes and commands.')}</p>
           </div>
         </div>
 

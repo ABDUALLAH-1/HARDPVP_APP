@@ -60,8 +60,6 @@ async function buildDiscordButton(
   if (btn.kind === 'link' && btn.url) {
     const resolvedUrl = (await resolveVariables(btn.url, ctx)).text;
     builder.setStyle(ButtonStyle.Link).setURL(resolvedUrl);
-  } else if (btn.kind === 'role' && btn.roleId) {
-    builder.setStyle(mapButtonStyle(btn.style)).setCustomId(`rh_rr:${btn.roleId}:${fallbackIdx}`);
   } else {
     const id = btn.interactionId || `rh_act:${fallbackIdx}`;
     builder.setStyle(mapButtonStyle(btn.style)).setCustomId(id);
@@ -268,16 +266,6 @@ export async function renderMessagePayload(
       eb.addFields(resolvedFields);
     }
     options.embeds = [eb];
-  }
-
-  if (payload.interactionButton?.label) {
-    const btnLabel = (await resolveVariables(payload.interactionButton.label, ctx)).text;
-    const btn = new ButtonBuilder()
-      .setCustomId('rh_msg_interact')
-      .setLabel(btnLabel)
-      .setStyle(mapButtonStyle(payload.interactionButton.style));
-    if (payload.interactionButton.emoji) btn.setEmoji(payload.interactionButton.emoji);
-    options.components = [new ActionRowBuilder<ButtonBuilder>().addComponents(btn)];
   }
 
   return options;

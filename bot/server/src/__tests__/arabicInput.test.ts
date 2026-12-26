@@ -9,71 +9,7 @@ vi.mock('../bot/plugins/customCommands.js', () => ({
 }));
 vi.mock('../services/usageLogService.js', () => ({ recordUsageLog: async () => null }));
 
-const { findBadWord } = await import('../bot/plugins/automodEngine.js');
-const { evaluateAutomodMessage } = await import('../bot/plugins/automodEngine.js');
 const { handlePrefixMessage } = await import('../bot/commands/dispatcher.js');
-
-describe('blocked words in Arabic', () => {
-  const find = (text: string, words: string[]) => findBadWord([text], { words, antiBypass: true });
-
-  it.each([
-    ['انت حمار', 'حمار'],
-    ['يا حمـــار', 'حمار'],
-    ['حِمَار', 'حمار'],
-    ['حمااااار', 'حمار'],
-    ['ح م ا ر', 'حمار'],
-    ['ح.م.ا.ر', 'حمار'],
-    ['ح\u200Bمار', 'حمار'],
-    ['الحمار', 'حمار'],
-    ['يا كلب', 'كلب'],
-    ['الكلب!', 'كلب'],
-    ['كلبك', 'كلب'],
-    ['ك ل ب', 'كلب'],
-    ['أحمق', 'احمق'],
-    ['كلام غير لائق ابدا', 'غير لائق'],
-  ])('finds the word in "%s"', (text, word) => {
-    expect(find(text, [word])).toBe(word);
-  });
-
-  it.each([
-    ['هناك لبن طازج', 'كلب'], // the letters meet across two words
-    ['كلبش', 'كلب'], // a short word inside a different word
-    ['مكلبش', 'كلب'],
-    ['صباح الخير', 'حمار'],
-  ])('leaves "%s" alone', (text, word) => {
-    expect(find(text, [word])).toBeUndefined();
-  });
-
-  it('still catches Latin words through every trick', () => {
-    expect(find('b.a.d w0rd', ['badword'])).toBe('badword');
-    expect(find('b ك a d word', ['badword'])).toBe('badword');
-  });
-
-  it('sees the same Arabic message sent by several members', () => {
-    const filters: any = new Proxy(
-      { multiUserSpam: { action: 'delete', maxUsers: 3, maxMessages: 3, windowSec: 10 } },
-      { get: (t: any, key) => t[key] ?? { action: 'disabled' } }
-    );
-    const runtime = { userMessageTimestamps: new Map(), recentChannelMessages: new Map() };
-    const hits = ['1', '2', '3'].map((authorId) =>
-      evaluateAutomodMessage(
-        {
-          guildId: 'g',
-          channelId: 'c',
-          parentId: null,
-          authorId,
-          memberRoleIds: [],
-          content: 'ادخلوا هذا السيرفر الآن',
-          pollTexts: [],
-          timestampMs: 1000,
-        } as any,
-        { enabled: true, ignoredChannels: [], ignoredCategories: [], ignoredRoles: [], filters } as any,
-        runtime as any
-      )
-    );
-    expect(hits.map((h) => h?.filterKey)).toEqual([undefined, undefined, 'multiUserSpam']);
-  });
-});
 
 describe('Arabic names for typed commands', () => {
   it('every name belongs to one real command', () => {
@@ -88,10 +24,9 @@ describe('Arabic names for typed commands', () => {
 
   it('forgives spelling differences', () => {
     expect(findArabicCommand('مساعده')).toBe('help');
-    expect(findArabicCommand('إنذار')).toBe('warn');
-    expect(findArabicCommand('فك_الحظر')).toBe('unban');
+    expect(findArabicCommand('لوحة_التحكم')).toBe('dashboard');
     expect(findArabicCommand('شيء')).toBeNull();
-    expect(findArabicCommand('ban')).toBeNull();
+    expect(findArabicCommand('help')).toBeNull();
   });
 
   const say = async (content: string) => {
@@ -126,7 +61,6 @@ describe('Arabic names for typed commands', () => {
     state.custom = null;
     state.cfg = {
       core: { prefix: '!', enablePrefixCommands: true, language: 'ar', ignoredChannels: [], ignoredRoles: [] },
-      moderation: { moderatorRoles: [] },
       commands: {},
       enabledPlugins: {},
     };

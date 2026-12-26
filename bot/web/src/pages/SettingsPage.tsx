@@ -145,9 +145,7 @@ export function SettingsPage() {
 
                 <SelectField
                   label={tx('Bot Language')}
-                  hint={tx(
-                    'What RockHard Bot writes in Discord. Default messages change with it; messages you edited stay the same.'
-                  )}
+                  hint={tx('What RockHard Bot writes in Discord. Messages you wrote yourself stay the same.')}
                   value={core.language ?? 'en'}
                   options={[
                     ['en', 'English'],
@@ -174,17 +172,6 @@ export function SettingsPage() {
                         <Switch.Thumb />
                       </Switch.Control>
                       {tx('Restrict All Bot Commands to Mods/Admins')}
-                    </Switch.Content>
-                  </Switch>
-                  <Switch
-                    isSelected={core.restrictSayToMods}
-                    onChange={(v) => setCore({ ...core, restrictSayToMods: v })}
-                  >
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      {tx('Restrict /say Command to Mods/Admins')}
                     </Switch.Content>
                   </Switch>
                   <Switch isSelected={core.useDiscordReply} onChange={(v) => setCore({ ...core, useDiscordReply: v })}>
@@ -263,7 +250,7 @@ export function SettingsPage() {
                   <TextArea
                     rows={3}
                     value={core.botProfile.bio}
-                    placeholder={tx('Official moderation & community assistant...')}
+                    placeholder={tx('The bot of HARDPVP...')}
                     onChange={(e) => setCore({ ...core, botProfile: { ...core.botProfile, bio: e.target.value } })}
                   />
                 </div>

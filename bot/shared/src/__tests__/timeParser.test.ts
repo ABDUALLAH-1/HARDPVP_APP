@@ -23,19 +23,10 @@ describe('parseDuration', () => {
     expect(res!.remainder).toBe('');
   });
 
-  it('enforces command-specific minimum and maximum duration bounds', () => {
-    const tooShort = parseDuration('30s', COMMAND_DURATION_BOUNDS.mute);
-    expect(tooShort?.error).toBe('TOO_SHORT');
-
-    const tooLongBan = parseDuration('5 years', COMMAND_DURATION_BOUNDS.ban);
-    expect(tooLongBan?.error).toBe('TOO_LONG');
-
-    const validTimeout = parseDuration('28 days', COMMAND_DURATION_BOUNDS.muteTimeout);
-    expect(validTimeout?.error).toBeUndefined();
-    expect(validTimeout?.durationMs).toBe(28 * 86_400_000);
-
-    const tooLongTimeout = parseDuration('30 days', COMMAND_DURATION_BOUNDS.muteTimeout);
-    expect(tooLongTimeout?.error).toBe('TOO_LONG');
+  it('enforces the minimum and maximum of a poll', () => {
+    expect(parseDuration('30s', COMMAND_DURATION_BOUNDS.poll)?.error).toBe('TOO_SHORT');
+    expect(parseDuration('5 years', COMMAND_DURATION_BOUNDS.poll)?.error).toBe('TOO_LONG');
+    expect(parseDuration('7 days', COMMAND_DURATION_BOUNDS.poll)).toMatchObject({ durationMs: 7 * 86_400_000 });
   });
 
   it('returns null when input does not start with a valid duration', () => {

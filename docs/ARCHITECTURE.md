@@ -50,7 +50,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | Accounts, and which Discord and Roblox accounts belong together | Backend | App, bot |
 | Bars, Ranks, Matches, Game Bans, staff roles | Backend | App, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
-| Roles, channels, Tickets, punishments and settings of the Discord server | Bot | Dashboard |
+| The roles it gave, saved messages, Custom Commands and settings of the Discord server | Bot | Dashboard |
 | Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |
 
 ## The addresses
@@ -61,7 +61,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/v1/...`, `/ws` | Backend: the app |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/bot/players` | Backend: only for RockHard Bot, with a key made new at each start |
-| `/dashboard`, `/docs`, `/forms`, `/appeal`, `/verify`, `/api/...`, `/assets/...` | Bot, through the backend |
+| `/dashboard`, `/docs`, `/api/...`, `/assets/...` | Bot, through the backend |
 
 The website leads to the Discord server and the dashboard. The app leads to the website and the Discord server, and to the dashboard for staff. The dashboard leads back to the website.
 

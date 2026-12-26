@@ -45,7 +45,7 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
   });
 
   app.get('/api/v1/auth/login', { preHandler: [loginLimiter] }, async (req, reply) => {
-    const { mode, redirect } = req.query as { mode?: string; redirect?: string };
+    const { redirect } = req.query as { redirect?: string };
     if (!env.discordClientId) {
       return reply.redirect('/dashboard?authError=login_not_configured');
     }
@@ -61,12 +61,11 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
       maxAge: 600,
     });
 
-    const scope = mode === 'appeal' ? 'identify guilds.join' : 'identify';
     const url = new URL('https://discord.com/oauth2/authorize');
     url.searchParams.set('client_id', env.discordClientId);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('redirect_uri', env.discordRedirectUri);
-    url.searchParams.set('scope', scope);
+    url.searchParams.set('scope', 'identify');
     url.searchParams.set('state', state);
     return reply.redirect(url.toString());
   });
