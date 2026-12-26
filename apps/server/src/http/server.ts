@@ -23,8 +23,6 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const app = Fastify({ trustProxy: true, bodyLimit: 64 * 1024, logger: false, forceCloseConnections: true });
   const admin = new Admin(backend);
   const signInLimit = new Limiter(30, 30);
-  /** Per player, since every one of these asks Roblox something. */
-  const profileLimit = new Limiter(12, 12);
   const requestLimit = new Limiter(80, 300);
   /** Everyone together, for a flood that keeps changing its address or token. */
   const totalLimit = new Limiter(1_000, 12_000);
@@ -127,26 +125,19 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     if (doc) backend.linked(doc);
     return result;
   });
-  app.post('/v1/auth/profile/begin', async (request) => {
+  app.post('/v1/auth/code/begin', async (request) => {
     const doc = await signedIn(request);
     if (doc.roblox) throw new UserError('already_linked', 'Your Roblox account is already linked.');
-    if (!profileLimit.allow(doc._id)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
-    const { username, fresh } = z
-      .object({ username: z.string().trim().min(3).max(20), fresh: z.boolean().default(false) })
-      .parse(request.body);
-    return backend.profileCodes.begin(doc._id, username, fresh);
+    const { username } = z.object({ username: z.string().trim().min(3).max(20) }).parse(request.body);
+    return backend.linkCodes.begin(doc._id, username);
   });
-  app.post('/v1/auth/profile/finish', async (request) => {
+  app.post('/v1/auth/code/finish', async (request) => {
     const doc = await signedIn(request);
     if (doc.roblox) return { me: backend.people.me(doc) };
-    if (!profileLimit.allow(doc._id)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
-    const linked = await backend.auth.link(doc._id, await backend.profileCodes.finish(doc._id));
+    const { code } = z.object({ code: z.string().max(80) }).parse(request.body);
+    const linked = await backend.auth.link(doc._id, await backend.auth.named(backend.linkCodes.finish(doc._id, code)));
     backend.linked(linked);
     return { me: backend.people.me(linked) };
-  });
-  // Apps up to 0.1.8 still ask for a message inside the game, which Roblox hides from the player.
-  app.post('/v1/auth/code/begin', async () => {
-    throw new UserError('old_app', 'This version cannot link Roblox any more. Restart HARDPVP to update it, then link again.', 410);
   });
   app.post('/v1/auth/out', async (request) => {
     await backend.auth.signOut(tokenOf(request));

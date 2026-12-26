@@ -314,9 +314,10 @@ export class Auth {
     return { id: String(found.id), username: found.name, displayName: found.displayName || found.name };
   }
 
-  /** The About text on a Roblox profile. */
-  async robloxAbout(robloxId: string): Promise<string> {
-    return z.object({ description: z.string().nullish() }).parse(await this.#json(`https://users.roblox.com/v1/users/${robloxId}`)).description ?? '';
+  /** Adds the name shown next to the username. It is a nicety, so linking works without it. */
+  async named(roblox: { id: string; username: string }): Promise<RobloxAccount> {
+    const found = await this.findRoblox(roblox.username).catch(() => null);
+    return found?.id === roblox.id ? found : { ...roblox, displayName: roblox.username };
   }
 
   async #body(robloxId: string): Promise<string> {

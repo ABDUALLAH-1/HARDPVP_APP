@@ -264,9 +264,7 @@ export class Admin {
     },
     linkRoblox: async ({ robloxId: id, number }) => {
       const player = this.#inGame(id);
-      // The name shown next to the username is a nicety, so linking works without it.
-      const found = await this.#b.auth.findRoblox(player.name).catch(() => null);
-      return this.#link(number, found?.id === player.id ? found : { id: player.id, username: player.name, displayName: player.name });
+      return this.#link(number, await this.#b.auth.named({ id: player.id, username: player.name }));
     },
     linkByName: async ({ username, number }) => this.#link(number, await this.#b.auth.findRoblox(username)),
     unlinkRoblox: async ({ playerId }) => {

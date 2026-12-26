@@ -22,9 +22,9 @@ import { Auth } from './services/auth.ts';
 import { UserError } from './services/errors.ts';
 import { Friends } from './services/friends.ts';
 import { Gate } from './services/gate.ts';
+import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
-import { ProfileCodes } from './services/profile-codes.ts';
 import { Results } from './services/results.ts';
 import { Roster } from './services/roster.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
@@ -60,7 +60,7 @@ export class Backend {
   readonly commands: CommandQueue;
   readonly director: Director;
   readonly gate: Gate;
-  readonly profileCodes: ProfileCodes;
+  readonly linkCodes: LinkCodes;
   readonly poller: Poller | null;
   readonly alerts: Alert[] = [];
   readonly log: (message: string, detail?: unknown) => void;
@@ -143,10 +143,11 @@ export class Backend {
       onMatchKill: (kill, match) => this.#feed(kill, match),
       onAlert: (text, match) => this.alert(text, match?.id ?? null),
     });
-    this.profileCodes = new ProfileCodes({
+    this.linkCodes = new LinkCodes({
       now,
-      find: (username) => this.auth.findRoblox(username),
-      about: (robloxId) => this.auth.robloxAbout(robloxId),
+      commands: this.commands,
+      players: () => (this.poller?.latest && this.poller.silentFor(now()) < 60_000 ? this.poller.latest.players : null),
+      refresh: () => this.#freshSnapshot(),
       isTaken: async (robloxId) => (await this.store.players.countDocuments({ 'roblox.id': robloxId }, { limit: 1 })) > 0,
     });
     this.gate = new Gate({
@@ -157,7 +158,7 @@ export class Backend {
       isStaff: (robloxId) => this.people.roleOfRoblox(robloxId) !== 'player',
       hasApp: (robloxId) => {
         const doc = this.people.cachedByRoblox(robloxId);
-        return !!doc && this.sockets.hasOverlay(doc._id);
+        return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
       },
       findBanned: async (robloxIds) => {
         const docs = await this.store.players
@@ -246,6 +247,14 @@ export class Backend {
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
+  }
+
+  async #freshSnapshot(): Promise<void> {
+    const asked = this.now();
+    this.poller?.hurry();
+    while (this.now() - asked < 6_000 && (this.poller?.latest?.requestedAt ?? 0) < asked) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   }
 
   pollRate(): RateWindow | null {

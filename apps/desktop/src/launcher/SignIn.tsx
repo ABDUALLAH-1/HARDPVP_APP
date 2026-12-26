@@ -97,15 +97,15 @@ export function SignIn() {
 
 /**
  * Two ways to prove which Roblox account is yours: signing in to Roblox, once that has been set up,
- * or putting a few words on your profile, which needs nothing but the profile itself.
+ * or a code sent to that account inside the game.
  */
 export function LinkRoblox() {
   const roblox = useBrowserSignIn('roblox');
   const [other, setOther] = useState(false);
   const { data, error } = useLoad('providers', () => insist(() => api.get<{ providers: { roblox: boolean } }>('/v1/info')));
   if (!data && !error) return <p className="soft">Loading</p>;
-  if (!data?.providers.roblox) return <LinkByProfile />;
-  if (other) return <LinkByProfile back={() => setOther(false)} />;
+  if (!data?.providers.roblox) return <LinkWithCode />;
+  if (other) return <LinkWithCode back={() => setOther(false)} />;
   return (
     <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start' }}>
       <p style={{ fontSize: '1.15rem', maxWidth: '30rem' }}>One step left: link the Roblox account you play with.</p>
@@ -130,61 +130,65 @@ export function LinkRoblox() {
   );
 }
 
-interface ProfileCode {
-  robloxId: string;
-  username: string;
-  words: string;
-}
-
-function LinkByProfile({ back }: { back?: () => void }) {
-  const me = useApp((s) => s.me);
+function LinkWithCode({ back }: { back?: () => void }) {
+  const { server, me } = useApp();
   const [username, setUsername] = useState('');
-  const [code, setCode] = useState<ProfileCode | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     await attempt(work());
     setBusy(false);
   };
-  const begin = (name: string, fresh = false) =>
-    run(async () => setCode(await insist(() => api.post<ProfileCode>('/v1/auth/profile/begin', { username: name, fresh }))));
-  const finish = () =>
-    run(async () => useApp.setState({ me: (await insist(() => api.post<{ me: Me }>('/v1/auth/profile/finish'))).me }));
+  const send = (name: string) =>
+    run(async () => {
+      const answer = await api.post<{ username: string }>('/v1/auth/code/begin', { username: name });
+      setCode('');
+      setSentTo(answer.username);
+    });
+  const finish = (typed: string) =>
+    run(async () => useApp.setState({ me: (await insist(() => api.post<{ me: Me }>('/v1/auth/code/finish', { code: typed }))).me }));
 
-  if (code) {
+  if (sentTo) {
     return (
-      <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start', maxWidth: '34rem' }}>
-        <p style={{ fontSize: '1.15rem' }}>Put these words on the Roblox profile of {code.username}.</p>
-        <div className="row profile-words">
-          <strong>{code.words}</strong>
-          <Quiet onClick={() => void attempt(navigator.clipboard.writeText(code.words), 'Words copied')}>Copy words</Quiet>
+      <form
+        className="stack"
+        style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && code.length === 4) void finish(code);
+        }}
+      >
+        <p style={{ fontSize: '1.15rem' }}>
+          Look at Roblox. {sentTo} gets a message that says <strong>YOUR CODE</strong> with 4 numbers. Type them here.
+        </p>
+        <div className="row" style={{ alignItems: 'end' }}>
+          <TextBox
+            label="Your code"
+            value={code}
+            maxLength={30}
+            autoFocus
+            onChange={(text) => {
+              const typed = text.replace(/\D/g, '').slice(0, 4);
+              setCode(typed);
+              if (!busy && typed.length === 4 && typed !== code) void finish(typed);
+            }}
+          />
+          <Action type="submit" disabled={busy || code.length < 4}>
+            {busy ? 'Checking' : 'Link account'}
+          </Action>
         </div>
-        <ol className="steps">
-          <li>
-            Open your profile and press the edit button.{' '}
-            <button
-              type="button"
-              className="link"
-              onClick={() => void attempt(platform.openUrl(`https://www.roblox.com/users/${code.robloxId}/profile`))}
-            >
-              Open my profile
-            </button>
-          </li>
-          <li>Paste the words in About and save. You can keep the text you already have.</li>
-          <li>Come back here and check. After that you can remove the words.</li>
-        </ol>
-        <Action disabled={busy} onClick={() => void finish()}>
-          {busy ? 'Checking' : 'Check my profile'}
-        </Action>
         <div className="row" style={{ gap: '1.6rem' }}>
-          <button type="button" className="link" disabled={busy} onClick={() => void begin(code.username, true)}>
-            Roblox hides the words? Get others
+          <button type="button" className="link" disabled={busy} onClick={() => void send(sentTo)}>
+            No message? Send a new code
           </button>
-          <button type="button" className="link" disabled={busy} onClick={() => setCode(null)}>
+          <button type="button" className="link" disabled={busy} onClick={() => setSentTo(null)}>
             Other account
           </button>
         </div>
-      </div>
+        <p className="soft">If Roblox shows #### instead of the numbers, ask the staff to link you.</p>
+      </form>
     );
   }
   const ready = !busy && username.trim().length >= 3;
@@ -194,16 +198,19 @@ function LinkByProfile({ back }: { back?: () => void }) {
       style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) void begin(username);
+        if (ready) void send(username);
       }}
     >
       <p style={{ fontSize: '1.15rem' }}>
-        {back ? 'Type your Roblox username. We give you four words to put on your profile for a moment.' : 'One step left: link the Roblox account you play with. We give you four words to put on your Roblox profile for a moment.'}
+        {back ? '' : 'One step left. '}Join our server with the Roblox account you want to link, then we send it a code inside the game.
       </p>
+      <Quiet disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
+        Join server
+      </Quiet>
       <div className="row" style={{ alignItems: 'end' }}>
         <TextBox label="Your Roblox username" value={username} maxLength={20} onChange={setUsername} />
         <Action type="submit" disabled={!ready}>
-          {busy ? 'Looking' : 'Get my words'}
+          {busy ? 'Sending' : 'Send code'}
         </Action>
       </div>
       {back && (
@@ -218,7 +225,7 @@ function LinkByProfile({ back }: { back?: () => void }) {
           disabled={!ready}
           onClick={() => void run(() => api.staff('linkByName', { username, number: me.number }))}
         >
-          Link without a check (owners only)
+          Link without a code (owners only)
         </button>
       )}
     </form>
