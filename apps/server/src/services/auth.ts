@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import type { Me } from '@hardpvp/shared';
 import { z } from 'zod';
 import type { Config } from '../config.ts';
-import { newPlayer, type PlayerDoc, type RobloxIdentity, type Store } from '../db/store.ts';
+import { newPlayer, type PlayerDoc, type Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 
@@ -12,6 +12,12 @@ const LOOKS_MS = 86_400_000;
 const LOOKS_RETRY_MS = 5 * 60_000;
 
 type Provider = 'discord' | 'roblox';
+/** A Roblox account somebody was proven to own, or that is about to be. */
+export interface RobloxAccount {
+  id: string;
+  username: string;
+  displayName: string;
+}
 interface Attempt {
   id: string;
   provider: Provider;
@@ -24,7 +30,7 @@ interface Attempt {
   verifier: string;
   startedAt: number;
   /** Filled in once the provider has answered. Useless without the code sent to the player's computer. */
-  outcome: { code: string; discord?: PlayerDoc['discord']; roblox?: RobloxIdentity } | null;
+  outcome: { code: string; discord?: PlayerDoc['discord']; roblox?: RobloxAccount } | null;
 }
 
 const discordUser = z.object({
@@ -202,7 +208,7 @@ export class Auth {
     };
   }
 
-  async #robloxIdentity(code: string, verifier: string): Promise<RobloxIdentity> {
+  async #robloxIdentity(code: string, verifier: string): Promise<RobloxAccount> {
     const c = this.#config;
     const access = await this.#exchange('https://apis.roblox.com/oauth/v1/token', {
       client_id: c.ROBLOX_CLIENT_ID!,
@@ -218,7 +224,6 @@ export class Auth {
       id: user.sub,
       username: user.preferred_username,
       displayName: user.name || user.preferred_username,
-      bodyUrl: await this.#body(user.sub),
     };
   }
 
@@ -249,8 +254,7 @@ export class Auth {
       await this.#store.players.insertOne(doc);
       return doc;
     }
-    const doc = await this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
-    return this.refreshLooks(doc);
+    return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
   }
 
   /** Brings the Discord name and picture and the Roblox avatar up to date, at most once a day. */
@@ -268,6 +272,8 @@ export class Auth {
       wantsDiscord ? this.#discord(`users/${discord.id}`, `Bot ${bot}`).catch(() => null) : null,
       wantsBody ? this.#body(roblox.id) : '',
     ]);
+    // Only what failed has to wait before it is asked for again.
+    if ((fresh || !wantsDiscord) && (bodyUrl || !wantsBody)) this.#asked.delete(doc._id);
     if (!fresh && !bodyUrl) return doc;
     // Someone may have unlinked or changed Roblox while we were waiting.
     const same = bodyUrl && (await this.#people.get(doc._id))?.roblox?.id === roblox?.id;
@@ -277,13 +283,15 @@ export class Auth {
     });
   }
 
-  async link(playerId: string, identity: RobloxIdentity): Promise<PlayerDoc> {
+  /** The avatar is left for `refreshLooks`, so nobody waits for a picture to be linked. */
+  async link(playerId: string, identity: RobloxAccount): Promise<PlayerDoc> {
     if (!/^[A-Za-z0-9_]{3,20}$/.test(identity.username)) {
       throw new UserError('roblox_name', 'ER:LC commands cannot reach that username, so this account cannot be used here.');
     }
     const now = this.#now();
+    this.#asked.delete(playerId);
     try {
-      return await this.#people.update(playerId, { $set: { roblox: { ...identity, linkedAt: now, avatarAt: now } } });
+      return await this.#people.update(playerId, { $set: { roblox: { ...identity, bodyUrl: '', linkedAt: now, avatarAt: now } } });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
         throw new UserError('roblox_taken', 'That Roblox account is already linked to another HARDPVP player.', 409);
@@ -292,9 +300,9 @@ export class Auth {
     }
   }
 
-  async findRoblox(username: string): Promise<{ id: string; username: string }> {
+  async findRoblox(username: string): Promise<RobloxAccount> {
     const found = z
-      .object({ data: z.array(z.object({ id: z.number(), name: z.string() })) })
+      .object({ data: z.array(z.object({ id: z.number(), name: z.string(), displayName: z.string().nullish() })) })
       .parse(
         await this.#json('https://users.roblox.com/v1/usernames/users', {
           method: 'POST',
@@ -303,17 +311,12 @@ export class Auth {
         }),
       ).data[0];
     if (!found) throw new UserError('roblox_missing', 'There is no Roblox account with that username.', 404);
-    return { id: String(found.id), username: found.name };
+    return { id: String(found.id), username: found.name, displayName: found.displayName || found.name };
   }
 
-  /** Links an account that was proven in another way than signing in to Roblox. */
-  async linkProven(playerId: string, roblox: { id: string; username: string }): Promise<Me> {
-    // The name shown next to the username is a nicety, so linking works without it.
-    const user = z
-      .object({ displayName: z.string().min(1) })
-      .safeParse(await this.#json(`https://users.roblox.com/v1/users/${roblox.id}`).catch(() => null));
-    const displayName = user.success ? user.data.displayName : roblox.username;
-    return this.#people.me(await this.link(playerId, { ...roblox, displayName, bodyUrl: await this.#body(roblox.id) }));
+  /** The About text on a Roblox profile. */
+  async robloxAbout(robloxId: string): Promise<string> {
+    return z.object({ description: z.string().nullish() }).parse(await this.#json(`https://users.roblox.com/v1/users/${robloxId}`)).description ?? '';
   }
 
   async #body(robloxId: string): Promise<string> {
@@ -335,7 +338,7 @@ export class Auth {
     if (!this.#config.DEV_LOGIN) throw new UserError('not_found', 'Not found', 404);
     let doc = await this.#signIn({ id: `dev-${input.robloxId}`, username: input.name, name: input.name, avatarUrl: '', checkedAt: this.#now() });
     if (!doc.roblox) {
-      doc = await this.link(doc._id, { id: input.robloxId, username: input.name, displayName: input.name, bodyUrl: '' });
+      doc = await this.link(doc._id, { id: input.robloxId, username: input.name, displayName: input.name });
     }
     return { token: await this.#newSession(doc._id), me: this.#people.me(doc) };
   }

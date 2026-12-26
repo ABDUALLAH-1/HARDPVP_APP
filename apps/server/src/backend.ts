@@ -22,9 +22,9 @@ import { Auth } from './services/auth.ts';
 import { UserError } from './services/errors.ts';
 import { Friends } from './services/friends.ts';
 import { Gate } from './services/gate.ts';
-import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
+import { ProfileCodes } from './services/profile-codes.ts';
 import { Results } from './services/results.ts';
 import { Roster } from './services/roster.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
@@ -60,7 +60,7 @@ export class Backend {
   readonly commands: CommandQueue;
   readonly director: Director;
   readonly gate: Gate;
-  readonly linkCodes: LinkCodes;
+  readonly profileCodes: ProfileCodes;
   readonly poller: Poller | null;
   readonly alerts: Alert[] = [];
   readonly log: (message: string, detail?: unknown) => void;
@@ -143,11 +143,10 @@ export class Backend {
       onMatchKill: (kill, match) => this.#feed(kill, match),
       onAlert: (text, match) => this.alert(text, match?.id ?? null),
     });
-    this.linkCodes = new LinkCodes({
+    this.profileCodes = new ProfileCodes({
       now,
-      commands: this.commands,
-      players: () => (this.poller?.latest && this.poller.silentFor(now()) < 60_000 ? this.poller.latest.players : null),
-      refresh: () => this.#freshSnapshot(),
+      find: (username) => this.auth.findRoblox(username),
+      about: (robloxId) => this.auth.robloxAbout(robloxId),
       isTaken: async (robloxId) => (await this.store.players.countDocuments({ 'roblox.id': robloxId }, { limit: 1 })) > 0,
     });
     this.gate = new Gate({
@@ -158,7 +157,7 @@ export class Backend {
       isStaff: (robloxId) => this.people.roleOfRoblox(robloxId) !== 'player',
       hasApp: (robloxId) => {
         const doc = this.people.cachedByRoblox(robloxId);
-        return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
+        return !!doc && this.sockets.hasOverlay(doc._id);
       },
       findBanned: async (robloxIds) => {
         const docs = await this.store.players
@@ -247,14 +246,6 @@ export class Backend {
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
-  }
-
-  async #freshSnapshot(): Promise<void> {
-    const asked = this.now();
-    this.poller?.hurry();
-    while (this.now() - asked < 6_000 && (this.poller?.latest?.requestedAt ?? 0) < asked) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
   }
 
   pollRate(): RateWindow | null {
@@ -403,6 +394,11 @@ export class Backend {
   /** Fetches new pictures in the background. Whoever looks next sees them. */
   freshen(doc: PlayerDoc): void {
     this.#later(this.auth.refreshLooks(doc).then((fresh) => fresh !== doc && this.sendMe(doc._id)));
+  }
+  /** Tells the player's windows about an account that was linked just now, and fetches its avatar. */
+  linked(doc: PlayerDoc): void {
+    this.sendMe(doc._id);
+    this.freshen(doc);
   }
   sendMe(playerId: string): void {
     const doc = this.people.cached(playerId);

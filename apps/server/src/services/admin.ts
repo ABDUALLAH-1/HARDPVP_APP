@@ -21,6 +21,7 @@ import type { Backend } from '../backend.ts';
 import type { PlayerDoc } from '../db/store.ts';
 import { PRIORITY } from '../erlc/command-queue.ts';
 import * as commands from '../erlc/commands.ts';
+import type { RobloxAccount } from './auth.ts';
 import { UserError } from './errors.ts';
 import { runTeleportCheck } from './teleport-check.ts';
 
@@ -263,7 +264,9 @@ export class Admin {
     },
     linkRoblox: async ({ robloxId: id, number }) => {
       const player = this.#inGame(id);
-      return this.#link(number, { id: player.id, username: player.name });
+      // The name shown next to the username is a nicety, so linking works without it.
+      const found = await this.#b.auth.findRoblox(player.name).catch(() => null);
+      return this.#link(number, found?.id === player.id ? found : { id: player.id, username: player.name, displayName: player.name });
     },
     linkByName: async ({ username, number }) => this.#link(number, await this.#b.auth.findRoblox(username)),
     unlinkRoblox: async ({ playerId }) => {
@@ -341,12 +344,11 @@ export class Admin {
     return rows.map(({ _id, at, ...rest }) => ({ id: _id, at: at.getTime(), ...rest }));
   }
 
-  async #link(number: number, roblox: { id: string; username: string }): Promise<Outcome> {
+  async #link(number: number, roblox: RobloxAccount): Promise<Outcome> {
     const doc = await this.#b.store.players.findOne({ number });
     if (!doc) throw new UserError('no_player', `There is no HARDPVP player with ID ${number}.`, 404);
     if (doc.roblox) throw new UserError('already_linked', `ID ${number} is already linked to ${doc.roblox.username}.`, 409);
-    await this.#b.auth.linkProven(doc._id, roblox);
-    this.#b.sendMe(doc._id);
+    this.#b.linked(await this.#b.auth.link(doc._id, roblox));
     return { detail: `${roblox.username} to ID ${number}` };
   }
   #name(doc: PlayerDoc): string {

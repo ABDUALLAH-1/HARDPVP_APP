@@ -209,7 +209,7 @@ describe('reviewing a suggestion', () => {
   let updates: Array<Record<string, any>>;
   let extra: Array<Record<string, any>>;
 
-  async function review(act: object, reason = '', sug: object = {}) {
+  async function review(act: object, reason = '', sug: object = {}, wasV2 = false) {
     updates = [];
     extra = [];
     store.doc = {
@@ -233,7 +233,7 @@ describe('reviewing a suggestion', () => {
       {
         guild: g,
         user: { id: 'boss', username: 'boss' },
-        message: { reply: async (p: Record<string, unknown>) => void extra.push(p) },
+        message: { flags: { has: () => wasV2 }, reply: async (p: Record<string, unknown>) => void extra.push(p) },
         update: async (p: Record<string, unknown>) => void updates.push(p),
       } as never,
       store.doc,
@@ -272,11 +272,17 @@ describe('reviewing a suggestion', () => {
 
   it('a Components V2 message keeps its content and shows the result', async () => {
     const v2 = { mode: 'components_v2', componentsV2: [{ type: 'text_display', content: 'Idea: {suggestion}' }] };
-    await review({}, '', { newSuggestionMessage: v2 });
+    await review({}, '', { newSuggestionMessage: v2 }, true);
     expect(updates[0]!.content).toBeUndefined();
     const json = JSON.stringify(updates[0]!.components);
     expect(json).toContain('Idea: Music night');
     expect(json).toContain('Approved');
+  });
+
+  it('clears the old text and embeds when an ordinary message becomes a Components V2 one', async () => {
+    const message = { mode: 'components_v2', componentsV2: [{ type: 'text_display', content: 'Done' }] };
+    await review({ messageMode: 'edit_original', message });
+    expect(updates[0]).toMatchObject({ flags: MessageFlags.IsComponentsV2, content: null, embeds: [] });
   });
 
   it('moves the card to the chosen board column', async () => {

@@ -1549,6 +1549,23 @@ html[data-surface='launcher'] .notices {
   grid-template-rows: 1fr auto auto;
   gap: 1.6rem;
 }
+.profile-words {
+  gap: 1.2rem;
+  user-select: text;
+}
+.profile-words strong {
+  font-size: 1.35rem;
+  letter-spacing: .01em;
+}
+.steps {
+  display: grid;
+  gap: .55rem;
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+.steps li::marker {
+  font-weight: 700;
+}
 .hero .wordmark {
   width: min(33rem, 100%);
   align-self: center;

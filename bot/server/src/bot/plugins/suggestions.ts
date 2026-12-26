@@ -358,7 +358,9 @@ export async function reviewSuggestion(
       );
   const updated = withRows(original, action.removeButtonsAfter ? [] : suggestionRows(config, doc));
   // Fields left out of an edit keep their old value, so what the new message lacks is cleared explicitly.
-  const cleared = isV2(updated) ? {} : { content: updated.content ?? null, embeds: updated.embeds ?? [] };
+  // Discord also refuses the new layout next to old text or embeds.
+  const wasV2 = Boolean(interaction.message.flags?.has(MessageFlags.IsComponentsV2));
+  const cleared = wasV2 ? {} : { content: updated.content ?? null, embeds: updated.embeds ?? [] };
   await interaction
     .update({ ...updated, ...cleared, allowedMentions: { parse: [] } } as never)
     .catch((err) => console.error('[RockHard Bot] Could not update a suggestion message:', err));

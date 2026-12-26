@@ -19,6 +19,8 @@ describe.skipIf(!uri)('the whole backend', () => {
   let app: FastifyInstance;
   let base = '';
   const logged: string[] = [];
+  /** The About text of CodePlayer. */
+  let about = '';
   const people = new Map<string, TestPlayer>();
 
   /** Discord and Roblox, as far as signing in needs them. */
@@ -35,9 +37,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     if (url.pathname === '/oauth/v1/userinfo') return answer({ sub: '9001', preferred_username: 'NourRblx', name: 'Nour' });
     if (url.pathname === '/v1/usernames/users') {
       const [name] = (JSON.parse(String(init?.body)) as { usernames: string[] }).usernames;
-      return answer({ data: name === 'FarAway' ? [{ id: 9003, name: 'FarAway' }] : [] });
+      const known = [{ id: 9002, name: 'CodePlayer', displayName: 'Coded' }, { id: 9003, name: 'FarAway' }];
+      return answer({ data: known.filter((k) => k.name.toLowerCase() === name!.toLowerCase()) });
     }
-    if (url.pathname === '/v1/users/9002') return answer({ displayName: 'Coded', description: '' });
+    if (url.pathname === '/v1/users/9002') return answer({ displayName: 'Coded', description: about });
     if (url.hostname === 'thumbnails.roblox.com') return answer({ data: [{ imageUrl: 'https://tr.rbxcdn.com/a.png' }] });
     return new Response('', { status: 404 });
   };
@@ -138,10 +141,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect((await attempt.claim(randomBytes(32).toString('base64url'))).status).toBe(403);
   });
 
-  it('links Roblox with a code sent inside the game', async () => {
+  it('links Roblox with words on its profile', async () => {
     await backend.store.players.updateOne({ 'discord.id': '777' }, { $set: { roblox: null } });
     const { body } = await (await signIn('discord')).claim();
-    const call = async (path: string, data: unknown) => {
+    const call = async (path: string, data: unknown = {}) => {
       const response = await fetch(base + path, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${body.token}` },
@@ -149,18 +152,26 @@ describe.skipIf(!uri)('the whole backend', () => {
       });
       return { status: response.status, body: (await response.json()) as any };
     };
-    expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).body.code).toBe('not_in_server');
-    world.join('9002', 'CodePlayer');
+    expect((await call('/v1/auth/profile/begin', { username: 'NoSuchOne' })).body.code).toBe('roblox_missing');
     // Spelled differently, and still the right player.
-    expect((await call('/v1/auth/code/begin', { username: 'codeplayer' })).body).toEqual({ username: 'CodePlayer' });
-    const message = world.messages.get('CodePlayer')!.at(-1)!;
-    const code = /^TRY HARD #([A-Z]+ [A-Z]+) /.exec(message)![1]!;
-    expect((await call('/v1/auth/code/finish', { code: 'WRONG WORDS' })).body.code).toBe('code_wrong');
-    expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).status).toBe(429);
-    const done = await call('/v1/auth/code/finish', { code: `try hard #${code.toLowerCase()}` });
+    const begun = await call('/v1/auth/profile/begin', { username: 'codeplayer' });
+    expect(begun.body).toMatchObject({ robloxId: '9002', username: 'CodePlayer' });
+    expect((await call('/v1/auth/profile/finish')).body.code).toBe('code_missing');
+    about = `Hi! ${begun.body.words}`;
+    const done = await call('/v1/auth/profile/finish');
     expect(done.body.me.roblox).toMatchObject({ id: '9002', username: 'CodePlayer', displayName: 'Coded' });
-    expect((await call('/v1/auth/code/finish', { code })).status).toBe(400);
-    world.leave('9002');
+    // Pressed twice, or pressed again because the first answer got lost.
+    expect((await call('/v1/auth/profile/finish')).body.me.roblox.id).toBe('9002');
+    // The avatar follows by itself.
+    await expect.poll(async () => (await backend.store.players.findOne({ _id: body.me.id }))?.roblox?.bodyUrl).toBe('https://tr.rbxcdn.com/a.png');
+    // An app that has not been updated yet is told what to do.
+    expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).body.code).toBe('old_app');
+  });
+
+  it('does not sign out an app that is slow to say who it is', async () => {
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/ws`);
+    const code = await new Promise((resolve) => ws.addEventListener('close', (event) => resolve(event.code)));
+    expect(code).toBe(4000);
   });
 
   it('takes staff roles from the game server and guards staff actions', async () => {
