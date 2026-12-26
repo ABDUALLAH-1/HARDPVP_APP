@@ -11,7 +11,7 @@ import type { StaffProps } from './Staff.tsx';
 const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200 };
 
 export function Maps(props: StaffProps) {
-  const list = useLoad('arenas', () => api.get<{ arenas: Arena[] }>('/v1/admin/arenas'));
+  const list = useLoad('arenas', () => api.get<{ arenas: Arena[] }>('/v1/admin/see/arenas'));
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
     return (
@@ -99,7 +99,7 @@ function Editor({ start, act, data, onDone }: { start: { id: string | null; aren
     });
   const capture = async (team: 0 | 1, index: number) => {
     await attempt(
-      api.get<{ position: Position }>(`/v1/admin/capture/${who}`).then(({ position }) => setSpawn(team, index, position)),
+      api.get<{ position: Position }>(`/v1/admin/see/capture?robloxId=${who}`).then(({ position }) => setSpawn(team, index, position)),
       'Position saved in this form',
     );
   };

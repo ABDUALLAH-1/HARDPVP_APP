@@ -68,7 +68,7 @@ export function SetupCheck({ data, act }: StaffProps) {
   const [first, setFirst] = useState<string | null>(mine);
   const [second, setSecond] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const last = useLoad('check', () => api.get<{ lastCheck: TeleportCheckResult | null }>('/v1/admin/arenas'));
+  const last = useLoad('check', () => api.get<{ lastCheck: TeleportCheckResult | null }>('/v1/admin/see/arenas'));
   const [result, setResult] = useState<TeleportCheckResult | null>(null);
   const shown = result ?? last.data?.lastCheck ?? null;
   const people = data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }));
@@ -133,9 +133,9 @@ export function SetupCheck({ data, act }: StaffProps) {
 const inputTime = (at: number): string => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function EventsEditor({ act }: StaffProps) {
-  const list = useLoad('events', () => api.get<{ events: CommunityEvent[] }>('/v1/admin/events'));
+  const list = useLoad('events', () => api.get<{ events: CommunityEvent[] }>('/v1/admin/see/events'));
   const [editing, setEditing] = useState<{ id: string | null; event: EventInput } | null>(null);
-  const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + 86_400_000, published: false });
+  const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + 86_400_000, published: false, signUp: false, maxTeams: 16, prize: '' });
   if (editing) {
     const { id, event } = editing;
     const change = (part: Partial<EventInput>) => setEditing({ id, event: { ...event, ...part } });
@@ -216,7 +216,7 @@ const ACTIONS: Record<string, string> = {
 };
 
 export function Log() {
-  const { data } = useLoad('audit', () => api.get<{ rows: AuditRow[] }>('/v1/admin/audit'), 10_000);
+  const { data } = useLoad('audit', () => api.get<{ rows: AuditRow[] }>('/v1/admin/see/audit'), 10_000);
   if (data?.rows.length === 0) return <Empty title="Nothing has been done yet" />;
   return (
     <div className="list">

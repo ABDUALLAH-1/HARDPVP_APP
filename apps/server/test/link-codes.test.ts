@@ -18,6 +18,7 @@ function setup(send: (command: string) => Promise<string> = async () => 'Success
     players: () => here,
     refresh: async () => void here.push(...late.splice(0)),
     isTaken: async (id) => taken.has(id),
+    chat: () => false,
     wait: () => clock.run(100, () => commands.tick()),
   });
   const code = () => / (\d{4})$/.exec(sent.at(-1)!)![1]!;

@@ -32,7 +32,7 @@ export default function Staff() {
   const role = useApp((s) => s.me?.role) ?? 'player';
   const dashboard = useApp((s) => s.links?.dashboard);
   const [tab, setTab] = useState<Tab>('live');
-  const { data, error, reload } = useLoad('overview', () => api.get<AdminOverview>('/v1/admin/overview'), 1_500);
+  const { data, error, reload } = useLoad('overview', () => api.get<AdminOverview>('/v1/admin/see/overview'), 1_500);
   const can = (needed: Role) => roleAtLeast(role, needed);
   const act: StaffProps['act'] = async (action, body, done) => {
     const ok = await attempt(api.staff(action, body), done);

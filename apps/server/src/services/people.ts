@@ -4,8 +4,13 @@ import {
   HARDINET_SLOTS,
   LADDERS,
   PLACEMENT_MATCHES,
+  ladderOf,
+  badgesOf,
+  missionsOf,
   rankOf,
   roleAtLeast,
+  weekEnds,
+  weekOf,
   type Board,
   type Ladder,
   type LadderStats,
@@ -13,8 +18,10 @@ import {
   type LeaderboardRow,
   type MatchSummary,
   type Me,
+  type MissionsPage,
   type PlayerCard,
   type PlayerProfile,
+  type PlayerTrends,
   type PresenceState,
   type Rank,
   type Role,
@@ -52,6 +59,8 @@ export class People {
   revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
+  /** Set by the backend, which knows the Clans. */
+  clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
 
   constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
     this.#store = store;
@@ -90,6 +99,10 @@ export class People {
     const doc = await this.get(id);
     if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
     return doc;
+  }
+  async byDiscord(discordId: string): Promise<PlayerDoc | null> {
+    for (const doc of this.#cache.values()) if (doc.discord.id === discordId) return doc;
+    return this.#store.players.findOne({ 'discord.id': discordId });
   }
   async many(ids: readonly string[]): Promise<Map<string, PlayerDoc>> {
     const found = new Map<string, PlayerDoc>();
@@ -150,6 +163,7 @@ export class People {
       avatarUrl: doc.discord.avatarUrl,
       bodyUrl: doc.roblox?.bodyUrl ?? '',
       ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
+      clan: this.clanOf(doc._id)?.tag ?? null,
     };
   }
 
@@ -210,9 +224,64 @@ export class People {
       },
       stats: doc.stats,
       relation,
+      badges: badgesOf({ stats: doc.stats, ladders: doc.ladders, weeksDone: doc.weeksDone ?? 0, titles: doc.titles ?? 0 }),
+      clanId: this.clanOf(doc._id)?.id ?? null,
       bannedUntil: this.isBanned(doc) ? (doc.ban!.until ?? Number.MAX_SAFE_INTEGER) : null,
       discord:
         viewerId === doc._id || this.seesDiscord(viewer) ? { id: doc.discord.id, username: doc.discord.username } : null,
+    };
+  }
+
+  missions(doc: PlayerDoc): MissionsPage {
+    const week = weekOf(this.#now());
+    const counts = doc.weekly?.week === week ? doc.weekly.counts : null;
+    return {
+      missions: missionsOf(week).map((m) => ({ ...m, done: Math.min(m.goal, counts?.[m.counts] ?? 0) })),
+      endsAt: weekEnds(week),
+      weeksDone: doc.weeksDone ?? 0,
+    };
+  }
+
+  /** From the last Matches rather than all of them, so a long history never makes a profile slow. */
+  async trends(doc: PlayerDoc, viewerId: string): Promise<PlayerTrends> {
+    const { matches } = this.#store;
+    const [recent, shared] = await Promise.all([
+      matches.find({ 'players.id': doc._id, winner: { $ne: null } }).sort({ endedAt: -1 }).limit(300).toArray(),
+      viewerId === doc._id
+        ? []
+        : matches
+            .find({ 'players.id': { $all: [doc._id, viewerId] }, winner: { $ne: null } })
+            .sort({ endedAt: -1 })
+            .limit(300)
+            .toArray(),
+    ]);
+    const bars: PlayerTrends['bars'] = { solo: [], team: [] };
+    // Older Matches only say how the bars changed, so those are worked out backwards from today.
+    const held = { solo: doc.ladders.solo.bars, team: doc.ladders.team.bars };
+    const arenas = new Map<string, { name: string; played: number; wins: number }>();
+    for (const match of recent) {
+      const own = match.players.find((p) => p.id === doc._id)!;
+      const ladder = ladderOf(match.mode);
+      if (own.bars !== null && bars[ladder].length < 30) {
+        const after = own.after ?? held[ladder];
+        bars[ladder].unshift({ at: match.endedAt, bars: after });
+        held[ladder] = after - own.bars;
+      }
+      const place = match.arenaId ?? match.arenaName;
+      const arena = arenas.get(place) ?? { name: match.arenaName, played: 0, wins: 0 };
+      arena.played += 1;
+      if (match.winner === own.team && !own.forfeited) arena.wins += 1;
+      arenas.set(place, arena);
+    }
+    const against = shared.flatMap((match) => {
+      const me = match.players.find((p) => p.id === viewerId)!;
+      return me.team === match.players.find((p) => p.id === doc._id)!.team ? [] : [{ won: match.winner === me.team, at: match.endedAt }];
+    });
+    const wins = against.filter((m) => m.won).length;
+    return {
+      bars,
+      arenas: [...arenas.values()].sort((a, b) => b.wins / b.played - a.wins / a.played || b.played - a.played).slice(0, 5),
+      versus: against[0] ? { played: against.length, wins, losses: against.length - wins, lastAt: against[0].at } : null,
     };
   }
 
@@ -335,6 +404,7 @@ export class People {
         id: doc._id,
         mode: doc.mode,
         ranked: doc.ranked,
+        friendly: doc.friendly ?? false,
         arenaName: doc.arenaName,
         endedAt: doc.endedAt,
         durationMs: doc.endedAt - doc.startedAt,

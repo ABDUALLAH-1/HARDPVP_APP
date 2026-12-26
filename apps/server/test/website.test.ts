@@ -7,7 +7,7 @@ import type { Contact } from '../src/http/website/legal.ts';
 import { deleteDataPage, legalPage, privacyPage, termsPage } from '../src/http/website/legal.ts';
 import { homePage } from '../src/http/website/home.ts';
 
-const links: Links = { website: 'https://hardpvp.example', discord: 'https://discord.gg/x?a=1&b=2', dashboard: null };
+const links: Links = { website: 'https://hardpvp.example', discord: 'https://discord.gg/x?a=1&b=2', dashboard: null, chat: false };
 const noDiscord: Links = { ...links, discord: null };
 const online: GameServerStatus = {
   state: 'online',

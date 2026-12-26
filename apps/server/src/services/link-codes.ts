@@ -12,14 +12,25 @@ export interface LinkCodesDeps {
   /** Asks ER:LC again and resolves once it has answered, or after a few seconds. */
   refresh: () => Promise<void>;
   isTaken: (robloxId: string) => Promise<boolean>;
+  /** Whether ER:LC passes on what players type after a semicolon. */
+  chat: () => boolean;
   wait?: (ms: number) => Promise<void>;
 }
 
 interface Pending {
   roblox: { id: string; username: string };
   code: string;
+  /** Another code, which the player types in the game. It must not be the one that was sent there. */
+  chatCode: string;
   sentAt: number;
   tries: number;
+}
+
+export interface LinkStart {
+  username: string;
+  /** What to type in the game instead of reading the message. null while ER:LC does not pass that on. */
+  chat: string | null;
+  delivered: boolean;
 }
 
 const VALID_MS = 10 * 60_000;
@@ -57,7 +68,7 @@ export class LinkCodes {
     return [...this.#pending.values()].some((p) => p.roblox.id === robloxId && now - p.sentAt < VALID_MS);
   }
 
-  async begin(playerId: string, username: string): Promise<{ username: string }> {
+  async begin(playerId: string, username: string): Promise<LinkStart> {
     const { commands, players, refresh, isTaken } = this.#deps;
     const wanted = username.trim().toLowerCase();
     const find = () => players()?.find((p) => p.name.toLowerCase() === wanted);
@@ -82,6 +93,8 @@ export class LinkCodes {
     }
 
     const code = String(randomInt(1_000, 10_000));
+    let chatCode = code;
+    while (chatCode === code) chatCode = String(randomInt(1_000, 10_000));
     const [job] = commands.add({
       command: privateMessage(target.name, messageWith(code)),
       label: `Link code for ${target.name}`,
@@ -89,16 +102,31 @@ export class LinkCodes {
       retryable: false,
     });
     this.#sentTo.set(target.id, [...recent, now]);
-    this.#pending.set(playerId, { roblox: { id: target.id, username: target.name }, code, sentAt: now, tries: 0 });
+    this.#pending.set(playerId, { roblox: { id: target.id, username: target.name }, code, chatCode, sentAt: now, tries: 0 });
 
     const wait = this.#deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const until = now + ANSWER_MS;
     while ((job!.state === 'waiting' || job!.state === 'sending') && this.#deps.now() < until) await wait(100);
+    const chat = this.#deps.chat() ? `;link ${chatCode}` : null;
     if (job!.state === 'failed') {
+      if (chat) return { username: target.name, chat, delivered: false };
       this.#pending.delete(playerId);
       throw new UserError('not_delivered', `ER:LC did not deliver the message: ${job!.detail}. Ask the staff to link you.`, 502);
     }
-    return { username: target.name };
+    return { username: target.name, chat, delivered: true };
+  }
+
+  /** The other way round: the code was typed in the game. Only the account it was made for can use it. */
+  typed(roblox: { id: string }, typed: string): { playerId: string; roblox: { id: string; username: string } } {
+    const mine = [...this.#pending].filter(([, p]) => p.roblox.id === roblox.id && this.#deps.now() - p.sentAt <= VALID_MS);
+    if (mine.length === 0) throw new UserError('code_gone', 'Start linking in the HARDPVP app first.');
+    const found = mine.find(([, p]) => p.chatCode === typed.replace(/\D/g, ''));
+    if (!found) {
+      for (const [playerId, pending] of mine) if (++pending.tries >= MAX_TRIES) this.#pending.delete(playerId);
+      throw new UserError('code_wrong', 'That is not the code. It is on the screen of the HARDPVP app.');
+    }
+    this.#pending.delete(found[0]);
+    return { playerId: found[0], roblox: found[1].roblox };
   }
 
   /** Returns the account that was proven, or explains what is wrong with the code. */

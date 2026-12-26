@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import type { Mode, TeamIndex } from './modes.ts';
+import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState, Role } from './protocol.ts';
+
+/** What staff keep about a Player, and what Players ask of staff. */
+
+export interface StaffName {
+  id: string;
+  name: string;
+}
+
+export interface Warning {
+  id: string;
+  at: number;
+  by: StaffName;
+  reason: string;
+  points: number;
+  /** Taken back by staff, or already paid for with a Game Ban. Neither counts any more. */
+  state: 'counts' | 'expired' | 'removed' | 'paid';
+}
+export interface StaffNote {
+  id: string;
+  at: number;
+  by: StaffName;
+  text: string;
+}
+export interface BanRecord {
+  id: string;
+  at: number;
+  until: number | null;
+  reason: string;
+  by: string;
+  lifted: { at: number; by: string } | null;
+}
+
+export const REPORT_KINDS = ['cheating', 'toxic', 'rules', 'trading', 'other'] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
+/** The Match a Report is about, as it was when the Report was made. */
+export interface ReportMatch {
+  id: string;
+  mode: Mode;
+  ranked: boolean;
+  arenaName: string;
+  endedAt: number;
+  score: [number, number];
+  winner: TeamIndex | null;
+  players: { id: string; name: string; team: TeamIndex; kills: number; deaths: number }[];
+}
+export interface Report {
+  id: string;
+  at: number;
+  /** `app` and `game` come from Players. `watch` is HARDPVP noticing something odd by itself. */
+  source: 'app' | 'game' | 'watch';
+  kind: ReportKind;
+  text: string;
+  from: StaffName | null;
+  about: StaffName[];
+  match: ReportMatch | null;
+  closed: { at: number; by: StaffName; outcome: 'acted' | 'nothing'; answer: string } | null;
+}
+export const reportInputSchema = z.object({
+  playerId: z.string().min(1).max(64),
+  matchId: z.string().min(1).max(64).nullable().default(null),
+  kind: z.enum(REPORT_KINDS),
+  text: z.string().trim().max(500).default(''),
+});
+
+export interface Appeal {
+  id: string;
+  at: number;
+  player: StaffName;
+  text: string;
+  ban: { reason: string; until: number | null; at: number };
+  closed: { at: number; by: string; accepted: boolean; answer: string } | null;
+}
+export const appealInputSchema = z.object({ text: z.string().trim().min(10).max(800) });
+
+/** What a Player may see about their own standing. */
+export interface OwnRecord {
+  warnings: Omit<Warning, 'by'>[];
+  points: number;
+  limit: number;
+  appeal: Appeal | null;
+}
+
+export interface PlayerFile {
+  profile: PlayerProfile;
+  robloxId: string | null;
+  lastSeenAt: number;
+  ban: { until: number | null; reason: string; by: string; at: number } | null;
+  cooldownUntil: number | null;
+  points: number;
+  limit: number;
+  warnings: Warning[];
+  notes: StaffNote[];
+  bans: BanRecord[];
+  reports: Report[];
+  appeals: Appeal[];
+  matches: MatchSummary[];
+  log: ServerLogRow[];
+}
+
+export interface StaffActivityRow {
+  player: PlayerCard;
+  role: Role;
+  presence: PresenceState;
+  lastSeenAt: number;
+  /** All of the last 30 days. */
+  actions: number;
+  reports: number;
+  warnings: number;
+  commands: number;
+}
+
+export const LOG_KINDS = ['join', 'leave', 'command', 'call'] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
+export interface ServerLogRow {
+  id: string;
+  at: number;
+  kind: LogKind;
+  player: { robloxId: string; name: string; playerId: string | null; number: number | null };
+  /** The command, or who answered the call. */
+  text: string;
+}
+
+/** Someone in the Game Server asked for a moderator. */
+export interface ModCall {
+  id: string;
+  at: number;
+  caller: { robloxId: string; name: string; playerId: string | null };
+  answeredBy: string | null;
+}
