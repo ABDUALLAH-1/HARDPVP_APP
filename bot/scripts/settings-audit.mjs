@@ -10,34 +10,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SETTING_TYPES = new Set([
   'GuildCoreSettings',
   'CommandOverrideConfig',
-  'AutomodConfig',
-  'AutomodFilterConfig',
-  'AutoPunishConfig',
-  'AutoPunishRule',
-  'AutoSlowmodeManagedChannel',
-  'ModerationConfig',
-  'LoggingConfig',
-  'LoggingEventConfig',
-  'PrivateChannelLogRule',
-  'ReportConfig',
-  'BanAppealConfig',
   'SecurityConfig',
-  'AntiNukeConfig',
-  'JoinVerificationConfig',
-  'TicketsConfig',
-  'TicketPanel',
-  'TicketType',
   'PlayersConfig',
   'RanksConfig',
-  'AutoPurgeRule',
 ]);
-
-/** Types that receive settings under another name; reading these counts as reading the setting. */
-const SAME_AS = {
-  AutomodFilterSettings: 'AutomodFilterConfig',
-  AutomodSettingsInput: 'AutomodConfig',
-  EditableQuestion: 'BanAppealQuestion',
-};
 
 /**
  * Returns the settings that no code in the given workspace uses, as "Interface.path.to.setting".
@@ -63,7 +39,7 @@ export function findUnusedSettings(workspace) {
   );
   const checker = program.getTypeChecker();
 
-  /** Declaration of a setting -> its name. Several declarations can share a name through SAME_AS. */
+  /** Declaration of a setting -> its name. */
   const settings = new Map();
   const collect = (members, prefix) => {
     for (const member of members) {
@@ -74,18 +50,11 @@ export function findUnusedSettings(workspace) {
       if (member.type) visit(member.type);
     }
   };
-  const all = new Set();
   for (const file of program.getSourceFiles()) {
     if (file.isDeclarationFile) continue;
     ts.forEachChild(file, (node) => {
       if (!ts.isInterfaceDeclaration(node)) return;
-      if (SETTING_TYPES.has(node.name.text)) {
-        const before = settings.size;
-        collect(node.members, node.name.text);
-        if (settings.size > before) for (const name of settings.values()) all.add(name);
-      } else if (SAME_AS[node.name.text]) {
-        collect(node.members, SAME_AS[node.name.text]);
-      }
+      if (SETTING_TYPES.has(node.name.text)) collect(node.members, node.name.text);
     });
   }
 
@@ -121,6 +90,5 @@ export function findUnusedSettings(workspace) {
     if (file.fileName.includes(source) && !file.fileName.includes('/db/models/')) visit(file);
   }
 
-  const inScope = (name) => SETTING_TYPES.has(name.split('.')[0]);
-  return [...all].filter((name) => inScope(name) && !used.has(name)).sort();
+  return [...new Set(settings.values())].filter((name) => !used.has(name)).sort();
 }

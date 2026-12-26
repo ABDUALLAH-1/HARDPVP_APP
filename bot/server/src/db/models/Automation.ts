@@ -46,26 +46,6 @@ const commandExportSchema = new Schema(
 );
 export const CommandExportModel = mongoose.models.CommandExport || mongoose.model('CommandExport', commandExportSchema);
 
-const autoReplySchema = new Schema(
-  {
-    guildId: { type: String, required: true, index: true },
-    name: { type: String, required: true },
-    enabled: { type: Boolean, default: true },
-    triggers: { type: [Schema.Types.Mixed], default: [] },
-    responseType: { type: String, enum: ['message', 'reaction'], default: 'message' },
-    reactions: { type: [String], default: [] },
-    message: { type: Schema.Types.Mixed },
-    responseChannelId: { type: String, default: null },
-    deleteAfterSec: { type: Number, default: null },
-    useReply: { type: Boolean, default: false },
-    deleteTrigger: { type: Boolean, default: false },
-    allowMentions: { type: Boolean, default: false },
-    permissions: { type: Schema.Types.Mixed, default: () => ({}) },
-  },
-  { timestamps: true, collection: 'auto_replies' }
-);
-export const AutoReplyModel = mongoose.models.AutoReply || mongoose.model('AutoReply', autoReplySchema);
-
 const savedMessageSchema = new Schema(
   {
     guildId: { type: String, required: true, index: true },

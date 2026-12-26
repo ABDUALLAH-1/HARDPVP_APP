@@ -1,41 +1,29 @@
 import {
   Client,
   GatewayIntentBits,
-  Partials,
   REST,
   Routes,
   SlashCommandBuilder,
-  type SlashCommandSubcommandBuilder,
-  ContextMenuCommandBuilder,
   ApplicationCommandType,
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS } from '@rockhard/shared';
-import { SERVER_CHANNEL_TYPES, SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
+import { BUILT_IN_COMMANDS } from '@rockhard/shared';
+import { SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
 
 export function createDiscordClient(): Client {
   return new Client({
     intents: [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMembers,
-      GatewayIntentBits.GuildModeration,
       GatewayIntentBits.GuildExpressions,
-      GatewayIntentBits.GuildIntegrations,
-      GatewayIntentBits.GuildInvites,
-      GatewayIntentBits.GuildVoiceStates,
-      GatewayIntentBits.GuildScheduledEvents,
       GatewayIntentBits.GuildMessages,
-      GatewayIntentBits.DirectMessages,
       GatewayIntentBits.MessageContent,
-      GatewayIntentBits.AutoModerationConfiguration,
-      GatewayIntentBits.AutoModerationExecution,
     ],
-    partials: [Partials.Message, Partials.Channel, Partials.GuildMember, Partials.User],
   });
 }
 
-function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBuilder, option: SlashOption): void {
+function addSlashOption(builder: SlashCommandBuilder, option: SlashOption): void {
   const base = <T extends { setName(n: string): T; setDescription(d: string): T; setRequired(r: boolean): T }>(
     o: T
   ): T =>
@@ -48,22 +36,8 @@ function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBui
     case 'user':
       builder.addUserOption(base);
       break;
-    case 'role':
-      builder.addRoleOption(base);
-      break;
     case 'boolean':
       builder.addBooleanOption(base);
-      break;
-    case 'channel':
-      builder.addChannelOption((o) => base(o).addChannelTypes(...SERVER_CHANNEL_TYPES));
-      break;
-    case 'integer':
-      builder.addIntegerOption((o) => {
-        base(o);
-        if (option.min !== undefined) o.setMinValue(option.min);
-        if (option.max !== undefined) o.setMaxValue(option.max);
-        return o;
-      });
       break;
     case 'string':
       builder.addStringOption((o) => {
@@ -78,7 +52,7 @@ function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBui
 }
 
 export function buildSlashCommandPayloads() {
-  const slashDefs = BUILT_IN_COMMANDS.map((cmd) => {
+  return BUILT_IN_COMMANDS.map((cmd) => {
     const builder = new SlashCommandBuilder()
       .setName(cmd.name)
       .setDescription(cmd.description.slice(0, 100))
@@ -89,37 +63,13 @@ export function buildSlashCommandPayloads() {
     const level = cmd.defaultPermission;
     if (level === 'admin') {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
-    } else if (cmd.name === 'ban' || cmd.name === 'softban' || cmd.name === 'unban') {
-      builder.setDefaultMemberPermissions(PermissionFlagsBits.BanMembers);
-    } else if (level === 'moderator' || cmd.name === 'say') {
+    } else if (level === 'moderator') {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     }
 
-    const spec = SLASH_COMMANDS[cmd.name];
-    for (const option of spec?.options ?? []) addSlashOption(builder, option);
-    for (const [name, sub] of Object.entries(spec?.subcommands ?? {})) {
-      builder.addSubcommand((subBuilder) => {
-        subBuilder.setName(name).setDescription(sub.description);
-        for (const option of sub.options ?? []) addSlashOption(subBuilder, option);
-        return subBuilder;
-      });
-    }
+    for (const option of SLASH_COMMANDS[cmd.name]?.options ?? []) addSlashOption(builder, option);
     return builder.toJSON();
   });
-
-  const MOD_CONTEXT_COMMANDS = new Set(['Mute User', 'View Modlogs', 'View Points']);
-  const ctxDefs = CONTEXT_MENU_COMMANDS.map((c) => {
-    const builder = new ContextMenuCommandBuilder()
-      .setName(c.defaultName)
-      .setType(c.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message)
-      .setContexts(InteractionContextType.Guild);
-    if (c.defaultName === 'Ban User') builder.setDefaultMemberPermissions(PermissionFlagsBits.BanMembers);
-    else if (MOD_CONTEXT_COMMANDS.has(c.defaultName))
-      builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
-    return builder.toJSON();
-  });
-
-  return [...slashDefs, ...ctxDefs];
 }
 
 export async function syncApplicationCommands(token: string, clientId: string, guildId?: string): Promise<number> {

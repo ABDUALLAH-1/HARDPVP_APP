@@ -47,7 +47,7 @@ const guideDocs = (): DocArticle[] => [
         body: tx(
           'Open with Ctrl+K (or Cmd+K) and prefix your query: > for the language, / for Plugins, # for Settings, or ? for Documentation.'
         ),
-        code: '>arabic   /automod   #log channel   ?variables',
+        code: '>arabic   /ranks   #settings   ?variables',
       },
     ],
   },
@@ -90,7 +90,7 @@ const guideDocs = (): DocArticle[] => [
       {
         heading: tx('Categories & Essential Commands'),
         body: tx(
-          'Commands are grouped into Information, Moderation, Admin, and Utility, plus right-click menus. Help, Ping, and Diagnose are always on. Typed commands also have Arabic names.'
+          'Commands are grouped into Information, Admin, and Utility, and each has a slash command. Help and Ping are always on. Typed commands also have Arabic names.'
         ),
       },
     ],
@@ -113,7 +113,7 @@ const guideDocs = (): DocArticle[] => [
     slug: 'variable-reference',
     category: 'reference',
     title: tx('Dynamic Variable Reference'),
-    summary: tx('All dynamic placeholders across Custom Commands, Auto Reply, Tickets, and Events.'),
+    summary: tx('All dynamic placeholders for Custom Commands and saved messages.'),
     sections: [
       {
         heading: tx('Core Variables'),
@@ -146,16 +146,6 @@ const pluginDocs = (): DocArticle[] =>
           }
         ),
       },
-      ...(p.slug === 'automod'
-        ? [
-            {
-              heading: tx('18 Anti-Bypass Filters'),
-              body: tx(
-                'Includes Anti-Spam, Multi-User Spam, Scam Patterns, Bad Words (zero-width/leetspeak normalization & poll scanning), Invite Links (backslash bypass detection), Subdomain-aware Links Allowlist/Blocklist, Ghost Mentions timeout protection, and Repeat Offender escalation.'
-              ),
-            },
-          ]
-        : []),
     ],
   }));
 

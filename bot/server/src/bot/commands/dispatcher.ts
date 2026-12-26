@@ -1,6 +1,5 @@
 import {
   MessageFlags,
-  PermissionFlagsBits,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type InteractionEditReplyOptions,
@@ -12,12 +11,9 @@ import {
 import { BUILT_IN_COMMANDS, findArabicCommand } from '@rockhard/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
-import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
-import { logCommandUse } from '../plugins/logging.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
-import { executeAdminCommand } from './admin.js';
 import { executeEventCommand } from './events.js';
 import { executePlayerCommand } from './players.js';
 import {
@@ -25,40 +21,18 @@ import {
   isMemberMod,
   memberMeetsLevel,
   toReplyBody,
-  type CommandPermissionLevel,
   type CommandReplyPayload,
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
-import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
-import { executeSecurityCommand } from './security.js';
 import { buildSlashArgs, slashOptionsFor, suggestDurations, suggestFrom, type SlashValues } from './slashOptions.js';
-import { executeTicketCommand } from './tickets.js';
-import { executeUtilityCommand } from './utility.js';
 import { tr } from '../../i18n/index.js';
-
-export { extractModerationFlags, resolveTargetFromMessageOrArg };
 
 const builtInByAlias = new Map<string, (typeof BUILT_IN_COMMANDS)[number]>();
 for (const cmd of BUILT_IN_COMMANDS) {
   builtInByAlias.set(cmd.name, cmd);
   for (const alias of cmd.defaultAliases) builtInByAlias.set(alias, cmd);
 }
-
-/**
- * The level a member needs to run a built-in command. `say` always needs at least a moderator
- * because it lets the bot speak (and ping) on the member's behalf.
- */
-export function requiredLevelFor(
-  commandName: string,
-  defaultPermission: CommandPermissionLevel | undefined
-): CommandPermissionLevel {
-  const level = defaultPermission ?? 'everyone';
-  if (commandName === 'say' && level === 'everyone') return 'moderator';
-  return level;
-}
-
-const BAN_COMMANDS = new Set(['ban', 'softban', 'unban']);
 
 export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, guild, member, config } = ctx;
@@ -69,13 +43,12 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   ctx.commandName = canonicalName;
   const override = config.commands?.[canonicalName];
   const isAdmin = isMemberAdmin(member);
-  const isMod = isMemberMod(member, config);
+  const isMod = isMemberMod(member);
   const parentId =
     ctx.sourceMessage && 'parentId' in ctx.sourceMessage.channel ? ctx.sourceMessage.channel.parentId : null;
 
   const permCheck = checkCommandPermission({
     isBuiltIn: true,
-    commandName: canonicalName,
     commandEnabled: override ? override.enabled : true,
     canDisable: meta?.canDisable ?? true,
     isGuildAdminOrManager: isAdmin,
@@ -95,15 +68,14 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (!permCheck.allowed) {
     if (override?.noPermissionMessage) {
       await ctx.reply({ content: override.noPermissionMessage, ephemeral: true });
-    } else if (ctx.interaction || ctx.alwaysRespond) {
+    } else if (ctx.interaction) {
       await ctx.reply({ content: tr(ctx.config, 'You cannot use this command here.'), ephemeral: true });
     }
     return true;
   }
 
-  // Enforce the command's required level (moderation commands need a moderator, admin commands an admin).
-  const requiredLevel = requiredLevelFor(canonicalName, meta?.defaultPermission);
-  if (!memberMeetsLevel(member, config, requiredLevel)) {
+  const requiredLevel = meta?.defaultPermission ?? 'everyone';
+  if (!memberMeetsLevel(member, requiredLevel)) {
     await ctx.reply({
       content:
         override?.noPermissionMessage ||
@@ -115,47 +87,21 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
     return true;
   }
 
-  // Moderators may kick and time out; banning is for whoever Discord lets ban (docs/BOT.md).
-  if (BAN_COMMANDS.has(canonicalName) && !isAdmin && !member.permissions.has(PermissionFlagsBits.BanMembers)) {
-    await ctx.reply({
-      content: tr(ctx.config, 'This command needs the Ban Members permission in Discord.'),
-      ephemeral: true,
-    });
-    return true;
-  }
-
   // Record command log
   void recordUsageLog({
     guildId: guild.id,
     kind: 'command',
-    actorId: ctx.anonymous ? 'anonymous' : ctx.authorId,
-    actorTag: ctx.anonymous ? 'Anonymous' : ctx.authorTag,
-    summary:
-      `/${canonicalName} ${ctx.anonymous ? '' : ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
-        .trim()
-        .slice(0, 120),
-    dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
+    actorId: ctx.authorId,
+    actorTag: ctx.authorTag,
+    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
+      .trim()
+      .slice(0, 120),
+    dangerous: meta?.category === 'admin',
   });
 
-  if (!ctx.anonymous) {
-    void logCommandUse({
-      guild,
-      cfg: config,
-      member,
-      userId: ctx.authorId,
-      channelId: ctx.channelId,
-      text: `/${canonicalName} ${ctx.rawArgs}`,
-    });
-  }
-
   if (await executeInfoCommand(ctx)) return true;
-  if (await executeModerationCommand(ctx)) return true;
-  if (await executeSecurityCommand(ctx)) return true;
-  if (await executeAdminCommand(ctx)) return true;
-  if (await executeTicketCommand(ctx)) return true;
   if (await executeEventCommand(ctx)) return true;
   if (await executePlayerCommand(ctx)) return true;
-  if (await executeUtilityCommand(ctx)) return true;
   return false;
 }
 
@@ -186,16 +132,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   }
 
   const sendReply = async (payload: CommandReplyPayload | string) => {
-    const normalized: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-    if (normalized.silent) {
-      if (message.deletable && cfg.moderation.deleteModInvocation) {
-        markOwnDeletion(message.id);
-        await message.delete().catch(() => null);
-      }
-      return;
-    }
-    const opts = toReplyBody(normalized, cfg);
-
+    const opts = toReplyBody(payload, cfg);
     if (cfg.core.useDiscordReply) {
       await message.reply(opts).catch(() => null);
     } else {
@@ -204,8 +141,8 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   };
 
   const { guild, member } = message;
-  const runBuiltIn = async (commandName: string) => {
-    const ctx: UnifiedCommandContext = {
+  const runBuiltIn = (commandName: string) =>
+    executeBuiltInCommand({
       guild,
       member,
       channelId: message.channel.id,
@@ -215,14 +152,9 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       rawArgs,
       args: rawArgs.split(/\s+/).filter(Boolean),
       config: cfg,
-      repliedMessageAuthorId: message.reference?.messageId
-        ? ((await message.fetchReference().catch(() => null))?.author.id ?? null)
-        : null,
       reply: sendReply,
       sourceMessage: message,
-    };
-    return executeBuiltInCommand(ctx);
-  };
+    });
   if (matchedBuiltInName) return runBuiltIn(matchedBuiltInName);
 
   const ranCustom = await handleCustomCommand(message, invName, rawArgs, cfg, nestedRunner(message, cfg, sendReply));
@@ -250,7 +182,6 @@ function nestedRunner(message: Message, cfg: GuildConfigDoc, reply: UnifiedComma
       rawArgs,
       args: parts.slice(1),
       config: cfg,
-      repliedMessageAuthorId: null,
       reply,
       sourceMessage: message,
     });
@@ -294,7 +225,7 @@ async function handleSlashCustomCommand(interaction: ChatInputCommandInteraction
   } as unknown as Message;
   const reply = async (payload: CommandReplyPayload | string) => {
     const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-    await answer(toReplyBody(p, cfg) as MessageCreateOptions, Boolean(p.ephemeral || p.silent));
+    await answer(toReplyBody(p, cfg) as MessageCreateOptions, Boolean(p.ephemeral));
   };
   const ran = await handleCustomCommand(message, commandName, text, cfg, nestedRunner(message, cfg, reply), (body) =>
     answer(body)
@@ -304,7 +235,6 @@ async function handleSlashCustomCommand(interaction: ChatInputCommandInteraction
   }
 }
 
-/** The pop-up to show instead of running a slash command right away, or null. */
 export async function handleChatInputCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.guild || !interaction.member) return;
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
@@ -315,20 +245,17 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   if (!builtInByAlias.has(commandName)) {
     return handleSlashCustomCommand(interaction, cfg);
   }
-  const subcommand = interaction.options.getSubcommand(false);
   const values: SlashValues = {};
-  for (const option of slashOptionsFor(commandName, subcommand)) {
+  for (const option of slashOptionsFor(commandName)) {
     values[option.name] = interaction.options.get(option.name)?.value;
   }
-  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId, cfg);
+  const built = buildSlashArgs(commandName, values, cfg);
   if (typeof built === 'string') {
     await interaction.reply({ content: built, flags: MessageFlags.Ephemeral }).catch(() => null);
     return;
   }
 
-  // Reports must not show the channel who ran the command.
-  const isPrivateCommand = commandName === 'report';
-  await interaction.deferReply(isPrivateCommand ? { flags: MessageFlags.Ephemeral } : {}).catch(() => null);
+  await interaction.deferReply().catch(() => null);
 
   let responded = false;
   const ctx: UnifiedCommandContext = {
@@ -342,16 +269,12 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     args: built.args,
     explicitDuration: built.duration ?? null,
     config: cfg,
-    anonymous: values.anonymous === true,
-    repliedMessageAuthorId: null,
     interaction,
     reply: async (payload) => {
       const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
       const body = toReplyBody(p, cfg);
-      const isPrivate = p.ephemeral || p.silent;
-      if (isPrivateCommand && !responded) {
-        await interaction.editReply(body).catch(() => null);
-      } else if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
+      const isPrivate = p.ephemeral;
+      if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
         // The defer was public; drop it and answer privately so ephemeral text is not shown to everyone.
         await interaction.deleteReply().catch(() => null);
         await interaction.followUp({ ...body, flags: MessageFlags.Ephemeral }).catch(() => null);
@@ -378,12 +301,10 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
 export async function handleSlashAutocomplete(interaction: AutocompleteInteraction): Promise<void> {
   const focused = interaction.options.getFocused(true);
-  const option = slashOptionsFor(interaction.commandName, interaction.options.getSubcommand(false)).find(
-    (o) => o.name === focused.name
-  );
+  const option = slashOptionsFor(interaction.commandName).find((o) => o.name === focused.name);
   const cfg = interaction.guild ? await getGuildConfig(interaction.guild.id) : {};
   const suggestions = option?.duration
-    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode', cfg)
+    ? suggestDurations(focused.value, option.duration, cfg)
     : suggestFrom(focused.value, option?.suggestions ?? [], cfg);
   await interaction.respond(suggestions).catch(() => null);
 }

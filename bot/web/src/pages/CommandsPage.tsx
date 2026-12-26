@@ -49,7 +49,6 @@ export function CommandsPage() {
     const map: Record<string, number> = {
       all: commands.length,
       information: 0,
-      moderation: 0,
       admin: 0,
       utility: 0,
     };
@@ -134,7 +133,6 @@ export function CommandsPage() {
               [
                 ['all', tx('All ({all})', { all: counts.all })],
                 ['information', tx('Info ({information})', { information: counts.information })],
-                ['moderation', tx('Mod ({moderation})', { moderation: counts.moderation })],
                 ['admin', tx('Admin ({admin})', { admin: counts.admin })],
                 ['utility', tx('Utility ({utility})', { utility: counts.utility })],
               ] as const

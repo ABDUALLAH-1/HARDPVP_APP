@@ -66,8 +66,6 @@ export interface GuildSummary {
     isOwner: boolean;
   };
   stats: {
-    activeCases: number;
-    pendingAppeals: number;
     enabledPluginCount: number;
     totalPlugins: number;
   };

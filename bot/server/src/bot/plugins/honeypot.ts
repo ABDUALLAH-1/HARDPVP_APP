@@ -1,7 +1,6 @@
-import type { Guild, GuildTextBasedChannel, Message } from 'discord.js';
+import type { Guild, GuildMember, GuildTextBasedChannel, Message } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { tr } from '../../i18n/index.js';
-import { applyAutomaticPunishment } from '../../services/punishmentService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import {
   ALERT_COLORS,
@@ -11,7 +10,6 @@ import {
   type SecurityAlert,
 } from '../../services/securityAlerts.js';
 import { isMemberMod } from '../commands/helpers.js';
-import { ActionLimiter } from './actionLimiter.js';
 
 /** Hacked accounts write in many channels at once; one removal is enough. */
 const removing = new Set<string>();
@@ -21,12 +19,15 @@ const removing = new Set<string>();
  * or on purpose. Then real members are being removed, so it stops and asks the owner to look.
  */
 const SAFETY_STOP = { removals: 10, withinMs: 10 * 60_000 };
-const removals = new ActionLimiter<'removed'>();
+/** When each server's last removals were. Kept in memory: it only matters while it happens. */
+const removals = new Map<string, number[]>();
 
 async function stopIfSuspicious(guild: Guild, cfg: GuildConfigDoc): Promise<void> {
-  const recent = removals.record(guild.id, 'removed', 1, SAFETY_STOP.withinMs);
+  const now = Date.now();
+  const recent = [...(removals.get(guild.id) ?? []).filter((at) => now - at < SAFETY_STOP.withinMs), now];
+  removals.set(guild.id, recent);
   if (recent.length < SAFETY_STOP.removals) return;
-  removals.forget(guild.id);
+  removals.delete(guild.id);
   await updateGuildConfig(guild.id, { $set: { 'security.honeypot.enabled': false } });
   const alert: SecurityAlert = {
     title: tr(cfg, 'The Honeypot Channel in {server} switched itself off', { server: guild.name }),
@@ -44,12 +45,26 @@ async function stopIfSuspicious(guild: Guild, cfg: GuildConfigDoc): Promise<void
   await Promise.all([alertOwner(guild, alert), postSecurityAlert(guild, cfg, alert)]);
 }
 
+/** Bans and unbans: that also deletes what the account wrote in the last day, and lets the person come back. */
+async function removeAccount(member: GuildMember, reason: string): Promise<boolean> {
+  if (!member.bannable) return false;
+  const { members } = member.guild;
+  try {
+    await members.ban(member.id, { deleteMessageSeconds: 86_400, reason });
+    await members.unban(member.id, reason);
+    return true;
+  } catch (err) {
+    console.error(`[RockHard Bot] The Honeypot Channel could not remove ${member.id}:`, err);
+    return false;
+  }
+}
+
 /** Returns true when the message was caught in the Honeypot Channel. */
 export async function handleHoneypotMessage(message: Message, cfg: GuildConfigDoc): Promise<boolean> {
   const { honeypot } = cfg.security;
   if (!cfg.enabledPlugins?.security || !honeypot.enabled || message.channel.id !== honeypot.channelId) return false;
   const { guild, member, author } = message;
-  if (!guild || !member || author.bot || isMemberMod(member, cfg)) return false;
+  if (!guild || !member || author.bot || isMemberMod(member)) return false;
 
   const key = `${guild.id}:${author.id}`;
   if (removing.has(key)) return true;
@@ -65,12 +80,7 @@ export async function handleHoneypotMessage(message: Message, cfg: GuildConfigDo
         )
       )
       .catch(() => null);
-    const removed = await applyAutomaticPunishment({
-      guild,
-      targetId: author.id,
-      action: 'softban',
-      reason: tr(cfg, 'Wrote in the Honeypot Channel'),
-    });
+    const removed = await removeAccount(member, tr(cfg, 'Wrote in the Honeypot Channel'));
     if (!removed) await message.delete().catch(() => null);
 
     await postSecurityAlert(guild, cfg, {

@@ -36,7 +36,7 @@ export async function postAlert(
 export const postSecurityAlert = (guild: Guild, cfg: Pick<GuildConfigDoc, 'security'>, alert: SecurityAlert) =>
   postAlert(guild, cfg.security.logChannelId, alert, alert.urgent ? cfg.security.alertRoles : []);
 
-/** Tells the server owner directly: a nuke may have deleted the log channel. */
+/** Tells the server owner directly: the log channel may not be set, or be gone. */
 export async function alertOwner(guild: Guild, alert: SecurityAlert): Promise<boolean> {
   const owner = await guild.client.users.fetch(guild.ownerId).catch(() => null);
   const sent = await owner?.send({ embeds: [alertEmbed(alert)] }).catch(() => null);

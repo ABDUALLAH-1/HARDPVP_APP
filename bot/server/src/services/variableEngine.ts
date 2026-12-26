@@ -1,7 +1,6 @@
 import { DISCORD_LIMITS, parseDuration } from '@rockhard/shared';
 
-export type VariableScope =
-  'custom_command' | 'welcome' | 'auto_reply' | 'logging' | 'message_builder' | 'report' | 'ban_appeal';
+export type VariableScope = 'custom_command' | 'message_builder';
 
 export interface UserVar {
   id: string;

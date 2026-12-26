@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
-import { APPEAL_QUESTION_TYPES } from '../constants/forms.js';
 import { DISCORD_LIMITS, BOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
@@ -122,13 +120,6 @@ export const MessagePayloadSchema = z.object({
   componentsV2: ComponentsV2MessageSchema.optional(),
   allowMentions: z.boolean().default(false),
   stickerId: z.string().optional(),
-  interactionButton: z
-    .object({
-      label: z.string().min(1).max(DISCORD_LIMITS.BUTTON_MAX_LABEL),
-      emoji: z.string().optional(),
-      style: z.enum(['blurple', 'grey', 'green', 'red']).default('blurple'),
-    })
-    .optional(),
 });
 
 export const GuildCoreSettingsSchema = z.object({
@@ -137,7 +128,6 @@ export const GuildCoreSettingsSchema = z.object({
   ignoredChannels: z.array(z.string()).default([]),
   ignoredRoles: z.array(z.string()).default([]),
   restrictToMods: z.boolean().default(false),
-  restrictSayToMods: z.boolean().default(true),
   useDiscordReply: z.boolean().default(false),
   respondWithEmbeds: z.boolean().default(false),
   language: z.enum(['en', 'ar']).default('ar'),
@@ -186,91 +176,3 @@ export const CustomCommandSchema = z.object({
     })
     .default({ seconds: 0, type: 'user', message: '' }),
 });
-
-export const AutoReplyTriggerSchema = z.object({
-  type: z.enum(AUTO_REPLY_TRIGGERS.map((t) => t.type)),
-  value: z.string().max(500).default(''),
-  wildcard: z.boolean().default(false),
-});
-
-export const AutoReplySchema = z.object({
-  name: z.string().min(1).max(100),
-  enabled: z.boolean().default(true),
-  triggers: z.array(AutoReplyTriggerSchema).min(1).max(DISCORD_LIMITS.AUTO_REPLY_MAX_TRIGGERS),
-  responseType: z.enum(['message', 'reaction']),
-  reactions: z.array(z.string()).max(DISCORD_LIMITS.AUTO_REPLY_MAX_REACTIONS).default([]),
-  message: MessagePayloadSchema.optional(),
-  responseChannelId: z.string().nullable().default(null),
-  deleteAfterSec: z.number().int().min(0).max(1200).nullable().default(null),
-  useReply: z.boolean().default(false),
-  deleteTrigger: z.boolean().default(false),
-  allowMentions: z.boolean().default(false),
-  permissions: z
-    .object({
-      requiredChannels: z.array(z.string()).default([]),
-      requiredRoles: z.array(z.string()).default([]),
-      ignoredChannels: z.array(z.string()).default([]),
-      ignoredRoles: z.array(z.string()).default([]),
-    })
-    .default({ requiredChannels: [], requiredRoles: [], ignoredChannels: [], ignoredRoles: [] }),
-});
-
-export const BanAppealConfigSchema = z.object({
-  enabled: z.boolean().default(false),
-  vanitySlug: z.string().max(64).optional(),
-  logChannelId: z.string().optional(),
-  turnaroundMode: z.enum(['manual', 'automatic']).default('manual'),
-  turnaroundDays: z.number().int().min(1).max(365).default(3),
-  alertRoles: z.array(z.string()).default([]),
-  bannedReasonSnippets: z.array(z.string()).default([]),
-  allowTempAppeals: z.boolean().default(false),
-  minTempBanDays: z.number().int().min(0).max(365).default(0),
-  allowMultipleAppeals: z.boolean().default(false),
-  appealCooldownDays: z.number().int().min(0).max(365).default(7),
-  appearance: z
-    .object({
-      bannerUrl: urlString.optional(),
-      title: z.string().max(200).optional(),
-      description: z.string().max(2000).optional(),
-      submitLabel: z.string().max(80).optional(),
-      accentColor: z
-        .string()
-        .regex(/^#[0-9a-fA-F]{6}$/)
-        .optional(),
-    })
-    .default({}),
-  questions: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        type: z.enum(APPEAL_QUESTION_TYPES.map((t) => t.type)),
-        title: z.string().min(1).max(500),
-        description: z.string().max(1000).optional(),
-        required: z.boolean().optional(),
-        minLength: z.number().int().min(0).max(2000).optional(),
-        maxLength: z.number().int().min(1).max(2000).optional(),
-        options: z.array(z.string()).max(25).optional(),
-        allowMultiple: z.boolean().optional(),
-        scaleMin: z.number().int().min(0).max(10).optional(),
-        scaleMax: z.number().int().min(1).max(10).optional(),
-        scaleMinLabel: z.string().max(64).optional(),
-        scaleMaxLabel: z.string().max(64).optional(),
-      })
-    )
-    .max(50)
-    .default([]),
-});
-
-export const AutoPurgeSchema = z
-  .array(
-    z.strictObject({
-      id: z.string().regex(/^[\w-]{1,40}$/),
-      channelId: z
-        .string()
-        .regex(/^\d{17,21}$/)
-        .nullable()
-        .optional(),
-      everyHours: z.number().int().min(1).max(168),
-    })
-  )
-  .max(10);

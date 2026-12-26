@@ -6,13 +6,11 @@ import cors from '@fastify/cors';
 import type { Client } from 'discord.js';
 import { loadEnv } from '../config/env.js';
 import { createRateLimiter } from './rateLimit.js';
-import { registerAppealRoutes } from './routes/appeals.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerGameRoutes } from './routes/game.js';
 import { registerGuildRoutes } from './routes/guilds.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSecurityRoutes } from './routes/security.js';
-import { registerTicketRoutes } from './routes/tickets.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerWebApp } from './webApp.js';
 
@@ -54,14 +52,14 @@ export async function createApiServer(discordClient: Client) {
     return payload;
   });
 
-  // Global API rate limit (per IP). Public portals have stricter limits on their own routes.
+  // Global API rate limit (per IP).
   const apiLimiter = createRateLimiter('api', 300, 60_000);
   app.addHook('onRequest', async (req, reply) => {
     if (req.url.startsWith('/api/')) await apiLimiter(req, reply);
   });
 
   app.setErrorHandler((err: FastifyError, req, reply) => {
-    // Malformed ObjectIds in URLs (e.g. /appeals/not-an-id) are "not found", not server errors.
+    // Malformed ObjectIds in URLs (e.g. /messages/not-an-id) are "not found", not server errors.
     if (err.name === 'CastError' || err.name === 'BSONError') {
       return reply.code(404).send({ error: 'NOT_FOUND' });
     }
@@ -82,9 +80,7 @@ export async function createApiServer(discordClient: Client) {
   await registerGuildRoutes(app, discordClient);
   await registerSettingsRoutes(app, discordClient);
   await registerPluginRoutes(app, discordClient);
-  await registerAppealRoutes(app, discordClient);
   await registerSecurityRoutes(app, discordClient);
-  await registerTicketRoutes(app, discordClient);
   await registerGameRoutes(app, discordClient);
 
   await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));

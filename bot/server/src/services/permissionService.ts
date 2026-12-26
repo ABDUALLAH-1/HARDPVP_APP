@@ -1,4 +1,3 @@
-import type { Text } from '../i18n/index.js';
 import type {
   CommandOverrideConfig,
   DashboardPageKey,
@@ -10,7 +9,6 @@ import type {
 
 export interface CommandPermissionInput {
   isBuiltIn: boolean;
-  commandName: string;
   commandEnabled: boolean;
   canDisable: boolean;
   isGuildAdminOrManager: boolean;
@@ -18,7 +16,7 @@ export interface CommandPermissionInput {
   memberRoleIds: string[];
   channelId: string;
   parentChannelId: string | null;
-  coreSettings: Pick<GuildCoreSettings, 'ignoredChannels' | 'ignoredRoles' | 'restrictToMods' | 'restrictSayToMods'>;
+  coreSettings: Pick<GuildCoreSettings, 'ignoredChannels' | 'ignoredRoles' | 'restrictToMods'>;
   commandPerms: Pick<CommandOverrideConfig, 'requiredRoles' | 'ignoredRoles' | 'requiredChannels' | 'ignoredChannels'>;
 }
 
@@ -56,8 +54,7 @@ export function checkCommandPermission(input: CommandPermissionInput): CommandPe
     if (input.isGuildAdminOrManager) {
       return { allowed: true };
     }
-    const restrictedSay = input.commandName === 'say' && input.coreSettings.restrictSayToMods;
-    if ((input.coreSettings.restrictToMods || restrictedSay) && !input.isServerMod) {
+    if (input.coreSettings.restrictToMods && !input.isServerMod) {
       return { allowed: false, reason: 'RESTRICTED_TO_MODS' };
     }
     if (input.isServerMod) {
@@ -163,57 +160,4 @@ export function checkDashboardPermission(input: DashboardPermissionInput): boole
   }
 
   return false;
-}
-
-export interface RoleSafetyInput {
-  actorIsAdmin: boolean;
-  actorIsOwner: boolean;
-  actorHighestPosition: number;
-  botHighestPosition: number;
-  targetRole: {
-    id: string;
-    name: string;
-    position: number;
-    hasDangerousPerms: boolean;
-  };
-}
-
-export interface RoleSafetyResult {
-  ok: boolean;
-  code?: 'ROLE_SAFETY_ADMIN_ESCALATION' | 'ACTOR_ROLE_TOO_LOW' | 'BOT_ROLE_TOO_LOW';
-  message?: Text;
-}
-
-export function assertRoleSafety(input: RoleSafetyInput): RoleSafetyResult {
-  if (!input.actorIsAdmin && !input.actorIsOwner && input.targetRole.hasDangerousPerms) {
-    return {
-      ok: false,
-      code: 'ROLE_SAFETY_ADMIN_ESCALATION',
-      message: {
-        text: 'Role Safety prevented assigning **{name}** because it holds Administrator/Manage Server permissions.',
-        vars: { name: input.targetRole.name },
-      },
-    };
-  }
-  if (!input.actorIsOwner && input.targetRole.position >= input.actorHighestPosition) {
-    return {
-      ok: false,
-      code: 'ACTOR_ROLE_TOO_LOW',
-      message: {
-        text: 'Your highest role is not high enough to manage **{name}**.',
-        vars: { name: input.targetRole.name },
-      },
-    };
-  }
-  if (input.targetRole.position >= input.botHighestPosition) {
-    return {
-      ok: false,
-      code: 'BOT_ROLE_TOO_LOW',
-      message: {
-        text: "RockHard Bot's highest role must sit above **{name}** in Server Settings -> Roles.",
-        vars: { name: input.targetRole.name },
-      },
-    };
-  }
-  return { ok: true };
 }

@@ -30,10 +30,6 @@ export const txDate = (date: string | number | Date): string =>
     timeStyle: 'short',
   }).format(new Date(date));
 
-/** The options of a select, with their labels translated. */
-export const txOptions = <T extends string>(options: ReadonlyArray<readonly [value: T, label: string]>) =>
-  options.map(([value, label]) => [value, txListed(label)] as const);
-
 /** A sentence with elements inside, such as a link: `txNodes('Read the {link}.', { link: <a …/> })`. */
 export function txNodes(text: UiText, nodes: Record<string, ReactNode>): ReactNode[] {
   return tx(text)

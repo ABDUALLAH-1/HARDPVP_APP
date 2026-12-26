@@ -26,10 +26,6 @@
     "selectChannels": "Select channels...",
     "copied": "Copied!"
   },
-  "overview": {
-    "activeCases": "Active Cases",
-    "pendingAppeals": "Pending Appeals"
-  },
   "palette": {
     "placeholder": "Type a command,, >action, /plugin, #setting, or ?docs...",
     "hintActions": "> Actions",
@@ -44,10 +40,5 @@
     "modeComponentsV2": "Components V2",
     "variablesHelp": "Variables Reference",
     "allowMentions": "Allow Mentions"
-  },
-  "appeals": {
-    "portalTitle": "Ban Appeal Portal",
-    "notBanned": "You are not currently banned in this server.",
-    "submitAppeal": "Submit Ban Appeal"
   }
 }

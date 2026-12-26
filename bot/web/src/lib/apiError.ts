@@ -18,18 +18,11 @@ interface ErrorBody {
 /** What to say when the server only sends a code. */
 const CODES: Record<string, UiText> = {
   NOT_FOUND: 'This no longer exists. Please reload the page.',
-  APPEAL_NOT_FOUND: 'This no longer exists. Please reload the page.',
   PLUGIN_NOT_FOUND: 'This no longer exists. Please reload the page.',
   COMMAND_NOT_FOUND: 'This no longer exists. Please reload the page.',
   EXPORT_NOT_FOUND: 'This share code does not exist.',
   MISSING_CODE: 'Enter a share code first.',
-  APPEAL_PORTAL_DISABLED: 'This server does not accept ban appeals here.',
-  GUILD_UNAVAILABLE: 'RockHard Bot is not in this server.',
-  LOGIN_REQUIRED: 'Login with Discord required.',
-  NOT_BANNED: 'You are not currently banned from this server.',
   INVALID_CHANNEL: 'Choose a channel RockHard Bot can send messages in.',
-  TRY_AGAIN_LATER: 'Please wait a few minutes and try again.',
-  NO_PENDING_VERIFICATION: 'Your code has expired. Please start again.',
   TOO_MANY_RBAC_ENTRIES: 'You can add up to 50 entries.',
 };
 

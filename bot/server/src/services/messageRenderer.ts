@@ -268,15 +268,5 @@ export async function renderMessagePayload(
     options.embeds = [eb];
   }
 
-  if (payload.interactionButton?.label) {
-    const btnLabel = (await resolveVariables(payload.interactionButton.label, ctx)).text;
-    const btn = new ButtonBuilder()
-      .setCustomId('rh_msg_interact')
-      .setLabel(btnLabel)
-      .setStyle(mapButtonStyle(payload.interactionButton.style));
-    if (payload.interactionButton.emoji) btn.setEmoji(payload.interactionButton.emoji);
-    options.components = [new ActionRowBuilder<ButtonBuilder>().addComponents(btn)];
-  }
-
   return options;
 }

@@ -18,21 +18,11 @@ export interface NavGroup {
 
 export const PLUGIN_GROUPS: Array<{ key: string; name: () => string; plugins: PluginId[] }> = [
   { key: 'game', name: () => tx('Game'), plugins: ['players', 'ranks'] },
-  { key: 'protection', name: () => tx('Protection'), plugins: ['security', 'join-verification', 'server-backup'] },
-  {
-    key: 'moderation',
-    name: () => tx('Moderation'),
-    plugins: ['moderation', 'automod', 'auto-punish', 'report', 'ban-appeal', 'auto-slowmode', 'logging'],
-  },
-  {
-    key: 'community',
-    name: () => tx('Community'),
-    plugins: ['tickets'],
-  },
+  { key: 'protection', name: () => tx('Protection'), plugins: ['security'] },
   {
     key: 'messages',
     name: () => tx('Messages'),
-    plugins: ['message-builder', 'custom-commands', 'auto-reply'],
+    plugins: ['message-builder', 'custom-commands'],
   },
 ];
 

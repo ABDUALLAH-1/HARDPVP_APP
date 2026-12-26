@@ -24,7 +24,7 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Utility', token: '{randomnumber:1-100}', desc: 'Random inclusive integer' },
   { category: 'Utility', token: '{pick:Alpha, Beta, Gamma}', desc: 'Random choice from list' },
   { category: 'Commands', token: '{react:✅}', desc: 'React up to 3 emojis on trigger message' },
-  { category: 'Commands', token: '{c!warn {1} {2+}}', desc: 'Run up to 5 nested built-in commands' },
+  { category: 'Commands', token: '{c!profile {1}}', desc: 'Run up to 5 nested built-in commands' },
 ];
 
 export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => void }) {

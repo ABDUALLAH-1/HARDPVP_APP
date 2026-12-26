@@ -29,8 +29,8 @@ The HARDPVP app signs players in with the same application, so the live one has 
 ## Configuration
 
 On the HARDPVP host nothing here is filled in by hand. `../deploy/index.js` hands the bot the Discord keys, the database
-cluster and the address of the backend, and makes `SESSION_SECRET` from the token. Only the optional settings below have
-lines of their own in the host's `.env`, with `BOT_` in front: `BOT_TURNSTILE_SITE_KEY`, and so on.
+cluster and the address of the backend, and makes `SESSION_SECRET` from the token. An optional setting of the bot alone
+gets a line of its own in the host's `.env`, with `BOT_` in front: `BOT_LOG_LEVEL`, for example.
 
 On your own computer, copy `.env.example` to `.env` and fill it in. The important values:
 
@@ -44,17 +44,6 @@ On your own computer, copy `.env.example` to `.env` and fill it in. The importan
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
-
-### Website check for new members (optional)
-
-Join Verification can send new members to a check on your website. It needs two free keys from Cloudflare Turnstile:
-
-1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open **Turnstile**, and add a widget.
-2. Add the hostname of `PUBLIC_URL`, for example `hardpvp.awtadlabs.com`, and choose the **Managed** mode.
-3. Put the site key in `TURNSTILE_SITE_KEY` and the secret key in `TURNSTILE_SECRET_KEY` in `.env`, then restart.
-
-RockHard Bot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
-script, on that page only.
 
 ## Development
 
@@ -99,28 +88,16 @@ Test a release before it reaches your members:
 
 ## Data RockHard Bot keeps
 
-- Copies of messages are stored only while Logging is on with a message event switched on, for 5 days.
 - When the bot is removed from the server, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
 - For each Player in the server, which roles the bot gave them and their best Level. Kept when they leave, so their return is not announced as a
   new Level.
 
-Server backups hold roles, channels, permissions, and settings: the last 7 daily copies and the last one made by hand.
-They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
-For a ticket, RockHard Bot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
-posted as a file in the channel staff picked, and sent to the member.
-
-For AFK, RockHard Bot stores the reason until the member writes again.
-
 ## Permissions model
 
-- **View Audit Log** lets RockHard Bot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.
-  Without it, logs still work but leave the name out.
-
 - **Bot commands:** each built-in command has a level in `shared/src/constants/commands.ts`
-  (`everyone`, `moderator`, `admin`). Moderators are members with Timeout/Ban permission or a role listed in
-  *Moderation → Moderator roles*. Admins have Administrator or Manage Server. Moderators can't act on members
-  at or above their own highest role.
+  (`everyone`, `moderator`, `admin`). Moderators are members with Discord's Timeout or Ban permission. Admins have
+  Administrator or Manage Server.
 - **Dashboard:** owner and Discord admins see everything. Other members only get access through
   *Settings → Dashboard Permissions*, and only Discord admins can change those permissions.
-- **Role safety:** Join Verification, Players and Ranks never hand out roles with
+- **Role safety:** Players, Ranks and Custom Commands never hand out roles with
   Administrator/Manage Server, and dashboard users can't configure roles above their own.

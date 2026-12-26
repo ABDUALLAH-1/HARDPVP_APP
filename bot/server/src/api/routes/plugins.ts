@@ -3,32 +3,19 @@ import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import {
-  AutoReplySchema,
-  BanAppealConfigSchema,
-  AutoPurgeSchema,
   CustomCommandSchema,
-  JoinVerificationConfigSchema,
   PlayersConfigSchema,
   RanksConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
-  TicketsConfigSchema,
   type DashboardPageKey,
   type RbacAction,
 } from '@rockhard/shared';
-import {
-  AutoReplyModel,
-  CommandCategoryModel,
-  CustomCommandModel,
-  SavedMessageModel,
-} from '../../db/models/Automation.js';
+import { CommandCategoryModel, CustomCommandModel, SavedMessageModel } from '../../db/models/Automation.js';
 import { defaultSections } from '../../db/models/GuildConfig.js';
-import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
-import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { publishSavedMessage } from '../../services/savedMessages.js';
-import { isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import { originalSettings } from '../../services/originalSettings.js';
@@ -38,7 +25,6 @@ import {
   isBodyTooLarge,
   isGuildChannel,
   isPlainObject,
-  isSnowflake,
   OPTIONAL_SECTION_FIELDS,
   rejectUnsafeRoles,
   stripReserved,
@@ -46,28 +32,16 @@ import {
 } from '../validation.js';
 
 export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
-  automod: 'automod',
-  autoPunish: 'auto-punish',
-  autoSlowmode: 'auto-slowmode',
-  banAppeal: 'ban-appeal',
-  joinVerification: 'join-verification',
-  logging: 'logging',
-  moderation: 'moderation',
   players: 'players',
   ranks: 'ranks',
-  report: 'report',
   security: 'security',
-  tickets: 'tickets',
 };
 
 /** Sections whose values are checked in full, not only by type. */
 const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
-  banAppeal: BanAppealConfigSchema,
-  joinVerification: JoinVerificationConfigSchema,
   players: PlayersConfigSchema,
   ranks: RanksConfigSchema,
   security: SecurityConfigSchema,
-  tickets: TicketsConfigSchema,
 };
 
 /** RBAC for /config/:section uses the plugin's own page key, not "overview". */
@@ -86,9 +60,8 @@ function badRequest(reply: FastifyReply, error: string, message: string) {
   return reply.code(400).send({ error, message });
 }
 
-/** "autoPunish" -> "Auto Punish" */
-const pluginNameOf = (section: string) =>
-  PLUGINS_REGISTRY.find((p) => p.id.replaceAll('-', '') === section.toLowerCase())?.defaultName ?? section;
+/** "ranks" -> "Ranks" */
+const pluginNameOf = (section: string) => PLUGINS_REGISTRY.find((p) => p.id === section)?.defaultName ?? section;
 
 function log(req: FastifyRequest, summary: string, dangerous = false) {
   const { guildId } = req.params as { guildId: string };
@@ -102,7 +75,7 @@ function log(req: FastifyRequest, summary: string, dangerous = false) {
   });
 }
 
-/** Common checks for free-form document bodies (custom commands, auto replies, saved messages). */
+/** Common checks for free-form document bodies (saved messages). */
 function sanitizeDocBody(req: FastifyRequest, reply: FastifyReply): Record<string, unknown> | null {
   const raw = req.body;
   if (!isPlainObject(raw)) {
@@ -198,56 +171,13 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         const parsed = schema.partial().safeParse(applySectionPatch({}, body, optional));
         if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
       }
-      if (section === 'joinVerification' && body.method === 'website' && !isTurnstileReady()) {
-        return badRequest(
-          reply,
-          'WEBSITE_CHECK_NOT_READY',
-          'The website check needs the Cloudflare Turnstile keys in the .env file of the bot first.'
-        );
-      }
-
-      // Granting moderator powers is itself a privilege: only Discord admins may change it.
-      if (
-        section === 'moderation' &&
-        body.moderatorRoles !== undefined &&
-        JSON.stringify(body.moderatorRoles) !== JSON.stringify(existing.moderatorRoles ?? []) &&
-        !req.guildActor!.isAdminOrManageGuild
-      ) {
-        return reply.code(403).send({
-          error: 'ADMIN_REQUIRED',
-          message: 'Only server administrators can change which roles count as moderators.',
-        });
-      }
-
-      if (section === 'moderation' && body.autoPurge !== undefined) {
-        const rules = AutoPurgeSchema.safeParse(body.autoPurge);
-        if (!rules.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: rules.error.issues });
-        // It deletes messages by itself, so only administrators set it up.
-        if (
-          JSON.stringify(body.autoPurge) !== JSON.stringify(existing.autoPurge ?? []) &&
-          !req.guildActor!.isAdminOrManageGuild
-        ) {
-          return reply
-            .code(403)
-            .send({ error: 'ADMIN_REQUIRED', message: 'Only server administrators can change auto-purge.' });
-        }
-        const { guild } = req.guildActor!;
-        if (rules.data.some((r) => r.channelId && !isGuildChannel(guild, r.channelId))) {
-          return badRequest(reply, 'INVALID_CHANNEL', 'Pick a channel from this server.');
-        }
-      }
-
       // Settings must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
 
       const merged = applySectionPatch(existing, body, optional);
       const updated = await updateGuildConfig(guildId, { $set: { [section]: merged } });
 
-      await log(
-        req,
-        `Updated settings of "${pluginNameOf(section)}"`,
-        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification'].includes(section)
-      );
+      await log(req, `Updated settings of "${pluginNameOf(section)}"`, section === 'security');
 
       return { section, data: (updated as unknown as Record<string, unknown>)[section] };
     }
@@ -371,67 +301,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     }
   );
 
-  // 3. Auto Reply CRUD
-  app.get(
-    '/api/v1/guilds/:guildId/auto-replies',
-    { preHandler: [requireGuildRbac(discordClient, 'auto-reply', 'view')] },
-    async (req) => {
-      const { guildId } = req.params as { guildId: string };
-      return { items: await AutoReplyModel.find({ guildId }).sort({ createdAt: -1 }).lean() };
-    }
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/auto-replies',
-    { preHandler: [requireGuildRbac(discordClient, 'auto-reply', 'create')] },
-    async (req, reply) => {
-      const { guildId } = req.params as { guildId: string };
-      const parsed = AutoReplySchema.safeParse(req.body);
-      if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-      const data = parsed.data as Record<string, unknown>;
-      if (data.responseChannelId && !isGuildChannel(req.guildActor!.guild, data.responseChannelId)) {
-        return badRequest(reply, 'INVALID_CHANNEL', 'Response channel must be a channel in this server.');
-      }
-      const created = await AutoReplyModel.create({ ...data, guildId });
-      await log(req, `Created auto reply "${parsed.data.name}"`);
-      return { item: created.toObject() };
-    }
-  );
-
-  app.put(
-    '/api/v1/guilds/:guildId/auto-replies/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'auto-reply', 'edit')] },
-    async (req, reply) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const parsed = AutoReplySchema.safeParse(req.body);
-      if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-      const data = parsed.data as Record<string, unknown>;
-      if (data.responseChannelId && !isGuildChannel(req.guildActor!.guild, data.responseChannelId)) {
-        return badRequest(reply, 'INVALID_CHANNEL', 'Response channel must be a channel in this server.');
-      }
-      const updated = await AutoReplyModel.findOneAndUpdate(
-        { _id: id, guildId },
-        { $set: data },
-        { returnDocument: 'after' }
-      ).lean();
-      if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
-      await log(req, `Edited auto reply "${parsed.data.name}"`);
-      return { item: updated };
-    }
-  );
-
-  app.delete(
-    '/api/v1/guilds/:guildId/auto-replies/:id',
-    { preHandler: [requireGuildRbac(discordClient, 'auto-reply', 'delete')] },
-    async (req) => {
-      const { guildId, id } = req.params as { guildId: string; id: string };
-      const res = await AutoReplyModel.deleteOne({ _id: id, guildId });
-      if (res.deletedCount) await log(req, 'Deleted an auto reply');
-      return { ok: true };
-    }
-  );
-
-  // 4. Message Builder Saved Messages CRUD & Publish
+  // 3. Message Builder Saved Messages CRUD & Publish
   app.get(
     '/api/v1/guilds/:guildId/messages',
     { preHandler: [requireGuildRbac(discordClient, 'message-builder', 'view')] },
@@ -498,58 +368,6 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const res = await SavedMessageModel.deleteOne({ _id: id, guildId });
       if (res.deletedCount) await log(req, 'Deleted a saved message');
       return { ok: true };
-    }
-  );
-
-  // 5. Moderation Cases & Notes
-  app.get(
-    '/api/v1/guilds/:guildId/cases',
-    { preHandler: [requireGuildRbac(discordClient, 'moderation', 'view')] },
-    async (req) => {
-      const { guildId } = req.params as { guildId: string };
-      const { userId } = req.query as { userId?: string };
-      const filter: Record<string, unknown> = { guildId };
-      const targetId = isSnowflake(userId) ? userId : undefined;
-      if (targetId) filter.targetId = targetId;
-      const [cases, notes] = await Promise.all([
-        ModCaseModel.find(filter).sort({ caseNumber: -1 }).limit(100).lean(),
-        targetId ? MemberNoteModel.find({ guildId, targetId }).sort({ createdAt: -1 }).lean() : Promise.resolve([]),
-      ]);
-      return { cases, notes };
-    }
-  );
-
-  app.patch(
-    '/api/v1/guilds/:guildId/cases/:caseNum',
-    { preHandler: [requireGuildRbac(discordClient, 'moderation', 'edit')] },
-    async (req, reply) => {
-      const { guildId, caseNum } = req.params as { guildId: string; caseNum: string };
-      const num = Number(caseNum);
-      const { reason } = (req.body ?? {}) as { reason?: unknown };
-      if (!Number.isInteger(num) || num < 1)
-        return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
-      if (typeof reason !== 'string' || !reason.trim() || reason.length > 1024) {
-        return badRequest(reply, 'VALIDATION_ERROR', 'Reason must be 1-1024 characters.');
-      }
-      const item = await editModCaseReason(guildId, num, reason.trim());
-      if (!item) return reply.code(404).send({ error: 'NOT_FOUND' });
-      await log(req, `Edited reason of case #${num}`, true);
-      return { item };
-    }
-  );
-
-  app.post(
-    '/api/v1/guilds/:guildId/cases/:caseNum/void',
-    { preHandler: [requireGuildRbac(discordClient, 'moderation', 'delete')] },
-    async (req, reply) => {
-      const { guildId, caseNum } = req.params as { guildId: string; caseNum: string };
-      const num = Number(caseNum);
-      if (!Number.isInteger(num) || num < 1)
-        return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
-      const item = await voidModCase(guildId, num, req.authUser!.userId);
-      if (!item) return reply.code(404).send({ error: 'NOT_FOUND' });
-      await log(req, `Voided case #${num}`, true);
-      return { item };
     }
   );
 }

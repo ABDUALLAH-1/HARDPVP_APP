@@ -18,25 +18,12 @@ const { translateLoose } = createTranslator(dictionary);
 
 /** Stored values that `txWord` turns into words. */
 const STORED_VALUES = [
-  ...['pending', 'accepted', 'denied', 'approved', 'rejected'],
-  ...['warn', 'mute', 'kick', 'softban', 'ban', 'disabled', 'delete', 'delete_warn'],
-  ...['view', 'create', 'edit', 'overview', 'usage-logs', 'commands', 'settings'],
-  ...['message', 'reaction', 'reactions', 'text', 'embed', 'components_v2', 'buttons'],
-  ...['container', 'text_display', 'section', 'media_gallery', 'separator', 'button_row', 'user', 'role'],
-  ...['none', 'sticky_if_not_bottom', 'always_delete_resend', 'custom_message'],
-  ...['core', 'information', 'moderation', 'admin', 'utility', 'automation', 'engagement'],
-  ...['integrations', 'all', 'getting-started', 'guides', 'plugins', 'reference'],
+  ...['view', 'create', 'edit', 'delete', 'overview', 'usage-logs', 'commands', 'user', 'role'],
+  ...['text', 'embed', 'components_v2'],
+  ...['container', 'text_display', 'section', 'media_gallery', 'separator', 'button_row'],
+  ...['all', 'information', 'admin', 'utility'],
+  ...['getting-started', 'guides', 'plugins', 'reference'],
 ].map((value) => value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, ' '));
-const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'];
-/** Permission names in the Security and Tickets status (securityHealth.ts, tickets.ts), and schema messages in shared. */
-const SENT_BY_NAME = [
-  ...['Manage Roles', 'Timeout Members', 'Kick Members', 'Ban Members', 'Manage Channels', 'View Audit Log'],
-  ...['View Channels', 'Send Messages', 'Embed Links', 'Attach Files', 'Read Message History'],
-  ...['Move Members', 'Connect'],
-  'Trusted Staff need a limit that is not lower than the normal one.',
-  'This account id is not valid.',
-  'The name of a counter needs {count} where the number goes.',
-];
 
 const messages = serverMessages([path.join(SERVER, 'api'), path.join(SERVER, 'services')]);
 const isTranslated = (text: string) => translateLoose('ar', text) !== text;
@@ -51,12 +38,12 @@ describe('the dashboard in Arabic', () => {
   });
 
   it('labels in lists, stored values and server messages have Arabic', () => {
-    const texts = [...listedTexts(WEB), ...STORED_VALUES, ...UNITS, ...SENT_BY_NAME, ...messages];
+    const texts = [...listedTexts(WEB), ...STORED_VALUES, ...messages];
     expect(texts.filter((text) => !isTranslated(text))).toEqual([]);
   });
 
   it('has no Arabic for texts that no longer exist', () => {
-    const used = new Set([...allStrings(WEB), ...STORED_VALUES, ...UNITS, ...SENT_BY_NAME]);
+    const used = new Set([...allStrings(WEB), ...STORED_VALUES]);
     const unusedKeys = Object.keys(UI_ARABIC).filter((key) => {
       if (used.has(key)) return false;
       const pattern = key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+?)');

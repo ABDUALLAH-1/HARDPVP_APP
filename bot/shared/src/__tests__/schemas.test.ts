@@ -4,8 +4,6 @@ import {
   EmbedPayloadSchema,
   ComponentsV2MessageSchema,
   CustomCommandSchema,
-  AutoReplySchema,
-  BanAppealConfigSchema,
 } from '../schemas/config.js';
 
 describe('Shared Zod schemas', () => {
@@ -46,30 +44,12 @@ describe('Shared Zod schemas', () => {
     expect(ok.success).toBe(true);
   });
 
-  it('validates AutoReply trigger max 10 and CustomCommand cooldowns', () => {
-    const arTooMany = AutoReplySchema.safeParse({
-      name: 'AR',
-      triggers: Array.from({ length: 11 }, (_, i) => ({ type: 'text', value: `t${i}`, wildcard: false })),
-      responseType: 'reaction',
-      reactions: ['✅'],
-    });
-    expect(arTooMany.success).toBe(false);
-
+  it('validates custom command cooldowns', () => {
     const cc = CustomCommandSchema.safeParse({
       name: 'mycmd',
       response: { mode: 'text', content: 'Hello {user}' },
       cooldown: { seconds: 10, type: 'user', message: 'Wait {cooldownExpires.relative}' },
     });
     expect(cc.success).toBe(true);
-  });
-
-  it('validates the Ban Appeal turnaround', () => {
-    const appealOk = BanAppealConfigSchema.safeParse({
-      enabled: true,
-      turnaroundMode: 'automatic',
-      turnaroundDays: 3,
-      questions: [],
-    });
-    expect(appealOk.success).toBe(true);
   });
 });

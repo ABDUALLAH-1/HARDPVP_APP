@@ -41,12 +41,7 @@ export function DashboardHome() {
     );
   }
 
-  const { stats, guild, enabledPlugins } = guildSummary;
-  const waiting = [
-    { count: stats.pendingAppeals, label: t('overview.pendingAppeals'), slug: 'ban-appeal' },
-    { count: stats.activeCases, label: t('overview.activeCases'), slug: 'moderation' },
-  ];
-
+  const { guild, enabledPlugins } = guildSummary;
   return (
     <AppShell>
       {/* The H of the logo, far larger than the page, as in the app and on the website. */}
@@ -60,14 +55,6 @@ export function DashboardHome() {
               {tx('{count} members in {name}', { count: guild.memberCount, name: guild.name })}
             </p>
           </div>
-          <dl className="flex flex-wrap gap-x-12 gap-y-4">
-            {waiting.map((item) => (
-              <Link key={item.slug} to={`${base}/${item.slug}`} className="group">
-                <dt className="text-muted group-hover:text-foreground">{item.label}</dt>
-                <dd className="text-2xl font-bold tabular-nums">{item.count}</dd>
-              </Link>
-            ))}
-          </dl>
         </section>
       </div>
 

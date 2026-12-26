@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { checkCommandPermission, checkDashboardPermission, assertRoleSafety } from '../services/permissionService.js';
+import { checkCommandPermission, checkDashboardPermission } from '../services/permissionService.js';
 
 describe('PermissionService', () => {
   it('allows server admins/mods to bypass built-in command restrictions unless disabled, while custom commands never bypass required roles', () => {
     const adminBuiltin = checkCommandPermission({
       isBuiltIn: true,
-      commandName: 'avatar',
       commandEnabled: true,
       canDisable: true,
       isGuildAdminOrManager: true,
@@ -17,7 +16,6 @@ describe('PermissionService', () => {
         ignoredChannels: ['ch1'],
         ignoredRoles: [],
         restrictToMods: true,
-        restrictSayToMods: true,
       },
       commandPerms: {
         requiredRoles: ['r_vip'],
@@ -30,7 +28,6 @@ describe('PermissionService', () => {
 
     const adminCustom = checkCommandPermission({
       isBuiltIn: false,
-      commandName: 'mycc',
       commandEnabled: true,
       canDisable: true,
       isGuildAdminOrManager: true,
@@ -42,7 +39,6 @@ describe('PermissionService', () => {
         ignoredChannels: ['ch1'],
         ignoredRoles: [],
         restrictToMods: false,
-        restrictSayToMods: true,
       },
       commandPerms: {
         requiredRoles: ['r_vip'],
@@ -65,7 +61,7 @@ describe('PermissionService', () => {
           targetType: 'role' as const,
           targetId: 'r_helper',
           pages: {
-            automod: { view: true, create: false, edit: true, delete: false },
+            'custom-commands': { view: true, create: false, edit: true, delete: false },
           },
         },
         {
@@ -85,7 +81,7 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: true,
         memberRoleIds: ['r_mgr'],
-        pageKey: 'automod',
+        pageKey: 'custom-commands',
         action: 'edit',
       })
     ).toBe(false);
@@ -98,7 +94,7 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: false,
         memberRoleIds: [],
-        pageKey: 'automod',
+        pageKey: 'custom-commands',
         action: 'edit',
       })
     ).toBe(true);
@@ -109,31 +105,9 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: false,
         memberRoleIds: [],
-        pageKey: 'automod',
+        pageKey: 'custom-commands',
         action: 'delete',
       })
     ).toBe(false);
-  });
-
-  it('enforces role safety preventing non-admins from granting Administrator or ManageGuild roles and verifying hierarchy', () => {
-    const blocked = assertRoleSafety({
-      actorIsAdmin: false,
-      actorIsOwner: false,
-      actorHighestPosition: 20,
-      botHighestPosition: 30,
-      targetRole: { id: 'r_adm', name: 'Head Admin', position: 10, hasDangerousPerms: true },
-    });
-    expect(blocked.ok).toBe(false);
-    expect(blocked.code).toBe('ROLE_SAFETY_ADMIN_ESCALATION');
-
-    const botTooLow = assertRoleSafety({
-      actorIsAdmin: true,
-      actorIsOwner: true,
-      actorHighestPosition: 50,
-      botHighestPosition: 10,
-      targetRole: { id: 'r_mod', name: 'Mod', position: 15, hasDangerousPerms: false },
-    });
-    expect(botTooLow.ok).toBe(false);
-    expect(botTooLow.code).toBe('BOT_ROLE_TOO_LOW');
   });
 });
