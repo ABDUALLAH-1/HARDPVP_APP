@@ -55,15 +55,16 @@ export const privacyPage = (links: Links): string =>
 <li>From Roblox: your user id, username, display name and avatar.</li>
 <li>From playing: your matches, kills, deaths and rank, the short text on your profile, your friends list, and any ban or queue delay.</li></ul>
 <h2>RockHard Bot on our Discord server</h2><p>The bot helps the staff of the HARDPVP Discord server. It works only there.</p><ul>
-<li>It reads messages in that server to stop spam, scams and harmful links. To show staff what was deleted or edited, it keeps a copy of messages for 5 days.</li>
-<li>It keeps warnings and other punishments with their reasons, your answers in forms and ban appeals, your suggestions and reports, who invited you, and who opened and closed a ticket. The conversation of a closed ticket is saved as a file in a staff channel and sent to you.</li>
-<li>If you play in the app with the same Discord account, it gives you roles for that and for your rank, and can change your name in that server to your Roblox name. It shows your rank to anyone there who asks for it.</li>
-<li>If you sign in to the dashboard, it keeps your Discord id, name and avatar until the sign-in ends.</li></ul>
+<li>It reads messages in that server to answer commands. It does not keep a copy of them.</li>
+<li>When you use a command, it keeps your Discord id and name, the command, and the start of what you wrote after it. It also keeps which changes staff made on the dashboard. Only staff see these lists, and they stay until we remove them.</li>
+<li>If the trap channel for hacked accounts is on and you write in it, the bot deletes your messages of the last day and removes you from the server. It shows staff your name and the message.</li>
+<li>If you play in the app with the same Discord account, it gives you roles for that and for your rank, and can change your name in that server to your Roblox name. It keeps which of these roles it gave you and the highest rank you reached. It shows your rank to anyone there who asks for it.</li>
+<li>If you sign in to the dashboard, it keeps your Discord id, name and avatar until the sign-in ends. The language you choose there stays saved.</li></ul>
 <h2>What we use but do not keep</h2><ul>
 <li>Your position in the private server, to run matches and to decide who is close enough to hear you.</li>
 <li>Your voice. It is passed on live by LiveKit and never recorded.</li></ul>
 <h2>What other players see</h2><p>Your Roblox name and avatar, your player number, rank, statistics, match history and profile text. Your friends also see whether you are online.</p>
-<h2>How long</h2><p>Kill records are deleted after 30 days and staff logs after 90. Your account stays until you ask for it to be removed.</p>
+<h2>How long</h2><p>Kill records are deleted after 30 days and the staff logs of the app after 90. Your account stays until you ask for it to be removed.</p>
 <h2>Who else is involved</h2><p>We never sell data. It is processed by the services that run HARDPVP: Awtad Labs (hosting), MongoDB Atlas (database), LiveKit (voice), Discord and Roblox (sign-in) and the ER:LC API.</p>
 <h2>Removing your data</h2><p>Ask the staff on the HARDPVP Discord server. We delete your account, or tell you if a ban means we have to keep part of it. You can also remove HARDPVP from the connected apps in your Discord and Roblox settings.</p></article></main>${footer(links)}`,
   );
