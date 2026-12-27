@@ -202,14 +202,16 @@ function Week({ page, onBack }: { page: BestWeekPage; onBack: () => void }) {
   const days = Math.max(1, Math.ceil((page.endsAt - now) / 86_400_000));
   return (
     <div className="page padded">
-      <div className="row" style={{ gap: '1.2rem' }}>
-        <h1>{t('Player of the Week')}</h1>
-        <Quiet onClick={onBack}>{t('Back to the leaderboard')}</Quiet>
+      <div>
+        <div className="row" style={{ gap: '1.2rem' }}>
+          <h1>{t('Player of the Week')}</h1>
+          <Quiet onClick={onBack}>{t('Back to the leaderboard')}</Quiet>
+        </div>
+        <p className="soft" style={{ maxWidth: '60ch' }}>
+          {count(rules.bestWeekMatches, 'Win the most bars from Monday to Monday. {n} ranked match is enough to take part.', 'Win the most bars from Monday to Monday. You need at least {n} ranked matches.')}{' '}
+          {count(days, '{n} day left.', '{n} days left.')}
+        </p>
       </div>
-      <p className="soft" style={{ maxWidth: '60ch' }}>
-        {count(rules.bestWeekMatches, 'Win the most bars from Monday to Monday. {n} ranked match is enough to take part.', 'Win the most bars from Monday to Monday. You need at least {n} ranked matches.')}{' '}
-        {count(days, '{n} day left.', '{n} days left.')}
-      </p>
       <div className="scroll">
         {page.leaders.length === 0 && (
           <Empty title={t('Nobody is ahead yet')}>
