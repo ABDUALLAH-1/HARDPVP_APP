@@ -1,6 +1,6 @@
-# Kit source
+# Brand kit
 
-The scripts that made the HARDPVP server kit: Discord icon, banner, divider, info images, bot pictures, emojis, rank icons and social images. The logo shapes come from `packages/shared/src/brand.ts`, so a change to the logo carries through.
+The scripts that made the HARDPVP server kit: Discord icon, banner, divider, info images, bot pictures, emojis, rank icons and social images. The logo shapes come from `packages/brand/src/index.ts`, so a change to the logo carries through.
 
 Needs Python 3.13, [gifski](https://gif.ski) and ffmpeg. Set `GIFSKI` if gifski is not on your path.
 
@@ -32,6 +32,6 @@ To add an info image, add a line to `infolist.py` with a file name, an icon and 
 
 An interrupted render leaves a `.lock` file beside the picture it was making. Delete it to render that picture again. Two copies of `pieces.py` can run side by side; they share the work through those files.
 
-The files in `ranks/` are the drawings from `apps/desktop/src/ui/rank-art.ts` in app version 0.1.3. Export them again if the ranks are redrawn.
+The files in `ranks/` are the rank drawings as they were in app version 0.1.3. Those are now in `packages/brand/src/ranks.ts`. Export them again if the ranks are redrawn.
 
 The font is Saira, under the Open Font License in `fonts/OFL.txt`.

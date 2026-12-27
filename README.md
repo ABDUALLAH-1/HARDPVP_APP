@@ -17,7 +17,7 @@ Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds 
 | The staff panel | `packages/ui` | The staff pages, and the controls and texts the app and the dashboard share |
 | The rules | `packages/shared` | Messages and rank maths, used by the app, the backend and the dashboard |
 | The host | `deploy` | The one file that runs on the Awtad server, and its settings |
-| Tools | `tools` | A try-out setup for your computer, and the check on a real Windows desktop |
+| Tools | `tools` | A try-out setup for your computer, the check on a real Windows desktop, and the [scripts that drew](tools/brand-kit/README.md) the Discord and social pictures |
 
 Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one Discord application** (RockHard Bot), at `hardpvp.awtadlabs.com`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the parts are linked.
 

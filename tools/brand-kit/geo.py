@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 SL=0.481  # the logo's lean: x per y
-BR=open(HERE+'../../packages/shared/src/brand.ts').read()
+BR=open(HERE+'../../packages/brand/src/index.ts').read()
 
 def poly(pts): return Polygon(pts).buffer(0)
 def P(s):
