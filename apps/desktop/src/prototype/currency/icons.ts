@@ -88,18 +88,9 @@ const small = (x: number, y: number, size = 0.4, degrees = 0, cut: Facet[] = rou
   moved(turned([[STAR.map((p) => by(p, 1.16)), 0, ['#020817', '#020817']], ...cut], degrees, size, 1), x, y);
 const heap = (list: readonly (readonly [x: number, y: number, size?: number, degrees?: number])[]): Facet[] => list.flatMap((s) => small(...s));
 
-/** Two stars in one, for the star that leads a bag or a chest. */
+/** Two stars in one, for the star that leads the chest. */
 const double = (): Facet[] => [...turned(rough(), 36, 0.86, 0.4), ...brilliant()];
 
-const bag = (): Facet[] => [
-  ...heap([[-26, -40, 0.42, -20], [28, -42, 0.42, 16]]),
-  ...small(0, -50, 0.5, 0, double()),
-  ...both([[0, -28], [0, -14], [-26, -14], [-40, -34], [-20, -26]], 0.62, 0.36),
-  ...both([[0, -14], [0, 74], [-42, 74], [-64, 48], [-56, 14], [-26, -14]], 0.5, 0.26),
-  ...both([[-26, -14], [-56, 14], [-64, 48], [-42, 74], [-40, 30]], 0.7, 0.12),
-  [[[-30, -20], [30, -20], [28, -9], [-28, -9]], 0.66, BLUE],
-  ...small(0, 34, 0.42),
-];
 const chest = (): Facet[] => [
   ...both([[0, -80], [0, -66], [-50, -62], [-58, -20], [-70, -20], [-64, -68], [-44, -80]], 0.8, 0.42),
   metal([[-50, -62], [0, -66], [50, -62], [58, -20], [-58, -20]], 0.06),
@@ -136,9 +127,7 @@ interface Icon {
 export const ICONS: readonly Icon[] = [
   { name: 'Spark', from: 0, size: 0.66, facets: rough() },
   { name: 'Bright Star', from: 100, size: 1.02, facets: brilliant(), glint: [-26, -20] },
-  { name: 'Handful', from: 500, facets: [...heap([[-40, 26, 0.54, -12], [42, 28, 0.54, 14]]), ...small(0, -18, 0.72, 0, brilliant())] },
   { name: 'Pile', from: 1_500, facets: [...heap([[-25, -12, 0.42, 14], [25, -12, 0.42, -10], [-48, 24, 0.42, -12], [48, 24, 0.42, 16], [0, 20, 0.46], [-27, 48, 0.42, 20], [27, 48, 0.42, -18]]), ...small(0, -40, 0.54, 0, brilliant())] },
-  { name: 'Bag', from: 5_000, facets: bag() },
   { name: 'Chest', from: 15_000, facets: chest() },
   { name: 'Vault', from: 50_000, facets: vault() },
   { name: 'Shooting Star', from: 100_000, facets: [...tail(), ...splinters().map(([ps, light, c]): Facet => [ps.map(([x, y]) => [x * 0.86 + 16, y * 0.86 - 16] as const), light, c]), ...moved(turned(double(), 0, 0.88, 1), 16, -16)], glint: [-8, -46] },
