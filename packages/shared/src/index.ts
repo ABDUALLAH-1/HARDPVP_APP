@@ -8,3 +8,4 @@ export * from './protocol.ts';
 export * from './ranks.ts';
 export * from './settings.ts';
 export * from './staff.ts';
+export * from './stars.ts';

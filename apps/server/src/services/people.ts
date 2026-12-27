@@ -127,6 +127,15 @@ export class People {
     return doc;
   }
 
+  /** Like `update`, but only when the Player still is as `filter` says. Returns null when they are not. */
+  async updateIf(id: string, filter: Filter<PlayerDoc>, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc | null> {
+    const doc = await this.#store.players.findOneAndUpdate({ ...filter, _id: id }, change, { returnDocument: 'after' });
+    if (!doc) return null;
+    if (this.#cache.has(id)) this.#cache.set(id, doc);
+    this.revision++;
+    return doc;
+  }
+
   // ------------------------------------------------------------ describing
 
   role(doc: PlayerDoc): Role {
@@ -191,6 +200,7 @@ export class People {
       bio: doc.bio,
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
       cooldownUntil: penalty.until > now ? penalty.until : null,
+      stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
       card: roblox ? this.card(doc) : null,
       inServer: roblox !== null && this.inServer(roblox.id),
     };

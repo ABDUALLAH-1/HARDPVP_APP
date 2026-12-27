@@ -6,6 +6,7 @@ import type { Access } from './access.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
+import type { StarEarning, Stars } from './stars.ts';
 
 // ---------------------------------------------------------------- people
 
@@ -85,6 +86,7 @@ export interface Me {
   bio: string;
   banned: { until: number | null; reason: string } | null;
   cooldownUntil: number | null;
+  stars: Pick<Stars, 'balance' | 'total'>;
   card: PlayerCard | null;
   /** The Game Server's player list has this player in it. */
   inServer: boolean;
@@ -178,6 +180,8 @@ export interface MatchResultView {
   mvpId: string | null;
   /** How a Ranked Match moved each player, by player id. Empty when nothing was at stake. */
   moves: Record<string, { bars: number; from: Rank; to: Rank }>;
+  /** The Hard Stars it gave each player, by player id. */
+  stars: Record<string, StarEarning[]>;
 }
 
 export interface MatchView {

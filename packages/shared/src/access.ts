@@ -8,11 +8,12 @@ export const RIGHT_PAGES = {
   live: ['live', 'heal', 'teleport', 'kick', 'replayRound', 'voidMatch', 'awardRound', 'decideMatch', 'announce', 'command'],
   players: [
     'players', 'discord', 'addNote', 'deleteNote', 'warn', 'removeWarning', 'ban', 'unban', 'clearPenalty',
-    'setRank', 'adjustStats', 'changeNumber', 'linkRoblox', 'linkByName', 'unlinkRoblox',
+    'setRank', 'adjustStats', 'changeNumber', 'linkRoblox', 'linkByName', 'unlinkRoblox', 'giveStars',
   ],
   reports: ['reports', 'closeReport', 'appeals', 'closeAppeal'],
   events: ['events', 'saveEvent', 'deleteEvent', 'startEvent', 'removeTeam', 'playEventMatch', 'decideEventMatch'],
   clans: ['clans', 'deleteClan'],
+  shop: ['shop', 'saveShop'],
   log: ['log', 'audit', 'activity'],
   maps: ['maps', 'saveArena', 'deleteArena'],
   rules: ['settings'],
@@ -39,7 +40,7 @@ const MODERATOR: Right[] = [
   ...HELPER, 'discord', 'heal', 'teleport', 'kick', 'replayRound', 'voidMatch', 'warn', 'removeWarning', 'clearPenalty',
   'closeReport', 'appeals', 'removeTeam', 'playEventMatch', 'log',
 ];
-const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox'];
+const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox', 'giveStars', 'shop', 'saveShop'];
 /** Starting points for a Discord role. Every right can still be changed afterwards. */
 export const ACCESS_PRESETS = {
   helper: withPages(HELPER),

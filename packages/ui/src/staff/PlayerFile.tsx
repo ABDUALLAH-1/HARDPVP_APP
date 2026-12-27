@@ -1,10 +1,11 @@
-import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, Warning } from '@hardpvp/shared';
+import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
 import { LongText } from '../controls.tsx';
+import { StarRow, bigNumber } from '../stars.tsx';
 import { dateText, facts, listText, mark, t } from '../texts.ts';
-import { ChangeNumber, CorrectStats, Reason, SetRank, Warn } from './dialogs.tsx';
+import { ChangeNumber, CorrectStats, GiveStars, Reason, SetRank, Warn } from './dialogs.tsx';
 import { useStaff, useView } from './host.ts';
 import { modeText } from './Live.tsx';
 import { LogRow } from './Logs.tsx';
@@ -29,7 +30,7 @@ export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack:
 function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
   const { data, can, act, host, openFile } = useStaff();
   const { profile: p, ban, points, limit } = file;
-  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | null>(null);
+  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | null>(null);
   const close = () => {
     setAsking(null);
     reload();
@@ -82,6 +83,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           {can('setRank') && <Quiet onClick={() => setAsking('rank')}>{t('Set rank')}</Quiet>}
           {can('adjustStats') && <Quiet onClick={() => setAsking('stats')}>{t('Correct kills and deaths')}</Quiet>}
           {can('changeNumber') && <Quiet onClick={() => setAsking('number')}>{t('Change ID')}</Quiet>}
+          {can('giveStars') && <Quiet onClick={() => setAsking('stars')}>{t('Hard Stars')}</Quiet>}
           {can('unlinkRoblox') && file.robloxId && <Quiet onClick={run('unlinkRoblox', { playerId }, t('Roblox unlinked'))}>{t('Unlink Roblox')}</Quiet>}
           {host.openProfile && <Quiet onClick={() => host.openProfile!(playerId)}>{t('Open profile')}</Quiet>}
           {here && <InServer player={here} onKick={() => setAsking('kick')} />}
@@ -98,6 +100,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
             [t('K/D'), ratio(p.stats.kills, p.stats.deaths)],
             [t('Kills and deaths'), `${p.stats.kills} / ${p.stats.deaths}`],
             [t('Street kills and deaths'), `${p.stats.streetKills} / ${p.stats.streetDeaths}`],
+            [t('Hard Stars'), bigNumber(file.stars.balance)],
           ] as const
         ).map(([name, value]) => (
           <div key={name}>
@@ -153,6 +156,9 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
             </div>
           )}
         </Section>
+        <Section title={t('Hard Stars')} empty={t('Nothing yet.')} rows={file.stars.history}>
+          {(entry: StarEntry) => <StarRow key={entry.id} entry={entry} />}
+        </Section>
         <Section title={t('Reports')} empty={t('No reports.')} rows={file.reports}>
           {(r: PlayerFile['reports'][number]) => <ReportRow key={r.id} report={r} reload={reload} onOpen={openFile} />}
         </Section>
@@ -173,6 +179,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
       {asking === 'kick' && here && <Reason kind="kick" id={here.robloxId} name={p.name} onClose={close} />}
       {asking === 'stats' && <CorrectStats profile={p} onClose={close} />}
       {asking === 'number' && <ChangeNumber profile={p} onClose={close} />}
+      {asking === 'stars' && <GiveStars playerId={playerId} name={p.name} balance={file.stars.balance} onClose={close} />}
       {asking === 'rank' && <SetRank playerId={playerId} name={p.name} onClose={close} />}
     </>
   );

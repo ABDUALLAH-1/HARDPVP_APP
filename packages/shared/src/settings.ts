@@ -12,8 +12,45 @@ export const positionSchema = z.discriminatedUnion('kind', [
 ]);
 export type Position = z.infer<typeof positionSchema>;
 
+type NumberRange = readonly [normal: number, min: number, max: number];
+/** Everything about Hard Stars. It is changed on the Shop page, with a right of its own. */
+export const STAR_NUMBERS = {
+  // What playing gives
+  starsWin: [10, 0, 1000],
+  starsLoss: [3, 0, 1000],
+  /** The most Ranked Matches give in a day. The daily bonus comes on top. */
+  starsDayMax: [50, 0, 10_000],
+  starsDaily: [10, 0, 1000],
+  starsDailyStep: [5, 0, 1000],
+  starsDailyDays: [7, 1, 30],
+  starsMission: [60, 0, 10_000],
+  starsAllMissions: [100, 0, 10_000],
+  starsLevel: [100, 0, 10_000],
+  starsFirstMatch: [100, 0, 10_000],
+  // The icons
+  starStep2: [100, 1, 10_000_000],
+  starStep3: [1000, 1, 10_000_000],
+  starStep4: [5000, 1, 10_000_000],
+  starStep5: [15_000, 1, 10_000_000],
+  starStep6: [40_000, 1, 10_000_000],
+  // Prices. 0 makes Clans free and takes IDs of that length off sale.
+  clanPrice: [2000, 0, 10_000_000],
+  idPrice1: [40_000, 0, 10_000_000],
+  idPrice2: [20_000, 0, 10_000_000],
+  idPrice3: [8000, 0, 10_000_000],
+  idPrice4: [3000, 0, 10_000_000],
+  idPrice5: [1500, 0, 10_000_000],
+  idPrice6: [1000, 0, 10_000_000],
+  /** New Players get IDs from here on, so shorter ones are only bought or given. */
+  newIdsFrom: [10_000, 1, 1_000_000],
+  salePercent: [0, 0, 90],
+  /** How many Hard Stars one staff member can add and take away in 24 hours. */
+  starsStaffLimit: [20_000, 0, 10_000_000],
+} as const satisfies Record<string, NumberRange>;
+
 /** Whole numbers an owner can change: what it is without a change, the lowest and the highest. */
 export const NUMBERS = {
+  ...STAR_NUMBERS,
   // Matches
   roundsToWin: [3, 1, 10],
   maxMatches: [4, 1, 10],
@@ -84,7 +121,7 @@ export const NUMBERS = {
   burstSeconds1: [3, 1, 60],
   burstKills2: [15, 2, 200],
   burstSeconds2: [60, 1, 60],
-} as const satisfies Record<string, readonly [normal: number, min: number, max: number]>;
+} as const satisfies Record<string, NumberRange>;
 export type NumberSetting = keyof typeof NUMBERS;
 const numbers = Object.fromEntries(
   Object.entries(NUMBERS).map(([key, [normal, min, max]]) => [key, z.number().int().min(min).max(max).default(normal)]),
@@ -96,6 +133,14 @@ export type MissionRule = z.infer<typeof missionSchema>;
 const missionList = z.array(missionSchema).min(1).max(20);
 
 const webLink = z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/, 'A link starts with https://').default('');
+
+const starPackSchema = z.object({
+  stars: z.number().int().min(1).max(10_000_000),
+  /** Written as Players should read it, such as "5 USD". */
+  price: z.string().trim().min(1).max(30),
+  url: webLink,
+});
+export type StarPack = z.infer<typeof starPackSchema>;
 
 export const settingsSchema = z.object({
   ...numbers,
@@ -120,6 +165,12 @@ export const settingsSchema = z.object({
   challengesOpen: z.boolean().default(true),
   clansOpen: z.boolean().default(true),
   requireApp: z.boolean().default(false),
+  shopOpen: z.boolean().default(true),
+  /** When the sale ends. null keeps it until somebody ends it. */
+  saleUntil: z.number().int().nullable().default(null),
+  /** Where Hard Stars are sold for money. HARDPVP itself never takes a payment. */
+  storeUrl: webLink,
+  packs: z.array(starPackSchema).max(12).default([]),
   /** Nothing is lost in Bronze. */
   bronzeSafe: z.boolean().default(true),
   /** Every week has one Mission from each list. */
@@ -142,6 +193,9 @@ export const settingsSchema = z.object({
   ]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
+const OTHER_STARS = ['shopOpen', 'saleUntil', 'storeUrl', 'packs'] as const satisfies (keyof Settings)[];
+export type StarSetting = keyof typeof STAR_NUMBERS | (typeof OTHER_STARS)[number];
+export const STAR_SETTINGS = [...Object.keys(STAR_NUMBERS), ...OTHER_STARS] as StarSetting[];
 export const defaultSettings = (): Settings => settingsSchema.parse({});
 
 /**
@@ -156,7 +210,8 @@ const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
   'streakFrom', 'streakBonus', 'upsetBonus', 'bronzeSafe', 'boardKills',
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
-  'clanSize', 'clanWin', 'clanWinOverClan',
+  'clanSize', 'clanWin', 'clanWinOverClan', 'clansOpen',
+  ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit'> => key !== 'starsStaffLimit'),
 ] as const satisfies (keyof Settings)[];
 export type PublicRules = Pick<Settings, (typeof PUBLIC)[number]>;
 export const publicRules = (settings: Settings): PublicRules =>
@@ -187,6 +242,8 @@ export const eventInputSchema = z.object({
   signUp: z.boolean().default(false),
   maxTeams: z.number().int().min(2).max(32).default(16),
   prize: z.string().trim().max(120).default(''),
+  /** Hard Stars for each Player of the Team that wins. */
+  prizeStars: z.number().int().min(0).max(100_000).default(0),
 });
 export type EventInput = z.infer<typeof eventInputSchema>;
 

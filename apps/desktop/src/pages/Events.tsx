@@ -3,6 +3,7 @@ import { Action, BracketView, Empty, Quiet, count, dateText, facts, listText, t,
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, useApp } from '../state.ts';
+import { StarAmount } from '../ui/stars.tsx';
 
 const when = (at: number) => dateText(at, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
@@ -59,6 +60,11 @@ function Event({ event: e, reload }: { event: CommunityEvent; reload: () => void
             {facts(when(e.startsAt), e.signUp && t('{teams} of {max} teams', { teams: e.teams.length, max: e.maxTeams }))}
           </p>
           {e.prize && <p>{t('Prize: {prize}', { prize: e.prize })}</p>}
+          {e.prizeStars > 0 && (
+            <p className="row">
+              {t('For each winner')} <StarAmount amount={e.prizeStars} plus />
+            </p>
+          )}
         </div>
         {e.description && (
           <p className="soft" style={{ maxWidth: '60ch', userSelect: 'text', whiteSpace: 'pre-wrap' }}>

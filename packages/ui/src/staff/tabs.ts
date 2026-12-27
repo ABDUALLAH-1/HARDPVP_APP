@@ -8,6 +8,7 @@ export const STAFF_TABS = [
   { id: 'reports', label: mark('Reports'), right: 'reports' },
   { id: 'events', label: mark('Events'), right: 'events' },
   { id: 'clans', label: mark('Clans'), right: 'clans' },
+  { id: 'shop', label: mark('Shop'), right: 'shop' },
   { id: 'log', label: mark('Log'), right: 'log' },
   { id: 'maps', label: mark('Maps'), right: 'maps' },
   { id: 'rules', label: mark('Rules'), right: 'settings' },

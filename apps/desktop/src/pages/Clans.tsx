@@ -1,8 +1,9 @@
-import { rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
-import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
+import { clanPrice, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
+import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, bigNumber, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
+import { StarAmount } from '../ui/stars.tsx';
 
 type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave';
 /** Does something with a clan and shows the page as it is afterwards. */
@@ -251,6 +252,9 @@ function NewClan({ onMade }: { onMade: () => void }) {
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [busy, setBusy] = useState(false);
+  const balance = useApp((s) => s.me?.stars.balance ?? 0);
+  const price = clanPrice(Date.now());
+  const missing = Math.max(0, price - balance);
   return (
     <form
       className="stack"
@@ -258,7 +262,7 @@ function NewClan({ onMade }: { onMade: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        void attempt(api.post('/v1/clans', { name, tag }), t('Your clan is ready')).then((ok) => {
+        void attempt(api.post('/v1/clans', { name, tag, price }), t('Your clan is ready')).then((ok) => {
           setBusy(false);
           if (ok) onMade();
         });
@@ -275,7 +279,15 @@ function NewClan({ onMade }: { onMade: () => void }) {
         dir="ltr"
         onChange={(text) => setTag(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
       />
-      <Action size="small" type="submit" disabled={busy || name.trim().length < 3 || tag.length < 2}>
+      {price > 0 && (
+        <div>
+          <StarAmount amount={price} />
+          <p className="soft">
+            {missing > 0 ? t('You need {n} more Hard Stars.', { n: bigNumber(missing) }) : t('They are not given back when the clan closes.')}
+          </p>
+        </div>
+      )}
+      <Action size="small" type="submit" disabled={busy || missing > 0 || name.trim().length < 3 || tag.length < 2}>
         {t('Make clan')}
       </Action>
     </form>

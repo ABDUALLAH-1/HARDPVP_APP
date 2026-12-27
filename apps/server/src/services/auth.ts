@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { Me } from '@hardpvp/shared';
+import { rules, type Me } from '@hardpvp/shared';
 import { z } from 'zod';
 import type { Config } from '../config.ts';
 import { newPlayer, type PlayerDoc, type Store } from '../db/store.ts';
@@ -250,7 +250,7 @@ export class Auth {
     const now = this.#now();
     const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
     if (!existing) {
-      const doc = newPlayer(randomUUID(), await this.#store.nextNumber(), discord, now);
+      const doc = newPlayer(randomUUID(), await this.#store.nextNumber(rules.newIdsFrom), discord, now);
       await this.#store.players.insertOne(doc);
       return doc;
     }

@@ -387,7 +387,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(world.commands.some((c) => c.command.startsWith(':kick NoAppGuy'))).toBe(true);
     expect(world.players.has('81')).toBe(true);
     expect(world.players.has('101')).toBe(true);
-    await owner.do('settings', { requireApp: false });
+    await owner.do('settings', { requireApp: false, requireAppSeconds: 120 });
   });
 
   it('bans a player from searching and from the server', async () => {

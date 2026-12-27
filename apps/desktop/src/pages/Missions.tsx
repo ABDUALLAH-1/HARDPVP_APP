@@ -2,6 +2,7 @@ import { rules, type BadgeId, type MissionView, type MissionsPage } from '@hardp
 import { count, facts, t, useLoad } from '@hardpvp/ui';
 import { CalendarCheck, Crosshair, Flame, Medal, Mountain, Swords, Trophy, type LucideIcon } from 'lucide-react';
 import { api } from '../net/api.ts';
+import { StarAmount } from '../ui/stars.tsx';
 
 const MISSION: Record<MissionView['counts'], (goal: number) => string> = {
   matches: (n) => count(n, 'Play {n} match', 'Play {n} matches'),
@@ -24,6 +25,20 @@ export function Missions() {
           {facts(count(days, '{n} day left', '{n} days left'), data.weeksDone > 0 && count(data.weeksDone, '{n} week finished', '{n} weeks finished'))}
         </span>
       </div>
+      {(rules.starsMission > 0 || rules.starsAllMissions > 0) && (
+        <p className="soft row wrap">
+          {rules.starsMission > 0 && (
+            <span className="row">
+              {t('Each finished mission')} <StarAmount amount={rules.starsMission} plus />
+            </span>
+          )}
+          {rules.starsAllMissions > 0 && (
+            <span className="row">
+              {t('All missions of the week')} <StarAmount amount={rules.starsAllMissions} plus />
+            </span>
+          )}
+        </p>
+      )}
       <div className="missions">
         {data.missions.map((m) => {
           const done = Math.min(m.done, m.goal);

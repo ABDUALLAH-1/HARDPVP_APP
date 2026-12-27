@@ -9,6 +9,8 @@ import { Play } from '../pages/Play.tsx';
 import { Profile } from '../pages/Profile.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
+import { Stars } from '../pages/Stars.tsx';
+import { StarBalance } from '../ui/stars.tsx';
 import { platform } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, isStaff, useApp, type Page } from '../state.ts';
@@ -134,6 +136,7 @@ function Menu() {
           {page === 'friends' && <Friends />}
           {page === 'clans' && <Clans />}
           {page === 'events' && <Events />}
+          {page === 'stars' && <Stars />}
           {page === 'settings' && <Settings />}
         </Suspense>
       </main>
@@ -145,6 +148,7 @@ function Menu() {
             {key === 'friends' && waiting > 0 && <span className="badge">{waiting}</span>}
           </button>
         ))}
+        <StarBalance dock current={page === 'stars'} />
       </nav>
     </div>
   );

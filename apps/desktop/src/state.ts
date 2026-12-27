@@ -20,7 +20,7 @@ import { api, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'stars' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';

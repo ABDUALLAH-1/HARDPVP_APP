@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  clanPrice,
   rules,
   type ClanCard,
   type ClanView,
@@ -11,11 +12,13 @@ import type { z } from 'zod';
 import type { ClanDoc, MatchDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
+import type { StarBook } from './stars.ts';
 
 export interface ClansDeps {
   now: () => number;
   store: Store;
   people: People;
+  stars: StarBook;
   presence: (playerId: string) => PresenceState;
   /** Their tag changed, or they were invited. */
   onChange: (playerIds: string[]) => void;
@@ -113,7 +116,7 @@ export class Clans {
   create(playerId: string, input: z.output<typeof clanInputSchema>): Promise<ClanView> {
     return this.#next(() => this.#create(playerId, input));
   }
-  async #create(playerId: string, { name, tag }: z.output<typeof clanInputSchema>): Promise<ClanView> {
+  async #create(playerId: string, { name, tag, price: agreed }: z.output<typeof clanInputSchema>): Promise<ClanView> {
     if (!rules.clansOpen) throw new UserError('clans_closed', 'New clans are closed right now.');
     if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
     const key = name.toLowerCase().replace(/\s+/g, ' ');
@@ -121,11 +124,17 @@ export class Clans {
       if (clan.key === key) throw new UserError('clan_name', 'There is already a clan with that name.', 409);
       if (clan.tag === tag) throw new UserError('clan_tag', 'There is already a clan with that tag.', 409);
     }
+    const price = clanPrice(this.#d.now());
+    if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
     const doc: ClanDoc = {
       _id: randomUUID().slice(0, 13), name, key, tag, leaderId: playerId, members: [playerId], invited: [],
       createdAt: this.#d.now(), points: 0, wins: 0,
     };
-    await this.#d.store.clans.insertOne(doc);
+    const undo = price > 0 ? await this.#d.stars.spend(playerId, price, 'clan', name) : null;
+    await this.#d.store.clans.insertOne(doc).catch(async (error) => {
+      await undo?.();
+      throw error;
+    });
     this.#keep(doc);
     this.#d.onChange([playerId]);
     return this.view(doc._id, playerId);

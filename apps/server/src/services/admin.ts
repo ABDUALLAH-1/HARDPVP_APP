@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   LADDERS,
+  STAR_CHANGES,
+  STAR_SETTINGS,
   LEVELS,
   LOG_KINDS,
   rules,
@@ -15,7 +17,10 @@ import {
   type AdminPlayerRow,
   type AuditRow,
   type PlayerCard,
+  type PlayerFile,
   type Position,
+  type Settings,
+  type StarSetting,
   type TeleportCheckResult,
 } from '@hardpvp/shared';
 import { z } from 'zod';
@@ -25,8 +30,15 @@ import { PRIORITY } from '../erlc/command-queue.ts';
 import * as commands from '../erlc/commands.ts';
 import type { RobloxAccount } from './auth.ts';
 import { UserError } from './errors.ts';
+import { starsOf } from './stars.ts';
 import { runTeleportCheck } from './teleport-check.ts';
 
+/** `partial()` alone would fill in the normal value of everything left out, and one saved rule would reset all others. */
+function patchOf<T extends z.ZodObject>(schema: T): z.ZodType<Partial<z.output<T>>> {
+  const fields = Object.entries(schema.shape).map(([key, field]) => [key, (field instanceof z.ZodDefault ? field.unwrap() : field).optional()]);
+  return z.object(Object.fromEntries(fields)) as never;
+}
+const STAR_MASK = Object.fromEntries(STAR_SETTINGS.map((key) => [key, true])) as Record<StarSetting, true>;
 const robloxId = z.string().regex(/^\d{1,20}$/);
 const reason = z.string().trim().min(2).max(120);
 const answer = z.string().trim().max(300).default('');
@@ -56,7 +68,17 @@ export const adminActions = {
   unban: { right: 'unban', input: z.object({ playerId: z.string() }) },
   announce: { right: 'announce', input: z.object({ text: z.string().trim().min(2).max(160), inGame: z.boolean() }) },
   command: { right: 'command', input: z.object({ command: z.string().trim().min(2).max(200).startsWith(':') }) },
-  settings: { right: 'settings', input: settingsSchema.partial() },
+  settings: { right: 'settings', input: patchOf(settingsSchema.omit(STAR_MASK)) },
+  saveShop: { right: 'saveShop', input: patchOf(settingsSchema.pick(STAR_MASK)) },
+  giveStars: {
+    right: 'giveStars',
+    input: z.object({
+      playerId: z.string(),
+      amount: z.number().int().min(-10_000_000).max(10_000_000).refine((n) => n !== 0),
+      kind: z.enum(STAR_CHANGES),
+      reason,
+    }),
+  },
   setHub: { right: 'saveArena', input: z.object({ robloxId }) },
   saveArena: { right: 'saveArena', input: z.object({ id: z.string().nullable(), arena: arenaInputSchema }) },
   deleteArena: { right: 'deleteArena', input: z.object({ id: z.string() }) },
@@ -126,6 +148,7 @@ export const adminViews = {
     rights: ['log'],
     input: z.object({ kind: z.enum(LOG_KINDS).optional(), robloxId: robloxId.optional(), before: z.coerce.number().optional() }),
   },
+  shop: { rights: ['shop'], input: z.object({}) },
   audit: { rights: ['audit'], input: z.object({}) },
   activity: { rights: ['activity'], input: z.object({}) },
   capture: { rights: ['saveArena'], input: z.object({ robloxId }) },
@@ -165,7 +188,13 @@ export class Admin {
     arenas: () => ({ arenas: this.#b.arenas, lastCheck: this.#lastCheck }),
     events: async () => ({ events: await this.#b.events.list(true) }),
     players: async ({ q }, viewer): Promise<{ players: PlayerCard[] }> => ({ players: await this.#b.people.search(q, viewer) }),
-    file: async ({ playerId }, viewer) => this.#b.files.read(await this.#b.people.must(playerId), viewer),
+    file: async ({ playerId }, viewer): Promise<PlayerFile> => {
+      const doc = await this.#b.people.must(playerId);
+      const [file, history] = await Promise.all([this.#b.files.read(doc, viewer), this.#b.stars.history(playerId, 30)]);
+      const { balance, total } = starsOf(doc);
+      return { ...file, stars: { balance, total, history } };
+    },
+    shop: () => this.#b.stars.shop(),
     reports: async ({ open }) => ({ reports: await this.#b.files.reports(open) }),
     clans: async (_, viewer) => ({ clans: (await this.#b.clans.page(viewer._id)).clans }),
     appeals: async ({ open }) => ({ appeals: await this.#b.files.appeals(open) }),
@@ -318,11 +347,12 @@ export class Admin {
       this.#b.commands.add({ command: command.replace(/\s+/g, ' '), label: 'Typed by staff', priority: PRIORITY.staff, retryable: false });
       return { detail: command };
     },
-    settings: async (patch) => {
-      const before: Record<string, unknown> = this.#b.settings;
-      const result = await this.#b.changeSettings(patch);
-      const changed = Object.entries(patch).filter(([key, value]) => JSON.stringify(before[key]) !== JSON.stringify(value));
-      return { detail: changed.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', '), result };
+    settings: (patch) => this.#changeSettings(patch),
+    saveShop: (patch) => this.#changeSettings(patch),
+    giveStars: async ({ playerId, amount, kind, reason: why }, actor) => {
+      await this.#target(playerId, actor);
+      const doc = await this.#b.stars.staffChange(playerId, amount, kind, why, actor, !this.#b.access.isOwner(actor.discord.id));
+      return { detail: `${this.#name(doc)}, ${amount > 0 ? '+' : ''}${amount} Hard Stars (${kind}): ${why}` };
     },
     setHub: async ({ robloxId: id }) => {
       const hub = this.#capture(id);
@@ -340,7 +370,9 @@ export class Admin {
       await this.#b.reloadArenas();
       return { detail: name };
     },
-    saveEvent: async ({ id, event }) => {
+    saveEvent: async ({ id, event }, actor) => {
+      const before = id ? await this.#b.store.events.findOne({ _id: id }) : null;
+      if (event.prizeStars !== (before?.prizeStars ?? 0)) this.#require(actor, ['giveStars']);
       return { detail: event.title, result: { id: await this.#b.events.save(id, event) } };
     },
     deleteEvent: async ({ id }) => ({ detail: await this.#b.events.remove(id) }),
@@ -478,6 +510,13 @@ export class Admin {
       open: { ...b.files.waiting },
       settings: b.settings,
     };
+  }
+
+  async #changeSettings(patch: Partial<Settings>): Promise<Outcome> {
+    const before: Record<string, unknown> = this.#b.settings;
+    const result = await this.#b.changeSettings(patch);
+    const changed = Object.entries(patch).filter(([key, value]) => JSON.stringify(before[key]) !== JSON.stringify(value));
+    return { detail: changed.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', '), result };
   }
 
   async #auditLog(): Promise<AuditRow[]> {

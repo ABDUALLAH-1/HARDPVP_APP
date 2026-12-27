@@ -1,8 +1,9 @@
-import { LEVELS, LEVEL_LABEL, type PlayerProfile } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, type PlayerProfile, type StarChange } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
 import { Choice, Dialog, LongText, NumberBox, TextBox } from '../controls.tsx';
+import { bigNumber } from '../stars.tsx';
 import { count, t } from '../texts.ts';
 import { useStaff } from './host.ts';
 
@@ -115,6 +116,52 @@ export function ChangeNumber({ profile: p, onClose }: { profile: PlayerProfile; 
         onChange={setNumber}
       />
       <TextBox label={t('Reason')} hint={t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
+    </Ask>
+  );
+}
+
+export function GiveStars({ playerId, name, balance, onClose }: { playerId: string; name: string; balance: number; onClose: () => void }) {
+  const { act } = useStaff();
+  const [kind, setKind] = useState<StarChange>('bought');
+  const [amount, setAmount] = useState(0);
+  const [reason, setReason] = useState('');
+  const takes = kind === 'refund';
+  const change = takes ? -Math.abs(amount) : amount;
+  return (
+    <Ask
+      title={t('Hard Stars of {name}', { name })}
+      button={change < 0 ? t('Take Hard Stars') : t('Add Hard Stars')}
+      ready={change !== 0 && (kind !== 'bought' || change > 0) && reason.trim().length >= 2}
+      onSend={() => act('giveStars', { playerId, amount: change, kind, reason }, t('Balance changed'))}
+      onClose={onClose}
+    >
+      <Choice
+        label={t('Why')}
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'bought', label: t('They paid for them') },
+          { value: 'refund', label: t('They got their money back') },
+          { value: 'gift', label: t('A gift') },
+          { value: 'fix', label: t('A correction') },
+        ]}
+      />
+      <NumberBox
+        label={takes ? t('How many to take back') : t('How many to add')}
+        hint={kind === 'fix' || kind === 'gift' ? t('Use a number below zero to take away.') : undefined}
+        min={kind === 'fix' || kind === 'gift' ? -10_000_000 : 0}
+        max={10_000_000}
+        value={amount}
+        onChange={setAmount}
+      />
+      <p className="soft num">{t('From {before} to {after}.', { before: bigNumber(balance), after: bigNumber(balance + change) })}</p>
+      <TextBox
+        label={kind === 'bought' || takes ? t('Order number') : t('Reason')}
+        hint={t('The player and staff can read this.')}
+        value={reason}
+        maxLength={120}
+        onChange={setReason}
+      />
     </Ask>
   );
 }

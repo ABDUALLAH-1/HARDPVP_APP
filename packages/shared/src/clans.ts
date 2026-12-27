@@ -4,6 +4,8 @@ import type { PlayerCard, PresenceState } from './protocol.ts';
 export const clanInputSchema = z.object({
   name: z.string().trim().min(3).max(24),
   tag: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,5}$/, 'A tag is 2 to 5 letters or digits'),
+  /** The Hard Stars the Player agreed to pay. */
+  price: z.number().int().min(0).default(0),
 });
 
 export interface ClanCard {

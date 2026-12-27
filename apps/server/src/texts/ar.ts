@@ -197,6 +197,14 @@ export const ar: Readonly<Record<string, string>> = {
   Announcement: 'إعلان',
   'Typed by staff': 'كتبه الطاقم',
 
+  // Hard Stars
+  'You do not have enough Hard Stars.': 'ليس لديك ما يكفي من Hard Stars.',
+  'The price changed. Look again.': 'تغيّر السعر. تحقق منه مرة أخرى.',
+  'The shop is closed right now.': 'المتجر مغلق حاليًا.',
+  'IDs of this length are not for sale.': 'الأرقام بهذا الطول ليست للبيع.',
+  'You can only add or take {left} more Hard Stars today.': 'يمكنك إضافة أو خصم {left} فقط من Hard Stars اليوم.',
+  'Each icon needs more Hard Stars than the one before it.': 'يجب أن تحتاج كل أيقونة إلى Hard Stars أكثر من التي قبلها.',
+
   // The teleport check
   'A check is already running.': 'يوجد فحص جارٍ بالفعل.',
   'Choose at least one player who is in the server.': 'اختر لاعبًا واحدًا على الأقل من الموجودين في السيرفر.',

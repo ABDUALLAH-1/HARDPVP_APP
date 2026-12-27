@@ -215,7 +215,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     // Going back to an ID of their own is fine, and the counter steps over every ID given out by hand.
     await change(b, old);
     await stage.backend.store.state.updateOne({ _id: 'playerNumber' }, { $set: { value: 776 } });
-    expect(await stage.backend.store.nextNumber()).toBe(778);
+    expect(await stage.backend.store.nextNumber(1)).toBe(778);
   });
 
   it('keeps staff safe from staff, and hands out access only through owners', async () => {

@@ -38,6 +38,7 @@ import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { Results } from './services/results.ts';
+import { StarBook, checkStarSettings } from './services/stars.ts';
 import { Roster } from './services/roster.ts';
 import { ServerLog } from './services/server-log.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
@@ -70,6 +71,7 @@ export class Backend {
   readonly friends: Friends;
   readonly parties: Parties;
   readonly results: Results;
+  readonly stars: StarBook;
   readonly roster: Roster;
   readonly sockets = new Sockets();
   readonly commands: CommandQueue;
@@ -123,7 +125,8 @@ export class Backend {
     this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
-    this.results = new Results(this.people, this.store, now);
+    this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
+    this.results = new Results(this.people, this.store, this.stars, now);
     this.roster = new Roster(this.store, this.people);
     this.parties = new Parties({ now, newId, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
     this.#voice =
@@ -199,6 +202,7 @@ export class Backend {
       now,
       store: this.store,
       people: this.people,
+      stars: this.stars,
       presence: (id) => this.presence(id),
       onChange: (ids) => ids.forEach((id) => this.sendMe(id)),
     });
@@ -206,6 +210,7 @@ export class Backend {
       now,
       store: this.store,
       people: this.people,
+      stars: this.stars,
       check: (ids) => ids.forEach((id) => this.#ready(id, null)),
       arrange: (match) => this.director.arrange(match),
       notify: (ids, title, body) => {
@@ -857,7 +862,7 @@ export class Backend {
   }
 
   #matchGone(match: Match): void {
-    this.#later(this.events.gone(match.id));
+    this.events.gone(match.id);
     for (const { playerId } of match.fighters) {
       this.#pinned.delete(playerId);
       if (!this.director.matchOf(playerId)) this.sockets.send(playerId, { t: 'match', match: null });
@@ -940,6 +945,7 @@ export class Backend {
     if (next.voiceLeaveDistance < next.voiceEnterDistance) {
       throw new UserError('voice_distance', 'Voice has to end farther away than it starts.');
     }
+    checkStarSettings(next);
     await this.store.saveSettings(next);
     this.settings = next;
     setRules(next);

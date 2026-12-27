@@ -20,7 +20,10 @@ import {
   type Report,
   type RoundView,
   type Settings,
+  type StaffName,
   type StaffNote,
+  type StarEntry,
+  type Stars,
   type TeamIndex,
   type Tier,
   type Warning,
@@ -62,10 +65,29 @@ export interface PlayerDoc {
   ladders: Record<Ladder, LadderDoc>;
   stats: PlayerStats;
   /** Mission progress. Missing until the first Match after missions came. */
-  weekly?: { week: number; counts: WeekCounts; finished: boolean };
+  weekly?: {
+    week: number;
+    counts: WeekCounts;
+    finished: boolean;
+    /** The places in the list whose Mission gave its Hard Stars, so changing the Missions never pays one twice. */
+    paid?: number[];
+  };
   weeksDone?: number;
   /** Events won. */
   titles?: number;
+  /** Missing until the first Hard Stars. Read it with `starsOf`. */
+  stars?: Partial<Stars>;
+}
+/** One line in the book of Hard Stars. */
+export interface StarDoc extends Omit<StarEntry, 'id'> {
+  _id: string;
+  playerId: string;
+  /** Their name at the time. */
+  name: string;
+  /** The staff member behind it. */
+  by: StaffName | null;
+  /** When the line is deleted. Missing for everything bought, given or spent. */
+  until?: Date;
 }
 export interface SessionDoc {
   /** SHA-256 of the token, so a leaked database does not hand out logins. */
@@ -153,7 +175,11 @@ export interface ClanDoc {
   wins: number;
 }
 /** Sign-ups and results are kept apart from what staff type about an Event, so saving one never loses the other. */
-export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'> & { _id: string };
+export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'> & {
+  _id: string;
+  /** The Hard Stars that were given to the winners. */
+  paid?: { teamId: string; amount: number } | null;
+};
 export interface StaffDoc {
   owner: string;
   coOwners: string[];
@@ -213,6 +239,7 @@ export class Store {
   readonly events: Collection<EventInput & { _id: string }>;
   readonly eventPlay: Collection<EventPlayDoc>;
   readonly clans: Collection<ClanDoc>;
+  readonly stars: Collection<StarDoc>;
   readonly warnings: Collection<WarningDoc>;
   readonly notes: Collection<NoteDoc>;
   readonly bans: Collection<BanDoc>;
@@ -241,6 +268,7 @@ export class Store {
     this.events = this.db.collection('events');
     this.eventPlay = this.db.collection('eventPlay');
     this.clans = this.db.collection('clans');
+    this.stars = this.db.collection('stars');
     this.warnings = this.db.collection('warnings');
     this.notes = this.db.collection('notes');
     this.bans = this.db.collection('bans');
@@ -279,6 +307,12 @@ export class Store {
       this.reports.createIndexes([{ key: { at: -1 } }, { key: { 'about.id': 1, at: -1 } }]),
       this.appeals.createIndexes([{ key: { at: -1 } }, { key: { 'player.id': 1, at: -1 } }]),
       this.serverLog.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }, { key: { robloxId: 1, at: -1 } }]),
+      this.stars.createIndexes([
+        { key: { playerId: 1, at: -1 } },
+        { key: { at: -1 } },
+        { key: { 'by.id': 1, at: -1 }, sparse: true },
+        { key: { until: 1 }, expireAfterSeconds: 0 },
+      ]),
       this.clans.createIndexes([
         // A Player is in one Clan at most, and the database is what makes sure of it.
         { key: { members: 1 }, unique: true },
@@ -319,11 +353,11 @@ export class Store {
     await this.#client.close();
   }
 
-  async nextNumber(): Promise<number> {
+  async nextNumber(from: number): Promise<number> {
     for (;;) {
       const doc = await this.state.findOneAndUpdate(
         { _id: 'playerNumber' },
-        { $inc: { value: 1 } as never },
+        [{ $set: { value: { $max: [{ $add: [{ $ifNull: ['$value', 0] }, 1] }, from] } } }] as never,
         { upsert: true, returnDocument: 'after' },
       );
       const number = Number(doc!.value);

@@ -14,6 +14,7 @@ import { PlayerFilePage } from './PlayerFile.tsx';
 import { Players } from './Players.tsx';
 import { Reports } from './Reports.tsx';
 import { Rules, SetupCheck } from './Rules.tsx';
+import { Shop } from './Shop.tsx';
 import { STAFF_TABS, staffTabs, type StaffTab } from './tabs.ts';
 
 const PAGES: Record<StaffTab, () => ReactNode> = {
@@ -22,6 +23,7 @@ const PAGES: Record<StaffTab, () => ReactNode> = {
   reports: Reports,
   events: Events,
   clans: Clans,
+  shop: Shop,
   log: Logs,
   maps: Maps,
   rules: Rules,

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, buyNumberSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -230,6 +230,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.get<{ Params: { id: string } }>('/v1/clans/:id', async (request) => ({
     clan: await backend.clans.view(request.params.id, (await signedIn(request))._id),
   }));
+  app.get('/v1/stars', async (request) => backend.stars.page(await signedIn(request)));
+  app.post('/v1/stars/number', async (request) => {
+    const doc = await playing(request);
+    const { number, price } = buyNumberSchema.parse(request.body);
+    await backend.stars.buyNumber(doc._id, number, price);
+    return { ok: true };
+  });
   app.post('/v1/clans', async (request) => {
     const doc = await playing(request);
     return { clan: await backend.clans.create(doc._id, clanInputSchema.parse(request.body)) };

@@ -2,7 +2,7 @@
 
 What was decided about how HARDPVP plays, and what the code cannot say about ER:LC. Numbers are not written here, because owners change them on the Rules page. What each one is without a change stands in `packages/shared/src/settings.ts`.
 
-**Every number, switch and text an owner may want to change is a setting, not a constant.** Constants are only what would break something: the pace of ER:LC's command line, how sign-in and Roblox codes are kept safe, that a win is one Bar and a loss is one Bar ([ADR 0004](adr/0004-bars-instead-of-rating.md)), and that Coins never buy results ([ADR 0013](adr/0013-coins-never-buy-results.md)).
+**Every number, switch and text an owner may want to change is a setting, not a constant.** Constants are only what would break something: the pace of ER:LC's command line, how sign-in and Roblox codes are kept safe, that a win is one Bar and a loss is one Bar ([ADR 0004](adr/0004-bars-instead-of-rating.md)), and that Hard Stars never buy results ([ADR 0013](adr/0013-hard-stars-never-buy-results.md)).
 
 ## Playing
 
@@ -23,9 +23,22 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Missions** are the same for everyone and change on Monday at midnight UTC. A week that is finished stays finished when owners change the Missions.
 - **Events:** the leader signs up a full Party. The strongest Teams are kept apart until late in the Bracket. Staff call each Match, and a Match without a winner is played again.
 
+## Hard Stars
+
+What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-results.md).
+
+- **The goal** is that somebody who plays most days without paying reaches a Clan in three to five weeks. Shorter, and nobody buys; longer, and they stop trying. The Shop page for staff works the time out from the numbers while they are changed. Check it before saving.
+- **Coming back** pays more than playing long: Ranked wins and losses have a limit for each day, the first Ranked Match of a day and the Missions do not count toward it. A missed day takes one day off the row, because losing all of it is when people quit.
+- **Friendly Matches** give nothing, apart from Missions and the first Match. Friends would farm them.
+- **The icon** follows everything ever collected, so buying something never feels like losing.
+- **Short IDs** are for sale, so new Players get longer ones. Whoever had a short one before keeps it.
+- **Selling for money** happens in an outside store. Staff check the order and add the Hard Stars by hand.
+- **Refunds** take them back even below zero, and nothing can be bought until the balance is above zero. What was spent on a Clan does not come back when it closes. Clans from before the price stay without paying.
+
 ## Staff
 
 - **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+- **Changing a balance** of Hard Stars needs its own right, a reason or order number, and stays under a daily limit for each staff member. Only owners have no limit and can change their own.
 - **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
 - **Other staff** can be punished or changed only by owners.
 - **Kills and deaths** are corrected by an amount with a reason, in Matches and outside them. K/D is always worked out from them.
@@ -38,16 +51,11 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 
 Take a line out once the code does it.
 
-- **Coins** are sold, and earned slowly. They buy Cosmetics, short IDs and Clans, never results: [ADR 0013](adr/0013-coins-never-buy-results.md). An active Player should reach a Clan in three to four weeks without paying. Friendly Matches earn nothing.
-- **Giving Coins** is for owners and one chosen Discord role, with a reason or order number, a daily limit per person and a line in the log.
-- **Selling Coins** happens in an outside store. At first staff check the order and add the Coins by hand. The terms, which now say that HARDPVP is free, change in the same release.
-- **Clans** that exist when the price arrives stay, without paying.
-- **Nobody but owners** can give Coins or Cosmetics to themselves.
-- **The shop** starts with moving Profile Banners, name fonts, name colors, profile frames, short IDs and Clans. Owners set prices, hide items and put them on sale. What is bought stays forever; some items are sold only for a while.
+- **Nobody but owners** can give Cosmetics to themselves.
+- **The Shop** gets moving Profile Banners, name fonts, name colors and profile frames next to the IDs and Clans it has. What is bought stays forever; some items are sold only for a while.
 - **Fonts and colors** show on profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English.
-- **Giving a Cosmetic** without Coins, or taking one back, has its own right and a line in the log.
-- **Refunds** take the Coins back even below zero, and nothing can be bought until the balance is above zero. Coins spent on a Clan are not returned when it closes.
-- **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, a lowest and highest Rank, and a prize in Coins.
+- **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right and a line in the log.
+- **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, and a lowest and highest Rank.
 - **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
 - **Weak computers** get a low-performance mode for the overlay in the settings of the app.
 

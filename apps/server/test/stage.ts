@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer as createHttp, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { ACCESS_PRESETS, type AccessPreset } from '@hardpvp/shared';
+import { ACCESS_PRESETS, type AccessPreset, type Right } from '@hardpvp/shared';
 import type { FastifyInstance } from 'fastify';
 import { expect } from 'vitest';
 import { Backend } from '../src/backend.ts';
@@ -81,14 +81,17 @@ export class Stage {
   readonly inServer = (p: TestPlayer): Promise<void> => p.until(() => this.backend.presence(p.id) !== 'app');
 
   /** Gives Discord accounts a role with one of the presets, as if RockHard Bot had just said so. */
-  readonly giveAccess = async (staff: Record<string, AccessPreset>): Promise<void> => {
-    const roles = Object.keys(ACCESS_PRESETS) as AccessPreset[];
-    const id = (preset: AccessPreset) => `1000${roles.indexOf(preset)}`;
+  readonly giveAccess = async (staff: Record<string, AccessPreset | Right[]>): Promise<void> => {
+    const people = Object.entries(staff).map(([discordId, access], i) => ({
+      discordId,
+      id: typeof access === 'string' ? `1000${Object.keys(ACCESS_PRESETS).indexOf(access)}` : `1001${i}`,
+      rights: [...(typeof access === 'string' ? ACCESS_PRESETS[access] : access)],
+    }));
     this.backend.access.hear({
-      roles: roles.map((preset) => ({ id: id(preset), name: preset, color: '#ffffff' })),
-      members: Object.fromEntries(Object.entries(staff).map(([discordId, preset]) => [discordId, [id(preset)]])),
+      roles: people.map(({ id }) => ({ id, name: `Role ${id}`, color: '#ffffff' })),
+      members: Object.fromEntries(people.map(({ discordId, id }) => [discordId, [id]])),
     });
-    await this.backend.access.save(Object.fromEntries(roles.map((preset) => [id(preset), [...ACCESS_PRESETS[preset]]])));
+    await this.backend.access.save(Object.fromEntries(people.map(({ id, rights }) => [id, rights])));
   };
 
   /** Quick rules and three Arenas, set by the owner of the server. */

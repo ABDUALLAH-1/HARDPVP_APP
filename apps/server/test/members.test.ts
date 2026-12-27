@@ -12,6 +12,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what players do together', () =>
   beforeAll(async () => {
     await stage.open();
     owner = await stage.prepare();
+    // What a Clan costs is tested in stars.test.ts.
+    await owner.do('saveShop', { clanPrice: 0 });
     a = await stage.player('Alpha', '101');
     b = await stage.player('Bravo', '102');
     c = await stage.player('Charlie', '103');
@@ -106,7 +108,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what players do together', () =>
   });
 
   it('runs an event from signing up to its champion', async () => {
-    const event = { title: 'Friday cup', description: '', mode: '1v1', startsAt: Date.now(), published: true, signUp: true, maxTeams: 3, prize: '500 Robux' };
+    const event = { title: 'Friday cup', description: '', mode: '1v1', startsAt: Date.now(), published: true, signUp: true, maxTeams: 3, prize: '500 Robux', prizeStars: 250 };
     const { id } = await owner.do('saveEvent', { id: null, event });
     const now = async () => (await a.get('/v1/events')).events.find((e: any) => e.id === id);
     await expect(owner.do('startEvent', { id })).rejects.toMatchObject({ code: 'few_teams' });
@@ -136,11 +138,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what players do together', () =>
     await p.until(() => p.match?.phase === 'accept');
     await p.ask({ t: 'match.decline' });
     await expect.poll(async () => (await now()).playing).toEqual({});
+    const prizes = async (one: TestPlayer) => (await one.get('/v1/stars')).history.filter((h: any) => h.kind === 'event').map((h: any) => h.amount);
     await owner.do('decideEventMatch', { id, round: 1, index: 0, teamId: final.teams[0] });
+    expect(await prizes(p)).toEqual([250]);
     await expect.poll(async () => (await a.get(`/v1/players/${p.id}`)).profile.badges).toContain('champion');
     await owner.do('decideEventMatch', { id, round: 1, index: 0, teamId: final.teams[1] });
     await expect.poll(async () => (await a.get(`/v1/players/${q.id}`)).profile.badges).toContain('champion');
     expect((await a.get(`/v1/players/${p.id}`)).profile.badges).not.toContain('champion');
+    expect([await prizes(p), await prizes(q)]).toEqual([[-250, 250], [250]]);
     await owner.do('deleteEvent', { id });
     expect(await now()).toBeUndefined();
     world.leave('103');

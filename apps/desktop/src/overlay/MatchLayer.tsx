@@ -1,5 +1,5 @@
-import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type TeamIndex } from '@hardpvp/shared';
-import { Action, Avatar, Body, PlayerName, Quiet, Rich, barsText, clockText, count, facts, mark, rankText, t } from '@hardpvp/ui';
+import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type StarEarning, type TeamIndex } from '@hardpvp/shared';
+import { Action, Avatar, Body, PlayerName, Quiet, Rich, STAR_KIND, barsText, clockText, count, facts, gain, mark, rankText, t } from '@hardpvp/ui';
 import { Flag } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
@@ -8,6 +8,7 @@ import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
+import { StarAmount } from '../ui/stars.tsx';
 import { LEVEL_SHADES } from '@hardpvp/brand/ranks';
 import { MicrophoneState } from './Hud.tsx';
 import { useNow } from '../ui/clock.ts';
@@ -396,6 +397,7 @@ function Result({ match: m }: { match: MatchView }) {
         <Tally match={m} />
         {why && <p className="soft">{why}</p>}
         {move && <RankMove {...move} />}
+        <Earned earned={result?.stars[myId] ?? []} />
         <div>
           <h2>{t('Opponents')}</h2>
           <div className="list">
@@ -456,6 +458,23 @@ function Moved({ move }: { move: { bars: number; to: Rank } | undefined }) {
 }
 
 /** Starts on the rank before the match, then moves to the new one. A new level gets the whole screen first. */
+/** The Hard Stars of this Match, with what they were for. */
+function Earned({ earned }: { earned: StarEarning[] }) {
+  if (earned.length === 0) return null;
+  return (
+    <div>
+      <h2 className="row between">
+        {t('Hard Stars')} <StarAmount amount={earned.reduce((sum, { amount }) => sum + amount, 0)} plus />
+      </h2>
+      {earned.map(({ kind, amount }) => (
+        <span key={kind} className="row between soft num">
+          {t(STAR_KIND[kind])} <bdi>{gain(amount)}</bdi>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
   const [step, setStep] = useState<'before' | 'level' | 'after'>('before');
   const up = promotion(from, to);

@@ -27,11 +27,13 @@ import { Profile } from '../pages/Profile.tsx';
 import { OwnAppeal } from '../pages/Record.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
+import { Stars } from '../pages/Stars.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, isStaff, openProfile, useApp, type Page } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
+import { StarBalance } from '../ui/stars.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
 import { useNow } from '../ui/clock.ts';
 
@@ -73,6 +75,7 @@ export function Launcher() {
           </nav>
         )}
         <span className="grow" data-tauri-drag-region={drag} style={{ height: '100%' }} />
+        {ready && <StarBalance current={shown === 'stars'} />}
         {platform.native && (
           <span className="row" style={{ gap: 0 }}>
             <Quiet bare aria-label={t('Minimise')} onClick={() => platform.minimize()}>
@@ -108,6 +111,7 @@ export function Launcher() {
             {shown === 'friends' && <Friends />}
             {shown === 'clans' && <Clans />}
             {shown === 'events' && <Events />}
+            {shown === 'stars' && <Stars />}
             {shown === 'settings' && <Settings />}
             {shown === 'staff' && <Staff />}
           </Suspense>

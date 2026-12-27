@@ -122,7 +122,7 @@ _Avoid_: Replay (staff repeating one Round)
 ### Community
 
 **Clan**:
-A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Coins.
+A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Hard Stars.
 _Avoid_: Gang, Team, Party, guild (Discord's word for a server)
 
 **Event**:
@@ -143,12 +143,16 @@ _Avoid_: Achievement, role
 
 ### Shop
 
-**Coins**:
-HARDPVP's own currency, called HARD Coins in full. Players buy them, and earn a few by playing. They never turn back into money and never pass between Players.
-_Avoid_: Money, cash, credits, Clan points
+**Hard Stars**:
+HARDPVP's own currency, with the same name in Arabic. Players buy them, and earn a few by playing. They never turn back into money and never pass between Players.
+_Avoid_: Coins, money, cash, credits, stars (Roblox and Discord have some), Clan points
+
+**Icon of Hard Stars**:
+The picture next to a balance: Spark, Bright Star, Pile, Chest, Vault or Shooting Star. It follows everything a Player ever collected, not what is left.
+_Avoid_: Level, Tier (those are Ranks)
 
 **Shop**:
-Where Players spend Coins in the app. Paying real money for Coins happens in a store outside it.
+Where Players spend Hard Stars in the app. Paying real money for them happens in a store outside it.
 _Avoid_: Store (the outside one)
 
 **Cosmetic**:

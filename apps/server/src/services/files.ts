@@ -223,7 +223,7 @@ export class Files {
     };
   }
 
-  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<PlayerFile> {
+  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars'>> {
     const { store, people, now, settings } = this.#d;
     const { _id } = doc;
     const [profile, warnings, notes, bans, reports, appeals, matches, log] = await Promise.all([

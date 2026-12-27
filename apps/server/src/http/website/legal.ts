@@ -164,6 +164,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
             ['Profile text and friends', 'What you write on your profile, and your friends and friend requests.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to and its points, the events you signed up for, and your progress in the missions of the week.'],
+            ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
             ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
             ['Reports and appeals', 'Who sent it, who it is about, what was written, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
             ['Game server log', 'Who joined and left the game server, who asked for a moderator, and which commands staff used there. ER:LC reports this for everyone on it, so it includes the Roblox name and user ID of people who do not have the app.'],
@@ -260,6 +261,7 @@ export const privacyPage = (contact: Contact): string =>
           ['Data', 'Kept'],
           [
             ['Account, ranks, matches, friends, clan, events', 'Until you ask us to delete your account.'],
+            ['Hard Stars', 'Your balance and what you bought, spent or were given: until your account is deleted. Single amounts earned by playing: 180 days.'],
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
             ['Game server log', '30 days.'],
             ['Staff log of the app', '90 days.'],
@@ -312,7 +314,7 @@ export const termsPage = (contact: Contact): string =>
     'The rules for using the HARDPVP app, website and game server and RockHard Bot.',
     `<p>These terms are the agreement between you and HARDPVP. By using the HARDPVP app, website or game server, or RockHard Bot, you agree to them and to the rules of the HARDPVP Discord server. If you do not agree, please do not use them.</p>`,
     [
-      'HARDPVP is free. Ranks have no cash value and betting is not allowed.',
+      'HARDPVP is free to play. Hard Stars can be bought, but never buy ranks. Nothing in HARDPVP has a cash value, and betting is not allowed.',
       'You need to be at least 13 and use your own accounts.',
       'No cheating, no fixed matches, no harassment.',
       'Staff can correct results and remove players who break the rules. You can ask them to look again.',
@@ -378,8 +380,17 @@ export const termsPage = (contact: Contact): string =>
       },
       {
         id: 'no-money',
-        title: 'Free, with no cash value',
-        body: `<p>HARDPVP and RockHard Bot are free. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be sold or exchanged. Betting on matches, with money, Robux or items, is not allowed. If we ever offer something paid or an event with a prize worth money, its own terms will be shown first.</p>`,
+        title: 'Free to play, Hard Stars and money',
+        body: `<p>HARDPVP and RockHard Bot are free to use. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be bought, sold or exchanged. Betting on matches, with money, Robux, Hard Stars or items, is not allowed. If an event has a prize worth money, its own terms will be shown first.</p>
+<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan or choosing your ID, and never for ranks, wins or kills.</p>
+${list(
+  'Hard Stars are not money. They cannot be paid out, sold or passed to another player.',
+  'You pay in a separate store with its own terms and its own refunds. If you are under 18, ask a parent or guardian before you pay.',
+  'Staff add what you bought after they check the order. If it does not arrive, contact us with the order number.',
+  'If a payment is returned to you, we take the Hard Stars back, even if that brings your balance below zero. Until it is above zero, you cannot buy anything with them.',
+  'Hard Stars you spent are not given back, for example when a clan closes. The rights that the law gives you as a buyer stay as they are.',
+  'We may change prices and what playing gives. That never changes what you already bought.',
+)}`,
       },
       {
         id: 'others',
@@ -450,6 +461,7 @@ export const deleteDataPage = (contact: Contact): string =>
         title: 'What we delete',
         body: list(
           'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics.',
+          'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
           'Warnings and notes about you, and your reports and appeals.',
           'Your name, picture and account ID in saved matches. The result stays in the history of the others who played.',
