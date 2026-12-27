@@ -195,6 +195,7 @@ export interface MatchResultView {
 export interface MatchView {
   id: string;
   mode: Mode;
+  kind: MatchKind;
   ranked: boolean;
   phase: MatchPhase;
   yourTeam: TeamIndex;
@@ -428,7 +429,7 @@ export interface AdminOverview {
   };
   commands: { waiting: number; perMinute: number; recent: AdminCommandRow[] };
   players: AdminPlayerRow[];
-  matches: MatchView[];
+  matches: Omit<MatchView, 'kind'>[];
   queues: { mode: Mode; ranked: boolean; players: number }[];
   alerts: { id: string; at: number; text: string; matchId: string | null }[];
   calls: ModCall[];

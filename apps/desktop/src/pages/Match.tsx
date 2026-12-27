@@ -55,7 +55,7 @@ export function MatchPage({ id }: { id: string }) {
             <button type="button" className="cut" style={{ fontWeight: 700 }} onClick={() => openProfile(p.id)}>
               <bdi>{p.name}</bdi>
             </button>
-            <p className="soft num">{facts(t('{kills} kills, {deaths} deaths', { kills: p.kills, deaths: p.deaths }), p.forfeited && t('Left the match'), !!p.bars && barsText(p.bars))}</p>
+            <p className="soft num">{facts(t('Kills {kills}, deaths {deaths}', { kills: p.kills, deaths: p.deaths }), p.forfeited && t('Left the match'), !!p.bars && barsText(p.bars))}</p>
             {p.id === myId && p.why && <p className="faint">{t(BARS_WHY[p.why])}</p>}
           </div>
           {me && p.id !== myId && (

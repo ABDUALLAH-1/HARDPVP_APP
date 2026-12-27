@@ -1435,6 +1435,15 @@ html[data-surface='launcher'] .notices {
 .match-head .score {
   font-size: 3.5rem;
 }
+.challenges .person {
+  /* The column is narrow: the answers go below, so that the name stays readable. */
+  flex-wrap: wrap;
+}
+
+.challenges .person > .grow {
+  flex: 1 0 14rem;
+}
+
 .live-match {
   /* The first Team stands on the left, as in the score between them. */
   direction: ltr;

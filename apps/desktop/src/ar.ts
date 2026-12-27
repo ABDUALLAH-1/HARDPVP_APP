@@ -504,7 +504,7 @@ export const ar: Texts = {
   'This match did not load': 'تعذّر تحميل المباراة',
   'Loading match': 'جارٍ تحميل المباراة',
   'No winner': 'لا فائز',
-  '{kills} kills, {deaths} deaths': '{kills} قتل، {deaths} موت',
+  'Kills {kills}, deaths {deaths}': '{kills} قتل، {deaths} موت',
   'Rounds': 'الجولات',
   'No round was finished.': 'لم تنتهِ أي جولة.',
   'Nobody won this round': 'لم يفز أحد بهذه الجولة',
@@ -543,6 +543,7 @@ export const ar: Texts = {
   'You asked {name} to practice': 'طلبت التدريب مع {name}',
   'Wants to practice with you. {time} left': 'يريد التدريب معك. بقي {time}',
   // Clan wars
+  'until {date}': 'حتى {date}',
   'Clan wars': 'حروب الـ Clans',
   'Clan war': 'حرب Clans',
   'They want a clan war. Your leader decides.': 'يريدون حربًا معكم. القرار لقائد الـ Clan.',

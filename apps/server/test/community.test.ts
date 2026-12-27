@@ -119,6 +119,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Practice, Clan wars, Events and 
       };
       await choose(c);
       await b.until(() => b.match?.phase === 'accept');
+      expect(b.match!.kind).toBe('war');
       expect(c.match!.players.map((p) => p.name)).toEqual(['Charlie', 'Bravo']);
       await stage.play(c, b);
       await expect.poll(async () => (await war()).score).toEqual([1, 0]);

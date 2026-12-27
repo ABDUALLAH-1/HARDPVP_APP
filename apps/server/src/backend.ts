@@ -10,6 +10,8 @@ import {
   type GameServerStatus,
   type LiveMatch,
   type MatchKind,
+  type MatchView,
+  type TeamIndex,
   publicRules,
   setRules,
   type Links,
@@ -22,7 +24,7 @@ import {
 } from '@hardpvp/shared';
 import type { Config } from './config.ts';
 import { Store, type PlayerDoc, type StaffDoc } from './db/store.ts';
-import { Director } from './engine/director.ts';
+import { Director, type Arranged } from './engine/director.ts';
 import type { Match } from './engine/match.ts';
 import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapshot } from './erlc/client.ts';
 import { CommandQueue, PRIORITY } from './erlc/command-queue.ts';
@@ -94,6 +96,7 @@ export class Backend {
   readonly events: Events;
   readonly challenges: Challenges;
   readonly clanWars: ClanWars;
+  readonly #arranged = new WeakMap<Match, 'event' | 'war'>();
   readonly bestWeek: BestWeek;
   readonly serverLog: ServerLog;
   readonly watch: Watch;
@@ -243,7 +246,7 @@ export class Backend {
         if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
         for (const id of ids) this.#ready(id, askerId);
       },
-      arrange: (match) => this.director.arrange(match),
+      arrange: (match) => this.#arrangeAs('war', match),
       notify: (ids, title, body) => {
         for (const id of ids) this.notify(id, { tone: 'info', title, ...(body ? { body } : {}) });
       },
@@ -262,7 +265,7 @@ export class Backend {
       people: this.people,
       stars: this.stars,
       check: (ids) => ids.forEach((id) => this.#ready(id, null)),
-      arrange: (match) => this.director.arrange(match),
+      arrange: (match) => this.#arrangeAs('event', match),
       notify: (ids, title, body) => {
         for (const id of ids) this.notify(id, { tone: 'good', title, ...(body ? { body } : {}) });
       },
@@ -646,7 +649,7 @@ export class Backend {
     this.#sendParty(playerId);
     this.#sendChallenges(playerId);
     const match = this.director.matchOf(playerId);
-    connection.send({ t: 'match', match: match ? match.view(match.fighter(playerId)!.team) : null });
+    connection.send({ t: 'match', match: match ? this.#matchView(match, match.fighter(playerId)!.team) : null });
     if (connection.surface === 'overlay') {
       this.#plans.delete(playerId);
       this.#updateVoice();
@@ -991,14 +994,30 @@ export class Backend {
     if (match.ranked) return 'ranked';
     if (match.practice) return 'practice';
     if (match.friendly) return 'friendly';
-    if (this.events.holds(match.id)) return 'event';
-    return this.clanWars.holds(match.id) ? 'war' : 'casual';
+    // The services forget a Match as soon as it has a winner, but its result is still on the screen.
+    const known = this.#arranged.get(match) ?? (this.events.holds(match.id) ? 'event' : this.clanWars.holds(match.id) ? 'war' : null);
+    if (known) this.#arranged.set(match, known);
+    return known ?? 'casual';
+  }
+
+  #arrangeAs(kind: 'event' | 'war', match: Arranged): void {
+    this.director.arrange({
+      ...match,
+      onStart: (started) => {
+        this.#arranged.set(started, kind);
+        match.onStart?.(started);
+      },
+    });
+  }
+
+  #matchView(match: Match, team: TeamIndex): MatchView {
+    return { ...match.view(team), kind: this.#kindOf(match) };
   }
 
   #sendMatch(match: Match): void {
     for (const fighter of match.fighters) {
       if (this.director.matchOf(fighter.playerId) === match) {
-        this.sockets.send(fighter.playerId, { t: 'match', match: match.view(fighter.team) });
+        this.sockets.send(fighter.playerId, { t: 'match', match: this.#matchView(match, fighter.team) });
       } else if (match.phase === 'cancelled' || fighter.forfeited) {
         this.sockets.send(fighter.playerId, { t: 'match', match: null });
       }

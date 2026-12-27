@@ -77,7 +77,7 @@ function War({ war, clan, take }: { war: ClanWarView; clan: ClanView; take: Take
           </bdi>
         </strong>
         <p className="soft num">
-          {facts(war.mode, count(war.matches, '{n} match', '{n} matches'), war.state === 'asked' && dateText(war.startsAt), running && t('Until {date}', { date: dateText(war.endsAt) }))}
+          {facts(war.mode, count(war.matches, '{n} match', '{n} matches'), war.state === 'asked' && dateText(war.startsAt), running && t('until {date}', { date: dateText(war.endsAt) }))}
         </p>
         <p>{text}</p>
         {own.lineup.length > 0 && <p className="soft">{t('Your clan sends {names}', { names: listText(own.lineup.map((p) => p.name)) })}</p>}

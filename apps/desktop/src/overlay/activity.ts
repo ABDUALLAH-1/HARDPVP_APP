@@ -1,14 +1,16 @@
-import { ladderOf, otherTeam, type Ladder, type MatchView } from '@hardpvp/shared';
+import { ladderOf, otherTeam, type Ladder, type MatchKind, type MatchView } from '@hardpvp/shared';
 import { useEffect, useMemo } from 'react';
 import { live } from '../net/live.ts';
 import { platform, type Activity } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
 
+const KIND: Record<MatchKind, string> = { ranked: 'Ranked', casual: 'Unranked', friendly: 'Friendly', event: 'Event', war: 'Clan war', practice: 'Practice' };
+
 /** What the Match looks like to somebody who reads it on Discord. */
 function matchLine(m: MatchView): string {
   if (m.practice) return `Practice, ${m.mode}`;
-  const name = `${m.friendly ? 'Friendly' : m.ranked ? 'Ranked' : 'Unranked'} ${m.mode}`;
+  const name = `${KIND[m.kind]} ${m.mode}`;
   if (m.round === 0) return `${name}, getting ready`;
   return `${name}, Round ${m.round}, ${m.score[m.yourTeam]}:${m.score[otherTeam(m.yourTeam)]}`;
 }

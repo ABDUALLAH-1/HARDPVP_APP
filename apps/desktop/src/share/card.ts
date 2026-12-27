@@ -130,7 +130,7 @@ export async function drawCard(m: MatchDetail, viewerId: string | null): Promise
         else write(p.name.slice(0, 2).toUpperCase(), x + size / 2, y + 51, 34, { align: 'center' });
         c.restore();
         write(p.name, from(size + 18), y + 35, 32, { align, most: 300 });
-        const deeds = t('{kills} kills, {deaths} deaths', { kills: p.kills, deaths: p.deaths });
+        const deeds = t('Kills {kills}, deaths {deaths}', { kills: p.kills, deaths: p.deaths });
         write(facts(deeds, p.forfeited ? t('Left the match') : !!p.bars && barsText(p.bars)), from(size + 18), y + 67, 22, { align, weight: 500, color: '#c9d0d8', most: 330 });
         const badge = ranks.get(p.id);
         if (badge && p.rank) {

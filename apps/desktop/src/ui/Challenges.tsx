@@ -31,7 +31,7 @@ export function Challenges() {
   return (
     <div>
       <h2>{t('1v1 challenges')}</h2>
-      <div className="list">
+      <div className="list challenges">
         {received.map(({ player, expiresAt, practice }) => (
           <Person
             key={player.id}

@@ -764,7 +764,7 @@ export class Match {
     this.#deps.onChange(this);
   }
 
-  view(yourTeam: TeamIndex): MatchView {
+  view(yourTeam: TeamIndex): Omit<MatchView, 'kind'> {
     const card = (a: Arena): ArenaCard => ({ id: a.id, name: a.name, imageUrl: a.imageUrl });
     const voting = this.phase === 'vote' || (this.phase === 'transition' && this.round === 1 && this.#picks.size > 0);
     return {

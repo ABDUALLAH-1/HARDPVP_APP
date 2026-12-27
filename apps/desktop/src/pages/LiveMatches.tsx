@@ -55,7 +55,7 @@ function Running({ match: m }: { match: LiveMatch }) {
                 <bdi>{p.name}</bdi>
               </strong>
               <span className="soft num" style={{ display: 'block' }}>
-                {p.forfeited ? t('Left the match') : t('{kills} kills, {deaths} deaths', { kills: p.kills, deaths: p.deaths })}
+                {p.forfeited ? t('Left the match') : t('Kills {kills}, deaths {deaths}', { kills: p.kills, deaths: p.deaths })}
               </span>
             </span>
           </button>

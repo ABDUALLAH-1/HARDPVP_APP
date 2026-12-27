@@ -205,7 +205,7 @@ export function PlayerButton({ id, name, onOpen }: { id: string | null; name: st
   );
 }
 
-function MatchCard({ match: m, picked, onPick }: { match: MatchView; picked: string | null; onPick: (robloxId: string | null) => void }) {
+function MatchCard({ match: m, picked, onPick }: { match: Omit<MatchView, 'kind'>; picked: string | null; onPick: (robloxId: string | null) => void }) {
   const { data, can, act, openFile } = useStaff();
   const team = (side: 0 | 1) => m.players.filter((p) => p.team === side);
   const names = (side: 0 | 1) => listText(team(side).map((p) => p.name));

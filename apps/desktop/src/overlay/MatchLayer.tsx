@@ -74,7 +74,7 @@ function Accept({ match: m }: { match: MatchView }) {
       <div className="head land">
         <span className="verdict">{t('Match found')}</span>
         <span>
-          {m.practice ? t('{mode} practice', { mode: m.mode }) : m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
+          {m.kind === 'war' || m.kind === 'event' ? facts(m.mode, m.kind === 'war' ? t('Clan war') : t('Event')) : m.practice ? t('{mode} practice', { mode: m.mode }) : m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
         </span>
       </div>
       <div className="foot">
