@@ -46,7 +46,7 @@ export function MatchPage({ id }: { id: string }) {
 
   const side = (team: TeamIndex) => (
     <section className="stack" style={{ gap: '.2rem' }}>
-      <h2 className={m.winner === team ? 'brand-text' : ''}>{m.winner === null ? t('No winner') : m.winner === team ? t('Won') : t('Lost')}</h2>
+      <h2 className={m.winner === team ? 'brand-text' : ''} style={{ justifySelf: 'start' }}>{m.winner === null ? t('No winner') : m.winner === team ? t('Won') : t('Lost')}</h2>
       {players(team).map((p) => (
         <div className="entry" key={p.id}>
           <Avatar src={p.avatarUrl} name={p.name} size="2.75rem" />
@@ -54,7 +54,7 @@ export function MatchPage({ id }: { id: string }) {
             <button type="button" className="cut" style={{ fontWeight: 700 }} onClick={() => openProfile(p.id)}>
               <bdi>{p.name}</bdi>
             </button>
-            <p className="soft num">{facts(t('{kills} kills, {deaths} deaths', { kills: p.kills, deaths: p.deaths }), p.forfeited && t('Left the match'), p.bars !== null && barsText(p.bars))}</p>
+            <p className="soft num">{facts(t('{kills} kills, {deaths} deaths', { kills: p.kills, deaths: p.deaths }), p.forfeited && t('Left the match'), !!p.bars && barsText(p.bars))}</p>
             {p.id === myId && p.why && <p className="faint">{t(BARS_WHY[p.why])}</p>}
           </div>
           {me && p.id !== myId && (
