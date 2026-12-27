@@ -93,9 +93,9 @@ const ART={
   roof(()=>{word(0,-40,900,W);text('STAFF',0,240,150,ICE,{ls:.06})})}
  if(v==='Back'){[[-60,300,G[0]],[290,80,'#0a5fd0'],[410,26,ICE],[1690,26,ICE],[1750,80,'#0a5fd0'],[1870,420,G[0]]].forEach(([x,w,f])=>slant(x,w,-50,1450,f));plateSide(v,W)}
  if(v==='Front'){[[80,240,G[0]],[370,70,'#0a5fd0'],[480,22,ICE],[1580,22,ICE],[1645,70,'#0a5fd0'],[1760,300,G[0]]].forEach(([x,w,f])=>slant(x,w,-50,1450,f))}},
-3(v,M){if(v==='Left'||v==='Right'){const x=M(1700);word(x,800,740,W);text('STAFF',x,1040,128,W,{ls:.08});mark(M(1090),600,200,'grad');text('!mod',M(3590),640,76,INK,{stroke:W,sw:26})}
- if(v==='Top'){mark(965,3420,760,W);roof(()=>{text('STAFF',0,0,168,W,{ls:.05})})}
- if(v==='Back'){word(1042,965,620,W);c.globalCompositeOperation='source-over';text('!mod',610,722,78,W,{stroke:INK,sw:30});text('STAFF',1480,722,78,W,{stroke:INK,sw:30})}},
+3(v,M){if(v==='Left'||v==='Right'){const x=M(1700);word(x,800,740,W);text('STAFF',x,1035,78,W,{ls:.1})}
+ if(v==='Top')roof(()=>{text('STAFF',0,0,168,W,{ls:.05})});
+ if(v==='Back')word(1042,965,620,W)},
 4(v,M){if(v==='Left'||v==='Right'){word(M(1880),765,1040,INK,DEEP);text('STAFF TEAM',M(1880),1130,62,W,{ls:.16});text('!mod',M(3590),660,76,W)}
  if(v==='Top'){mark(965,3420,860,'grad');roof(()=>{word(0,-40,900,INK,DEEP);text('STAFF TEAM',0,205,76,DEEP,{ls:.08})})}
  if(v==='Back')plateSide(v,W,{h:ICE})},
