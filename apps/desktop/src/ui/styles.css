@@ -436,7 +436,7 @@ html[data-surface='launcher'] body {
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-.plot .step {
+.plot .rung {
   position: absolute;
   inset-inline: 0;
   border-top: 1px solid var(--line);
@@ -471,7 +471,7 @@ html[data-surface='launcher'] body {
   background: var(--brand);
 }
 .maps {
-  margin: 0;
+  margin: 0.7rem 0 0;
   padding: 0;
   list-style: none;
   display: grid;

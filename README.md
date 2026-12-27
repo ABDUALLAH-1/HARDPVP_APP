@@ -27,8 +27,8 @@ Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one 
 |---|---|
 | Set everything up, or update an older setup (Arabic) | [docs/SETUP.md](docs/SETUP.md) |
 | See how the parts are linked, and where a change belongs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Know the rules of Matches and Ranks | [docs/PLAN.md](docs/PLAN.md) |
-| Know what the Discord bot does and what comes next | [docs/BOT.md](docs/BOT.md) |
+| Know the rules, and what ER:LC forces on them | [docs/RULES.md](docs/RULES.md) |
+| Know what was agreed about the Discord bot, and what comes next | [docs/BOT.md](docs/BOT.md) |
 | Work on the bot | [bot/README.md](bot/README.md) |
 | Know what a word means | [CONTEXT.md](CONTEXT.md) |
 | Know why it is built this way | [docs/adr](docs/adr), and [bot/docs/adr](bot/docs/adr) for the bot alone |

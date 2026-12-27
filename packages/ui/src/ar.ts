@@ -18,7 +18,8 @@ export const ar: Texts = {
   '{n} d ago': 'قبل {n} ي',
   Unknown: 'غير معروف',
   Nobody: 'لا أحد',
-  '{sign}{n} bars': ['{sign}{n} Bar', '{sign}{n} Bars', '{sign}{n} Bars', '{sign}{n} Bars'],
+  // Kept together left to right: the sign would end up behind the number.
+  '{sign}{n} bars': ['\u2066{sign}{n}\u2069 Bar', '\u2066{sign}{n}\u2069 Bars', '\u2066{sign}{n}\u2069 Bars', '\u2066{sign}{n}\u2069 Bars'],
   'Not placed yet': 'بلا Rank بعد',
   'Pick one': 'اختر',
   'Something went wrong. Try again.': 'حدث خطأ. حاول مرة أخرى.',

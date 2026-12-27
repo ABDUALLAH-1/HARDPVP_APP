@@ -3,8 +3,9 @@
 A Windows app, its backend and website, and the Discord bot RockHard Bot with its dashboard. All of it runs on one Awtad server, one MongoDB cluster and one Discord application.
 
 - Before changing anything that crosses two parts, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): who owns which data, which part answers which address, and where each kind of change belongs.
-- Use the words of [CONTEXT.md](CONTEXT.md) in code, texts and docs. Match rules are in [docs/PLAN.md](docs/PLAN.md), the bot's in [docs/BOT.md](docs/BOT.md).
+- Use the words of [CONTEXT.md](CONTEXT.md) in code, texts and docs. What was decided about playing, and what ER:LC forces, is in [docs/RULES.md](docs/RULES.md), and for the bot in [docs/BOT.md](docs/BOT.md).
 - A choice that looks odd usually has its reason in `docs/adr` or `bot/docs/adr`. Record a new choice there when it is hard to undo.
+- The code is the source of truth. Write down only what it cannot say: a reason, a rejected way, a meaning, or where to look. When a doc and the code disagree, the doc is wrong.
 
 ## Two installs
 

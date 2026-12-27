@@ -1,8 +1,8 @@
 # RockHard Bot
 
 The Discord bot of HARDPVP and its dashboard. It started as a copy of NightBot and serves one Discord server.
-How it is linked to the app and the backend is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
-What it does and why is in [docs/BOT.md](../docs/BOT.md). Setting it up is in [docs/SETUP.md](../docs/SETUP.md) (Arabic).
+How it is linked to the app and the backend is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), and what was agreed about
+it in [docs/BOT.md](../docs/BOT.md).
 
 | Folder | What it is |
 |---|---|
@@ -10,42 +10,13 @@ What it does and why is in [docs/BOT.md](../docs/BOT.md). Setting it up is in [d
 | `server/` | Discord bot (discord.js) + REST API (Fastify) + MongoDB (mongoose) + task scheduler |
 | `web/` | React dashboard (Vite), served by the server from `web/dist` |
 
-## Requirements
+## Run it on your own computer
 
-- Node.js 22+
-- A MongoDB database (Atlas works; `MONGODB_DB_NAME` keeps RockHard Bot in its own database)
-- A Discord application with a bot user
+You need Node.js 22, a MongoDB database and a Discord application with a bot. [docs/SETUP.md](../docs/SETUP.md) shows how to
+make the application. Copy `.env.example` to `.env`; every value is explained there.
 
-## Discord application setup
-
-1. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application and a bot.
-2. Under **Bot → Privileged Gateway Intents**, enable **Server Members Intent** and **Message Content Intent**.
-3. Under **OAuth2**, add the redirect `https://<your-domain>/api/auth/callback`.
-4. Copy the bot token, client ID and client secret into `.env`.
-
-The HARDPVP app signs players in with the same application, so the live one has a second redirect:
-`https://<your-domain>/auth/discord/callback`.
-
-## Configuration
-
-On the HARDPVP host nothing here is filled in by hand. `../deploy/index.js` hands the bot the Discord keys, the database
-cluster and the address of the backend, and makes `SESSION_SECRET` from the token. An optional setting of the bot alone
-gets a line of its own in the host's `.env`, with `BOT_` in front: `BOT_LOG_LEVEL`, for example.
-
-On your own computer, copy `.env.example` to `.env` and fill it in. The important values:
-
-| Variable | Notes |
-|---|---|
-| `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | From the Developer Portal |
-| `DISCORD_GUILD_ID` | The one Discord server the bot serves. It leaves any other |
-| `PUBLIC_URL` | e.g. `https://hardpvp.awtadlabs.com`; also the only origin allowed by CORS |
-| `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
-| `GAME_URL`, `GAME_KEY` | Optional. The HARDPVP backend and its `BOT_KEY`, for the plugins Players and Ranks |
-| `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `LOG_LEVEL` | Optional, default `warn` in production |
-| `CORS_ORIGINS` | Optional extra origins (comma separated) |
-
-## Development
+On the HARDPVP host nothing here is filled in by hand: `../deploy/index.js` hands the bot what it needs. An optional setting
+of the bot alone gets a line in the host's `.env` with `BOT_` in front: `BOT_LOG_LEVEL`, for example.
 
 ```powershell
 npm install
@@ -64,8 +35,9 @@ npm run format:check   # npm run format fixes it
 
 ## Deploy
 
-A merge to the default branch that changes this folder publishes a GitHub release (`bot-<number>-<code>`) once the checks
-pass. When the HARDPVP host restarts, `deploy/start.mjs` installs it and starts the bot. **So a deploy is: merge, wait for
+A merge to the default branch that changes this folder, or a package the dashboard reads, publishes a GitHub release (`bot-<number>-<code>`) once the checks
+pass. It must never be marked as the latest release: that is where the app, the website and the host find the app and the
+backend. When the HARDPVP host restarts, `deploy/start.mjs` installs it and starts the bot. **So a deploy is: merge, wait for
 the release, restart the server.** `../deploy/index.js` does the first install and starts the bot again if it stops.
 
 **Going back**
@@ -92,12 +64,10 @@ Test a release before it reaches your members:
 - For each Player in the server, which roles the bot gave them and their best Level. Kept when they leave, so their return is not announced as a
   new Level.
 
-## Permissions model
+## Who may use what
 
-- **Bot commands:** each built-in command has a level in `shared/src/constants/commands.ts`
-  (`everyone`, `moderator`, `admin`). Moderators are members with Discord's Timeout or Ban permission. Admins have
-  Administrator or Manage Server.
-- **Dashboard:** owner and Discord admins see everything. Other members only get access through
-  *Settings → Dashboard Permissions*, and only Discord admins can change those permissions.
-- **Role safety:** Players, Ranks and Custom Commands never hand out roles with
-  Administrator/Manage Server, and dashboard users can't configure roles above their own.
+- **Bot commands:** each has a level in `shared/src/constants/commands.ts`. Moderators are members with Discord's Timeout or
+  Ban permission, admins those with Administrator or Manage Server.
+- **Dashboard:** `server/src/services/permissionService.ts` decides about the Plugin pages, by the role in ER:LC and by
+  Discord. About the game pages the backend decides. The rule in words is in [docs/BOT.md](../docs/BOT.md#who-may-do-what).
+- **Role safety:** nobody can hand out a role with Administrator or Manage Server through the bot, or one above their own.

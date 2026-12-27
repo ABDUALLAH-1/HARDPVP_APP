@@ -53,7 +53,7 @@ export function RankChart({ points }: { points: readonly Point[] }) {
         }}
       >
         {steps(low, high).map(({ bars, name }) => (
-          <span className="step" key={bars} style={{ top: `${y(bars)}%` }}>
+          <span className="rung" key={bars} style={{ top: `${y(bars)}%` }}>
             {name}
           </span>
         ))}

@@ -13,7 +13,6 @@ export const teleport = (players: readonly string[], to: Position): string =>
   `:tpc ${names(players)} ${teleportTarget(to)}`;
 export const kick = (player: string, reason: string): string => `:kick ${safeName(player)} ${oneLine(reason)}`;
 export const message = (text: string): string => `:m ${oneLine(text)}`;
-export const hint = (text: string): string => `:h ${oneLine(text)}`;
 export const privateMessage = (player: string, text: string): string => `:pm ${safeName(player)} ${oneLine(text)}`;
 
 export interface Traveller {
