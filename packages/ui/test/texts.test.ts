@@ -33,7 +33,9 @@ describe('texts', () => {
   it('puts facts on one line and leaves out what does not apply', () => {
     expect(facts('1v1', 0, false, null, '', 'Rooftops')).toBe('1v1, 0, Rooftops');
     setLanguage('ar');
-    expect(facts('1v1', 'السطح')).toBe('\u20681v1\u2069، \u2068السطح\u2069');
+    expect(facts('1v1', 'السطح')).toBe('\u20681v1\u2069، \u2067السطح\u2069');
+    // Two facts in one: the outer one still reads from right to left.
+    expect(facts('1v1', facts('السطح'))).toBe('\u20681v1\u2069، \u2067\u2067السطح\u2069\u2069');
   });
 
   it('shows English for a text it does not know, and leaves an unknown placeholder alone', () => {

@@ -1,39 +1,10 @@
 import { LEVELS, LEVEL_LABEL } from '@hardpvp/shared';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
 import { Choice, Dialog, LongText, NumberBox, TextBox } from '../controls.tsx';
 import { count, t } from '../texts.ts';
 import { useStaff } from './host.ts';
-
-/** A question with one answer button. It stays open when the answer did not go through. */
-export function Ask({
-  title,
-  button,
-  danger,
-  ready = true,
-  onSend,
-  onClose,
-  children,
-}: { title: string; button: string; danger?: boolean; ready?: boolean; onSend: () => Promise<boolean>; onClose: () => void; children?: ReactNode }) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog onClose={onClose} title={title}>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setBusy(true);
-          void onSend().then((ok) => (ok ? onClose() : setBusy(false)));
-        }}
-      >
-        {children}
-        <Quiet danger={!!danger} type="submit" disabled={busy || !ready}>
-          {button}
-        </Quiet>
-      </form>
-    </Dialog>
-  );
-}
 
 /** For when the code does not reach a player and staff know who they are. */
 export function LinkByHand({ robloxId, name, onClose }: { robloxId: string; name: string; onClose: () => void }) {

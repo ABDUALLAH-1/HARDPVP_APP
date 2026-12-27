@@ -1,5 +1,5 @@
 import type { Me } from '@hardpvp/shared';
-import { Action, Quiet, TextBox, useLoad } from '@hardpvp/ui';
+import { Action, Quiet, Rich, TextBox, mark, t, useLoad } from '@hardpvp/ui';
 import { useRef, useState } from 'react';
 import { api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
@@ -56,20 +56,22 @@ function InBrowser({ page, stop }: { page: SignInPage | null; stop: () => void }
   if (!page) {
     return (
       <div className="row">
-        <span>Connecting to HARDPVP</span>
-        <Quiet onClick={stop}>Cancel</Quiet>
+        <span>{t('Connecting to HARDPVP')}</span>
+        <Quiet onClick={stop}>{t('Cancel')}</Quiet>
       </div>
     );
   }
   return (
     <div className="stack" style={{ gap: '.7rem', justifyItems: 'start' }}>
-      <p style={{ fontSize: '1.15rem' }}>{page.opened ? 'Finish signing in in your browser.' : 'Your browser did not open.'}</p>
+      <p style={{ fontSize: '1.15rem' }}>{page.opened ? t('Finish signing in in your browser.') : t('Your browser did not open.')}</p>
       <p className="soft" style={{ maxWidth: '30rem' }}>
-        {page.opened ? 'To use another browser, copy the link and open it there.' : 'Copy the link and open it in any browser on this computer.'}
+        {page.opened
+          ? t('To use another browser, copy the link and open it there.')
+          : t('Copy the link and open it in any browser on this computer.')}
       </p>
       <div className="row">
-        <Quiet onClick={() => void attempt(navigator.clipboard.writeText(page.url), 'Link copied')}>Copy link</Quiet>
-        <Quiet onClick={stop}>Cancel</Quiet>
+        <Quiet onClick={() => void attempt(navigator.clipboard.writeText(page.url), t('Link copied'))}>{t('Copy link')}</Quiet>
+        <Quiet onClick={stop}>{t('Cancel')}</Quiet>
       </div>
     </div>
   );
@@ -80,13 +82,13 @@ export function SignIn() {
   return (
     <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start' }}>
       <p style={{ fontSize: '1.15rem', maxWidth: '30rem' }}>
-        Ranked fights in our ER:LC server. Sign in with Discord to get your player number and start playing.
+        {t('Ranked fights in our ER:LC server. Sign in with Discord to get your player number and start playing.')}
       </p>
       {discord.waiting ? (
         <InBrowser page={discord.page} stop={discord.stop} />
       ) : (
         <Action size="big" onClick={discord.start}>
-          Sign in with Discord
+          {t('Sign in with Discord')}
         </Action>
       )}
     </div>
@@ -95,23 +97,23 @@ export function SignIn() {
 
 /**
  * Two ways to prove which Roblox account is yours: signing in to Roblox, once that has been set up,
- * or a code sent to that account inside the game.
+ * or a code that goes between the app and that account inside the game.
  */
 export function LinkRoblox() {
   const roblox = useBrowserSignIn('roblox');
   const [other, setOther] = useState(false);
   const { data, error } = useLoad('providers', () => insist(() => api.get<{ providers: { roblox: boolean } }>('/v1/info')));
-  if (!data && !error) return <p className="soft">Loading</p>;
+  if (!data && !error) return <p className="soft">{t('Loading')}</p>;
   if (!data?.providers.roblox) return <LinkWithCode />;
   if (other) return <LinkWithCode back={() => setOther(false)} />;
   return (
     <div className="stack" style={{ gap: '1.1rem', justifyItems: 'start' }}>
-      <p style={{ fontSize: '1.15rem', maxWidth: '30rem' }}>One step left: link the Roblox account you play with.</p>
+      <p style={{ fontSize: '1.15rem', maxWidth: '30rem' }}>{t('One step left: link the Roblox account you play with.')}</p>
       {roblox.waiting ? (
         <InBrowser page={roblox.page} stop={roblox.stop} />
       ) : (
         <Action size="big" onClick={roblox.start}>
-          Sign in with Roblox
+          {t('Sign in with Roblox')}
         </Action>
       )}
       <button
@@ -122,16 +124,23 @@ export function LinkRoblox() {
           setOther(true);
         }}
       >
-        Try another way
+        {t('Try another way')}
       </button>
     </div>
   );
 }
 
+/** `chat` is a message that links the account when it is written in the game. `delivered` is false when nobody by that name was in the server. */
+interface SentCode {
+  username: string;
+  chat: string | null;
+  delivered: boolean;
+}
+
 function LinkWithCode({ back }: { back?: () => void }) {
   const { server, me } = useApp();
   const [username, setUsername] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sent, setSent] = useState<SentCode | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<unknown>) => {
@@ -141,14 +150,40 @@ function LinkWithCode({ back }: { back?: () => void }) {
   };
   const send = (name: string) =>
     run(async () => {
-      const answer = await api.post<{ username: string }>('/v1/auth/code/begin', { username: name });
+      const answer = await api.post<SentCode>('/v1/auth/code/begin', { username: name });
       setCode('');
-      setSentTo(answer.username);
+      setSent(answer);
     });
   const finish = (typed: string) =>
     run(async () => useApp.setState({ me: (await insist(() => api.post<{ me: Me }>('/v1/auth/code/finish', { code: typed }))).me }));
 
-  if (sentTo) {
+  const again = (
+    <div className="row" style={{ gap: '1.6rem' }}>
+      <button type="button" className="link" disabled={busy} onClick={() => void send(sent!.username)}>
+        {t('No message? Send a new code')}
+      </button>
+      <button type="button" className="link" disabled={busy} onClick={() => setSent(null)}>
+        {t('Other account')}
+      </button>
+    </div>
+  );
+  if (sent && !sent.delivered) {
+    return (
+      <div className="stack" style={{ gap: '1rem', justifyItems: 'start', maxWidth: '33rem' }}>
+        <p style={{ fontSize: '1.15rem' }}>
+          <Rich
+            text={mark('ER:LC did not deliver a code to {name}. Write this in the chat of the game instead, and the account links by itself:')}
+            parts={{ name: sent.username }}
+          />
+        </p>
+        <strong className="num" style={{ fontSize: '1.9rem' }}>
+          <bdi>{sent.chat}</bdi>
+        </strong>
+        {again}
+      </div>
+    );
+  }
+  if (sent) {
     return (
       <form
         className="stack"
@@ -159,11 +194,14 @@ function LinkWithCode({ back }: { back?: () => void }) {
         }}
       >
         <p style={{ fontSize: '1.15rem' }}>
-          Look at Roblox. {sentTo} gets a message that says <strong>YOUR CODE</strong> with 4 numbers. Type them here.
+          <Rich
+            text={mark('Look at Roblox. {name} gets a message that says {label} with 4 numbers. Type them here.')}
+            parts={{ name: sent.username, label: <strong>{'YOUR CODE'}</strong> }}
+          />
         </p>
         <div className="row" style={{ alignItems: 'end' }}>
           <TextBox
-            label="Your code"
+            label={t('Your code')}
             value={code}
             maxLength={30}
             autoFocus
@@ -174,18 +212,18 @@ function LinkWithCode({ back }: { back?: () => void }) {
             }}
           />
           <Action type="submit" disabled={busy || code.length < 4}>
-            {busy ? 'Checking' : 'Link account'}
+            {busy ? t('Checking') : t('Link account')}
           </Action>
         </div>
-        <div className="row" style={{ gap: '1.6rem' }}>
-          <button type="button" className="link" disabled={busy} onClick={() => void send(sentTo)}>
-            No message? Send a new code
-          </button>
-          <button type="button" className="link" disabled={busy} onClick={() => setSentTo(null)}>
-            Other account
-          </button>
-        </div>
-        <p className="soft">If Roblox shows #### instead of the numbers, ask the staff to link you.</p>
+        {sent.chat && (
+          <p className="soft row" style={{ gap: '.5rem' }}>
+            <Rich
+              text={mark('Or write {message} in the chat of the game, and this links by itself.')}
+              parts={{ message: <span className="key num">{sent.chat}</span> }}
+            />
+          </p>
+        )}
+        {again}
       </form>
     );
   }
@@ -200,20 +238,22 @@ function LinkWithCode({ back }: { back?: () => void }) {
       }}
     >
       <p style={{ fontSize: '1.15rem' }}>
-        {back ? '' : 'One step left. '}Join our server with the Roblox account you want to link, then we send it a code inside the game.
+        {back
+          ? t('Join our server with the Roblox account you want to link, then we send it a code inside the game.')
+          : t('One step left. Join our server with the Roblox account you want to link, then we send it a code inside the game.')}
       </p>
       <Quiet disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
-        Join server
+        {t('Join server')}
       </Quiet>
       <div className="row" style={{ alignItems: 'end' }}>
-        <TextBox label="Your Roblox username" value={username} maxLength={20} onChange={setUsername} />
+        <TextBox label={t('Your Roblox username')} value={username} maxLength={20} onChange={setUsername} />
         <Action type="submit" disabled={!ready}>
-          {busy ? 'Sending' : 'Send code'}
+          {busy ? t('Sending') : t('Send code')}
         </Action>
       </div>
       {back && (
         <button type="button" className="link" onClick={back}>
-          Sign in with Roblox instead
+          {t('Sign in with Roblox instead')}
         </button>
       )}
       {me?.role === 'owner' && (
@@ -223,7 +263,7 @@ function LinkWithCode({ back }: { back?: () => void }) {
           disabled={!ready}
           onClick={() => void run(() => api.staff('linkByName', { username, number: me.number }))}
         >
-          Link without a code (owners only)
+          {t('Link without a code (owners only)')}
         </button>
       )}
     </form>

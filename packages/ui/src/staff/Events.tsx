@@ -5,7 +5,7 @@ import { Action, Empty, Quiet } from '../bits.tsx';
 import { BracketView } from '../bracket.tsx';
 import { Choice, LongText, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { count, dateText, facts, listText, t } from '../texts.ts';
-import { Ask } from './dialogs.tsx';
+import { Ask } from '../ask.tsx';
 import { useStaff, useView } from './host.ts';
 
 const DAY = 86_400_000;

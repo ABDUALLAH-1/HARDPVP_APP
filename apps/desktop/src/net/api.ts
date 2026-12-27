@@ -1,3 +1,4 @@
+import { language, mark, t } from '@hardpvp/ui';
 import { platform, type Obstacle } from '../platform.ts';
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:20049';
@@ -24,6 +25,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(API_URL + path, {
       method,
       headers: {
+        'accept-language': language(),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
@@ -31,13 +33,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       signal: AbortSignal.timeout(path.includes('teleportCheck') ? 180_000 : 15_000),
     });
   } catch (error) {
-    if ((error as Error).name === 'TimeoutError') throw new ApiError(0, 'slow', 'HARDPVP took too long to answer. Try again.');
-    throw new ApiError(0, 'offline', 'HARDPVP cannot be reached. Check your connection and try again.');
+    if ((error as Error).name === 'TimeoutError') throw new ApiError(0, 'slow', t('HARDPVP took too long to answer. Try again.'));
+    throw new ApiError(0, 'offline', t('HARDPVP cannot be reached. Check your connection and try again.'));
   }
   const data = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
   if (response.ok) return data as T;
   if (response.status === 401 && token) onSignedOut();
-  throw new ApiError(response.status, data?.code ?? 'error', data?.message ?? 'Something went wrong. Try again.');
+  throw new ApiError(response.status, data?.code ?? 'error', data?.message ?? t('Something went wrong. Try again.'));
 }
 
 export const api = {
@@ -49,11 +51,11 @@ export const api = {
 };
 
 const OBSTACLES: Record<Obstacle, string> = {
-  address: 'This computer cannot find HARDPVP on the internet. Check your connection, turn off your VPN if you use one, and try again.',
-  slow: 'Your connection to HARDPVP is too slow or gets stuck. Turn off your VPN if you use one, and try again.',
-  secure: 'The secure connection to HARDPVP is refused. Check that the date and time of this computer are right, then your antivirus or VPN.',
-  blocked: 'Something stops the connection to HARDPVP. Check your internet, then your firewall, antivirus or VPN.',
-  answers: 'HARDPVP is online, but this window cannot reach it. Restart the app. If that does not help, check your antivirus or firewall.',
+  address: mark('This computer cannot find HARDPVP on the internet. Check your connection, turn off your VPN if you use one, and try again.'),
+  slow: mark('Your connection to HARDPVP is too slow or gets stuck. Turn off your VPN if you use one, and try again.'),
+  secure: mark('The secure connection to HARDPVP is refused. Check that the date and time of this computer are right, then your antivirus or VPN.'),
+  blocked: mark('Something stops the connection to HARDPVP. Check your internet, then your firewall, antivirus or VPN.'),
+  answers: mark('HARDPVP is online, but this window cannot reach it. Restart the app. If that does not help, check your antivirus or firewall.'),
 };
 
 /** For moments when a player waits for the answer: tries once more, and says what is in the way if that fails too. */
@@ -70,6 +72,6 @@ export async function insist<T>(ask: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (!offline(error)) throw error;
     const obstacle = await platform.whyOffline(`${API_URL}/health`).catch(() => null);
-    throw obstacle ? new ApiError(0, 'offline', OBSTACLES[obstacle]) : error;
+    throw obstacle ? new ApiError(0, 'offline', t(OBSTACLES[obstacle])) : error;
   }
 }

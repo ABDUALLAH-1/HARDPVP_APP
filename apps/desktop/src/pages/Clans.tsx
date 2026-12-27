@@ -1,0 +1,283 @@
+import { CLAN_SIZE, CLAN_WIN, CLAN_WIN_OVER_CLAN, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
+import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
+import { useState } from 'react';
+import { api } from '../net/api.ts';
+import { attempt, openProfile, useApp } from '../state.ts';
+
+type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave';
+/** Does something with a clan and shows the page as it is afterwards. */
+type Take = (step: Step, body: Record<string, string>, done: string) => Promise<boolean>;
+
+export function Clans() {
+  const { data, error, reload } = useLoad('clans', () => api.get<ClansPage>('/v1/clans'), 15_000);
+  const [open, setOpen] = useState<string | null>(null);
+  const take: Take = async (step, body, done) => {
+    const ok = await attempt(api.post(`/v1/clan/${step}`, body), done);
+    if (ok) reload();
+    return ok;
+  };
+  if (!data) {
+    return (
+      <div className="page">
+        <h1>{t('Clans')}</h1>
+        {error && (
+          <Empty title={t('Clans did not load')}>
+            <span>{error}</span>
+            <Quiet onClick={reload}>{t('Try again')}</Quiet>
+          </Empty>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="page">
+      <h1>{t('Clans')}</h1>
+      <div className="scroll halves">
+        <section>
+          <h2>{t('Leaderboard')}</h2>
+          <p className="soft">
+            {t('A ranked win gives your clan {win} point, and {more} when somebody from another clan was on the other side.', { win: CLAN_WIN, more: CLAN_WIN_OVER_CLAN })}
+          </p>
+          {data.clans.length === 0 && (
+            <Empty title={t('No clans yet')}>
+              <span>{t('Make the first one.')}</span>
+            </Empty>
+          )}
+          <div className="list">
+            {data.clans.map((clan) => (
+              <ClanRow key={clan.id} clan={clan} own={clan.id === data.mine?.id} open={open === clan.id} onOpen={() => setOpen(open === clan.id ? null : clan.id)} />
+            ))}
+          </div>
+        </section>
+        <section className="stack" style={{ gap: '1.5rem' }}>
+          {data.invites.length > 0 && (
+            <div>
+              <h2>{t('Clan invites')}</h2>
+              <div className="list">
+                {data.invites.map((clan) => (
+                  <div className="row" key={clan.id} style={{ padding: '.6rem .4rem' }}>
+                    <ClanName clan={clan} />
+                    <Quiet disabled={!!data.mine} onClick={() => void take('accept', { clanId: clan.id }, t('You joined {name}', { name: clan.name }))}>
+                      {t('Join')}
+                    </Quiet>
+                    <Quiet bare onClick={() => void take('decline', { clanId: clan.id }, t('Invite declined'))}>
+                      {t('Decline')}
+                    </Quiet>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {data.mine ? <OwnClan clan={data.mine} take={take} /> : <NewClan onMade={reload} />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const standing = (clan: ClanCard): string =>
+  facts(count(clan.members, '{n} member', '{n} members'), count(clan.points, '{n} point', '{n} points'), count(clan.wins, '{n} win', '{n} wins'));
+
+function ClanName({ clan }: { clan: ClanCard }) {
+  return (
+    <span className="grow">
+      <strong style={{ display: 'block' }}>
+        <bdi>
+          [{clan.tag}] {clan.name}
+        </bdi>
+      </strong>
+      <span className="soft num">{standing(clan)}</span>
+    </span>
+  );
+}
+
+function ClanRow({ clan, own, open, onOpen }: { clan: ClanCard; own: boolean; open: boolean; onOpen: () => void }) {
+  return (
+    <div>
+      <button type="button" className="row clan" aria-expanded={open} onClick={onOpen}>
+        <span className="score num" style={{ minWidth: '2.2rem' }}>
+          {clan.place}
+        </span>
+        <ClanName clan={clan} />
+        {own && <span className="tag">{t('Your clan')}</span>}
+      </button>
+      {open && <Members id={clan.id} />}
+    </div>
+  );
+}
+
+function Members({ id }: { id: string }) {
+  const { data, error } = useLoad(id, async () => (await api.get<{ clan: ClanView }>(`/v1/clans/${id}`)).clan);
+  if (!data) return <p className="soft">{error ?? t('Loading')}</p>;
+  return (
+    <div className="list" style={{ paddingInlineStart: '3rem' }}>
+      {data.players.map((p) => (
+        <Person key={p.id} player={p} detail={p.id === data.leaderId ? t('Leader') : undefined} onOpen={() => openProfile(p.id)} />
+      ))}
+    </div>
+  );
+}
+
+function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
+  const me = useApp((s) => s.me)!;
+  const [asking, setAsking] = useState<{ step: 'kick' | 'lead'; player: PlayerCard } | { step: 'leave' } | null>(null);
+  const leads = clan.leaderId === me.id;
+  const alone = clan.players.length === 1;
+  const close = () => setAsking(null);
+  return (
+    <div className="stack">
+      <div className="row between">
+        <h2>
+          <bdi>
+            [{clan.tag}] {clan.name}
+          </bdi>
+        </h2>
+        <Quiet bare onClick={() => setAsking({ step: 'leave' })}>
+          {alone ? t('Close clan') : t('Leave')}
+        </Quiet>
+      </div>
+      <p className="soft num">{facts(t('Place {n}', { n: clan.place }), standing(clan))}</p>
+      <div className="list">
+        {clan.players.map((p) => (
+          <Person
+            key={p.id}
+            player={p}
+            onOpen={() => openProfile(p.id)}
+            detail={p.id === clan.leaderId ? t('Leader') : <Presence state={p.presence} />}
+            end={
+              leads &&
+              p.id !== me.id && (
+                <span className="row" style={{ gap: '.35rem' }}>
+                  <Quiet bare onClick={() => setAsking({ step: 'lead', player: p })}>
+                    {t('Make leader')}
+                  </Quiet>
+                  <Quiet bare onClick={() => setAsking({ step: 'kick', player: p })}>
+                    {t('Remove')}
+                  </Quiet>
+                </span>
+              )
+            }
+          />
+        ))}
+      </div>
+      {clan.invited.length > 0 && (
+        <div>
+          <h3>{t('Invited')}</h3>
+          <div className="list">
+            {clan.invited.map((p) => (
+              <Person
+                key={p.id}
+                player={p}
+                onOpen={() => openProfile(p.id)}
+                end={
+                  <Quiet bare onClick={() => void take('kick', { playerId: p.id }, t('Invite taken back'))}>
+                    {t('Take back')}
+                  </Quiet>
+                }
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      {leads && clan.players.length + clan.invited.length < CLAN_SIZE && <InviteToClan clan={clan} take={take} />}
+      {asking?.step === 'leave' && (
+        <Ask
+          title={alone ? t('Close {name}?', { name: clan.name }) : t('Leave {name}?', { name: clan.name })}
+          button={alone ? t('Close clan') : t('Leave clan')}
+          danger
+          onSend={() => take('leave', {}, alone ? t('Clan closed') : t('You left the clan'))}
+          onClose={close}
+        >
+          <p className="soft">
+            {alone
+              ? t('You are the only member, so the clan and its points are gone for good.')
+              : leads
+                ? t('Somebody else in the clan becomes the leader.')
+                : t('You need a new invite to come back.')}
+          </p>
+        </Ask>
+      )}
+      {asking?.step === 'kick' && (
+        <Ask
+          title={t('Remove {name} from the clan?', { name: asking.player.name })}
+          button={t('Remove')}
+          danger
+          onSend={() => take('kick', { playerId: asking.player.id }, t('Removed {name}', { name: asking.player.name }))}
+          onClose={close}
+        />
+      )}
+      {asking?.step === 'lead' && (
+        <Ask
+          title={t('Make {name} the leader?', { name: asking.player.name })}
+          button={t('Make leader')}
+          onSend={() => take('lead', { playerId: asking.player.id }, t('{name} leads the clan now', { name: asking.player.name }))}
+          onClose={close}
+        >
+          <p className="soft">{t('You stay in the clan as a member.')}</p>
+        </Ask>
+      )}
+    </div>
+  );
+}
+
+function InviteToClan({ clan, take }: { clan: ClanView; take: Take }) {
+  const [text, setText] = useState('');
+  const query = useSettled(text.trim(), 250);
+  const found = useLoad(query, async () =>
+    query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
+  );
+  const inside = new Set([...clan.players, ...clan.invited].map((p) => p.id));
+  return (
+    <div className="stack" style={{ gap: '.5rem' }}>
+      <TextBox label={t('Invite a player')} placeholder={t('Find a player by name or ID')} value={text} onChange={setText} />
+      <div className="list">
+        {found.data
+          ?.filter((p) => !inside.has(p.id))
+          .slice(0, 6)
+          .map((p) => (
+            <Person
+              key={p.id}
+              player={p}
+              onOpen={() => openProfile(p.id)}
+              end={<Quiet onClick={() => void take('invite', { playerId: p.id }, t('Invited {name}', { name: p.name }))}>{t('Invite')}</Quiet>}
+            />
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function NewClan({ onMade }: { onMade: () => void }) {
+  const [name, setName] = useState('');
+  const [tag, setTag] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="stack"
+      style={{ justifyItems: 'start' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        void attempt(api.post('/v1/clans', { name, tag }), t('Your clan is ready')).then((ok) => {
+          setBusy(false);
+          if (ok) onMade();
+        });
+      }}
+    >
+      <h2>{t('Make a clan')}</h2>
+      <p className="soft">{t('Up to {n} players. The tag shows in front of your name.', { n: CLAN_SIZE })}</p>
+      <TextBox label={t('Name')} value={name} maxLength={24} onChange={setName} />
+      <TextBox
+        label={t('Tag')}
+        hint={t('2 to 5 English letters or digits')}
+        value={tag}
+        maxLength={5}
+        dir="ltr"
+        onChange={(text) => setTag(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+      />
+      <Action size="small" type="submit" disabled={busy || name.trim().length < 3 || tag.length < 2}>
+        {t('Make clan')}
+      </Action>
+    </form>
+  );
+}

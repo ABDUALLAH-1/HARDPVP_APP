@@ -2,7 +2,7 @@ import type { ClanCard } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Empty, Quiet } from '../bits.tsx';
 import { count, facts, t } from '../texts.ts';
-import { Ask } from './dialogs.tsx';
+import { Ask } from '../ask.tsx';
 import { useStaff, useView } from './host.ts';
 
 export function Clans() {

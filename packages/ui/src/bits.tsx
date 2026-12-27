@@ -50,6 +50,7 @@ export function PlayerName({ player: p, size, center, mark }: { player: PlayerCa
   return (
     <span className={`who ${size ?? ''} ${center ? 'center' : ''}`}>
       <strong>
+        {p.clan && <bdi className="clan">[{p.clan}]</bdi>}
         {/* A backend from before the names were split does not send this one. */}
         <bdi className="cut">{p.discordName || p.name}</bdi>
         {mark}

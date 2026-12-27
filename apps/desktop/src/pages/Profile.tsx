@@ -1,18 +1,42 @@
 import type { Ladder, MatchSummary, PlayerProfile } from '@hardpvp/shared';
-import { Avatar, Body, Copy, Empty, PlayerName, Presence, Quiet, TextBox, ago, barsText, clockText, ratio, useLoad } from '@hardpvp/ui';
-import { ArrowLeft, Check, Pencil, UserPlus, UsersRound } from 'lucide-react';
+import {
+  Avatar,
+  Body,
+  Copy,
+  Empty,
+  PlayerName,
+  Presence,
+  Quiet,
+  TextBox,
+  ago,
+  barsText,
+  clockText,
+  count,
+  facts,
+  mark,
+  rankText,
+  ratio,
+  t,
+  useLoad,
+} from '@hardpvp/ui';
+import { ArrowLeft, Check, Flag, Pencil, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
+import { ChallengeButton } from '../ui/Challenges.tsx';
+import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
+import { Badges, Missions } from './Missions.tsx';
+import { OwnWarnings } from './Record.tsx';
+import { Trends } from './Trends.tsx';
 
-const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: '2v2 and 3v3' };
+const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: mark('2v2 and 3v3') };
 const ROLE: Partial<Record<PlayerProfile['role'], string>> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  moderator: 'Moderator',
-  helper: 'Helper',
+  owner: mark('Owner'),
+  admin: mark('Admin'),
+  moderator: mark('Moderator'),
+  helper: mark('Helper'),
 };
 
 export function Profile() {
@@ -26,21 +50,21 @@ export function Profile() {
   if (!p) {
     return (
       <div className="padded">
-        <Empty title={profile.error ? 'This profile did not load' : 'Loading profile'}>
+        <Empty title={profile.error ? t('This profile did not load') : t('Loading profile')}>
           {profile.error && <span>{profile.error}</span>}
-          {profile.error && <Quiet onClick={profile.reload}>Try again</Quiet>}
+          {profile.error && <Quiet onClick={profile.reload}>{t('Try again')}</Quiet>}
         </Empty>
       </div>
     );
   }
   const { stats } = p;
   const figures: [string, string | number][] = [
-    ['Wins', stats.wins],
-    ['Losses', stats.losses],
-    ['Kills', stats.kills],
-    ['Deaths', stats.deaths],
-    ['K/D', ratio(stats.kills, stats.deaths)],
-    ['Best streak', stats.bestStreak],
+    [t('Wins'), stats.wins],
+    [t('Losses'), stats.losses],
+    [t('Kills'), stats.kills],
+    [t('Deaths'), stats.deaths],
+    [t('K/D'), ratio(stats.kills, stats.deaths)],
+    [t('Best streak'), stats.bestStreak],
   ];
 
   return (
@@ -52,7 +76,7 @@ export function Profile() {
       <div className="scroll stack" style={{ gap: '1.5rem' }}>
         {!mine && (
           <Quiet bare style={{ justifySelf: 'start' }} onClick={() => go('friends')}>
-            <ArrowLeft size="1.1rem" /> Back
+            <ArrowLeft className="turns" size="1.1rem" /> {t('Back')}
           </Quiet>
         )}
         <header className="identity">
@@ -61,15 +85,18 @@ export function Profile() {
             <PlayerName player={p} size="big" />
             <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
               <Presence state={p.presence} />
-              {ROLE[p.role] && <strong className="brand-text">{ROLE[p.role]}</strong>}
-              <span className="faint">Joined {ago(p.joinedAt)}</span>
+              {ROLE[p.role] && <strong className="brand-text">{t(ROLE[p.role]!)}</strong>}
+              <span className="faint">{t('Joined {when}', { when: ago(p.joinedAt) })}</span>
             </div>
           </div>
           {!mine && <Actions profile={p} onChange={profile.reload} />}
         </header>
         <Bio text={p.bio} editable={mine} onSaved={profile.reload} />
 
-        {p.bannedUntil !== null && <p className="alarm">This player is banned from HARDPVP.</p>}
+        {p.bannedUntil !== null && <p className="alarm">{t('This player is banned from HARDPVP.')}</p>}
+        {p.badges?.length > 0 && <Badges earned={p.badges} />}
+        {mine && <OwnWarnings />}
+        {mine && <Missions />}
 
         <div className="ladders">
           {(['solo', 'team'] as const).map((key) => {
@@ -79,17 +106,17 @@ export function Profile() {
                 <RankIcon rank={l.rank} size="5rem" />
                 <div className="stack" style={{ gap: '.4rem' }}>
                   <span className="row between">
-                    <strong style={{ fontSize: '1.3rem', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{l.rank.label}</strong>
-                    <span className="soft cut">{LADDER_NAME[key]}</span>
+                    <strong style={{ fontSize: '1.3rem', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{rankText(l.rank)}</strong>
+                    <span className="soft cut">{t(LADDER_NAME[key])}</span>
                   </span>
                   <RankBars rank={l.rank} />
                   <span className="row between num" style={{ lineHeight: 1.3, whiteSpace: 'nowrap' }}>
                     <span className="soft">{nextRankText(l.rank)}</span>
-                    {l.place && <span className="faint">Place {l.place}</span>}
+                    {l.place && <span className="faint">{t('Place {n}', { n: l.place })}</span>}
                   </span>
                   {l.place && l.best.label !== l.rank.label && l.rank.level !== 'hardinet' && (
                     <span className="faint" style={{ lineHeight: 1.3 }}>
-                      Best {l.best.label}
+                      {t('Best {rank}', { rank: l.best.label })}
                     </span>
                   )}
                 </div>
@@ -110,24 +137,26 @@ export function Profile() {
         {p.discord && (
           <section>
             <p className="faint" style={{ marginBottom: '.4rem' }}>
-              {mine ? 'Only you and staff see your Discord account' : 'Only staff and this player see their Discord account'}
+              {mine ? t('Only you and staff see your Discord account') : t('Only staff and this player see their Discord account')}
             </p>
             <div className="copies">
-              <Copy label="ID" value={String(p.number)} />
-              {p.discord.username && <Copy label="Discord username" value={p.discord.username} />}
-              <Copy label="Discord ID" value={p.discord.id} />
+              <Copy label={t('ID')} value={String(p.number)} />
+              {p.discord.username && <Copy label={t('Discord username')} value={p.discord.username} />}
+              <Copy label={t('Discord ID')} value={p.discord.id} />
             </div>
           </section>
         )}
 
+        <Trends playerId={p.id} mine={mine} />
+
         <section>
-          <h2 style={{ marginBottom: '.4rem' }}>Matches</h2>
-          {history.data?.matches.length === 0 && <p className="soft">{mine ? 'Your matches will show here after your first one.' : 'No matches yet.'}</p>}
+          <h2 style={{ marginBottom: '.4rem' }}>{t('Matches')}</h2>
+          {history.data?.matches.length === 0 && <p className="soft">{mine ? t('Your matches will show here after your first one.') : t('No matches yet.')}</p>}
           <div className="list">{history.data?.matches.map((m) => <MatchLine key={m.id} match={m} />)}</div>
         </section>
         {stats.streetKills + stats.streetDeaths > 0 && (
           <p className="faint num">
-            Outside matches: {stats.streetKills} kills, {stats.streetDeaths} deaths. These never move a rank.
+            {t('Outside matches: {kills} kills, {deaths} deaths. These never move a rank.', { kills: stats.streetKills, deaths: stats.streetDeaths })}
           </p>
         )}
       </div>
@@ -136,35 +165,39 @@ export function Profile() {
 }
 
 function MatchLine({ match: m }: { match: MatchSummary }) {
-  const result = m.won === null ? 'Cancelled' : m.won ? 'Won' : 'Lost';
+  const result = m.won === null ? t('Cancelled') : m.won ? t('Won') : t('Lost');
   return (
     <div className="row num" style={{ padding: '.55rem .4rem', gap: '1rem' }}>
       <strong className={m.won ? 'brand-text' : 'soft'} style={{ width: '4.6rem' }}>
         {result}
       </strong>
       <span className="score" style={{ width: '3rem', fontSize: '1.25rem' }}>
-        {m.score[0]}:{m.score[1]}
+        <bdi>
+          {m.score[0]}:{m.score[1]}
+        </bdi>
       </span>
       <span className="row grow" style={{ gap: '.4rem' }}>
-        <span className="soft">vs</span>
+        <span className="soft">{t('vs')}</span>
         {m.opponents.map((o) => (
           <button type="button" className="cut" key={o.id} onClick={() => openProfile(o.id)} style={{ fontWeight: 600 }}>
-            {o.name}
+            <bdi>{o.name}</bdi>
           </button>
         ))}
       </span>
       <span style={{ width: '9rem', lineHeight: 1.25 }}>
         <span className="soft cut" style={{ display: 'block' }}>
-          {m.mode} {m.ranked ? 'ranked' : 'unranked'}
+          {m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
         </span>
         <span className="faint cut" style={{ display: 'block' }}>
-          {m.arenaName}, {clockText(m.durationMs)}
+          {facts(m.arenaName, clockText(m.durationMs))}
         </span>
       </span>
-      <span className="soft" style={{ width: '3.2rem' }} aria-label={`${m.kills} kills, ${m.deaths} deaths`}>
-        {m.kills} / {m.deaths}
+      <span className="soft" style={{ width: '3.2rem' }} aria-label={facts(count(m.kills, '{n} kill', '{n} kills'), count(m.deaths, '{n} death', '{n} deaths'))}>
+        <bdi>
+          {m.kills} / {m.deaths}
+        </bdi>
       </span>
-      <span style={{ width: '5.4rem', textAlign: 'right', lineHeight: 1.25 }}>
+      <span style={{ width: '5.4rem', textAlign: 'end', lineHeight: 1.25 }}>
         <strong style={{ display: 'block' }}>{m.bars === null ? '' : barsText(m.bars)}</strong>
         <span className="faint">{ago(m.endedAt)}</span>
       </span>
@@ -176,7 +209,7 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
   const [draft, setDraft] = useState<string | null>(null);
   if (draft !== null) {
     const save = async () => {
-      if (await attempt(api.patch('/v1/me', { bio: draft }), 'Saved')) {
+      if (await attempt(api.patch('/v1/me', { bio: draft }), t('Saved'))) {
         setDraft(null);
         onSaved();
       }
@@ -189,45 +222,55 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
           void save();
         }}
       >
-        <TextBox className="grow" maxLength={160} autoFocus value={draft} name="About you" onChange={setDraft} />
+        <TextBox className="grow" maxLength={160} autoFocus value={draft} name={t('About you')} onChange={setDraft} />
         <Quiet type="submit">
-          <Check size="1.1rem" /> Save
+          <Check size="1.1rem" /> {t('Save')}
         </Quiet>
       </form>
     );
   }
-  if (!editable) return <p className="soft">{text}</p>;
+  if (!editable) return (
+      <p className="soft">
+        <bdi>{text}</bdi>
+      </p>
+    );
   return (
     <button type="button" className="soft row" style={{ gap: '.45rem' }} onClick={() => setDraft(text)}>
-      {text || 'Write something about you'} <Pencil size="1rem" />
+      {text ? <bdi>{text}</bdi> : t('Write something about you')} <Pencil size="1rem" />
     </button>
   );
 }
 
 function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: () => void }) {
+  const [reporting, setReporting] = useState(false);
   const ask = (work: Promise<void>, done?: string) => void attempt(work, done).then(onChange);
   return (
     <div className="stack" style={{ gap: '.45rem' }}>
       {p.relation === 'none' && (
-        <Quiet onClick={() => ask(live.ask({ t: 'friend.add', playerId: p.id }), 'Friend request sent')}>
-          <UserPlus size="1.1rem" /> Add friend
+        <Quiet onClick={() => ask(live.ask({ t: 'friend.add', playerId: p.id }), t('Friend request sent'))}>
+          <UserPlus size="1.1rem" /> {t('Add friend')}
         </Quiet>
       )}
       {p.relation === 'received' && (
-        <Quiet onClick={() => ask(live.ask({ t: 'friend.accept', playerId: p.id }), `You and ${p.name} are friends`)}>
-          <UserPlus size="1.1rem" /> Accept request
+        <Quiet onClick={() => ask(live.ask({ t: 'friend.accept', playerId: p.id }), t('You and {name} are friends', { name: p.name }))}>
+          <UserPlus size="1.1rem" /> {t('Accept request')}
         </Quiet>
       )}
+      <ChallengeButton player={p} presence={p.presence} />
       {p.presence !== 'offline' && (
-        <Quiet onClick={() => ask(live.ask({ t: 'party.invite', playerId: p.id }), `Invited ${p.name}`)}>
-          <UsersRound size="1.1rem" /> Invite to party
+        <Quiet onClick={() => ask(live.ask({ t: 'party.invite', playerId: p.id }), t('Invited {name}', { name: p.name }))}>
+          <UsersRound size="1.1rem" /> {t('Invite to party')}
         </Quiet>
       )}
       {(p.relation === 'friends' || p.relation === 'sent') && (
         <Quiet danger={p.relation === 'friends'} onClick={() => ask(live.ask({ t: 'friend.remove', playerId: p.id }))}>
-          {p.relation === 'friends' ? 'Remove friend' : 'Take back request'}
+          {p.relation === 'friends' ? t('Remove friend') : t('Take back request')}
         </Quiet>
       )}
+      <Quiet bare onClick={() => setReporting(true)}>
+        <Flag size="1.1rem" /> {t('Report')}
+      </Quiet>
+      {reporting && <ReportPlayer players={[p]} matchId={null} onClose={() => setReporting(false)} />}
     </div>
   );
 }

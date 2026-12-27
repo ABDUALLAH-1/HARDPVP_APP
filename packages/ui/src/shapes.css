@@ -142,6 +142,10 @@
     color: #fff;
   }
 
+  .ice {
+    color: var(--ice);
+  }
+
   .link {
     color: var(--ice);
     font-weight: 600;
@@ -202,6 +206,11 @@
   .who b {
     color: var(--ice);
     font-weight: 700;
+  }
+
+  .who .clan {
+    color: var(--soft);
+    font-weight: 650;
   }
 
   .who.center {

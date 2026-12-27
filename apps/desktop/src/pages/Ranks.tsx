@@ -10,38 +10,47 @@ import {
   type LeaderboardRow,
   type Tier,
 } from '@hardpvp/shared';
-import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, ratio, useLoad } from '@hardpvp/ui';
+import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, count, listText, mark, ratio, t, useLoad } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile, useApp } from '../state.ts';
 import { RankIcon } from '../ui/ranks.tsx';
 
 const BOARDS: readonly (readonly [Board, string])[] = [
-  ['solo', '1v1 rank'],
-  ['team', 'Team rank'],
-  ['wins', 'Wins'],
-  ['kills', 'Kills'],
-  ['kd', 'K/D'],
-  ['streak', 'Win streak'],
-  ['street', 'Street kills'],
+  ['solo', mark('1v1 rank')],
+  ['team', mark('Team rank')],
+  ['wins', mark('Wins')],
+  ['kills', mark('Kills')],
+  ['kd', mark('K/D')],
+  ['streak', mark('Win streak')],
+  ['street', mark('Street kills')],
 ];
 const VALUE: Record<Board, string> = {
-  solo: 'Bars',
-  team: 'Bars',
-  wins: 'Wins',
-  kills: 'Kills',
-  kd: 'K/D',
-  streak: 'Best streak',
-  street: 'Street kills',
+  solo: mark('Bars'),
+  team: mark('Bars'),
+  wins: mark('Wins'),
+  kills: mark('Kills'),
+  kd: mark('K/D'),
+  streak: mark('Best streak'),
+  street: mark('Street kills'),
+};
+const inWords: Record<Board, (n: number) => string> = {
+  solo: (n) => count(n, '{n} bar', '{n} bars'),
+  team: (n) => count(n, '{n} bar', '{n} bars'),
+  wins: (n) => count(n, '{n} win', '{n} wins'),
+  kills: (n) => count(n, '{n} kill', '{n} kills'),
+  kd: (n) => t('{ratio} K/D', { ratio: n.toFixed(2) }),
+  streak: (n) => count(n, '{n} win in a row', '{n} wins in a row'),
+  street: (n) => count(n, '{n} street kill', '{n} street kills'),
 };
 const NOBODY: Record<Board, string> = {
-  solo: 'Play five ranked 1v1 matches to be the first name here.',
-  team: 'Play five ranked 2v2 or 3v3 matches to be the first name here.',
-  wins: 'The first win of any match puts you here.',
-  kills: 'The first kill in any match puts you here.',
-  kd: 'You need 20 kills in matches to appear here.',
-  streak: 'Win two matches in a row to appear here.',
-  street: 'Kills outside matches count here and never move your rank.',
+  solo: mark('Play five ranked 1v1 matches to be the first name here.'),
+  team: mark('Play five ranked 2v2 or 3v3 matches to be the first name here.'),
+  wins: mark('The first win of any match puts you here.'),
+  kills: mark('The first kill in any match puts you here.'),
+  kd: mark('You need 20 kills in matches to appear here.'),
+  streak: mark('Win two matches in a row to appear here.'),
+  street: mark('Kills outside matches count here and never move your rank.'),
 };
 
 export function Ranks() {
@@ -69,7 +78,9 @@ export function Ranks() {
         <RankIcon rank={row.player.ranks[ladder]} size="3.2rem" named />
       </td>
       <td className="right soft">
-        {row.wins} / {row.losses}
+        <bdi>
+          {row.wins} / {row.losses}
+        </bdi>
       </td>
       <td className="right soft">{ratio(row.kills, row.deaths)}</td>
       <td className="right">
@@ -85,34 +96,34 @@ export function Ranks() {
       <div className="page">
         <div className="stack" style={{ gap: '.8rem' }}>
           <div className="row between">
-            <h1>Leaderboard</h1>
-            <Quiet onClick={() => setGuide(true)}>All ranks</Quiet>
+            <h1>{t('Leaderboard')}</h1>
+            <Quiet onClick={() => setGuide(true)}>{t('All ranks')}</Quiet>
           </div>
-          <Tabs label="Leaderboards" value={board} options={BOARDS} onChange={setBoard} />
+          <Tabs label={t('Leaderboards')} value={board} options={BOARDS.map(([key, text]) => [key, t(text)] as const)} onChange={setBoard} />
         </div>
         <div className="scroll">
           {error && !data && (
-            <Empty title="The leaderboard did not load">
+            <Empty title={t('The leaderboard did not load')}>
               <span>{error}</span>
-              <Quiet onClick={reload}>Try again</Quiet>
+              <Quiet onClick={reload}>{t('Try again')}</Quiet>
             </Empty>
           )}
           {data && data.rows.length === 0 && (
-            <Empty title="Nobody is here yet">
-              <span>{NOBODY[board]}</span>
+            <Empty title={t('Nobody is here yet')}>
+              <span>{t(NOBODY[board])}</span>
             </Empty>
           )}
-          {data && data.rows.length > 0 && rest.length === 0 && <p className="soft">Everyone on this list is on the podium.</p>}
+          {data && data.rows.length > 0 && rest.length === 0 && <p className="soft">{t('Everyone on this list is on the podium.')}</p>}
           {(rest.length > 0 || outside) && (
             <table className="data">
               <thead>
                 <tr>
-                  <th>Place</th>
-                  <th>Player</th>
-                  <th>Rank</th>
-                  <th className="right">Won / lost</th>
-                  <th className="right">K/D</th>
-                  <th className="right">{VALUE[board]}</th>
+                  <th>{t('Place')}</th>
+                  <th>{t('Player')}</th>
+                  <th>{t('Rank')}</th>
+                  <th className="right">{t('Won / lost')}</th>
+                  <th className="right">{t('K/D')}</th>
+                  <th className="right">{t(VALUE[board])}</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,12 +157,12 @@ function Podium({ rows, board, ladder }: { rows: LeaderboardRow[]; board: Board;
                   <span className="row" style={{ gap: '.4rem' }}>
                     <RankIcon rank={row.player.ranks[ladder]} size="3em" named />
                     <strong className="num">
-                      {shownValue(board, row.value)} {VALUE[board].toLowerCase().replace('k/d', 'K/D')}
+                      {inWords[board](row.value)}
                     </strong>
                   </span>
                 </>
               ) : (
-                <span className="faint">Free</span>
+                <span className="faint">{t('Free')}</span>
               )}
             </button>
           </div>
@@ -165,12 +176,12 @@ function Podium({ rows, board, ladder }: { rows: LeaderboardRow[]; board: Board;
 function Guide({ onBack }: { onBack: () => void }) {
   const mine = useApp((s) => s.me?.card?.ranks);
   const here = (level: string, tier: Tier | null) =>
-    (['solo', 'team'] as const).filter((l) => mine?.[l].level === level && mine[l].tier === tier).map((l) => (l === 'solo' ? '1v1' : 'Team'));
+    (['solo', 'team'] as const).filter((l) => mine?.[l].level === level && mine[l].tier === tier).map((l) => (l === 'solo' ? '1v1' : t('Team')));
   return (
     <div className="page padded">
       <div className="row" style={{ gap: '1.2rem' }}>
-        <h1>All ranks</h1>
-        <Quiet onClick={onBack}>Back to the leaderboard</Quiet>
+        <h1>{t('All ranks')}</h1>
+        <Quiet onClick={onBack}>{t('Back to the leaderboard')}</Quiet>
       </div>
       <div className="scroll stack" style={{ gap: '.8rem' }}>
         <div className="levels">
@@ -180,27 +191,27 @@ function Guide({ onBack }: { onBack: () => void }) {
               {level === 'hardinet' ? (
                 <figure>
                   <RankIcon rank={{ level, tier: null, label: 'HARDINET' }} size="11rem" named />
-                  <figcaption>{here(level, null).join(' and ')}</figcaption>
+                  <figcaption>{listText(here(level, null))}</figcaption>
                 </figure>
               ) : (
                 ([3, 2, 1] as const).map((tier) => (
                   <figure key={tier}>
                     <RankIcon rank={{ level, tier, label: `${LEVEL_LABEL[level]} ${'I'.repeat(tier)}` }} size="5.1rem" named />
-                    <figcaption>{here(level, tier).join(' and ')}</figcaption>
+                    <figcaption>{listText(here(level, tier))}</figcaption>
                   </figure>
                 ))
               )}
-              <span className="soft">{level === 'hardinet' ? `The best ${HARDINET_SLOTS}` : `${BARS_PER_TIER[level]} bars a tier`}</span>
+              <span className="soft">{level === 'hardinet' ? t('The best {n}', { n: HARDINET_SLOTS }) : count(BARS_PER_TIER[level], '{n} bar a tier', '{n} bars a tier')}</span>
             </section>
           ))}
         </div>
         <ul className="rules">
-          <li>Your first {PLACEMENT_MATCHES} ranked matches place you between Bronze and Gold.</li>
-          <li>A win fills one bar and a loss empties one. Fill them all to move up.</li>
-          <li>From the third win in a row on, every win fills two bars.</li>
-          <li>Beating a side a whole level above you fills one bar more. Losing to them costs nothing.</li>
-          <li>In Bronze a loss never costs a bar.</li>
-          <li>1v1 has its own rank. 2v2 and 3v3 share one.</li>
+          <li>{t('Your first {n} ranked matches place you between Bronze and Gold.', { n: PLACEMENT_MATCHES })}</li>
+          <li>{t('A win fills one bar and a loss empties one. Fill them all to move up.')}</li>
+          <li>{t('From the third win in a row on, every win fills two bars.')}</li>
+          <li>{t('Beating a side a whole level above you fills one bar more. Losing to them costs nothing.')}</li>
+          <li>{t('In Bronze a loss never costs a bar.')}</li>
+          <li>{t('1v1 has its own rank. 2v2 and 3v3 share one.')}</li>
         </ul>
       </div>
     </div>

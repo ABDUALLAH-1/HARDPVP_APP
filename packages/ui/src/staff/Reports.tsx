@@ -1,18 +1,12 @@
-import type { Appeal, Report, ReportKind } from '@hardpvp/shared';
+import type { Appeal, Report } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Empty, Quiet, Tabs, ago } from '../bits.tsx';
+import { REPORT_NAME } from '../reports.ts';
 import { dateText, facts, listText, mark, t } from '../texts.ts';
 import { Answer } from './dialogs.tsx';
 import { useStaff, useView } from './host.ts';
 import { PlayerButton, modeText } from './Live.tsx';
 
-export const REPORT_NAME: Record<ReportKind, string> = {
-  cheating: mark('Cheating'),
-  toxic: mark('Insults or bad behaviour'),
-  rules: mark('Breaking the rules'),
-  trading: mark('Trading wins'),
-  other: mark('Something else'),
-};
 const SOURCE: Record<Report['source'], string> = {
   app: mark('From the app'),
   game: mark('From the game'),

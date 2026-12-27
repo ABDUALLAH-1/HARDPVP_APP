@@ -26,8 +26,12 @@ export const useLanguage = (): Language =>
     return () => listeners.delete(listener);
   }, language);
 
-/** Keeps a name in the other writing direction from pulling the words around it out of order. */
-const apart = (value: string | number): string => (current === 'ar' && typeof value === 'string' ? `\u2068${value}\u2069` : String(value));
+/**
+ * Keeps a name in the other writing direction from pulling the words around it out of order.
+ * An Arabic part is marked as right to left itself: it can start with other such parts, and those do not count for its direction.
+ */
+const apart = (value: string | number): string =>
+  current === 'ar' && typeof value === 'string' ? `${/\p{Script=Arabic}/u.test(value) ? '\u2067' : '\u2068'}${value}\u2069` : String(value);
 
 const fill = (text: string, values?: Values): string =>
   values ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? apart(values[name]!) : whole)) : text;

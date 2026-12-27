@@ -13,7 +13,8 @@ body {
   margin: 0;
   background: transparent;
   color: var(--paper);
-  font-family: 'Saira Variable', system-ui, sans-serif;
+  /* Saira has no Arabic letters, so those come from Cairo. */
+  font-family: 'Saira Variable', 'Cairo Variable', system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
   overflow: hidden;
@@ -107,7 +108,7 @@ html[data-surface='launcher'] body {
 }
 .bars.short {
   width: 8rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .bars i {
   flex: 1;
@@ -123,6 +124,9 @@ html[data-surface='launcher'] body {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.bars:dir(rtl) > i::before {
+  transform-origin: right;
 }
 .bars i.full::before {
   transform: none;
@@ -244,7 +248,9 @@ html[data-surface='launcher'] body {
   display: grid;
   gap: 1.3em;
 }
+/* The lanes lean the same way in every language, and so does what stands on them. */
 .lanes {
+  direction: ltr;
   --h: 33em;
   --lean: calc(var(--h) * var(--slope));
   display: grid;
@@ -325,11 +331,19 @@ html[data-surface='launcher'] body {
   font-size: 0.92em;
   line-height: 1.1;
   text-shadow: 0 1px 4px #000;
+  unicode-bidi: plaintext;
 }
 .lane .out {
   position: absolute;
   top: 0.8em;
   right: calc(var(--lean) * -1 + 1.6em);
+}
+.asks {
+  padding: 0.9em 1.5em;
+  background: rgba(0, 0, 0, 0.9);
+}
+.asks:empty {
+  display: none;
 }
 .controls {
   display: flex;
@@ -344,7 +358,7 @@ html[data-surface='launcher'] body {
 .modes button {
   --h: 2.6rem;
   padding: 0 calc(var(--lean) + 0.7rem);
-  margin-right: calc(var(--lean) * -1 + 0.25rem);
+  margin-inline-end: calc(var(--lean) * -1 + 0.25rem);
   background: #1a1a1a;
   color: var(--soft);
   font-size: 1.2rem;
@@ -392,6 +406,129 @@ html[data-surface='launcher'] body {
   align-items: center;
 }
 
+/* One line in the brand's colour. The ranks behind it are the scale. */
+.chart {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.chart figcaption {
+  gap: 0.8rem;
+}
+.plot {
+  position: relative;
+  height: 9.5rem;
+  margin: 0 0.4rem;
+  touch-action: none;
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plot polyline {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.plot .step {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.plot .hair {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--soft);
+}
+.plot .point {
+  position: absolute;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 2px #000;
+  transform: translate(-50%, -50%);
+}
+
+.share {
+  display: block;
+  height: 0.4rem;
+  background: var(--wash-more);
+}
+.share i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.maps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+.maps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 6.5rem minmax(0, 1fr) 6rem;
+  align-items: center;
+  gap: 1rem;
+}
+.maps strong {
+  text-align: end;
+}
+.missions {
+  margin-top: 0.7rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem 1.4rem;
+}
+.missions > div {
+  display: grid;
+  gap: 0.45rem;
+  align-content: end;
+}
+.missions .done {
+  color: var(--soft);
+}
+.badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+}
+.badges li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+.badges svg {
+  color: var(--ice);
+}
+
+.row.clan {
+  width: 100%;
+  padding: 0.6rem 0;
+}
+.halves {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 2.4rem;
+  align-items: start;
+}
+
 /* The avatar stands on its own colour. On the overlay it is taller than the page and breaks out of the top. */
 .profile {
   --figure: min(41rem, 78vh);
@@ -402,7 +539,8 @@ html[data-surface='launcher'] body {
 .profile > .scroll {
   overflow-x: hidden;
   grid-template-columns: minmax(0, 1fr);
-  padding: 1.6rem 1.6rem 1.6rem 0.4rem;
+  padding-block: 1.6rem;
+  padding-inline: 0.4rem 1.6rem;
 }
 .figure {
   position: relative;
@@ -410,9 +548,13 @@ html[data-surface='launcher'] body {
 .figure .pane {
   --lean: calc(min(39rem, 74vh) * var(--slope));
   position: absolute;
-  inset: 0 0.6rem 0 0;
+  inset: 0;
+  inset-inline-end: 0.6rem;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
   background: linear-gradient(165deg, var(--ice), var(--deep) 60%, #012a66);
+}
+:dir(rtl) > .figure .pane {
+  clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
 }
 .figure .body {
   position: absolute;
@@ -426,13 +568,17 @@ html[data-surface='launcher'] .profile {
 }
 html[data-surface='launcher'] .figure .pane {
   --lean: 8rem;
-  inset: 0 0 0 0;
+  inset: 0;
 }
 html[data-surface='launcher'] .figure .body {
   left: 44%;
 }
+html:dir(rtl) .figure .body {
+  left: 57%;
+}
 html[data-surface='launcher'] .profile > .scroll {
-  padding: 0 0.6rem 1rem 1.6rem;
+  padding-block: 0 1rem;
+  padding-inline: 1.6rem 0.6rem;
 }
 html[data-surface='overlay'] .padded {
   padding: 1.6rem 1.9rem;
@@ -490,7 +636,8 @@ html[data-surface='launcher'] .podium {
   font-size: 0.72rem;
 }
 html[data-surface='launcher'] .board-page > .page {
-  padding: 0 0 0 1.6rem;
+  padding: 0;
+  padding-inline-start: 1.6rem;
 }
 
 /* ---------------------------------------------------------------- overlay: menu */
@@ -532,7 +679,7 @@ html[data-surface='launcher'] .board-page > .page {
   align-content: center;
   gap: 0.15rem;
   width: 9.3rem;
-  margin-left: calc(var(--h) * var(--slope) * -1 + 0.35rem);
+  margin-inline-start: calc(var(--h) * var(--slope) * -1 + 0.35rem);
   background: rgba(0, 0, 0, 0.92);
   color: var(--soft);
   font-size: 0.86rem;
@@ -540,7 +687,7 @@ html[data-surface='launcher'] .board-page > .page {
   transition: background var(--quick);
 }
 .dock button:first-child {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .dock button:hover {
   background: #262626;
@@ -595,6 +742,22 @@ html[data-surface='launcher'] .board-page > .page {
 }
 .plate .mark {
   height: 0.95rem;
+}
+/* You stand on the left and your opponents on the right in every language, as the score between you does. */
+.board,
+.tally,
+.pips,
+.versus,
+.found,
+.result {
+  direction: ltr;
+}
+:dir(rtl) > .found > :is(.head, .foot),
+:dir(rtl) > .result :is(aside, .deeds) {
+  direction: rtl;
+}
+.corner .soft {
+  unicode-bidi: plaintext;
 }
 .board {
   display: grid;
@@ -714,13 +877,14 @@ html[data-surface='launcher'] .board-page > .page {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.25rem 0.8rem 0.25rem 0.25rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.25rem 0.8rem;
   background: rgba(0, 0, 0, 0.72);
   font-weight: 600;
 }
 .notices {
   position: fixed;
-  right: 1.1rem;
+  inset-inline-end: 1.1rem;
   bottom: 6rem;
   display: grid;
   gap: 0.45rem;
@@ -733,9 +897,12 @@ html[data-surface='launcher'] .notices {
 .notice {
   padding: 0.75rem 1rem;
   background: #161616;
-  border-left: 4px solid var(--paper);
+  border-inline-start: 4px solid var(--paper);
   box-shadow: 0 0.6rem 2rem rgba(0, 0, 0, 0.6);
   animation: slide-in 160ms ease-out;
+}
+:dir(rtl) > .notice {
+  --from: -1.2rem;
 }
 .notice.good {
   border-image: linear-gradient(var(--ice), var(--deep)) 1;
@@ -846,6 +1013,9 @@ html[data-surface='launcher'] .notices {
 .result.lost,
 .result.cancelled {
   background: linear-gradient(170deg, #41464f, #1b1d21 45%, #060607);
+}
+.result .ways {
+  flex-wrap: wrap;
 }
 .headline {
   position: absolute;
@@ -985,12 +1155,12 @@ html[data-surface='launcher'] .notices {
   --h: 17rem;
   position: relative;
   width: 24rem;
-  margin-left: calc(var(--h) * var(--slope) * -1 + 0.6rem);
+  margin-inline-start: calc(var(--h) * var(--slope) * -1 + 0.6rem);
   background: #1b1b1b center / cover;
   transition: filter var(--quick);
 }
 .arena:first-child {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .arena:hover:not(:disabled) {
   filter: brightness(1.2);
@@ -1056,7 +1226,7 @@ html[data-surface='launcher'] .notices {
   display: flex;
   align-items: center;
   gap: 1.6rem;
-  padding: 0 0.6rem 0 1.6rem;
+  padding-inline: 1.6rem 0.6rem;
 }
 .titlebar nav {
   display: flex;
@@ -1087,7 +1257,7 @@ html[data-surface='launcher'] .notices {
 /* The logo's H, far larger than the window, as the only piece of scenery. */
 .home .scenery {
   position: absolute;
-  left: 27%;
+  inset-inline-start: 27%;
   top: -14%;
   height: 128%;
   opacity: 0.17;
@@ -1121,7 +1291,7 @@ html[data-surface='launcher'] .notices {
 @keyframes slide-in {
   from {
     opacity: 0;
-    transform: translateX(1.2rem);
+    transform: translateX(var(--from, 1.2rem));
   }
 }
 @keyframes land {
