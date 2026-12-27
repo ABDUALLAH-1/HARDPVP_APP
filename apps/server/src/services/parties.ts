@@ -13,6 +13,8 @@ export interface Party {
 interface Deps {
   now: () => number;
   newId: () => string;
+  /** Whoever invited somebody who blocked them is not told. */
+  blocks: (playerId: string, other: string) => boolean;
   /** `regrouped` when someone joined or left, and not when only an invite came or went. */
   onChange: (playerIds: string[], regrouped: boolean) => void;
 }
@@ -37,7 +39,7 @@ export class Parties {
     for (const party of this.#parties.values()) {
       const invite = party.invites.get(playerId);
       const from = invite && card(invite.from);
-      if (invite && from) list.push({ partyId: party.id, from, at: invite.at });
+      if (invite && from && !this.#deps.blocks(playerId, invite.from)) list.push({ partyId: party.id, from, at: invite.at });
     }
     return list;
   }

@@ -221,6 +221,7 @@ export const ar: Texts = {
   'Breaking the rules': 'مخالفة القواعد',
   'Trading wins': 'تبادل الفوز بالاتفاق',
   'Something else': 'شيء آخر',
+  'Watch the video': 'شاهد الفيديو',
   'From the app': 'من التطبيق',
   'From the game': 'من اللعبة',
   'Noticed by HARDPVP': 'لاحظه HARDPVP',

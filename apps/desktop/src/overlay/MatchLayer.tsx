@@ -7,7 +7,7 @@ import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
-import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
+import { BARS_WHY, RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { StarAmount } from '../ui/stars.tsx';
 import { LEVEL_SHADES } from '@hardpvp/brand/ranks';
 import { MicrophoneState } from './Hud.tsx';
@@ -295,7 +295,8 @@ function Scoreboard({ match: m }: { match: MatchView }) {
   const myId = useApp((s) => s.me?.id);
   const connected = useApp((s) => s.connected);
   const me = m.players.find((p) => p.id === myId);
-  const gone = m.players.filter((p) => p.returnBy !== null);
+  const gone = m.resuming ? [] : m.players.filter((p) => p.returnBy !== null);
+  const back = m.players.find((p) => p.returnBy !== null)?.returnBy;
   const side = (team: TeamIndex, place: 'left' | 'right') => {
     const players = teamOf(m, team);
     const faces = players.map((p) => (
@@ -331,6 +332,12 @@ function Scoreboard({ match: m }: { match: MatchView }) {
           <span className="score">{clockText(p.returnBy! - now)}</span>
         </div>
       ))}
+      {m.resuming && back && (
+        <div className="banner shear">
+          {t('The match goes on when everybody is back')}
+          <span className="score">{clockText(back - now)}</span>
+        </div>
+      )}
       {m.replayVotes.length > 0 && m.phase === 'live' && (
         <div className="banner shear">
           {m.replayVotes.includes(myId ?? '') ? t('You asked to replay this round') : t('Someone asked to replay this round. Answer in the menu.')}
@@ -474,14 +481,6 @@ function Earned({ earned }: { earned: StarEarning[] }) {
     </div>
   );
 }
-
-const BARS_WHY: Record<BarsReason, string> = {
-  placed: mark('Your first rank starts low on purpose, so you can climb from here.'),
-  above: mark('You play above your rank, so you climb faster.'),
-  shield: mark('You play above your rank, so this loss costs nothing.'),
-  bronze: mark('In Bronze a loss never costs a bar.'),
-  below: mark('You play below your rank, so a loss costs 2 bars.'),
-};
 
 function RankMove({ bars, why, from, to }: { bars: number; why: BarsReason | null; from: Rank; to: Rank }) {
   const [step, setStep] = useState<'before' | 'level' | 'after'>('before');

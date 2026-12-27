@@ -35,6 +35,13 @@ export const ar: Readonly<Record<string, string>> = {
   'That is not the code. It is the 4 numbers after YOUR CODE in the message.': 'الكود غير صحيح. هو الأرقام الأربعة بعد YOUR CODE في الرسالة.',
   'Link code for {name}': 'كود الربط لـ {name}',
 
+  // Blocking and Reports
+  'You blocked {name}. Unblock them first.': 'لقد حظرت {name}. ألغِ حظره أولًا.',
+  'You cannot block yourself.': 'لا يمكنك حظر نفسك.',
+  'You have blocked too many players.': 'حظرت عددًا كبيرًا من اللاعبين.',
+  'That match does not exist.': 'هذه المباراة غير موجودة.',
+  'That video link does not work here. Use YouTube, Medal, Streamable or Discord.': 'رابط الفيديو هذا غير مقبول هنا. استخدم YouTube أو Medal أو Streamable أو Discord.',
+
   // Searching for a Match
   'Matchmaking is closed right now.': 'البحث عن مباريات مغلق حاليًا.',
   'Searching for a ranked match: {modes}.': 'جارٍ البحث عن مباراة Ranked: {modes}.',

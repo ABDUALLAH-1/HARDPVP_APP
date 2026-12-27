@@ -15,6 +15,7 @@ import {
   type LadderStats,
   type LeaderboardPage,
   type LeaderboardRow,
+  type MatchDetail,
   type MatchSummary,
   type Me,
   type MissionsPage,
@@ -45,6 +46,8 @@ const boardQuery = (): Record<Board, { value: Document; filter: Filter<PlayerDoc
 });
 
 /** Loads, caches and describes players. */
+const MAX_BLOCKED = 200;
+
 export class People {
   readonly #store: Store;
   readonly #now: () => number;
@@ -210,6 +213,17 @@ export class People {
     return doc.ban !== null && (doc.ban.until === null || doc.ban.until > this.#now());
   }
 
+  /** Has this Player blocked the other one? They have to be connected. */
+  readonly blocks = (playerId: string, other: string): boolean => this.#cache.get(playerId)?.blocked?.includes(other) ?? false;
+
+  async block(playerId: string, target: string, on: boolean): Promise<void> {
+    if (playerId === target) throw new UserError('block_self', 'You cannot block yourself.');
+    const doc = await this.must(playerId);
+    if (on && (doc.blocked?.length ?? 0) >= MAX_BLOCKED) throw new UserError('block_limit', 'You have blocked too many players.');
+    await this.must(target);
+    await this.update(playerId, on ? { $addToSet: { blocked: target } } : { $pull: { blocked: target } });
+  }
+
   /** Discord accounts are private: the player and staff with this right see them. */
   seesDiscord(viewer: PlayerDoc): boolean {
     return this.can(viewer, 'discord');
@@ -224,6 +238,8 @@ export class People {
     const relation =
       viewerId === doc._id
         ? 'self'
+        : viewer.blocked?.includes(doc._id)
+          ? 'blocked'
         : !link
           ? 'none'
           : link.state === 'friends'
@@ -437,6 +453,28 @@ export class People {
     }
     // Whoever types an ID wants that player, not someone whose name starts with the same digits.
     return docs.sort((a, b) => Number(holds(b, number)) - Number(holds(a, number))).map((doc) => this.card(doc));
+  }
+
+  async match(id: string, arenaImage: (arenaId: string) => string | null): Promise<MatchDetail> {
+    const doc = await this.#store.matches.findOne({ _id: id });
+    if (!doc) throw new UserError('no_match', 'That match does not exist.', 404);
+    return {
+      id: doc._id,
+      mode: doc.mode,
+      ranked: doc.ranked,
+      friendly: doc.friendly ?? false,
+      arenaName: doc.arenaName,
+      arenaImage: doc.arenaId ? arenaImage(doc.arenaId) : null,
+      endedAt: doc.endedAt,
+      durationMs: doc.endedAt - doc.startedAt,
+      reason: doc.reason,
+      score: doc.score,
+      winner: doc.winner,
+      players: doc.players.map(({ id: playerId, name, avatarUrl, team, kills, deaths, forfeited, bars, why }) => ({
+        id: playerId, name, avatarUrl, team, kills, deaths, forfeited, bars, why: why ?? null,
+      })),
+      rounds: doc.rounds,
+    };
   }
 
   async history(playerId: string, before: number | null): Promise<MatchSummary[]> {

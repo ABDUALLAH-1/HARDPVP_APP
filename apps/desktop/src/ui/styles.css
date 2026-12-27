@@ -1390,3 +1390,32 @@ html[data-surface='launcher'] .notices {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ one match */
+
+.match-line {
+  gap: 1rem;
+  padding: 0.55rem 0.4rem;
+}
+.match-head {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.match-head img {
+  width: 14rem;
+  height: 7.5rem;
+  object-fit: cover;
+}
+.match-head .score {
+  font-size: 3.5rem;
+}
+.rounds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rounds .score {
+  width: 2rem;
+  font-size: 1.5rem;
+}

@@ -21,6 +21,7 @@ export function StaffPage() {
     return {
       access: game.access,
       robloxId: game.robloxId,
+      openLink: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
       see: (view, query) => apiFetch(`${url}/see/${view}?${new URLSearchParams(query)}`, options),
       run: (action, input) =>
         apiFetch(`${url}/do/${action}`, { ...options, method: 'POST', body: JSON.stringify(input) }),

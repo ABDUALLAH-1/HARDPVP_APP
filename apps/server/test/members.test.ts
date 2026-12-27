@@ -107,6 +107,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what players do together', () =>
     expect((await c.get('/v1/clans')).mine).toBeNull();
   });
 
+  it('hides what a blocked player asks, without telling them', async () => {
+    const block = (on: boolean) => b.ask({ t: 'player.block', playerId: a.id, on });
+    expect(await b.ask({ t: 'player.block', playerId: b.id, on: true })).toMatchObject({ code: 'block_self' });
+    expect(await block(true)).toEqual({ ok: true });
+    await b.until(() => b.last('friends')!.friends.blocked[0]?.name === 'Alpha');
+    expect((await b.get(`/v1/players/${a.id}`)).profile.relation).toBe('blocked');
+    expect((await a.get(`/v1/players/${b.id}`)).profile.relation).toBe('none');
+
+    const before = notices(b).length;
+    expect(await a.ask({ t: 'challenge.send', playerId: b.id })).toEqual({ ok: true });
+    await a.until(() => a.last('challenges')?.sent?.player.name === 'Bravo');
+    expect(await a.ask({ t: 'party.invite', playerId: b.id })).toEqual({ ok: true });
+    expect(await a.ask({ t: 'friend.add', playerId: b.id })).toEqual({ ok: true });
+    expect(await b.ask({ t: 'challenge.send', playerId: a.id })).toMatchObject({ code: 'blocked', message: 'You blocked Alpha. Unblock them first.' });
+    expect(notices(b)).toHaveLength(before);
+    expect(b.last('challenges')?.received ?? []).toEqual([]);
+    expect(b.last('party')?.invites ?? []).toEqual([]);
+    expect(b.last('friends')!.friends.received).toEqual([]);
+
+    await block(false);
+    await b.until(() => b.last('friends')!.friends.received[0]?.name === 'Alpha');
+    await b.until(() => b.last('challenges')?.received[0]?.player.name === 'Alpha');
+    await b.ask({ t: 'friend.remove', playerId: a.id });
+    await a.ask({ t: 'challenge.cancel' });
+    await a.ask({ t: 'party.leave' });
+  });
+
+  it('shows a finished match and takes a report about it with a video', async () => {
+    await rankedWin(a, b);
+    const { matches } = await a.get(`/v1/players/${a.id}/matches`);
+    const { match } = await c.get(`/v1/matches/${matches[0].id}`);
+    expect(match.players.map((p: any) => p.name).sort()).toEqual(['Alpha', 'Bravo']);
+    expect(match.rounds[0].kills).toEqual([{ killerId: a.id, victimId: b.id }]);
+    await expect(c.get('/v1/matches/none')).rejects.toMatchObject({ status: 404 });
+
+    const report = (video: string) => b.post('/v1/reports', { playerId: a.id, matchId: match.id, kind: 'cheating', video });
+    for (const bad of ['https://youtube.com.evil.example/x', 'http://youtu.be/x', 'javascript:alert(1)', 'https://me@youtu.be/x', 'clip']) {
+      await expect(report(bad)).rejects.toMatchObject({ code: 'bad_video' });
+    }
+    await report('https://medal.tv/games/clip');
+    const { reports } = await owner.get('/v1/admin/see/reports?open=true');
+    expect(reports[0]).toMatchObject({ video: 'https://medal.tv/games/clip', match: { id: match.id } });
+  });
+
   it('runs an event from signing up to its champion', async () => {
     const event = { title: 'Friday cup', description: '', mode: '1v1', startsAt: Date.now(), published: true, signUp: true, maxTeams: 3, prize: '500 Robux', prizeStars: 250 };
     const { id } = await owner.do('saveEvent', { id: null, event });

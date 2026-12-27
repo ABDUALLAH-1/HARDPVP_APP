@@ -10,6 +10,8 @@ export interface StaffHost {
   see: <T>(view: string, query?: Record<string, string>) => Promise<T>;
   run: <T>(action: string, input: unknown) => Promise<T>;
   notify: (tone: 'good' | 'bad', title: string) => void;
+  /** Opens a link in the browser. */
+  openLink: (url: string) => void;
   /** Opens the page everyone can see about a player. Only the app has one. */
   openProfile?: (playerId: string) => void;
 }

@@ -71,6 +71,24 @@ const CLOCK_SLACK_MS = 2_000;
 const RESCUE_AFTER_MS = 4_000;
 const MAX_RESCUES = 2;
 
+/** A Match as it is kept in the database while it runs. The Round being played is not in it, so it is played again. */
+export interface SavedMatch {
+  id: string;
+  mode: Mode;
+  ranked: boolean;
+  friendly: boolean;
+  startedAt: number;
+  options: Arena[];
+  arena: Arena | null;
+  score: [number, number];
+  round: number;
+  rounds: RoundView[];
+  lastWinner: TeamIndex;
+  fighters: (FighterInput & Pick<Fighter, 'slot' | 'kills' | 'deaths' | 'forfeited'>)[];
+}
+/** After a restart everybody has to open the app again, so this is longer than coming back after leaving. */
+const REGROUP_MS = 120_000;
+
 export class Match {
   readonly id: string;
   readonly mode: Mode;
@@ -79,7 +97,7 @@ export class Match {
   readonly friendly: boolean;
   readonly fighters: Fighter[];
   readonly options: Arena[];
-  readonly startedAt: number;
+  startedAt: number;
   readonly rounds: RoundView[] = [];
   readonly score: [number, number] = [0, 0];
   phase: MatchPhase = 'accept';
@@ -105,6 +123,10 @@ export class Match {
   #middle: Point = { x: 0, z: 0 };
   #lastWinner: TeamIndex = 0;
   #replaying = false;
+  /** Kills and deaths when the current Round began. */
+  #before = new Map<string, Pick<Fighter, 'kills' | 'deaths'>>();
+  /** Set after a restart of the backend, until everybody is back. Nobody is punished for being away then. */
+  #regroupBy: number | null = null;
 
   constructor(
     input: { id: string; mode: Mode; ranked: boolean; friendly?: boolean; fighters: FighterInput[]; arenas: Arena[] },
@@ -137,6 +159,41 @@ export class Match {
       outsideSince: null,
       rescues: 0,
     }));
+  }
+
+  /** null when there is nothing to go on with: before everybody accepted, and once it is over. */
+  save(): SavedMatch | null {
+    if (this.over || this.phase === 'accept') return null;
+    const { id, mode, ranked, friendly, startedAt, options, arena, score, round, rounds } = this;
+    return {
+      id, mode, ranked, friendly, startedAt, options, arena, score: [...score], round, rounds: [...rounds],
+      lastWinner: this.#lastWinner,
+      fighters: this.fighters.map(({ playerId, robloxId, robloxName, card, team, slot, forfeited }) => ({
+        playerId, robloxId, robloxName, card, team, slot, forfeited,
+        ...(this.#before.get(playerId) ?? { kills: 0, deaths: 0 }),
+      })),
+    };
+  }
+
+  /** Goes on with a saved Match. It waits until everybody is back, then plays the interrupted Round again. */
+  static restore(saved: SavedMatch, deps: MatchDeps): Match {
+    const match = new Match({ ...saved, arenas: saved.options }, deps);
+    match.startedAt = saved.startedAt;
+    match.arena = saved.arena;
+    match.score.splice(0, 2, ...saved.score);
+    match.round = saved.round;
+    match.rounds.push(...saved.rounds);
+    match.#lastWinner = saved.lastWinner;
+    match.#regroupBy = deps.now() + REGROUP_MS;
+    match.phase = 'waiting';
+    match.endsAt = null;
+    for (const [i, fighter] of match.fighters.entries()) {
+      const { slot, kills, deaths, forfeited } = saved.fighters[i]!;
+      const away = { inGame: false, connected: false, returnBy: forfeited ? null : match.#regroupBy };
+      Object.assign(fighter, { slot, kills, deaths, forfeited, accepted: true, alive: !forfeited, ...away });
+      match.#before.set(fighter.playerId, { kills, deaths });
+    }
+    return match;
   }
 
   get over(): boolean {
@@ -292,6 +349,10 @@ export class Match {
       this.#changed();
       return;
     }
+    if (this.#regroupBy !== null) {
+      if (now >= this.#regroupBy) this.void();
+      return;
+    }
     const late = this.fighters.filter((f) => !f.forfeited && f.returnBy !== null && now >= f.returnBy);
     if (late.length > 0) {
       for (const fighter of late) this.#forfeit(fighter);
@@ -349,7 +410,7 @@ export class Match {
     }
     if (this.phase === 'live') this.#settleRound();
     if (this.phase === 'waiting' && this.#bothTeamsHere()) {
-      this.#startTransition();
+      this.#resume();
       changed = true;
     }
     if (changed) this.#changed();
@@ -423,11 +484,18 @@ export class Match {
     if (this.over || this.phase === 'accept' || fighter.forfeited) return;
     const here = fighter.inGame && fighter.connected;
     if (here) fighter.returnBy = null;
-    else fighter.returnBy ??= this.#deps.now() + this.#deps.settings().returnSeconds * 1000;
-    if (here && this.phase === 'waiting' && this.#bothTeamsHere()) this.#startTransition();
+    else fighter.returnBy ??= this.#regroupBy ?? this.#deps.now() + this.#deps.settings().returnSeconds * 1000;
+    if (here && this.phase === 'waiting' && this.#bothTeamsHere()) this.#resume();
+  }
+
+  #resume(): void {
+    this.#regroupBy = null;
+    if (this.arena) this.#startTransition();
+    else this.#startVote();
   }
 
   #bothTeamsHere(): boolean {
+    if (this.#regroupBy !== null && !this.fighters.every((f) => f.forfeited || this.#present(f))) return false;
     return ([0, 1] as const).every((team) => this.team(team).some((f) => this.#present(f)));
   }
 
@@ -475,7 +543,7 @@ export class Match {
     const gone = ([0, 1] as const).filter((team) => this.team(team).every((f) => f.forfeited));
     if (gone.length === 2) this.#finish(null, 'void');
     else if (gone.length === 1) this.#finish(otherTeam(gone[0]!), 'forfeit');
-    else if (this.phase === 'waiting' && this.#bothTeamsHere()) this.#startTransition();
+    else if (this.phase === 'waiting' && this.#bothTeamsHere()) this.#resume();
   }
 
   #forfeit(fighter: Fighter): void {
@@ -521,6 +589,7 @@ export class Match {
 
   #startTransition(): void {
     if (!this.arena) return this.#finish(null, 'void');
+    this.#before = new Map(this.fighters.map((f) => [f.playerId, { kills: f.kills, deaths: f.deaths }]));
     if (!this.#bothTeamsHere()) {
       this.phase = 'waiting';
       this.endsAt = null;
@@ -706,6 +775,7 @@ export class Match {
       blackoutAt: this.blackoutAt,
       liveSince: this.liveSince,
       countdownSeconds: this.#deps.settings().countdownSeconds,
+      resuming: this.#regroupBy !== null && !this.over,
       replaying: this.#replaying,
       replayVotes: [...this.#replayVotes],
       rematchVotes: this.canRematch ? [...this.#rematchVotes] : null,

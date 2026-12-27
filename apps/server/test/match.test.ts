@@ -241,6 +241,50 @@ describe('a 1v1 match', () => {
     expect(g.log.forfeits).toEqual(['2']);
   });
 
+  describe('after a restart of the backend', () => {
+    /** The first Round is won, and the second one is interrupted after a kill in 2v2. */
+    const interrupted = async () => {
+      const g = game(4);
+      g.join(['1', '2'], ['2v2']);
+      g.join(['3', '4'], ['2v2']);
+      const [before] = await g.begin();
+      await g.live(before!);
+      for (const id of ['3', '4']) g.world.kill('1', id);
+      await g.wait(() => before!.round === 2 && before!.phase === 'live');
+      g.world.kill('2', '3');
+      await g.wait(() => before!.fighters.some((f) => f.kills === 1 && f.playerId === '2'));
+      const saved = JSON.parse(JSON.stringify(before!.save()));
+      g.director.matches.clear();
+      return { g, saved, match: g.director.restore(saved) };
+    };
+
+    it('plays the interrupted round again with the same score', async () => {
+      const { g, match } = await interrupted();
+      await g.run(30_000);
+      expect(match.phase).toBe('waiting');
+      for (const id of ['1', '2', '3']) match.setConnected(id, true);
+      await g.run(5_000);
+      expect(match.phase).toBe('waiting');
+      expect(match.view(0).resuming).toBe(true);
+      match.setConnected('4', true);
+      await g.live(match);
+      expect(match.view(0).resuming).toBe(false);
+      expect(match.score).toEqual([1, 0]);
+      expect(match.round).toBe(2);
+      expect(match.rounds).toHaveLength(1);
+      expect(match.fighters.map((f) => f.kills)).toEqual([2, 0, 0, 0]);
+      expect(match.fighters.every((f) => f.alive)).toBe(true);
+    });
+
+    it('cancels without punishing anyone when somebody does not come back', async () => {
+      const { g, match } = await interrupted();
+      for (const id of ['1', '2', '3']) match.setConnected(id, true);
+      await g.wait(() => match.over, 130_000);
+      expect(g.log.finished.at(-1)).toMatchObject({ winner: null, reason: 'void' });
+      expect(g.log.forfeits).toEqual([]);
+    });
+  });
+
   it('forgives a short app disconnect without costing the round', async () => {
     const g = game(2);
     g.join(['1']);

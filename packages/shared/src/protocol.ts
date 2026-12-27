@@ -54,7 +54,7 @@ export interface PlayerProfile extends PlayerCard {
   ladders: Record<Ladder, LadderStats>;
   stats: PlayerStats;
   /** How the viewer relates to this player. */
-  relation: 'self' | 'none' | 'friends' | 'sent' | 'received';
+  relation: 'self' | 'none' | 'friends' | 'sent' | 'received' | 'blocked';
   bannedUntil: number | null;
   badges: BadgeId[];
   clanId: string | null;
@@ -130,6 +130,8 @@ export interface FriendsView {
   friends: FriendView[];
   received: PlayerCard[];
   sent: PlayerCard[];
+  /** Only this Player knows about these. */
+  blocked: PlayerCard[];
 }
 
 export type MatchPhase =
@@ -203,6 +205,8 @@ export interface MatchView {
   blackoutAt: number | null;
   liveSince: number | null;
   countdownSeconds: number;
+  /** The backend restarted, and the Match goes on once everybody is back. */
+  resuming: boolean;
   /** The current round is being played again without a point for anyone. */
   replaying: boolean;
   /** Players who asked to replay this round. */
@@ -309,6 +313,7 @@ export const clientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('friend.add'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('friend.accept'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('friend.remove'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('player.block'), id: z.number(), playerId: id, on: z.boolean() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -350,6 +355,14 @@ export interface MatchSummary {
   bars: number | null;
   opponents: { id: string; name: string; avatarUrl: string }[];
   teammates: { id: string; name: string; avatarUrl: string }[];
+}
+
+/** A Match that is over, with everything that is known about it. */
+export interface MatchDetail extends Pick<MatchSummary, 'id' | 'mode' | 'ranked' | 'friendly' | 'arenaName' | 'endedAt' | 'durationMs' | 'reason' | 'score'> {
+  arenaImage: string | null;
+  winner: TeamIndex | null;
+  players: { id: string; name: string; avatarUrl: string; team: TeamIndex; kills: number; deaths: number; forfeited: boolean; bars: number | null; why: BarsReason | null }[];
+  rounds: RoundView[];
 }
 
 /** What the numbers on a profile look like over time. */

@@ -37,6 +37,15 @@ export interface FilesDeps {
 
 const withId = <T extends { _id: string }>({ _id, ...rest }: T): Omit<T, '_id'> & { id: string } => ({ id: _id, ...rest });
 
+const VIDEO_SITES = ['youtube.com', 'youtu.be', 'medal.tv', 'streamable.com', 'discord.com', 'discordapp.com', 'discordapp.net'];
+/** The link when it leads to a site with recordings that staff can open safely, and otherwise null. */
+export function videoLink(text: string): string | null {
+  if (!URL.canParse(text)) return null;
+  const { protocol, hostname, username, port, href } = new URL(text);
+  const known = VIDEO_SITES.some((site) => hostname === site || hostname.endsWith(`.${site}`));
+  return protocol === 'https:' && !username && !port && known ? href : null;
+}
+
 /** The file staff keep on every Player: Warnings, notes, Game Bans, Reports, Appeals and what they did in the Game Server. */
 export class Files {
   readonly #d: FilesDeps;
@@ -134,6 +143,8 @@ export class Files {
     ]);
     if (open) throw new UserError('report_open', 'You already reported them. Staff will look at it.', 409);
     if (today >= rules.reportsPerDay) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
+    const video = input.video && videoLink(input.video);
+    if (input.video && !video) throw new UserError('bad_video', 'That video link does not work here. Use YouTube, Medal, Streamable or Discord.');
     let match: ReportMatch | null = null;
     if (input.matchId) {
       const doc = await store.matches.findOne({ _id: input.matchId, 'players.id': { $all: [from._id, about._id] } });
@@ -141,7 +152,7 @@ export class Files {
       match = matchOf(doc);
     }
     await this.#open({
-      source, kind: input.kind, text: input.text, from: this.name(from), about: [this.name(about)], match,
+      source, kind: input.kind, text: input.text, from: this.name(from), about: [this.name(about)], match, video,
     });
   }
 

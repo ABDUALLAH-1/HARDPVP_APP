@@ -42,6 +42,8 @@ interface State {
   page: Page;
   /** Whose profile is open. null means your own. */
   profileId: string | null;
+  /** The Match that is open on the profile page. */
+  matchId: string | null;
   /** What covers the game. The staff page is apart from the menu, so that the menu never shows there is one. */
   open: 'menu' | 'staff' | null;
 }
@@ -51,7 +53,7 @@ const empty = {
   queue: null,
   party: null,
   invites: [],
-  friends: { friends: [], received: [], sent: [] },
+  friends: { friends: [], received: [], sent: [], blocked: [] },
   challenges: { received: [], sent: null },
   match: null,
   feed: [],
@@ -69,6 +71,7 @@ export const useApp = create<State>(() => ({
   game: { running: false, focused: false },
   page: platform.surface === 'overlay' ? 'play' : 'home',
   profileId: null,
+  matchId: null,
   open: null,
 }));
 const set = useApp.setState;
@@ -174,5 +177,6 @@ export const session = {
 
 export const isStaff = (me: Me | null): boolean => !!me && me.access.length > 0;
 
-export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId });
+export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId, matchId: null });
+export const openMatch = (matchId: string | null): void => set({ matchId });
 export const openProfile = (id: string): void => go('profile', id);

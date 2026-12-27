@@ -201,6 +201,10 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const { before } = z.object({ before: z.coerce.number().optional() }).parse(request.query);
     return { matches: await backend.people.history(request.params.id, before ?? null) };
   });
+  app.get<{ Params: { id: string } }>('/v1/matches/:id', async (request) => {
+    await signedIn(request);
+    return { match: await backend.people.match(request.params.id, (id) => backend.arenas.find((a) => a.id === id)?.imageUrl ?? null) };
+  });
   app.get<{ Params: { id: string } }>('/v1/players/:id/trends', async (request) => {
     const viewer = await signedIn(request);
     return { trends: await backend.people.trends(await backend.people.must(request.params.id), viewer._id) };

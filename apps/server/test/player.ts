@@ -11,7 +11,7 @@ export class TestPlayer {
   #next = 1;
   readonly name: string;
   readonly robloxId: string;
-  readonly base: string;
+  base: string;
   token = '';
   language: 'en' | 'ar' = 'en';
   id = '';

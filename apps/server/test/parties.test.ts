@@ -14,6 +14,7 @@ beforeEach(() => {
   stopped = [];
   parties = new Parties({
     now: () => now,
+    blocks: () => false,
     newId: () => `party${++next}`,
     onChange: (ids, regrouped) => void (regrouped && stopped.push(...ids)),
   });

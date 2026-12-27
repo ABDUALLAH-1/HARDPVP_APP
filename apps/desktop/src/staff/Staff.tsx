@@ -15,6 +15,7 @@ export default function Staff({ end }: { end?: ReactNode }) {
     see: (view, query) => api.get(`/v1/admin/see/${view}?${new URLSearchParams(query)}`),
     run: (action, input) => api.staff(action, input),
     notify: (tone, title) => notify({ tone, title }),
+    openLink: (url) => void attempt(platform.openUrl(url)),
     openProfile: (id) => {
       openProfile(id);
       // In the overlay, profiles are in the menu.

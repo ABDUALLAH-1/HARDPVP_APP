@@ -31,6 +31,7 @@ import {
   type Warning,
   type WeekCounts,
 } from '@hardpvp/shared';
+import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
 import { MongoClient, type Collection, type Db } from 'mongodb';
 
@@ -82,6 +83,8 @@ export interface PlayerDoc {
   titles?: number;
   /** Missing until the first Hard Stars. Read it with `starsOf`. */
   stars?: Partial<Stars>;
+  /** Players whose Challenges, invites and friend requests they do not see, and whose voice they do not hear. */
+  blocked?: string[];
 }
 /** One line in the book of Hard Stars. */
 export interface StarDoc extends Omit<StarEntry, 'id'> {
@@ -115,6 +118,12 @@ export interface MatchPlayerDoc {
   after?: number;
   /** Why the Bars moved by something else than one. */
   why?: BarsReason;
+}
+export interface LiveMatchDoc {
+  _id: string;
+  version: number;
+  savedAt: number;
+  match: SavedMatch;
 }
 export interface MatchDoc {
   _id: string;
@@ -245,6 +254,7 @@ export class Store {
   readonly arenas: Collection<Omit<Arena, 'id'> & { _id: string }>;
   readonly events: Collection<EventInput & { _id: string }>;
   readonly eventPlay: Collection<EventPlayDoc>;
+  readonly liveMatches: Collection<LiveMatchDoc>;
   readonly clans: Collection<ClanDoc>;
   readonly stars: Collection<StarDoc>;
   readonly warnings: Collection<WarningDoc>;
@@ -274,6 +284,7 @@ export class Store {
     this.arenas = this.db.collection('arenas');
     this.events = this.db.collection('events');
     this.eventPlay = this.db.collection('eventPlay');
+    this.liveMatches = this.db.collection('liveMatches');
     this.clans = this.db.collection('clans');
     this.stars = this.db.collection('stars');
     this.warnings = this.db.collection('warnings');

@@ -1,5 +1,6 @@
 import type { Ladder, MatchSummary, PlayerProfile } from '@hardpvp/shared';
 import {
+  Ask,
   Avatar,
   Body,
   Copy,
@@ -13,20 +14,22 @@ import {
   clockText,
   count,
   facts,
+  listText,
   mark,
   rankText,
   ratio,
   t,
   useLoad,
 } from '@hardpvp/ui';
-import { ArrowLeft, Check, Flag, Pencil, UserPlus, UsersRound } from 'lucide-react';
+import { ArrowLeft, Ban, Check, Flag, Pencil, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
-import { attempt, go, openProfile, useApp } from '../state.ts';
+import { attempt, go, openMatch, openProfile, useApp } from '../state.ts';
 import { ChallengeButton } from '../ui/Challenges.tsx';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
+import { MatchPage } from './Match.tsx';
 import { Badges, Missions } from './Missions.tsx';
 import { OwnWarnings } from './Record.tsx';
 import { Trends } from './Trends.tsx';
@@ -40,6 +43,11 @@ const ROLE: Partial<Record<PlayerProfile['role'], string>> = {
 };
 
 export function Profile() {
+  const matchId = useApp((s) => s.matchId);
+  return matchId ? <MatchPage id={matchId} /> : <PlayerPage />;
+}
+
+function PlayerPage() {
   const { me, profileId } = useApp();
   const id = profileId ?? me?.id ?? '';
   const mine = id === me?.id;
@@ -167,10 +175,10 @@ export function Profile() {
 function MatchLine({ match: m }: { match: MatchSummary }) {
   const result = m.won === null ? t('Cancelled') : m.won ? t('Won') : t('Lost');
   return (
-    <div className="row num" style={{ padding: '.55rem .4rem', gap: '1rem' }}>
-      <strong className={m.won ? 'brand-text' : 'soft'} style={{ width: '4.6rem' }}>
+    <div className="row num match-line">
+      <button type="button" className={m.won ? 'brand-text' : 'soft'} style={{ width: '4.6rem', textAlign: 'start', fontWeight: 700 }} aria-label={t('Open the match against {names}', { names: listText(m.opponents.map((o) => o.name)) })} onClick={() => openMatch(m.id)}>
         {result}
-      </strong>
+      </button>
       <span className="score" style={{ width: '3rem', fontSize: '1.25rem' }}>
         <bdi>
           {m.score[0]}:{m.score[1]}
@@ -243,6 +251,8 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
 
 function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: () => void }) {
   const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const block = (on: boolean) => live.ask({ t: 'player.block', playerId: p.id, on });
   const ask = (work: Promise<void>, done?: string) => void attempt(work, done).then(onChange);
   return (
     <div className="stack" style={{ gap: '.45rem' }}>
@@ -256,8 +266,8 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
           <UserPlus size="1.1rem" /> {t('Accept request')}
         </Quiet>
       )}
-      <ChallengeButton player={p} presence={p.presence} />
-      {p.presence !== 'offline' && (
+      {p.relation !== 'blocked' && <ChallengeButton player={p} presence={p.presence} />}
+      {p.presence !== 'offline' && p.relation !== 'blocked' && (
         <Quiet onClick={() => ask(live.ask({ t: 'party.invite', playerId: p.id }), t('Invited {name}', { name: p.name }))}>
           <UsersRound size="1.1rem" /> {t('Invite to party')}
         </Quiet>
@@ -270,6 +280,24 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
       <Quiet bare onClick={() => setReporting(true)}>
         <Flag size="1.1rem" /> {t('Report')}
       </Quiet>
+      {p.relation === 'blocked' ? (
+        <Quiet onClick={() => ask(block(false), t('{name} is not blocked any more', { name: p.name }))}>{t('Unblock')}</Quiet>
+      ) : (
+        <Quiet bare onClick={() => setBlocking(true)}>
+          <Ban size="1.1rem" /> {t('Block')}
+        </Quiet>
+      )}
+      {blocking && (
+        <Ask
+          title={t('Block {name}?', { name: p.name })}
+          button={t('Block')}
+          danger
+          onSend={() => attempt(block(true), t('{name} is blocked', { name: p.name })).then((ok) => (onChange(), ok))}
+          onClose={() => setBlocking(false)}
+        >
+          <p className="soft">{t('You will not see their challenges, party invites or friend requests, and you will not hear them. They are not told. You can still meet them in a match.')}</p>
+        </Ask>
+      )}
       {reporting && <ReportPlayer players={[p]} matchId={null} onClose={() => setReporting(false)} />}
     </div>
   );

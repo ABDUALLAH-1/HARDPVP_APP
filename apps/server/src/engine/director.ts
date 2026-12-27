@@ -1,7 +1,7 @@
 import { rules, teamSize, type Arena, type Mode, type Settings, type TeamIndex } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
-import { Match, type Fighter, type FighterInput, type FinishReason } from './match.ts';
+import { Match, type Fighter, type FighterInput, type FinishReason, type MatchDeps, type SavedMatch } from './match.ts';
 import { Matchmaker, type Pairing, type QueueEntry } from './matchmaker.ts';
 
 export interface DirectorDeps {
@@ -195,20 +195,26 @@ export class Director {
     const id = newId();
     const match = new Match(
       { id, mode, ranked, friendly, fighters, arenas: free.slice(0, 3) },
-      {
-        now: this.#deps.now,
-        random,
-        commands: this.#deps.commands,
-        settings: this.#deps.settings,
-        onChange: this.#deps.onMatchChange,
-        onFinish: this.#deps.onFinish,
-        onForfeit: this.#deps.onForfeit,
-        onDeclined: (declined, playerIds) => this.#putBack(declined, playerIds),
-        onAlert: this.#deps.onAlert,
-      },
+      this.#matchDeps(),
     );
     this.matches.set(id, match);
     this.#deps.onMatchChange(match);
+    return match;
+  }
+
+  #matchDeps(): MatchDeps {
+    const { now, random, commands, settings, onMatchChange, onFinish, onForfeit, onAlert } = this.#deps;
+    return {
+      now, random, commands, settings, onFinish, onForfeit, onAlert,
+      onChange: onMatchChange,
+      onDeclined: (declined, playerIds) => this.#putBack(declined, playerIds),
+    };
+  }
+
+  /** Goes on with a Match from before a restart. */
+  restore(saved: SavedMatch): Match {
+    const match = Match.restore(saved, this.#matchDeps());
+    this.matches.set(match.id, match);
     return match;
   }
 

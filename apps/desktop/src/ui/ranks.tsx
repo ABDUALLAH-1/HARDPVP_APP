@@ -1,6 +1,6 @@
 import { BRAND } from '@hardpvp/brand';
-import type { Level, Rank, Tier } from '@hardpvp/shared';
-import { count, rankText, t } from '@hardpvp/ui';
+import type { BarsReason, Level, Rank, Tier } from '@hardpvp/shared';
+import { count, mark, rankText, t } from '@hardpvp/ui';
 import type { CSSProperties } from 'react';
 import { UNPLACED_SVG, rankSvg } from '@hardpvp/brand/ranks';
 
@@ -42,6 +42,15 @@ export function RankBars({ rank, className = '' }: { rank: Rank; className?: str
     </span>
   );
 }
+
+/** Why a Match moved the Bars by something else than one. */
+export const BARS_WHY: Record<BarsReason, string> = {
+  placed: mark('Your first rank starts low on purpose, so you can climb from here.'),
+  above: mark('You play above your rank, so you climb faster.'),
+  shield: mark('You play above your rank, so this loss costs nothing.'),
+  bronze: mark('In Bronze a loss never costs a bar.'),
+  below: mark('You play below your rank, so a loss costs 2 bars.'),
+};
 
 /** What it takes to reach the rank above. */
 export function nextRankText(rank: Rank): string {

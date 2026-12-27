@@ -14,7 +14,7 @@ export function Friends() {
   const found = useLoad(query, async () =>
     query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
   );
-  const known = new Set([...friends.friends, ...friends.sent, ...friends.received].map((p) => p.id));
+  const known = new Set([...friends.blocked, ...friends.friends, ...friends.sent, ...friends.received].map((p) => p.id));
 
   return (
     <div className="page">
@@ -118,6 +118,21 @@ export function Friends() {
                           {t('Take back')}
                         </Quiet>
                       }
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+            {friends.blocked.length > 0 && (
+              <div>
+                <h2>{t('Blocked players')}</h2>
+                <div className="list">
+                  {friends.blocked.map((p) => (
+                    <Person
+                      key={p.id}
+                      player={p}
+                      onOpen={() => openProfile(p.id)}
+                      end={<Quiet onClick={() => void attempt(live.ask({ t: 'player.block', playerId: p.id, on: false }), t('{name} is not blocked any more', { name: p.name }))}>{t('Unblock')}</Quiet>}
                     />
                   ))}
                 </div>

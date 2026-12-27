@@ -45,7 +45,7 @@ function ReportList({ open }: { open: boolean }) {
 }
 
 export function ReportRow({ report: r, reload, onOpen }: { report: Report; reload: () => void; onOpen: (id: string) => void }) {
-  const { can, act } = useStaff();
+  const { can, act, host } = useStaff();
   const [closing, setClosing] = useState<'acted' | 'nothing' | null>(null);
   return (
     <div className="entry">
@@ -58,6 +58,11 @@ export function ReportRow({ report: r, reload, onOpen }: { report: Report; reloa
         </span>
         {r.text && <p style={{ whiteSpace: 'pre-wrap', userSelect: 'text' }}><bdi>{r.text}</bdi></p>}
         {r.match && <ReportedMatch match={r.match} />}
+        {r.video && (
+          <Quiet style={{ justifySelf: 'start' }} onClick={() => host.openLink(r.video!)}>
+            {t('Watch the video')} <bdi className="faint">{new URL(r.video).hostname}</bdi>
+          </Quiet>
+        )}
         <p className="faint">
           {facts(t(SOURCE[r.source]), r.from?.name, ago(r.at))}
         </p>

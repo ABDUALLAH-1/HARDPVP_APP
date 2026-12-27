@@ -30,15 +30,17 @@ export class Friends {
 
   async view(playerId: string, presence: (id: string) => PresenceState): Promise<FriendsView> {
     const links = this.#links.get(playerId) ?? [];
-    const docs = await this.#people.many(links.map((l) => other(l, playerId)));
-    const view: FriendsView = { friends: [], received: [], sent: [] };
+    const blocked = this.#people.cached(playerId)?.blocked ?? [];
+    const docs = await this.#people.many([...links.map((l) => other(l, playerId)), ...blocked]);
+    const cards = blocked.flatMap((id) => docs.get(id) ?? []).map((doc) => this.#people.card(doc));
+    const view: FriendsView = { friends: [], received: [], sent: [], blocked: cards };
     for (const link of links) {
       const doc = docs.get(other(link, playerId));
       if (!doc) continue;
       const card = this.#people.card(doc);
       if (link.state === 'friends') view.friends.push({ ...card, presence: presence(doc._id) });
       else if (link.from === playerId) view.sent.push(card);
-      else view.received.push(card);
+      else if (!blocked.includes(doc._id)) view.received.push(card);
     }
     const order: PresenceState[] = ['match', 'queue', 'ingame', 'app', 'offline'];
     view.friends.sort(

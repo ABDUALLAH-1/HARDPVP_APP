@@ -5,7 +5,7 @@ import { ACCESS_PRESETS, type AccessPreset, type Right } from '@hardpvp/shared';
 import type { FastifyInstance } from 'fastify';
 import { expect } from 'vitest';
 import { Backend } from '../src/backend.ts';
-import { loadConfig } from '../src/config.ts';
+import { loadConfig, type Config } from '../src/config.ts';
 import { createServer } from '../src/http/server.ts';
 import { SimWorld } from '../src/sim/world.ts';
 import { TestPlayer } from './player.ts';
@@ -25,6 +25,7 @@ export class Stage {
   base = '';
   #sim!: Server;
   #app!: FastifyInstance;
+  #config!: Config;
   readonly #options: StageOptions;
 
   constructor(options: StageOptions = {}) {
@@ -38,7 +39,7 @@ export class Stage {
       const result = this.world.handle(request.method!, request.url!, body);
       response.writeHead(result.status, result.headers).end(JSON.stringify(result.body));
     }).listen(0);
-    const config = loadConfig({
+    this.#config = loadConfig({
       MONGODB_URI: process.env.TEST_MONGODB_URI,
       MONGODB_DB: `test-${randomUUID().slice(0, 13)}`,
       ERLC_API_URL: `http://127.0.0.1:${(this.#sim.address() as AddressInfo).port}`,
@@ -51,9 +52,13 @@ export class Stage {
       ...this.#options.config,
     });
     this.world.join('1', 'HardOwner');
+    await this.#start();
+  };
+
+  readonly #start = async (): Promise<void> => {
     const nowhere: typeof fetch = async (input, init) =>
       new URL(String(input)).hostname === '127.0.0.1' ? fetch(input, init) : new Response('', { status: 404 });
-    this.backend = new Backend(config, {
+    this.backend = new Backend(this.#config, {
       fetch: this.#options.outside ?? nowhere,
       pollEveryMs: 250,
       log: (message, detail) => this.logged.push(`${message} ${detail ?? ''}`),
@@ -61,6 +66,15 @@ export class Stage {
     await this.backend.open();
     this.#app = await createServer(this.backend);
     this.base = await this.#app.listen({ port: 0, host: '127.0.0.1' });
+  };
+
+  /** Stops the backend and starts it again on the same database. Everybody opens the app again. */
+  readonly restart = async (meanwhile: () => Promise<unknown> = async () => {}): Promise<void> => {
+    await this.#app.close();
+    await meanwhile();
+    await this.backend.close();
+    await this.#start();
+    for (const p of this.people.values()) p.base = this.base;
   };
 
   readonly close = async (): Promise<void> => {

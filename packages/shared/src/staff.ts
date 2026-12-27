@@ -59,6 +59,8 @@ export interface Report {
   from: StaffName | null;
   about: StaffName[];
   match: ReportMatch | null;
+  /** A link to a recording. Missing in Reports from before 0.1.13. */
+  video?: string | null;
   closed: { at: number; by: StaffName; outcome: 'acted' | 'nothing'; answer: string } | null;
 }
 export const reportInputSchema = z.object({
@@ -66,6 +68,7 @@ export const reportInputSchema = z.object({
   matchId: z.string().min(1).max(64).nullable().default(null),
   kind: z.enum(REPORT_KINDS),
   text: z.string().trim().max(500).default(''),
+  video: z.string().trim().max(300).nullable().default(null),
 });
 
 export interface Appeal {

@@ -47,9 +47,17 @@ export class Events {
     this.#d = deps;
   }
 
-  async open(): Promise<void> {
-    // Matches do not survive a restart, so nothing is being played right after one.
-    await this.#d.store.eventPlay.updateMany({}, { $set: { playing: {} } });
+  /** Follows the Matches that go on after a restart. Any other one that was being played is open again. */
+  async open(running: ReadonlySet<string>): Promise<void> {
+    const { eventPlay } = this.#d.store;
+    for (const { _id: id, playing } of await eventPlay.find({ playing: { $ne: {} } }).toArray()) {
+      const still = Object.entries(playing).filter(([, matchId]) => running.has(matchId));
+      for (const [at, matchId] of still) {
+        const [round, index] = at.split(':').map(Number) as [number, number];
+        this.#matches.set(matchId, { id, round, index });
+      }
+      if (still.length < Object.keys(playing).length) await eventPlay.updateOne({ _id: id }, { $set: { playing: Object.fromEntries(still) } });
+    }
   }
 
   async list(includeDrafts: boolean): Promise<CommunityEvent[]> {

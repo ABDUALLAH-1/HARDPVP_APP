@@ -39,6 +39,7 @@ import { Gate } from './services/gate.ts';
 import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
+import { LiveMatches } from './services/live-matches.ts';
 import { Results } from './services/results.ts';
 import { StarBook, checkStarSettings } from './services/stars.ts';
 import { Roster } from './services/roster.ts';
@@ -74,6 +75,7 @@ export class Backend {
   readonly parties: Parties;
   readonly results: Results;
   readonly stars: StarBook;
+  readonly liveMatches: LiveMatches;
   readonly roster: Roster;
   readonly sockets = new Sockets();
   readonly commands: CommandQueue;
@@ -129,8 +131,9 @@ export class Backend {
     this.friends = new Friends(this.store, this.people, now);
     this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
     this.results = new Results(this.people, this.store, this.stars, now);
+    this.liveMatches = new LiveMatches(this.store, now);
     this.roster = new Roster(this.store, this.people);
-    this.parties = new Parties({ now, newId, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
+    this.parties = new Parties({ now, newId, blocks: this.people.blocks, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
     this.#voice =
       config.LIVEKIT_URL && config.LIVEKIT_API_KEY && config.LIVEKIT_API_SECRET
         ? { url: config.LIVEKIT_URL, apiKey: config.LIVEKIT_API_KEY, apiSecret: config.LIVEKIT_API_SECRET }
@@ -226,6 +229,7 @@ export class Backend {
         const doc = this.people.cached(id);
         return doc?.roblox ? this.people.card(doc) : null;
       },
+      blocks: this.people.blocks,
       check: (ids, askerId) => {
         if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
         if (!this.settings.challengesOpen) throw new UserError('challenges_closed', 'Challenges are closed right now.');
@@ -268,7 +272,7 @@ export class Backend {
       report: async (player, name, kind, text) => {
         const from = await this.#chatPlayer(player);
         const about = await this.#chatFind(name);
-        await this.files.report(from, { playerId: about._id, matchId: null, kind, text }, 'game');
+        await this.files.report(from, { playerId: about._id, matchId: null, kind, text, video: null }, 'game');
         return `Staff got your report about ${this.people.card(about).name}.`;
       },
       link: async (player, code) => {
@@ -320,14 +324,39 @@ export class Backend {
     await this.access.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
-    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.events.open()]);
+    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open()]);
+    await this.#restoreMatches();
     this.#timer = setInterval(() => this.tick(), 100);
+  }
+
+  /** Goes on with the Matches that ran when the backend stopped. */
+  async #restoreMatches(): Promise<void> {
+    const saved = await this.liveMatches.open();
+    const running = new Set<string>();
+    for (const { match, expired } of saved) {
+      const ids = match.fighters.map((f) => f.playerId);
+      const known = (await Promise.all(ids.map((id) => this.people.hold(id)))).every((doc) => doc !== null);
+      if (!known) {
+        this.#later(this.liveMatches.drop(match.id));
+        continue;
+      }
+      for (const id of ids) this.#pinned.add(id);
+      const restored = this.director.restore(match);
+      if (expired) restored.void();
+      else running.add(match.id);
+    }
+    await this.events.open(running);
+    if (saved.length > 0) this.log(`${running.size} of ${saved.length} matches go on after the restart`);
   }
 
   async close(): Promise<void> {
     if (this.#timer) clearInterval(this.#timer);
-    // A result that is still being written is worth waiting for.
-    await Promise.allSettled([...this.#background]);
+    // A result that is still being written is worth waiting for, and so is what follows from it.
+    do {
+      await Promise.allSettled([...this.#background]);
+      await new Promise((resolve) => setImmediate(resolve));
+    } while (this.#background.size > 0);
+    this.#closed = true;
     await this.store.close();
   }
 
@@ -336,10 +365,16 @@ export class Backend {
     this.poller?.tick();
     this.director.tick();
     this.commands.tick();
-    for (const match of this.#dirtyMatches) this.#sendMatch(match);
+    for (const match of this.#dirtyMatches) {
+      this.#sendMatch(match);
+      const saving = this.liveMatches.note(match);
+      if (saving) this.#later(saving);
+    }
     this.#dirtyMatches.clear();
     if (now - this.#slowTickAt < 1_000) return;
     this.#slowTickAt = now;
+    const beat = this.liveMatches.beat();
+    if (beat) this.#later(beat);
     this.parties.tick();
     this.challenges.tick();
     this.#sendStatus();
@@ -350,6 +385,7 @@ export class Backend {
   }
 
   /** Runs something nobody waits for, without letting a failure take the process down. */
+  #closed = false;
   #later(work: Promise<unknown>): void {
     const guarded = work
       .catch((error: unknown) => this.log('Background work failed', error))
@@ -561,6 +597,7 @@ export class Backend {
   }
 
   disconnect(connection: Connection): void {
+    if (this.#closed) return;
     const { playerId } = connection;
     connection.closed = true;
     this.sockets.remove(connection);
@@ -654,9 +691,10 @@ export class Backend {
         return this.#arrangeFriendly(old.mode, [side(0), side(1)]);
       }
       case 'challenge.send': {
+        await this.#mayAsk(playerId, message.playerId);
         this.challenges.send(playerId, message.playerId);
         const from = this.people.cached(playerId)!;
-        this.notify(message.playerId, { tone: 'info', title: `${this.people.card(from).name} challenges you to a 1v1` });
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} challenges you to a 1v1` });
         return;
       }
       case 'challenge.accept':
@@ -671,12 +709,13 @@ export class Backend {
         return;
       }
       case 'party.invite': {
+        await this.#mayAsk(playerId, message.playerId);
         if (!this.sockets.online(message.playerId)) throw new UserError('offline', 'They are not online.');
         const target = this.people.cached(message.playerId);
         if (!target?.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
         this.parties.invite(playerId, message.playerId);
         const from = this.people.cached(playerId)!;
-        this.notify(message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a party` });
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a party` });
         return;
       }
       case 'party.accept':
@@ -688,16 +727,38 @@ export class Backend {
       case 'party.kick':
         return this.parties.kick(playerId, message.playerId);
       case 'friend.add': {
+        await this.#mayAsk(playerId, message.playerId);
         this.#friendsChanged(await this.friends.add(playerId, message.playerId));
         const from = this.people.cached(playerId)!;
-        this.notify(message.playerId, { tone: 'info', title: `Friend request from ${this.people.card(from).name}` });
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `Friend request from ${this.people.card(from).name}` });
         return;
       }
       case 'friend.accept':
         return this.#friendsChanged(await this.friends.accept(playerId, message.playerId));
       case 'friend.remove':
         return this.#friendsChanged(await this.friends.remove(playerId, message.playerId));
+      case 'player.block':
+        return this.#block(playerId, message.playerId, message.on);
     }
+  }
+
+  async #block(playerId: string, target: string, on: boolean): Promise<void> {
+    await this.people.block(playerId, target, on);
+    // A friend can see when somebody is online, so this ends that too. A waiting request goes with it.
+    if (on) this.#friendsChanged(await this.friends.remove(playerId, target));
+    else this.#friendsChanged([playerId]);
+    this.#sendChallenges(playerId);
+    this.#sendParty(playerId);
+    this.#updateVoice();
+  }
+  async #mayAsk(playerId: string, target: string): Promise<void> {
+    if (!this.people.blocks(playerId, target)) return;
+    const { name } = this.people.card(await this.people.must(target));
+    throw new UserError('blocked', `You blocked ${name}. Unblock them first.`);
+  }
+  /** Something one Player asks another. Somebody who blocked them hears nothing. */
+  #notifyFrom(from: string, to: string, notice: Omit<Notice, 'id'>): void {
+    if (!this.people.blocks(to, from)) this.notify(to, notice);
   }
 
   // ------------------------------------------------------------ queue and party
@@ -860,6 +921,7 @@ export class Backend {
     this.#later(
       this.results.save(match, match.result).then(async (doc) => {
         match.fighters.forEach((f) => this.sendMe(f.playerId));
+        await this.liveMatches.drop(match.id);
         if (doc) await Promise.all([this.clans.matchSaved(doc), this.watch.match(doc)]);
       }),
     );
@@ -920,7 +982,8 @@ export class Backend {
         match: seated ? { id: seated.id, team: seated.fighter(id)!.team } : null,
       });
     }
-    for (const [id, plan] of this.#planner.plan(listeners, this.settings)) {
+    for (const [id, everyone] of this.#planner.plan(listeners, this.settings)) {
+      const plan = { ...everyone, peers: everyone.peers.filter((p) => !this.people.blocks(id, p.id)) };
       this.#currentPlans.set(id, plan);
       const key = JSON.stringify(plan);
       if (this.#plans.get(id) === key) continue;

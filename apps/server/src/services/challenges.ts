@@ -4,6 +4,8 @@ import { UserError } from './errors.ts';
 export interface ChallengesDeps {
   now: () => number;
   card: (playerId: string) => PlayerCard | null;
+  /** Whoever sent a Challenge to somebody who blocked them is not told. */
+  blocks: (playerId: string, other: string) => boolean;
   /** Throws unless both could play right now. */
   check: (playerIds: string[], askerId: string) => void;
   start: (from: string, to: string) => void;
@@ -27,7 +29,7 @@ export class Challenges {
     };
     const sent = this.#open.get(playerId);
     return {
-      received: [...this.#open].filter(([, c]) => c.to === playerId).flatMap(([from, c]) => show(from, c.until)),
+      received: [...this.#open].filter(([from, c]) => c.to === playerId && !this.#d.blocks(playerId, from)).flatMap(([from, c]) => show(from, c.until)),
       sent: (sent && show(sent.to, sent.until)[0]) ?? null,
     };
   }
