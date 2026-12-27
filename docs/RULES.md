@@ -27,6 +27,21 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
 - **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
 
+## Agreed on 27 December 2026, not built yet
+
+Take a line out once the code does it.
+
+- **Staff Access** comes from Discord roles, by page and by action, with presets. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+- **Coins** are sold, and earned slowly. They buy Cosmetics, short IDs and Clans, never results: [ADR 0013](adr/0013-coins-never-buy-results.md). An active Player should reach a Clan in three to four weeks without paying. Friendly Matches earn nothing.
+- **Giving Coins** is for owners and one chosen Discord role, with a reason or order number, a daily limit per person and a line in the log.
+- **Selling Coins** happens in an outside store. At first staff check the order and add the Coins by hand. The terms, which now say that HARDPVP is free, change in the same release.
+- **Clans** that exist when the price arrives stay, without paying.
+- **Kills and deaths** can be corrected by an amount with a reason, in Matches and outside them. K/D is always worked out from them.
+- **IDs** can be changed. The old one stays reserved and still finds the Player.
+- **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, a lowest and highest Rank, and a prize in Coins.
+- **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
+- **Weak computers** get a low-performance mode for the overlay in the settings of the app.
+
 ## Linking Roblox
 
 Sign in with Roblox (OAuth) is the main way, and a code inside the game the other one. Without the OAuth keys the code is the only way. Staff can link a Player who is in the Game Server, and owners anyone by username. Why not the profile text, and why the message says so little: [ADR 0010](adr/0010-linking-roblox.md).

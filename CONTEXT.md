@@ -11,7 +11,7 @@ A person whose Discord and Roblox accounts are both linked to one HARDPVP accoun
 _Avoid_: User, member, account
 
 **ID**:
-The permanent number of a Player, such as #507. It never changes and is what staff use to find or punish a Player.
+The number of a Player, such as #507, which staff use to find or punish them. Staff can give a Player another one; the old one stays theirs for good and still leads to them.
 _Avoid_: Player number, Discord ID, Roblox ID (always name those in full)
 
 **Discord Name**:
@@ -122,8 +122,8 @@ _Avoid_: Replay (staff repeating one Round)
 ### Community
 
 **Clan**:
-A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players.
-_Avoid_: Team, Party, guild (Discord's word for a server)
+A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Coins.
+_Avoid_: Gang, Team, Party, guild (Discord's word for a server)
 
 **Event**:
 A date staff announce in the app. When it takes sign-ups, Teams enter and play a Bracket.
@@ -141,11 +141,33 @@ _Avoid_: Quest, achievement
 A mark on a profile for something a Player has done for good. Nobody hands it out.
 _Avoid_: Achievement, role
 
+### Shop
+
+**Coins**:
+HARDPVP's own currency, called HARD Coins in full. Players buy them, and earn a few by playing. They never turn back into money and never pass between Players.
+_Avoid_: Money, cash, credits, Clan points
+
+**Shop**:
+Where Players spend Coins in the app. Paying real money for Coins happens in a store outside it.
+_Avoid_: Store (the outside one)
+
+**Cosmetic**:
+Something that changes how a Player looks to others and nothing else. A Rank, a kill or a K/D is never one.
+_Avoid_: Perk, item
+
+**Profile Banner**:
+The picture a Player puts across the top of their profile.
+_Avoid_: Banner on its own (the overlay's messages, the bot's Discord banner), cover
+
 ### Staff
 
 **Staff Role**:
-Owner, admin, moderator or helper, taken from the ER:LC server. The app and the dashboard both go by it.
-_Avoid_: Discord role, permission
+Owner, admin, moderator or helper in the ER:LC server. It says what someone may do inside the Game Server.
+_Avoid_: Discord role, Staff Access
+
+**Staff Access**:
+The staff pages and actions a Discord role opens in the app and the dashboard. Only owners hand it out.
+_Avoid_: Staff Role, permission
 
 **Warning**:
 A note of a broken rule that carries points and that the Player can see. Enough points lead to a Game Ban by themselves.
