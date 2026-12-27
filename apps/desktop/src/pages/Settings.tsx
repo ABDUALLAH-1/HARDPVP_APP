@@ -69,6 +69,12 @@ export function Settings() {
           </Line>
         </Section>
 
+        <Section title={t('Discord')}>
+          <Line label={t('Show HARDPVP on my Discord profile')} hint={t('While you are in the server: what you play, your rank, and how long you have been in.')}>
+            <Toggle on={p.discordActivity} onChange={(discordActivity) => preferences.set({ discordActivity })} name={t('Show HARDPVP on my Discord profile')} />
+          </Line>
+        </Section>
+
         <Section title={t('Voice')}>
           {!voiceEnabled && <p className="faint">{t('Voice is not set up on the server yet. Your choices are kept for when it is.')}</p>}
           <Line label={t('Voice chat')}>

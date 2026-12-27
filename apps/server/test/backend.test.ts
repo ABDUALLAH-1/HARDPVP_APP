@@ -412,7 +412,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(people.get('Alpha')!.last('hello')!.links).toEqual({
       website: backend.config.PUBLIC_URL,
       discord: 'https://discord.gg/hardpvp',
-      discordApp: null,
+      discordApp: 'd',
       dashboard: `${backend.config.PUBLIC_URL}/dashboard`,
       chat: false,
     });

@@ -164,7 +164,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
             ['Profile text, friends and blocks', 'What you write on your profile, your friends and friend requests, and the players you blocked. They are not told.'],
             ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
-            ['Clans, events, missions and badges', 'The clan you are in or were invited to and its points, the events you signed up for, and your progress in the missions of the week.'],
+            ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
             ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
             ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
             ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
@@ -172,6 +172,7 @@ export const privacyPage = (contact: Contact): string =>
           ],
         )}
 <h3>Used live and not stored in our database</h3>${list(
+          '<strong>Your Discord profile.</strong> While you are in the game server, the app tells the Discord on your own computer what you play, your rank and when you joined. Discord shows it on your profile to whoever can see it there. You can turn this off in the settings of the app.',
           '<strong>Your position and team in the game server.</strong> ER:LC reports them for everyone on it. We use them to run matches, to decide who is close enough to hear you, and to help staff.',
           '<strong>What you type in the game after a semicolon</strong>, such as ;rank or ;report. We read it to answer you. Only a report you send that way is kept.',
           '<strong>Your voice</strong>, described <a href="#voice">below</a>.',
@@ -237,7 +238,7 @@ export const privacyPage = (contact: Contact): string =>
       {
         id: 'who-sees',
         title: 'Who can see your data',
-        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, clan, badges, ranks, statistics, match history, the events you signed up for, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. You can see your own warnings. The person you report is not told who reported them.</p>
+        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. You can see your own warnings. The person you report is not told who reported them.</p>
 <h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],

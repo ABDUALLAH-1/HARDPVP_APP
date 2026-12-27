@@ -1,6 +1,6 @@
 import { rules, type BadgeId, type MissionView, type MissionsPage } from '@hardpvp/shared';
 import { count, facts, t, useLoad } from '@hardpvp/ui';
-import { CalendarCheck, Crosshair, Flame, Medal, Mountain, Swords, Trophy, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Crosshair, Crown, Flame, Medal, Mountain, Swords, Trophy, type LucideIcon } from 'lucide-react';
 import { api } from '../net/api.ts';
 import { StarAmount } from '../ui/stars.tsx';
 
@@ -73,6 +73,7 @@ const badges = (): Record<BadgeId, [LucideIcon, string]> => ({
   'week-1': [CalendarCheck, t('All missions of a week')],
   'week-10': [CalendarCheck, count(rules.badgeWeeks, 'All missions of {n} week', 'All missions of {n} weeks')],
   champion: [Trophy, t('Event champion')],
+  'best-week': [Crown, t('Player of the Week')],
 });
 
 export function Badges({ earned }: { earned: readonly BadgeId[] }) {

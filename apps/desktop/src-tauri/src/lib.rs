@@ -4,7 +4,9 @@
 mod browser;
 mod callback;
 mod device;
+mod discord;
 mod game;
+mod picture;
 mod session;
 mod update;
 
@@ -32,6 +34,7 @@ pub fn run() {
             }
         }))
         .manage(browser::Waiting::default())
+        .manage(discord::Profile::start())
         .invoke_handler(tauri::generate_handler![
             app_version,
             quit,
@@ -41,9 +44,11 @@ pub fn run() {
             browser::browser_wait,
             browser::why_offline,
             device::device_code,
+            discord::set_activity,
             game::game_state,
             game::set_keys,
             game::set_reach,
+            picture::save_picture,
             update::update_find,
             update::update_install,
         ])

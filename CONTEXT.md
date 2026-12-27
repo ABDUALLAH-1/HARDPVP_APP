@@ -127,6 +127,10 @@ _Avoid_: Rules on its own (the numbers and switches on the staff page), terms
 One Player asking another for a friendly 1v1, without a Queue. It never changes a Rank.
 _Avoid_: Duel, request
 
+**Practice**:
+A 1v1 without a score that goes on until either Player ends it. It starts from a Challenge and counts for nothing.
+_Avoid_: Training, warmup
+
 **Rematch**:
 The same Teams playing again right after a Match, once everyone in it asks for it. It never changes a Rank.
 _Avoid_: Replay (staff repeating one Round)
@@ -140,6 +144,14 @@ _Avoid_: Mute, ban
 **Clan**:
 A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Hard Stars.
 _Avoid_: Gang, Team, Party, guild (Discord's word for a server)
+
+**Clan war**:
+One Clan against another on an agreed date, over three or five Matches. The leaders choose who plays each one.
+_Avoid_: Clan battle, scrim
+
+**Player of the Week**:
+Whoever won the most Bars from Monday to Monday. It comes with a Badge.
+_Avoid_: MVP (the best Player of one Match)
 
 **Event**:
 A date staff announce in the app. When it takes sign-ups, Teams enter and play a Bracket.

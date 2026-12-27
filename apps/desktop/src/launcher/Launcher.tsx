@@ -24,6 +24,7 @@ import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
 import { FightRules } from '../pages/FightRules.tsx';
 import { Friends, Invites } from '../pages/Friends.tsx';
+import { LiveMatches } from '../pages/LiveMatches.tsx';
 import { Profile } from '../pages/Profile.tsx';
 import { OwnAppeal } from '../pages/Record.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
@@ -49,6 +50,7 @@ export function Launcher() {
   const ready = session === 'in' && !!me?.roblox;
   const pages: [Page, string][] = [
     ['home', t('Home')],
+    ['live', t('Live')],
     ['ranks', t('Leaderboard')],
     ['profile', t('Profile')],
     ['friends', t('Friends')],
@@ -107,6 +109,7 @@ export function Launcher() {
       ) : (
         <main className="content">
           <Suspense>
+            {shown === 'live' && <LiveMatches />}
             {shown === 'ranks' && <Ranks />}
             {shown === 'profile' && <Profile />}
             {shown === 'friends' && <Friends />}

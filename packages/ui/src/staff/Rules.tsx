@@ -33,6 +33,7 @@ const GAME: Group[] = [
       ['badgeStreak1', mark('Wins in a row for the first streak badge'), ''],
       ['badgeStreak2', mark('Wins in a row for the second streak badge'), ''],
       ['badgeWeeks', mark('Finished weeks for the missions badge'), ''],
+      ['bestWeekMatches', mark('Ranked matches for the Player of the Week'), ''],
     ],
   ],
   [
@@ -45,6 +46,10 @@ const GAME: Group[] = [
       ['clanSize', mark('Players in a clan'), ''],
       ['clanWin', mark('Clan points for a ranked win'), ''],
       ['clanWinOverClan', mark('Clan points for beating another clan'), ''],
+      ['clanWarWin', mark('Clan points for a won clan war'), ''],
+      ['clanWarAgainDays', mark('Days before the same two clans fight for points again'), ''],
+      ['clanWarHours', mark('Hours to finish a clan war'), ''],
+      ['clanWarsOpen', mark('Clan wars a clan can have open'), ''],
     ],
   ],
   [

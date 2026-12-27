@@ -7,6 +7,7 @@ import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
+import { ShareMatch } from '../share/ShareMatch.tsx';
 import { BARS_WHY, RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { StarAmount } from '../ui/stars.tsx';
 import { LEVEL_SHADES } from '@hardpvp/brand/ranks';
@@ -73,7 +74,7 @@ function Accept({ match: m }: { match: MatchView }) {
       <div className="head land">
         <span className="verdict">{t('Match found')}</span>
         <span>
-          {m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
+          {m.practice ? t('{mode} practice', { mode: m.mode }) : m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
         </span>
       </div>
       <div className="foot">
@@ -141,7 +142,18 @@ function Transition({ match: m }: { match: MatchView }) {
   const now = useNow(100);
   const black = m.blackoutAt !== null && now >= m.blackoutAt;
   if (black) return <Countdown match={m} now={now} />;
+  if (m.practice && m.round > 1) return <NextRound match={m} />;
   return m.rounds.length > 0 || m.replaying ? <RoundEnd match={m} /> : <Drawn match={m} />;
+}
+
+/** In Practice nobody wins a Round, so there is only the next one. */
+function NextRound({ match: m }: { match: MatchView }) {
+  return (
+    <div className="band">
+      <h1 className="land" style={{ fontSize: '3rem' }}>{t('Round {n}', { n: m.round })}</h1>
+      <span className="soft">{t('To stop, end the practice in the menu.')}</span>
+    </div>
+  );
 }
 
 /** Shows the two picks taking turns, then settles on the one that was drawn. */
@@ -186,12 +198,12 @@ function Drawn({ match: m }: { match: MatchView }) {
 /** Shown while commands for other matches are ahead of ours in line. */
 function StartsIn({ match: m }: { match: MatchView }) {
   const now = useNow(250);
+  const time = clockText(Math.max(0, m.endsAt! - now) + 999);
   return (
     <p className="soft num">
-      {t('Best of {n}. Get your weapon ready. The fight starts in {time}.', {
-        n: m.roundsToWin * 2 - 1,
-        time: clockText(Math.max(0, m.endsAt! - now) + 999),
-      })}
+      {m.practice
+        ? t('No score and no limit. Get your weapon ready. The fight starts in {time}.', { time })
+        : t('Best of {n}. Get your weapon ready. The fight starts in {time}.', { n: m.roundsToWin * 2 - 1, time })}
     </p>
   );
 }
@@ -241,7 +253,7 @@ function Countdown({ match: m, now }: { match: MatchView; now: number }) {
         <Corner players={teamOf(m, theirsOf(m))} match={m} />
       </div>
       <div className="stack" style={{ justifyItems: 'center' }}>
-        <Pips match={m} />
+        {!m.practice && <Pips match={m} />}
         <p className="soft">
           {t('Round {n} on {map}', { n: m.round, map: m.arena?.name ?? '' })}
         </p>
@@ -311,12 +323,12 @@ function Scoreboard({ match: m }: { match: MatchView }) {
     <div className="hud-top">
       <div className="board">
         {side(m.yourTeam, 'left')}
-        <Tally match={m} />
+        {m.practice ? <span className="drill shear">{t('Practice')}</span> : <Tally match={m} />}
         {side(theirsOf(m), 'right')}
       </div>
       <div className="row" style={{ gap: '1rem' }}>
         <MicrophoneState />
-        <Pips match={m} />
+        {m.practice ? <span className="soft num">{t('Round {n}', { n: m.round })}</span> : <Pips match={m} />}
         {m.liveSince !== null && (
           <span className="score" style={{ fontSize: '1rem', textShadow: '0 1px 4px #000' }}>
             {clockText(now - m.liveSince)}
@@ -324,7 +336,7 @@ function Scoreboard({ match: m }: { match: MatchView }) {
         )}
       </div>
       {!connected && <div className="banner shear warn">{t('Reconnecting to HARDPVP')}</div>}
-      {me?.outside && <div className="banner shear warn">{t('Go back to the arena or you lose the round')}</div>}
+      {me?.outside && <div className="banner shear warn">{m.practice ? t('Go back to the arena') : t('Go back to the arena or you lose the round')}</div>}
       {me && !me.alive && m.phase === 'live' && m.mode !== '1v1' && <div className="banner shear">{t('You are out. Your team plays on.')}</div>}
       {gone.map((p) => (
         <div className="banner shear" key={p.id}>
@@ -436,6 +448,7 @@ function Result({ match: m }: { match: MatchView }) {
           {leader && !rematch && <Action onClick={() => void again()}>{t('Search again')}</Action>}
           {leader && rematch && <Quiet onClick={() => void again()}>{t('Search again')}</Quiet>}
           <Quiet onClick={() => void close()}>{t('Close')}</Quiet>
+          {!cancelled && <ShareMatch id={m.id} />}
           <Quiet bare onClick={() => setReporting(true)}>
             <Flag size="1.1rem" /> {t('Report')}
           </Quiet>

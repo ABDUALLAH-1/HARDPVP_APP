@@ -19,6 +19,8 @@ export interface Preferences {
   keepPlaying: boolean;
   showHud: boolean;
   showFeed: boolean;
+  /** Shows what they do in HARDPVP on their Discord profile. */
+  discordActivity: boolean;
   /** Low-performance mode, for computers that struggle to draw the overlay over the game. */
   light: boolean;
   /** They were told about it once, which is enough. */
@@ -44,6 +46,7 @@ const defaults: Preferences = {
   keepPlaying: true,
   showHud: true,
   showFeed: true,
+  discordActivity: true,
   light: false,
   lightOffered: false,
   playerVolume: {},

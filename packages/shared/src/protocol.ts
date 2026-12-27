@@ -375,7 +375,7 @@ export interface MatchSummary {
 export interface MatchDetail extends Pick<MatchSummary, 'id' | 'mode' | 'ranked' | 'friendly' | 'arenaName' | 'endedAt' | 'durationMs' | 'reason' | 'score'> {
   arenaImage: string | null;
   winner: TeamIndex | null;
-  players: { id: string; name: string; avatarUrl: string; team: TeamIndex; kills: number; deaths: number; forfeited: boolean; bars: number | null; why: BarsReason | null }[];
+  players: { id: string; name: string; avatarUrl: string; team: TeamIndex; kills: number; deaths: number; forfeited: boolean; bars: number | null; why: BarsReason | null; /** The Rank they left the Match with. Only in Ranked. */ rank: Rank | null }[];
   rounds: RoundView[];
 }
 

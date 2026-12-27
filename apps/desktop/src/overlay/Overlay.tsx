@@ -1,11 +1,12 @@
 import { Quiet, t } from '@hardpvp/ui';
-import { CalendarDays, ChartNoAxesColumn, Settings as Cog, Swords, Tent, User, Users, X } from 'lucide-react';
+import { CalendarDays, Radio, ChartNoAxesColumn, Settings as Cog, Swords, Tent, User, Users, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
 import { FightRules } from '../pages/FightRules.tsx';
 import { Friends } from '../pages/Friends.tsx';
+import { LiveMatches } from '../pages/LiveMatches.tsx';
 import { Play } from '../pages/Play.tsx';
 import { Profile } from '../pages/Profile.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
@@ -19,6 +20,7 @@ import { voice } from '../voice/voice.ts';
 import { Feed, HubBar, Speakers } from './Hud.tsx';
 import { Loading } from './Loading.tsx';
 import { MatchLayer, useMatchSounds } from './MatchLayer.tsx';
+import { useDiscordActivity } from './activity.ts';
 import { useReach } from './reach.ts';
 import { useSlowHint } from './slow.ts';
 
@@ -33,6 +35,7 @@ export function Overlay() {
   const usable = open !== null || match?.phase === 'vote' || match?.phase === 'finished';
   useReach(playing && loaded && usable);
   useMatchSounds();
+  useDiscordActivity();
   useSlowHint(playing && match?.phase === 'live');
 
   useEffect(() => voice.start(), []);
@@ -121,6 +124,7 @@ function Menu() {
   const waiting = invites.length + friends.received.length + challenges.received.length;
   const pages: [Page, string, typeof User][] = [
     ['play', t('Play'), Swords],
+    ['live', t('Live'), Radio],
     ['ranks', t('Leaderboard'), ChartNoAxesColumn],
     ['profile', t('Profile'), User],
     ['friends', t('Friends'), Users],
@@ -134,6 +138,7 @@ function Menu() {
       <main data-panel={shape === 'open' ? undefined : ''} className={shape}>
         <Suspense>
           {page === 'play' && <Play />}
+          {page === 'live' && <LiveMatches />}
           {page === 'ranks' && <Ranks />}
           {page === 'profile' && <Profile />}
           {page === 'friends' && <Friends />}

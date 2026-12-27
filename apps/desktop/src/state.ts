@@ -20,7 +20,7 @@ import { api, getToken, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'stars' | 'rules' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'live' | 'stars' | 'rules' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';
@@ -37,6 +37,8 @@ interface State {
   voice: VoicePlan;
   voiceEnabled: boolean;
   links: Links | null;
+  /** Goes up when something about the Clan wars changes, so that the page asks again. */
+  clanNews: number;
   notices: Notice[];
   game: GameState;
   page: Page;
@@ -58,6 +60,7 @@ const empty = {
   match: null,
   feed: [],
   voice: { room: null, kind: 'off' as const, peers: [] },
+  clanNews: 0,
   notices: [],
 };
 
@@ -103,6 +106,8 @@ function receive(message: ServerMessage): void {
       return set((s) => ({ feed: [message.item, ...s.feed].slice(0, 6) }));
     case 'voice':
       return set({ voice: message.plan });
+    case 'clan':
+      return set((s) => ({ clanNews: s.clanNews + 1 }));
     case 'notice':
       return notify(message.notice);
   }

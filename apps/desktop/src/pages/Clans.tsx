@@ -1,17 +1,28 @@
 import { clanPrice, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
 import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, bigNumber, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
-import { useState } from 'react';
+import { Swords } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
 import { StarAmount } from '../ui/stars.tsx';
+import { AskForWar, ClanWars } from './ClanWars.tsx';
 
-type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave';
+export type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave' | 'war' | 'warAccept' | 'warOff' | 'warTeam';
 /** Does something with a clan and shows the page as it is afterwards. */
-type Take = (step: Step, body: Record<string, string>, done: string) => Promise<boolean>;
+export type Take = (step: Step, body: Record<string, unknown>, done: string) => Promise<boolean>;
 
 export function Clans() {
   const { data, error, reload } = useLoad('clans', () => api.get<ClansPage>('/v1/clans'), 15_000);
+  const news = useApp((s) => s.clanNews);
+  // The first load is already on its way when the page opens.
+  const seen = useRef(news);
+  useEffect(() => {
+    if (seen.current !== news) reload();
+    seen.current = news;
+  });
   const [open, setOpen] = useState<string | null>(null);
+  const [against, setAgainst] = useState<ClanCard | null>(null);
+  const me = useApp((s) => s.me);
   const take: Take = async (step, body, done) => {
     const ok = await attempt(api.post(`/v1/clan/${step}`, body), done);
     if (ok) reload();
@@ -46,7 +57,14 @@ export function Clans() {
           )}
           <div className="list">
             {data.clans.map((clan) => (
-              <ClanRow key={clan.id} clan={clan} own={clan.id === data.mine?.id} open={open === clan.id} onOpen={() => setOpen(open === clan.id ? null : clan.id)} />
+              <ClanRow
+                key={clan.id}
+                clan={clan}
+                own={clan.id === data.mine?.id}
+                open={open === clan.id}
+                onOpen={() => setOpen(open === clan.id ? null : clan.id)}
+                onWar={data.mine && data.mine.leaderId === me?.id && clan.id !== data.mine.id ? () => setAgainst(clan) : null}
+              />
             ))}
           </div>
         </section>
@@ -69,9 +87,11 @@ export function Clans() {
               </div>
             </div>
           )}
+          {data.mine && <ClanWars wars={data.wars} clan={data.mine} take={take} />}
           {data.mine ? <OwnClan clan={data.mine} take={take} /> : <NewClan onMade={reload} />}
         </section>
       </div>
+      {against && <AskForWar clan={against} take={take} onClose={() => setAgainst(null)} />}
     </div>
   );
 }
@@ -92,7 +112,7 @@ function ClanName({ clan }: { clan: ClanCard }) {
   );
 }
 
-function ClanRow({ clan, own, open, onOpen }: { clan: ClanCard; own: boolean; open: boolean; onOpen: () => void }) {
+function ClanRow({ clan, own, open, onOpen, onWar }: { clan: ClanCard; own: boolean; open: boolean; onOpen: () => void; onWar: (() => void) | null }) {
   return (
     <div>
       <button type="button" className="row clan" aria-expanded={open} onClick={onOpen}>
@@ -102,6 +122,11 @@ function ClanRow({ clan, own, open, onOpen }: { clan: ClanCard; own: boolean; op
         <ClanName clan={clan} />
         {own && <span className="tag">{t('Your clan')}</span>}
       </button>
+      {open && onWar && (
+        <Quiet style={{ marginInlineStart: '3rem' }} onClick={onWar}>
+          <Swords size="1.1rem" /> {t('Challenge to a clan war')}
+        </Quiet>
+      )}
       {open && <Members id={clan.id} />}
     </div>
   );

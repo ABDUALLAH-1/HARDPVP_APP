@@ -26,6 +26,18 @@ export interface Reach {
   keyboard: boolean;
 }
 
+/** What a Discord profile shows. Mirrors `Activity` in discord.rs. */
+export interface Activity {
+  details: string;
+  state: string;
+  /** When they joined, in Unix milliseconds. Discord counts up from it. */
+  start: number;
+  image: string;
+  imageText: string;
+  /** At most two, which is Discord's limit. */
+  buttons: { label: string; url: string }[];
+}
+
 /** What the app needs from the computer it runs on. */
 export interface Platform {
   readonly native: boolean;
@@ -45,6 +57,10 @@ export interface Platform {
   setKeys(keys: Keys): Promise<void>;
   /** Which parts of the overlay the player can use. Everything else stays with the game. */
   setReach(reach: Reach): Promise<void>;
+  /** Shows this on the Discord profile of whoever is signed in to Discord here. null takes it away. */
+  setActivity(app: string, activity: Activity | null): Promise<void>;
+  /** Saves a PNG in the Pictures folder and says where it is. */
+  savePicture(name: string, png: Blob): Promise<string>;
   minimize(): void;
   /** Covers the whole screen, taskbar included, or goes back to a window. */
   setFullScreen(on: boolean): Promise<void>;
@@ -86,6 +102,8 @@ function tauriPlatform(): Platform {
     onTalkKey: (handler) => void listen<boolean>('talk-key', ({ payload }) => handler(payload)),
     setKeys: (keys) => invoke('set_keys', { ...keys }),
     setReach: (reach) => invoke('set_reach', { reach }),
+    setActivity: (app, activity) => invoke('set_activity', { app, activity }),
+    savePicture: async (name, png) => invoke('save_picture', new Uint8Array(await png.arrayBuffer()), { headers: { 'x-name': name } }),
     minimize: () => void window.minimize(),
     setFullScreen: (on) => window.setFullscreen(on),
     close: () => void invoke('quit'),
@@ -130,6 +148,17 @@ function browserPlatform(): Platform {
     },
     setReach: async (reach) => {
       document.documentElement.dataset.reach = JSON.stringify(reach);
+    },
+    setActivity: async (_, activity) => {
+      document.documentElement.dataset.activity = JSON.stringify(activity);
+    },
+    savePicture: async (name, png) => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(png);
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      return name;
     },
     minimize: () => {},
     setFullScreen: async (on) => void (await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen())),

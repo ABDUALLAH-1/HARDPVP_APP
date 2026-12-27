@@ -127,7 +127,30 @@ export function Play() {
 }
 
 /** During a match there is nothing to search for, only ways to fix or end it. */
-function MatchControls({ match: m }: { match: MatchView }) {
+function MatchControls({ match }: { match: MatchView }) {
+  return match.practice ? <PracticeControls match={match} /> : <MatchWays match={match} />;
+}
+
+function PracticeControls({ match: m }: { match: MatchView }) {
+  return (
+    <div className="page">
+      <h1>{m.arena ? t('Practice on {map}', { map: m.arena.name }) : t('Practice')}</h1>
+      <div className="stack" style={{ justifyItems: 'start', maxWidth: '38rem' }}>
+        <p className="soft">{t('Nothing counts here, and either of you can end it. It also ends by itself when another match needs the map.')}</p>
+        <Quiet
+          onClick={() => {
+            useApp.setState({ open: null });
+            void attempt(live.ask({ t: 'match.forfeit' }));
+          }}
+        >
+          {t('End practice')}
+        </Quiet>
+      </div>
+    </div>
+  );
+}
+
+function MatchWays({ match: m }: { match: MatchView }) {
   const myId = useApp((s) => s.me?.id) ?? '';
   const [sure, setSure] = useState(false);
   const asked = m.replayVotes.includes(myId);

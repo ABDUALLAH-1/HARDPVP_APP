@@ -9,9 +9,17 @@ export function ChallengeButton({ player, presence }: { player: PlayerCard; pres
   const { me, match, challenges } = useApp();
   if (presence !== 'ingame' || !me?.inServer || match || challenges.sent) return null;
   return (
-    <Quiet onClick={() => void attempt(live.ask({ t: 'challenge.send', playerId: player.id }), t('You challenged {name}', { name: player.name }))}>
-      {t('Challenge to a 1v1')}
-    </Quiet>
+    <>
+      <Quiet onClick={() => void attempt(live.ask({ t: 'challenge.send', playerId: player.id }), t('You challenged {name}', { name: player.name }))}>
+        {t('Challenge to a 1v1')}
+      </Quiet>
+      <Quiet
+        title={t('A 1v1 without a score. It goes on until one of you ends it.')}
+        onClick={() => void attempt(live.ask({ t: 'challenge.send', playerId: player.id, practice: true }), t('You asked {name} to practice', { name: player.name }))}
+      >
+        {t('Practice')}
+      </Quiet>
+    </>
   );
 }
 
@@ -24,15 +32,15 @@ export function Challenges() {
     <div>
       <h2>{t('1v1 challenges')}</h2>
       <div className="list">
-        {received.map(({ player, expiresAt }) => (
+        {received.map(({ player, expiresAt, practice }) => (
           <Person
             key={player.id}
             player={player}
             onOpen={() => openProfile(player.id)}
-            detail={<span className="soft num">{t('Wants to fight you. {time} left', { time: clockText(expiresAt - now) })}</span>}
+            detail={<span className="soft num">{practice ? t('Wants to practice with you. {time} left', { time: clockText(expiresAt - now) }) : t('Wants to fight you. {time} left', { time: clockText(expiresAt - now) })}</span>}
             end={
               <span className="row" style={{ gap: '.35rem' }}>
-                <Quiet onClick={() => void attempt(live.ask({ t: 'challenge.accept', playerId: player.id }))}>{t('Fight')}</Quiet>
+                <Quiet onClick={() => void attempt(live.ask({ t: 'challenge.accept', playerId: player.id }))}>{practice ? t('Practice') : t('Fight')}</Quiet>
                 <Quiet bare onClick={() => void attempt(live.ask({ t: 'challenge.decline', playerId: player.id }))}>
                   {t('Decline')}
                 </Quiet>

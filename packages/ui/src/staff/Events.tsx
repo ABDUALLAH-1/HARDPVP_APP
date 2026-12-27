@@ -1,19 +1,19 @@
-import { MODES, champion, type CommunityEvent, type EventInput } from '@hardpvp/shared';
+import { IMPORTANCE, LEVELS, LEVEL_LABEL, MODES, champion, type CommunityEvent, type EventInput, type Importance, type Level } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Action, Empty, Quiet } from '../bits.tsx';
 import { BracketView } from '../bracket.tsx';
 import { Choice, LongText, NumberBox, TextBox, Toggle } from '../controls.tsx';
-import { count, dateText, facts, listText, t } from '../texts.ts';
+import { count, dateText, facts, listText, mark, t } from '../texts.ts';
 import { Ask } from '../ask.tsx';
 import { bigNumber } from '../stars.tsx';
 import { useStaff, useView } from './host.ts';
 import { inputTime } from './time.ts';
 
 const DAY = 86_400_000;
-const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + DAY, published: false, signUp: true, maxTeams: 16, prize: '', prizeStars: 0 });
+const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + DAY, published: false, signUp: true, maxTeams: 16, prize: '', prizeStars: 0, importance: 'normal', imageUrl: '', color: '', minRank: null, maxRank: null });
 /** Only what staff write. The backend keeps the teams and the bracket apart. */
-const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTeams, prize, prizeStars }: CommunityEvent): EventInput => ({
+const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTeams, prize, prizeStars, importance, imageUrl, color, minRank, maxRank }: CommunityEvent): EventInput => ({
   title,
   description,
   mode,
@@ -23,7 +23,13 @@ const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTea
   maxTeams,
   prize,
   prizeStars,
+  importance,
+  imageUrl,
+  color,
+  minRank,
+  maxRank,
 });
+const IMPORTANT: Record<Importance, string> = { low: mark('Low'), normal: mark('Normal'), high: mark('High'), featured: mark('Featured, pinned on top') };
 
 export function Events() {
   const { can } = useStaff();
@@ -61,6 +67,7 @@ export function Events() {
                 {facts(
                   e.mode,
                   dateText(e.startsAt),
+                  e.importance !== 'normal' && t(IMPORTANT[e.importance]),
                   !e.published && t('hidden from players'),
                   e.signUp && t('{teams} of {max} teams', { teams: e.teams.length, max: e.maxTeams }),
                   e.bracket && (champion(e.bracket) ? t('finished') : t('running')),
@@ -190,11 +197,26 @@ function Editor({ start, onDone }: { start: { id: string | null; event: EventInp
   const { act, can } = useStaff();
   const { id } = start;
   const [event, setEvent] = useState(start.event);
+  const ranks = [{ value: 'any', label: t('Any') }, ...LEVELS.map((level) => ({ value: level as string, label: LEVEL_LABEL[level] }))];
+  const rank = (value: string) => (value === 'any' ? null : (value as Level));
+  const goodColor = /^(#[0-9a-f]{6})?$/i.test(event.color);
   const change = (part: Partial<EventInput>) => setEvent((old) => ({ ...old, ...part }));
   return (
     <div className="stack" style={{ gap: '1.2rem', maxWidth: '40rem' }}>
       <TextBox label={t('Title')} value={event.title} maxLength={60} onChange={(title) => change({ title })} />
       <LongText label={t('Description')} maxLength={600} value={event.description} onChange={(description) => change({ description })} />
+      <div className="fields">
+        <Choice label={t('Importance')} options={IMPORTANCE.map((value) => ({ value, label: t(IMPORTANT[value]) }))} value={event.importance} onChange={(importance) => change({ importance })} />
+        <TextBox
+          label={t('Color')}
+          hint={goodColor ? t('Like #ff3b3b. Empty means the color of HARDPVP.') : t('A color looks like #ff3b3b')}
+          value={event.color}
+          maxLength={7}
+          dir="ltr"
+          onChange={(color) => change({ color: color.trim() })}
+        />
+      </div>
+      <TextBox label={t('Link to a picture')} hint={t('It must start with https. Wide pictures look best.')} value={event.imageUrl} maxLength={500} dir="ltr" onChange={(imageUrl) => change({ imageUrl: imageUrl.trim() })} />
       <div className="fields">
         <Choice label={t('Mode')} options={MODES.map((mode) => ({ value: mode, label: mode }))} value={event.mode} onChange={(mode) => change({ mode })} />
         <TextBox type="datetime-local" label={t('Starts')} value={inputTime(event.startsAt)} onChange={(time) => change({ startsAt: new Date(time).getTime() || event.startsAt })} />
@@ -216,10 +238,16 @@ function Editor({ start, onDone }: { start: { id: string | null; event: EventInp
         on={event.signUp}
         onChange={(signUp) => change({ signUp })}
       />
+      {event.signUp && (
+        <div className="fields">
+          <Choice label={t('Lowest rank')} options={ranks} value={event.minRank ?? 'any'} onChange={(value) => change({ minRank: rank(value) })} />
+          <Choice label={t('Highest rank')} options={ranks} value={event.maxRank ?? 'any'} onChange={(value) => change({ maxRank: rank(value) })} />
+        </div>
+      )}
       {event.signUp && <NumberBox label={t('Most teams')} style={{ maxWidth: '12rem' }} min={2} max={32} value={event.maxTeams} onChange={(maxTeams) => change({ maxTeams })} />}
       <Toggle label={t('Show to players')} on={event.published} onChange={(published) => change({ published })} />
       <div className="row">
-        <Action disabled={event.title.trim().length < 3} onClick={() => void act('saveEvent', { id, event }, t('Event saved')).then((ok) => ok && onDone())}>
+        <Action disabled={event.title.trim().length < 3 || !goodColor} onClick={() => void act('saveEvent', { id, event }, t('Event saved')).then((ok) => ok && onDone())}>
           {t('Save event')}
         </Action>
         <Quiet onClick={onDone}>{t('Cancel')}</Quiet>

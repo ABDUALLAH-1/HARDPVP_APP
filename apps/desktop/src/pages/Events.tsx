@@ -1,6 +1,7 @@
-import type { CommunityEvent, EventsPage } from '@hardpvp/shared';
+import { LEVEL_LABEL, type CommunityEvent, type EventsPage } from '@hardpvp/shared';
 import { Action, BracketView, Empty, Quiet, count, dateText, facts, listText, t, useLoad } from '@hardpvp/ui';
-import { useState } from 'react';
+import { Pin } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, useApp } from '../state.ts';
 import { StarAmount } from '../ui/stars.tsx';
@@ -44,21 +45,36 @@ function Event({ event: e, reload }: { event: CommunityEvent; reload: () => void
     setBusy(false);
   };
   const size = Number(e.mode[0]);
+  const ranks =
+    e.minRank && e.maxRank
+      ? e.minRank === e.maxRank
+        ? t('Only for {rank}', { rank: LEVEL_LABEL[e.minRank] })
+        : t('For {low} to {high}', { low: LEVEL_LABEL[e.minRank], high: LEVEL_LABEL[e.maxRank] })
+      : e.minRank
+        ? t('For {rank} and above', { rank: LEVEL_LABEL[e.minRank] })
+        : e.maxRank && t('For {rank} and below', { rank: LEVEL_LABEL[e.maxRank] });
   const full = e.teams.length >= e.maxTeams;
   const inParty = party?.members.length ?? 1;
   return (
-    <article className="row" style={{ padding: '1.1rem .4rem', gap: '1.6rem', alignItems: 'start' }}>
+    <article className={`row event ${e.importance}`} style={e.color ? ({ '--shade': e.color } as CSSProperties) : undefined}>
       <bdi className="score" style={{ fontSize: '1.9rem', width: '5rem' }}>
         {e.mode}
       </bdi>
       <div className="grow stack" style={{ gap: '.6rem' }}>
+        {e.imageUrl && <img src={e.imageUrl} alt="" draggable={false} />}
         <div>
+          {e.importance === 'featured' && (
+            <span className="tag">
+              <Pin size=".9rem" aria-hidden /> {t('Featured')}
+            </span>
+          )}
           <h2>
             <bdi>{e.title}</bdi>
           </h2>
-          <p className="ice" style={{ fontWeight: 650 }}>
+          <p className="when">
             {facts(when(e.startsAt), e.signUp && t('{teams} of {max} teams', { teams: e.teams.length, max: e.maxTeams }))}
           </p>
+          {ranks && <p className="soft">{ranks}</p>}
           {e.prize && <p>{t('Prize: {prize}', { prize: e.prize })}</p>}
           {e.prizeStars > 0 && (
             <p className="row">

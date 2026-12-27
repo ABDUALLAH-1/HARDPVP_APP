@@ -3,16 +3,19 @@ import {
   LEVELS,
   LEVEL_LABEL,
   rules,
+  type BestWeekPage,
   type Board,
   type Ladder,
   type LeaderboardPage,
   type LeaderboardRow,
   type Tier,
 } from '@hardpvp/shared';
-import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, count, listText, mark, ratio, t, useLoad } from '@hardpvp/ui';
+import { Avatar, Body, Empty, Person, PlayerName, Quiet, Tabs, barsText, count, facts, listText, mark, ratio, t, useLoad } from '@hardpvp/ui';
+import { Crown } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile, useApp } from '../state.ts';
+import { useNow } from '../ui/clock.ts';
 import { RankIcon } from '../ui/ranks.tsx';
 
 const BOARDS: readonly (readonly [Board, string])[] = [
@@ -55,6 +58,8 @@ const NOBODY: Record<Board, () => string> = {
 export function Ranks() {
   const [board, setBoard] = useState<Board>('solo');
   const [guide, setGuide] = useState(false);
+  const [week, setWeek] = useState(false);
+  const best = useLoad('week', () => api.get<BestWeekPage>('/v1/week'), 60_000).data;
   const { data, error, reload } = useLoad(board, () => api.get<LeaderboardPage>(`/v1/leaderboard/${board}`), 20_000);
   const ladder = board === 'team' ? 'team' : 'solo';
   const outside = data?.you && !data.rows.some((r) => r.player.id === data.you!.player.id) ? data.you : null;
@@ -88,6 +93,7 @@ export function Ranks() {
     </tr>
   );
 
+  if (week && best) return <Week page={best} onBack={() => setWeek(false)} />;
   if (guide) return <Guide onBack={() => setGuide(false)} />;
   return (
     <div className="board-page">
@@ -98,6 +104,25 @@ export function Ranks() {
             <h1>{t('Leaderboard')}</h1>
             <Quiet onClick={() => setGuide(true)}>{t('All ranks')}</Quiet>
           </div>
+          {best && (
+            <div className="row best-week">
+              <Crown size="1.5rem" color="var(--ice)" aria-hidden />
+              {best.last ? (
+                <button type="button" className="row grow" onClick={() => openProfile(best.last!.player.id)}>
+                  <Avatar src={best.last.player.avatarUrl} name={best.last.player.name} />
+                  <span>
+                    <span className="soft" style={{ display: 'block' }}>
+                      {t('Player of the Week')}
+                    </span>
+                    <strong className="num">{facts(best.last.player.name, barsText(best.last.bars), count(best.last.matches, '{n} match', '{n} matches'))}</strong>
+                  </span>
+                </button>
+              ) : (
+                <span className="grow">{t('Nobody was Player of the Week last week.')}</span>
+              )}
+              <Quiet onClick={() => setWeek(true)}>{t('This week')}</Quiet>
+            </div>
+          )}
           <Tabs label={t('Leaderboards')} value={board} options={BOARDS.map(([key, text]) => [key, t(text)] as const)} onChange={setBoard} />
         </div>
         <div className="scroll">
@@ -167,6 +192,48 @@ function Podium({ rows, board, ladder }: { rows: LeaderboardRow[]; board: Board;
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Who is ahead in the week that is running, and what it takes. */
+function Week({ page, onBack }: { page: BestWeekPage; onBack: () => void }) {
+  const now = useNow(60_000);
+  const days = Math.max(1, Math.ceil((page.endsAt - now) / 86_400_000));
+  return (
+    <div className="page padded">
+      <div className="row" style={{ gap: '1.2rem' }}>
+        <h1>{t('Player of the Week')}</h1>
+        <Quiet onClick={onBack}>{t('Back to the leaderboard')}</Quiet>
+      </div>
+      <p className="soft" style={{ maxWidth: '60ch' }}>
+        {count(rules.bestWeekMatches, 'Win the most bars from Monday to Monday. {n} ranked match is enough to take part.', 'Win the most bars from Monday to Monday. You need at least {n} ranked matches.')}{' '}
+        {count(days, '{n} day left.', '{n} days left.')}
+      </p>
+      <div className="scroll">
+        {page.leaders.length === 0 && (
+          <Empty title={t('Nobody is ahead yet')}>
+            <span>{t('Everybody still has a chance.')}</span>
+          </Empty>
+        )}
+        <div className="list" style={{ maxWidth: '44rem' }}>
+          {page.leaders.map((row, i) => (
+            <div className="row" key={row.player.id}>
+              <span className="score num" style={{ minWidth: '2.2rem' }}>
+                {i + 1}
+              </span>
+              <span className="grow">
+                <Person
+                  player={row.player}
+                  onOpen={() => openProfile(row.player.id)}
+                  detail={facts(count(row.matches, '{n} match', '{n} matches'), count(row.wins, '{n} win', '{n} wins'))}
+                  end={<strong className="num">{barsText(row.bars)}</strong>}
+                />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

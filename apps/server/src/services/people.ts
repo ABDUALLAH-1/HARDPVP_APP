@@ -479,8 +479,9 @@ export class People {
       reason: doc.reason,
       score: doc.score,
       winner: doc.winner,
-      players: doc.players.map(({ id: playerId, name, avatarUrl, team, kills, deaths, forfeited, bars, why }) => ({
+      players: doc.players.map(({ id: playerId, name, avatarUrl, team, kills, deaths, forfeited, bars, why, after }) => ({
         id: playerId, name, avatarUrl, team, kills, deaths, forfeited, bars, why: why ?? null,
+        rank: after === undefined || bars === null ? null : rankOf({ bars: after, played: rules.placementMatches }),
       })),
       rounds: doc.rounds,
     };

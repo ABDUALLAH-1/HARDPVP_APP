@@ -14,6 +14,7 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Fight Rules:** weapons are banned in the settings of the private server itself, because ER:LC never says which weapon was used. The page only tells Players, and staff act on Reports.
 - **A restart** of the backend does not end a Match. The Round that was running is played again once everybody is back. If they are not back in time, the Match counts for nobody and nobody is punished, because it was not their fault.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Clans. Otherwise two friends could farm all of them.
+- **Practice** never keeps anybody waiting: every other Match goes first, and a Practice ends when a Match needs its Arena, because ER:LC takes only one command every few seconds. Nothing of it is kept.
 
 ## Ranks
 
@@ -24,8 +25,11 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 
 - **Blocking** never keeps two Players apart in the Queue. Otherwise people would block whoever beats them. The blocked Player is not told.
 - **Clans** get more for beating another Clan than for any other Ranked win.
+- **Clan wars** give Clan points and never change a Rank, as the leaders choose who meets whom. A Clan that wins because nobody came gets no points, and neither does one that beats the same Clan again within some days. Otherwise two Clans could farm points.
+- **Player of the Week:** the most Bars won minus lost from Monday to Monday, with a smallest number of Ranked Matches, so that one lucky win is not enough.
+- **Live Matches** show scores to everybody and never a position, which would tell a Player where the other Team is.
 - **Missions** are the same for everyone and change on Monday at midnight UTC. A week that is finished stays finished when owners change the Missions.
-- **Events:** the leader signs up a full Party. The strongest Teams are kept apart until late in the Bracket. Staff call each Match, and a Match without a winner is played again.
+- **Events:** the leader signs up a full Party. The strongest Teams are kept apart until late in the Bracket. Staff call each Match, and a Match without a winner is played again. A lowest and highest Rank count for every Player of the Team, when it signs up and not later.
 
 ## Hard Stars
 
@@ -63,7 +67,6 @@ Take a line out once the code does it.
 - **The Shop** gets moving Profile Banners, name fonts, name colors and profile frames next to the IDs and Clans it has. What is bought stays forever; some items are sold only for a while.
 - **Fonts and colors** show on profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English.
 - **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right and a line in the log.
-- **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, and a lowest and highest Rank.
 - **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
 
 ## Linking Roblox

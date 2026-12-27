@@ -6,6 +6,7 @@ import { api } from '../net/api.ts';
 import { openMatch, openProfile, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { BARS_WHY } from '../ui/ranks.tsx';
+import { ShareMatch } from '../share/ShareMatch.tsx';
 
 const ENDED: Record<MatchDetail['reason'], string | null> = {
   score: null,
@@ -88,6 +89,11 @@ export function MatchPage({ id }: { id: string }) {
           </p>
           {ended && <p className="soft">{t(ended)}</p>}
         </div>
+        {m.winner !== null && (
+          <span style={{ marginInlineStart: 'auto' }}>
+            <ShareMatch id={m.id} />
+          </span>
+        )}
       </header>
       <div className="scroll stack" style={{ gap: '1.5rem' }}>
         <div className="halves">
