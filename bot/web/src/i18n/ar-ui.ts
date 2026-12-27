@@ -227,7 +227,9 @@ export const UI_ARABIC = {
   'Live Discord Embed Preview': 'معاينة مباشرة للإيمبد',
   'Load Template': 'تحميل الأمر',
   'Loading RockHard Bot...': 'جارٍ تحميل RockHard Bot...',
-  'Lock Dashboard to Server Owner Only': 'قفل لوحة التحكم لمالك السيرفر فقط',
+  'Only owners open these pages': 'هذه الصفحات للمالكين فقط',
+  'For the pages of the bot. What staff may do in the game is set under Staff, Access.':
+    'هذه لصفحات البوت. ما يستطيع الطاقم فعله في اللعبة يُحدَّد من الطاقم، الصلاحيات.',
   'Login with Discord required.': 'يجب تسجيل الدخول عبر ديسكورد.',
   'Manager Roles (Full Dashboard Access)': 'رتب المديرين (دخول كامل للوحة التحكم)',
   'managerRoles must be a list of role IDs.': 'يجب أن يكون managerRoles قائمة من آيديات الرتب.',
@@ -257,8 +259,7 @@ export const UI_ARABIC = {
   'No-Permission Message (Optional)': 'رسالة عدم وجود صلاحية (اختيارية)',
   None: 'بدون',
   'noPermissionMessage must be text.': 'يجب أن تكون رسالة عدم وجود صلاحية نصًا.',
-  'Only the server owner and administrators can change dashboard permissions.':
-    'تغيير صلاحيات لوحة التحكم متاح لمالك السيرفر والإداريين فقط.',
+  'Only owners can change dashboard permissions.': 'لا يستطيع تغيير صلاحيات لوحة التحكم إلا المالكون.',
   'Open Link': 'فتح الرابط',
   'Open navigation': 'فتح القائمة',
   'Open RockHard Bot documentation for {name}': 'فتح شرح {name}',

@@ -1,10 +1,10 @@
-import type { AdminOverview, Role } from '@hardpvp/shared';
+import type { Access, AdminOverview } from '@hardpvp/shared';
 import { createContext, useContext } from 'react';
 import { useLoad, type Loaded } from '../useLoad.ts';
 
 /** What the panel needs from the place it is shown in. The app asks the backend itself, the dashboard goes through the bot. */
 export interface StaffHost {
-  role: Role;
+  access: Access;
   /** The Roblox account of whoever is looking, for "where I am standing". */
   robloxId: string | null;
   see: <T>(view: string, query?: Record<string, string>) => Promise<T>;
@@ -17,7 +17,7 @@ export interface StaffHost {
 export interface Staff {
   host: StaffHost;
   data: AdminOverview;
-  can: (role: Role) => boolean;
+  can: (right: Access[number]) => boolean;
   /** Runs a staff action, says how it went and refreshes the screen. */
   act: (action: string, input: unknown, done?: string) => Promise<boolean>;
   openFile: (playerId: string) => void;

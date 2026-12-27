@@ -38,7 +38,7 @@ const { registerGuildRoutes } = await import('../api/routes/guilds.js');
 
 /** What the bot asked the backend, and how the backend answers. */
 let asked: Array<Record<string, unknown>> = [];
-let role = 'player';
+let access: string[] = [];
 let answer: () => Response;
 
 async function call(method: 'GET' | 'POST', path: string, payload?: object, headers: Record<string, string> = {}) {
@@ -83,10 +83,10 @@ const viewable = async () => {
 };
 
 beforeEach(() => {
-  state.user += 1n; // a new person each time, because the role of the last one is remembered
+  state.user += 1n; // a new person each time, because the access of the last one is remembered
   Object.assign(state, { member: true, isAdmin: false, locked: false });
   asked = [];
-  role = 'player';
+  access = [];
   answer = () => Response.json({ result: { fine: true } });
   vi.stubEnv('GAME_URL', 'http://game.test');
   vi.stubEnv('GAME_KEY', KEY);
@@ -95,7 +95,7 @@ beforeEach(() => {
     expect(new Headers(init.headers).get('authorization')).toBe(`Bearer ${KEY}`);
     const question = JSON.parse(String(init.body));
     asked.push(question);
-    return question.ask === 'role' ? Response.json({ role, robloxId: '77' }) : answer();
+    return question.ask === 'access' ? Response.json({ access, robloxId: '77' }) : answer();
   });
 });
 afterEach(() => {
@@ -103,34 +103,35 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('the dashboard for staff of the ER:LC server', () => {
-  it('opens for a staff role, with the pages of that role', async () => {
+describe('the dashboard for staff of the game', () => {
+  it('opens for staff of the game, and every page for owners', async () => {
     expect(await viewable()).toBe(403);
-    for (const [next, pages] of [
-      ['helper', ['overview']],
-      ['moderator', ['overview']],
-      ['admin', DASHBOARD_PAGE_KEYS.filter((page) => page !== 'settings' && page !== 'security')],
-      ['owner', [...DASHBOARD_PAGE_KEYS]],
-    ] as const) {
-      state.user += 1n;
-      role = next;
-      expect(await viewable(), next).toEqual(pages);
-    }
+    state.user += 1n;
+    access = ['players', 'ban', 'settings'];
+    expect(await viewable()).toEqual(['overview']);
+    state.user += 1n;
+    access = ['owner', 'players'];
+    expect(await viewable()).toEqual([...DASHBOARD_PAGE_KEYS]);
   });
 
-  it('says the role, and keeps the channels from those who only have game pages', async () => {
-    role = 'moderator';
+  it('does not open for power on Discord alone', async () => {
+    state.isAdmin = true;
+    expect(await viewable()).toBe(403);
+  });
+
+  it('says what they may do, and keeps the channels from those who only have game pages', async () => {
+    access = ['players'];
     const { body } = await call('GET', 'summary');
-    expect(body.game).toEqual({ role: 'moderator', robloxId: '77' });
+    expect(body.game).toEqual({ access: ['players'], robloxId: '77' });
     expect(body.channels).toEqual([]);
 
     state.user += 1n;
-    role = 'admin';
+    access = ['owner'];
     expect((await call('GET', 'summary')).body.channels).toHaveLength(1);
   });
 
   it('stays closed for someone who left the Discord server, and for everyone while the game is silent', async () => {
-    role = 'owner';
+    access = ['owner'];
     state.member = false;
     expect(await viewable()).toBe(403);
     expect(asked).toEqual([]);
@@ -141,14 +142,17 @@ describe('the dashboard for staff of the ER:LC server', () => {
     expect(await viewable()).toBe(403);
   });
 
-  it('a lock to the owner closes the Plugin pages, not the game', async () => {
+  it('a lock closes the Plugin pages to managers, not to owners', async () => {
     state.locked = true;
-    role = 'owner';
+    access = ['players'];
     expect(await viewable()).toEqual(['overview']);
+    state.user += 1n;
+    access = ['owner'];
+    expect(await viewable()).toEqual([...DASHBOARD_PAGE_KEYS]);
   });
 
   it('passes on who asks, what and in which language, and the answer', async () => {
-    role = 'moderator';
+    access = ['reports', 'warn'];
     const seen = await call('GET', 'game/see/reports?open=false', undefined, { 'x-language': 'ar' });
     expect(seen).toEqual({ status: 200, body: { fine: true } });
     const discordId = String(state.user);
@@ -171,7 +175,7 @@ describe('the dashboard for staff of the ER:LC server', () => {
   });
 
   it('passes on a refusal, but never as a signed-out session', async () => {
-    role = 'helper';
+    access = ['players'];
     answer = () => Response.json({ code: 'no_access', message: 'Only for moderators.' }, { status: 403 });
     expect(await call('POST', 'game/do/warn', {})).toEqual({
       status: 403,
@@ -181,8 +185,8 @@ describe('the dashboard for staff of the ER:LC server', () => {
     expect((await call('GET', 'game/see/overview')).status).toBe(502);
   });
 
-  it('asks nothing for people without a role', async () => {
+  it('asks nothing for people without access', async () => {
     expect((await call('POST', 'game/do/kick', {})).status).toBe(403);
-    expect(asked.map((question) => question.ask)).toEqual(['role']);
+    expect(asked.map((question) => question.ask)).toEqual(['access']);
   });
 });

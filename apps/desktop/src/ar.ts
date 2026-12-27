@@ -201,7 +201,6 @@ export const ar: Texts = {
   Deaths: 'Deaths',
   'Win streak': 'سلسلة الفوز',
   'Best streak': 'أفضل سلسلة فوز',
-  'Street kills': 'Kills خارج المباريات',
   Bars: 'Bars',
   '{n} bars': ['1 Bar', '2 Bars', '{n} Bars', '{n} Bars'],
   '{n} kills': ['1 Kill', '2 Kills', '{n} Kills', '{n} Kills'],

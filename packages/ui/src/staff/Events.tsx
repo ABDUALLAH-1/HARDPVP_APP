@@ -42,7 +42,7 @@ export function Events() {
   if (event) return <Running event={event} reload={list.reload} onBack={() => setOpen(null)} onEdit={() => setEditing({ id: event.id, event: inputOf(event) })} />;
   return (
     <div className="stack">
-      {can('admin') && (
+      {can('saveEvent') && (
         <div>
           <Quiet onClick={() => setEditing({ id: null, event: blank() })}>{t('Add an event')}</Quiet>
         </div>
@@ -84,17 +84,19 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
         <Quiet onClick={onBack}>
           <ArrowLeft size="1.05rem" className="turns" /> {t('Back')}
         </Quiet>
-        {can('admin') && (
+        {(can('startEvent') || can('saveEvent') || can('deleteEvent')) && (
           <span className="deeds-row">
-            {event.signUp && !event.bracket && (
+            {can('startEvent') && event.signUp && !event.bracket && (
               <Quiet disabled={event.teams.length < 2} onClick={() => setAsking('start')}>
                 {t('Close sign-up and start')}
               </Quiet>
             )}
-            <Quiet onClick={onEdit}>{t('Edit')}</Quiet>
-            <Quiet danger onClick={() => setAsking('delete')}>
-              {t('Delete')}
-            </Quiet>
+            {can('saveEvent') && <Quiet onClick={onEdit}>{t('Edit')}</Quiet>}
+            {can('deleteEvent') && (
+              <Quiet danger onClick={() => setAsking('delete')}>
+                {t('Delete')}
+              </Quiet>
+            )}
           </span>
         )}
       </div>
@@ -115,8 +117,8 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
             if (playing || !teams[0] || !teams[1]) return null;
             return (
               <span className="deeds-row" style={{ background: 'none', padding: '.3rem 0' }}>
-                {!decided && can('moderator') && <Quiet onClick={run('playEventMatch', { round, index }, t('Both teams have been called'))}>{t('Play')}</Quiet>}
-                {can('admin') &&
+                {!decided && can('playEventMatch') && <Quiet onClick={run('playEventMatch', { round, index }, t('Both teams have been called'))}>{t('Play')}</Quiet>}
+                {can('decideEventMatch') &&
                   teams
                     .filter((team): team is string => team !== null && team !== decided)
                     .map((teamId) => (
@@ -137,7 +139,7 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
             {event.teams.map((team) => (
               <div className="row between" key={team.id} style={{ padding: '.45rem 0' }}>
                 <span>{listText(team.players.map((p) => p.name))}</span>
-                {!event.bracket && can('moderator') && (
+                {!event.bracket && can('removeTeam') && (
                   <Quiet danger onClick={run('removeTeam', { teamId: team.id }, t('Team removed'))}>
                     {t('Remove')}
                   </Quiet>

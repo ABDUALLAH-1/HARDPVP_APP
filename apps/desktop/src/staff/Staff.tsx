@@ -9,7 +9,7 @@ export default function Staff() {
   const me = useApp((s) => s.me)!;
   const dashboard = useApp((s) => s.links?.dashboard);
   const host: StaffHost = {
-    role: me.role,
+    access: me.access,
     robloxId: me.roblox?.id ?? null,
     see: (view, query) => api.get(`/v1/admin/see/${view}?${new URLSearchParams(query)}`),
     run: (action, input) => api.staff(action, input),

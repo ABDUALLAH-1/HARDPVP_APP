@@ -1,8 +1,9 @@
-import { roleAtLeast, type AdminOverview, type Role } from '@hardpvp/shared';
+import type { AdminOverview } from '@hardpvp/shared';
 import { useState, type ReactNode } from 'react';
 import { Empty, Quiet, Tabs } from '../bits.tsx';
 import { t } from '../texts.ts';
 import { useLoad } from '../useLoad.ts';
+import { Access } from './Access.tsx';
 import { Clans } from './Clans.tsx';
 import { Events } from './Events.tsx';
 import { StaffContext, type Staff, type StaffHost } from './host.ts';
@@ -13,7 +14,7 @@ import { PlayerFilePage } from './PlayerFile.tsx';
 import { Players } from './Players.tsx';
 import { Reports } from './Reports.tsx';
 import { Rules, SetupCheck } from './Rules.tsx';
-import { STAFF_TABS, type StaffTab } from './tabs.ts';
+import { STAFF_TABS, staffTabs, type StaffTab } from './tabs.ts';
 
 const PAGES: Record<StaffTab, () => ReactNode> = {
   live: Live,
@@ -25,16 +26,18 @@ const PAGES: Record<StaffTab, () => ReactNode> = {
   maps: Maps,
   rules: Rules,
   check: SetupCheck,
+  access: Access,
 };
 
 /** The staff pages. Give `tab` where the page around it already has the tabs. `end` stands next to them. */
 export function StaffPanel({ host, tab: fixed, end }: { host: StaffHost; tab?: StaffTab; end?: ReactNode }) {
-  const [picked, setPicked] = useState<StaffTab>('live');
-  const tab = fixed ?? picked;
+  const [picked, setPicked] = useState<StaffTab | null>(null);
+  const tabs = staffTabs(host.access);
+  const tab = fixed ?? picked ?? tabs[0]?.id ?? 'live';
   /** The file stays with the tab it was opened from, so picking another tab closes it. */
   const [file, setFile] = useState<{ tab: StaffTab; playerId: string } | null>(null);
   const { data, error, reload } = useLoad('overview', () => host.see<AdminOverview>('overview'), 2_000);
-  const can = (needed: Role) => roleAtLeast(host.role, needed);
+  const can: Staff['can'] = (right) => host.access.includes(right);
 
   const act: Staff['act'] = async (action, input, done) => {
     try {
@@ -49,9 +52,9 @@ export function StaffPanel({ host, tab: fixed, end }: { host: StaffHost; tab?: S
     }
   };
 
-  const waiting = data ? data.open.reports + (can('moderator') ? data.open.appeals : 0) : 0;
+  const waiting = data ? data.open.reports + (can('appeals') ? data.open.appeals : 0) : 0;
   const Page = PAGES[tab];
-  const allowed = can(STAFF_TABS.find((entry) => entry.id === tab)!.role);
+  const allowed = can(STAFF_TABS.find((entry) => entry.id === tab)!.right);
   return (
     <div className="page">
       {fixed === undefined && (
@@ -60,7 +63,7 @@ export function StaffPanel({ host, tab: fixed, end }: { host: StaffHost; tab?: S
           <Tabs
             label={t('Staff pages')}
             value={tab}
-            options={STAFF_TABS.filter((entry) => can(entry.role)).map(({ id, label }) => [id, t(label), id === 'reports' ? waiting : 0] as const)}
+            options={tabs.map(({ id, label }) => [id, t(label), id === 'reports' ? waiting : 0] as const)}
             onChange={(next) => {
               setPicked(next);
               setFile(null);
@@ -71,7 +74,7 @@ export function StaffPanel({ host, tab: fixed, end }: { host: StaffHost; tab?: S
       )}
       <div className="scroll">
         {!allowed ? (
-          <Empty title={t('Your staff role does not include this page.')} />
+          <Empty title={t('Your Discord roles do not open this page.')} />
         ) : data ? (
           <StaffContext value={{ host, data, can, act, openFile: (playerId) => setFile({ tab, playerId }) }}>
             {error && <p className="alarm">{error}</p>}

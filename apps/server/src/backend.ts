@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import {
   LADDERS,
   MODES,
-  roleAtLeast,
   settingsSchema,
   type Arena,
   type ClientMessage,
@@ -11,7 +10,7 @@ import {
   type Mode,
   type Notice,
   type PresenceState,
-  type Role,
+  type Right,
   type Settings,
   type VoicePlan,
 } from '@hardpvp/shared';
@@ -23,6 +22,7 @@ import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapsho
 import { CommandQueue, PRIORITY } from './erlc/command-queue.ts';
 import { privateMessage } from './erlc/commands.ts';
 import { Poller } from './erlc/poller.ts';
+import { StaffAccess } from './services/access.ts';
 import { Auth } from './services/auth.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
@@ -63,6 +63,7 @@ export class Backend {
   readonly config: Config;
   readonly store: Store;
   readonly people: People;
+  readonly access: StaffAccess;
   readonly auth: Auth;
   readonly friends: Friends;
   readonly parties: Parties;
@@ -108,6 +109,14 @@ export class Backend {
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.access = new StaffAccess({
+      now,
+      store: this.store,
+      ownerDiscordIds: config.OWNER_DISCORD_IDS,
+      // The app shows and hides the staff pages by it.
+      onChange: () => this.sockets.players.forEach((id) => this.sendMe(id)),
+    });
+    this.people.accessOf = (discordId) => this.access.of(discordId);
     this.people.clanOf = (playerId) => this.clans.of(playerId);
     this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
@@ -181,7 +190,7 @@ export class Backend {
       presence: (id) => this.presence(id),
       onWaiting: (text, matchId) => {
         this.alert(text, matchId);
-        this.#tellStaff('moderator', text);
+        this.#tellStaff('closeReport', text);
       },
     });
     this.clans = new Clans({
@@ -220,7 +229,7 @@ export class Backend {
       now,
       store: this.store,
       playerId: (robloxId) => this.people.cachedByRoblox(robloxId)?._id ?? null,
-      onCall: (call) => this.#tellStaff('helper', `${call.caller.name} asks for a moderator`),
+      onCall: (call) => this.#tellStaff('live', `${call.caller.name} asks for a moderator`),
       onChat: (player, text) => this.#later(this.chat.hear(player, text)),
     });
     this.watch = new Watch({
@@ -297,6 +306,8 @@ export class Backend {
   async open(): Promise<void> {
     await this.store.open();
     this.settings = await this.store.loadSettings();
+    await this.access.open();
+    if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
     await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.events.open()]);
     this.#timer = setInterval(() => this.tick(), 100);
@@ -444,10 +455,10 @@ export class Backend {
   }
 
   /** Tells members of staff who have the app open. */
-  #tellStaff(from: Role, title: string): void {
+  #tellStaff(right: Right, title: string): void {
     for (const id of this.sockets.players) {
       const doc = this.people.cached(id);
-      if (doc && roleAtLeast(this.people.role(doc), from)) this.notify(id, { tone: 'info', title });
+      if (doc && this.people.can(doc, right)) this.notify(id, { tone: 'info', title });
     }
   }
 

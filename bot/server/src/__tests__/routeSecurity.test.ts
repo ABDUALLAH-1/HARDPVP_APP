@@ -10,6 +10,7 @@ const ROLE_ID = '333333333333333333';
 const state = vi.hoisted(() => ({
   entries: [] as unknown[],
   isAdmin: false,
+  access: [] as string[],
   updates: [] as unknown[],
 }));
 
@@ -50,6 +51,11 @@ vi.mock('../services/guildConfigCache.js', () => ({
   invalidateGuildConfig: vi.fn(),
 }));
 
+vi.mock('../services/game.js', async (orig) => ({
+  ...(await orig<object>()),
+  gameStanding: async () => ({ access: state.access, robloxId: null }),
+}));
+
 const { registerPluginRoutes } = await import('../api/routes/plugins.js');
 const { registerSettingsRoutes } = await import('../api/routes/settings.js');
 
@@ -88,6 +94,7 @@ describe('dashboard route security', () => {
   beforeEach(() => {
     state.entries = [];
     state.isAdmin = false;
+    state.access = [];
     state.updates = [];
   });
 
@@ -127,25 +134,22 @@ describe('dashboard route security', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it('only Discord admins can change dashboard permissions', async () => {
+  it('only owners can change dashboard permissions', async () => {
     const app = await buildApp();
     grant({ settings: { view: true, edit: true } });
-    const denied = await app.inject({
-      method: 'PUT',
-      url: `/api/v1/guilds/${GUILD_ID}/settings/permissions`,
-      cookies,
-      payload: { managerRoles: [], entries: [] },
-    });
-    expect(denied.statusCode).toBe(403);
-
+    const save = async () =>
+      (
+        await app.inject({
+          method: 'PUT',
+          url: `/api/v1/guilds/${GUILD_ID}/settings/permissions`,
+          cookies,
+          payload: { managerRoles: [], entries: [] },
+        })
+      ).statusCode;
     state.isAdmin = true;
-    const allowed = await app.inject({
-      method: 'PUT',
-      url: `/api/v1/guilds/${GUILD_ID}/settings/permissions`,
-      cookies,
-      payload: { managerRoles: [], entries: [] },
-    });
-    expect(allowed.statusCode).toBe(200);
+    expect(await save()).toBe(403);
+    state.access = ['owner'];
+    expect(await save()).toBe(200);
   });
 
   it('requests without a session are rejected', async () => {

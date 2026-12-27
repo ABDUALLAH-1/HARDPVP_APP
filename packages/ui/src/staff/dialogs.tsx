@@ -1,4 +1,4 @@
-import { LEVELS, LEVEL_LABEL } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, type PlayerProfile } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
@@ -50,6 +50,71 @@ export function SetRank({ playerId, name, onClose }: { playerId: string; name: s
     >
       <Choice label={t('Ladder')} value={ladder} onChange={setLadder} options={[{ value: 'solo', label: '1v1' }, { value: 'team', label: t('2v2 and 3v3') }]} />
       <Choice label={t('New rank')} hint={t('They start it with no bars filled.')} placeholder={t('Pick a rank')} value={rank} onChange={setRank} options={RANKS} />
+    </Ask>
+  );
+}
+
+type Stat = 'kills' | 'deaths' | 'streetKills' | 'streetDeaths';
+/** To put counts right. The K/D follows from them. */
+export function CorrectStats({ profile: p, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+  const { act } = useStaff();
+  const [stat, setStat] = useState<Stat>('kills');
+  const [amount, setAmount] = useState(0);
+  const [reason, setReason] = useState('');
+  return (
+    <Ask
+      title={t('Correct the counts of {name}', { name: p.name })}
+      button={t('Save counts')}
+      ready={amount !== 0 && reason.trim().length >= 2}
+      onSend={() => act('adjustStats', { playerId: p.id, stat, amount, reason }, t('Counts corrected'))}
+      onClose={onClose}
+    >
+      <Choice
+        label={t('What to correct')}
+        value={stat}
+        onChange={setStat}
+        options={[
+          { value: 'kills', label: t('Kills in matches') },
+          { value: 'deaths', label: t('Deaths in matches') },
+          { value: 'streetKills', label: t('Street kills') },
+          { value: 'streetDeaths', label: t('Street deaths') },
+        ]}
+      />
+      <NumberBox
+        label={t('How many to add')}
+        hint={t('Use a number below zero to take away.')}
+        min={-1_000_000}
+        max={1_000_000}
+        value={amount}
+        onChange={setAmount}
+      />
+      <p className="soft num">{t('From {before} to {after}.', { before: p.stats[stat], after: Math.max(0, p.stats[stat] + amount) })}</p>
+      <TextBox label={t('Reason')} hint={t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
+    </Ask>
+  );
+}
+
+export function ChangeNumber({ profile: p, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+  const { act } = useStaff();
+  const [number, setNumber] = useState(p.number);
+  const [reason, setReason] = useState('');
+  return (
+    <Ask
+      title={t('Change the ID of {name}', { name: p.name })}
+      button={t('Change ID')}
+      ready={number !== p.number && reason.trim().length >= 2}
+      onSend={() => act('changeNumber', { playerId: p.id, number, reason }, t('ID changed'))}
+      onClose={onClose}
+    >
+      <NumberBox
+        label={t('New ID')}
+        hint={t('Nobody else can ever get the ID they have now, and searching for it still finds them.')}
+        min={1}
+        max={999_999_999}
+        value={number}
+        onChange={setNumber}
+      />
+      <TextBox label={t('Reason')} hint={t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
     </Ask>
   );
 }

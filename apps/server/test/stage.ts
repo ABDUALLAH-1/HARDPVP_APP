@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer as createHttp, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { ACCESS_PRESETS, type AccessPreset } from '@hardpvp/shared';
 import type { FastifyInstance } from 'fastify';
 import { expect } from 'vitest';
 import { Backend } from '../src/backend.ts';
@@ -45,6 +46,8 @@ export class Stage {
       ERLC_COMMAND_INTERVAL_MS: '120',
       DEV_LOGIN: 'true',
       BOT_KEY: 'bot-key',
+      // What the test sign-in calls the player with Roblox account 1.
+      OWNER_DISCORD_IDS: 'dev-1',
       ...this.#options.config,
     });
     this.world.join('1', 'HardOwner');
@@ -76,6 +79,17 @@ export class Stage {
     return p;
   };
   readonly inServer = (p: TestPlayer): Promise<void> => p.until(() => this.backend.presence(p.id) !== 'app');
+
+  /** Gives Discord accounts a role with one of the presets, as if RockHard Bot had just said so. */
+  readonly giveAccess = async (staff: Record<string, AccessPreset>): Promise<void> => {
+    const roles = Object.keys(ACCESS_PRESETS) as AccessPreset[];
+    const id = (preset: AccessPreset) => `1000${roles.indexOf(preset)}`;
+    this.backend.access.hear({
+      roles: roles.map((preset) => ({ id: id(preset), name: preset, color: '#ffffff' })),
+      members: Object.fromEntries(Object.entries(staff).map(([discordId, preset]) => [discordId, [id(preset)]])),
+    });
+    await this.backend.access.save(Object.fromEntries(roles.map((preset) => [id(preset), [...ACCESS_PRESETS[preset]]])));
+  };
 
   /** Quick rules and three Arenas, set by the owner of the server. */
   readonly prepare = async (): Promise<TestPlayer> => {

@@ -27,7 +27,7 @@ export function Clans() {
                 {facts(count(clan.members, '{n} member', '{n} members'), count(clan.points, '{n} point', '{n} points'), count(clan.wins, '{n} win', '{n} wins'))}
               </span>
             </span>
-            {can('admin') && (
+            {can('deleteClan') && (
               <Quiet danger onClick={() => setRemoving(clan)}>
                 {t('Delete')}
               </Quiet>

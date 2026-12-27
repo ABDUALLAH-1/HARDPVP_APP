@@ -8,9 +8,9 @@ import {
   badgesOf,
   missionsOf,
   rankOf,
-  roleAtLeast,
   weekEnds,
   weekOf,
+  type Access,
   type Board,
   type Ladder,
   type LadderStats,
@@ -59,6 +59,8 @@ export class People {
   revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
+  /** Set by the backend, which knows the Discord roles. */
+  accessOf: (discordId: string) => Access = () => [];
   /** Set by the backend, which knows the Clans. */
   clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
 
@@ -132,6 +134,14 @@ export class People {
     if (this.#ownerDiscordIds.has(doc.discord.id)) return 'owner';
     return doc.roblox ? this.roleOfRoblox(doc.roblox.id) : 'player';
   }
+  /** Whether their Discord roles, or being an owner, let them do this on the staff pages. */
+  can(doc: PlayerDoc, right: Access[number]): boolean {
+    return this.accessOf(doc.discord.id).includes(right);
+  }
+  /** Staff in the Game Server or on the staff pages. */
+  isStaff(doc: PlayerDoc): boolean {
+    return this.role(doc) !== 'player' || this.accessOf(doc.discord.id).length > 0;
+  }
   /** Staff roles come from the Game Server itself. */
   roleOfRoblox(robloxId: string): Role {
     const { staff } = this;
@@ -174,6 +184,7 @@ export class People {
       id: doc._id,
       number: doc.number,
       role: this.role(doc),
+      access: this.accessOf(doc.discord.id),
       discord: { username: doc.discord.username, name: doc.discord.name, avatarUrl: doc.discord.avatarUrl },
       roblox: roblox
         ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName }
@@ -190,9 +201,9 @@ export class People {
     return doc.ban !== null && (doc.ban.until === null || doc.ban.until > this.#now());
   }
 
-  /** Discord accounts are private: the player and those who can punish see them. */
+  /** Discord accounts are private: the player and staff with this right see them. */
   seesDiscord(viewer: PlayerDoc): boolean {
-    return roleAtLeast(this.role(viewer), 'moderator');
+    return this.can(viewer, 'discord');
   }
 
   async profile(doc: PlayerDoc, viewer: PlayerDoc, presence: PresenceState): Promise<PlayerProfile> {
@@ -376,18 +387,18 @@ export class People {
     const starts = { $regex: `^${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, $options: 'i' };
     const matches: Filter<PlayerDoc>[] = [{ 'roblox.username': starts }, { 'roblox.displayName': starts }, { 'discord.name': starts }];
     const number = /^\d{1,9}$/.test(query) ? Number(query) : null;
-    if (number !== null) matches.push({ number });
+    if (number !== null) matches.push({ number }, { oldNumbers: number });
     if (this.seesDiscord(viewer)) matches.push({ 'discord.username': starts }, { 'discord.id': query });
     const docs = await this.#store.players
       .find({ roblox: { $ne: null }, $or: matches } as Filter<PlayerDoc>)
       .limit(20)
       .toArray();
-    if (number !== null && !docs.some((doc) => doc.number === number)) {
-      const exact = await this.#store.players.findOne({ number, roblox: { $ne: null } });
-      if (exact) docs.push(exact);
+    if (number !== null && !docs.some((doc) => holds(doc, number))) {
+      const exact = await this.#store.byNumber(number);
+      if (exact?.roblox) docs.push(exact);
     }
     // Whoever types an ID wants that player, not someone whose name starts with the same digits.
-    return docs.sort((a, b) => Number(b.number === number) - Number(a.number === number)).map((doc) => this.card(doc));
+    return docs.sort((a, b) => Number(holds(b, number)) - Number(holds(a, number))).map((doc) => this.card(doc));
   }
 
   async history(playerId: string, before: number | null): Promise<MatchSummary[]> {
@@ -420,3 +431,5 @@ export class People {
     });
   }
 }
+
+const holds = (doc: PlayerDoc, number: number | null): boolean => number !== null && (doc.number === number || !!doc.oldNumbers?.includes(number));

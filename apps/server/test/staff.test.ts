@@ -1,4 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { ACCESS_PRESETS } from '@hardpvp/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TestPlayer } from './player.ts';
 import { Stage } from './stage.ts';
@@ -20,6 +21,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     world.helpers = { '3': 'Helpy' };
     await stage.open();
     owner = await stage.prepare();
+    await stage.giveAccess({ 'dev-2': 'moderator', 'dev-3': 'helper' });
     [mod, helper, a, b] = await Promise.all([
       stage.player('Moddy', '2'), stage.player('Helpy', '3'), stage.player('Alpha', '101'), stage.player('Bravo', '102'),
     ]) as [TestPlayer, TestPlayer, TestPlayer, TestPlayer];
@@ -90,7 +92,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     expect(file.matches).toHaveLength(1);
   });
 
-  it('keeps notes, which only their writer or an admin deletes', async () => {
+  it('keeps notes, which only their writer or staff with the right to delete them', async () => {
     await mod.do('addNote', { playerId: a.id, text: 'Second account of someone' });
     await expect(a.do('addNote', { playerId: b.id, text: 'Hello' })).rejects.toMatchObject({ status: 403 });
     const { notes, log } = await see(helper, `file?playerId=${a.id}`);
@@ -191,6 +193,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await expect.poll(async () => (await c.get('/v1/me')).me.roblox?.id).toBe('300');
   });
 
+  it('corrects kills and deaths, never below zero, and gives out IDs', async () => {
+    const correct = (p: TestPlayer, input: object) => p.do('adjustStats', { playerId: b.id, stat: 'streetKills', reason: 'Lost in a crash', ...input });
+    await expect(correct(mod, { amount: 5 })).rejects.toMatchObject({ status: 403 });
+    await expect(correct(owner, { amount: 5, reason: '' })).rejects.toMatchObject({ status: 400 });
+    const stats = async () => (await b.get(`/v1/players/${b.id}`)).profile.stats;
+    const before = (await stats()).streetKills;
+    await correct(owner, { amount: 5 });
+    expect((await stats()).streetKills).toBe(before + 5);
+    await correct(owner, { amount: -1_000 });
+    expect((await stats()).streetKills).toBe(0);
+    expect((await see(owner, 'audit')).rows[0]).toMatchObject({ action: 'adjustStats', detail: expect.stringContaining('Lost in a crash') });
+
+    const old = b.last('me')!.me.number;
+    const change = (p: TestPlayer, number: number) => owner.do('changeNumber', { playerId: p.id, number, reason: 'Asked for it' });
+    await expect(change(b, a.last('me')!.me.number)).rejects.toMatchObject({ code: 'number_taken' });
+    await change(b, 777);
+    await b.until(() => b.last('me')!.me.number === 777);
+    await expect(change(a, old)).rejects.toMatchObject({ code: 'number_taken' });
+    for (const number of [777, old]) expect((await see(owner, `players?q=${number}`)).players[0]).toMatchObject({ id: b.id, number: 777 });
+    // Going back to an ID of their own is fine, and the counter steps over every ID given out by hand.
+    await change(b, old);
+    await stage.backend.store.state.updateOne({ _id: 'playerNumber' }, { $set: { value: 776 } });
+    expect(await stage.backend.store.nextNumber()).toBe(778);
+  });
+
+  it('keeps staff safe from staff, and hands out access only through owners', async () => {
+    await stage.giveAccess({ 'dev-2': 'admin', 'dev-3': 'helper' });
+    for (const target of [helper, mod, owner]) {
+      await expect(mod.do('ban', { playerId: target.id, hours: 1, reason: 'No' })).rejects.toMatchObject({ code: 'staff_target' });
+    }
+    await expect(see(mod, 'access')).rejects.toMatchObject({ status: 403 });
+    await expect(mod.do('saveAccess', { rules: {} })).rejects.toMatchObject({ status: 403 });
+    const page = await see(owner, 'access');
+    expect(page).toMatchObject({ connected: true, members: { '10002': 1, '10000': 1 } });
+    // A right brings its page along, and somebody without the live page sees nobody's match or commands.
+    await owner.do('saveAccess', { rules: { '10002': ['closeReport'] } });
+    await mod.until(() => mod.last('me')!.me.access.join() === 'reports,closeReport');
+    expect(await see(mod, 'overview')).toMatchObject({ commands: { recent: [] }, calls: [], alerts: [] });
+    await expect(see(helper, 'overview')).rejects.toMatchObject({ status: 403 });
+    await stage.giveAccess({ 'dev-2': 'moderator', 'dev-3': 'helper' });
+  });
+
   it('lets RockHard Bot act for whoever is signed in to the dashboard', async () => {
     const ask = async (body: unknown, key = 'bot-key') => {
       const response = await fetch(`${stage.base}/bot/staff`, {
@@ -200,18 +244,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
       });
       return { status: response.status, body: (await response.json()) as any };
     };
-    expect((await ask({ discordId: '12345', ask: 'role' }, owner.token)).status).toBe(401);
-    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'player', robloxId: null });
+    expect((await ask({ discordId: '12345', ask: 'access' }, owner.token)).status).toBe(401);
+    expect((await ask({ discordId: '12345', ask: 'access' })).body).toEqual({ access: [], robloxId: null });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'overview' })).body.code).toBe('no_account');
     await stage.backend.people.update(mod.id, { $set: { 'discord.id': '12345' } });
-    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'moderator', robloxId: '2' });
+    expect((await ask({ discordId: '12345', ask: 'see', name: 'overview' })).status).toBe(403);
+    await stage.giveAccess({ '12345': 'moderator' });
+    expect((await ask({ discordId: '12345', ask: 'access' })).body).toEqual({ access: ACCESS_PRESETS.moderator, robloxId: '2' });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'overview', input: {} })).body.result.status).toBeDefined();
     expect((await ask({ discordId: '12345', ask: 'see', name: 'audit' })).status).toBe(403);
     expect((await ask({ discordId: '12345', ask: 'do', name: 'settings', input: { roundsToWin: 5 } })).status).toBe(403);
     expect((await ask({ discordId: '12345', ask: 'do', name: 'addNote', input: { playerId: a.id, text: 'From the browser' } })).status).toBe(200);
     expect((await see(owner, 'audit')).rows[0]).toMatchObject({ actor: 'Moddy', action: 'addNote', detail: 'Alpha' });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'constructor' })).status).toBe(404);
-    expect((await ask({ discordId: '12345', ask: 'see', name: 'audit', language: 'ar' })).body.message).toBe('رتبتك في الطاقم لا تسمح بذلك.');
+    expect((await ask({ discordId: '12345', ask: 'see', name: 'audit', language: 'ar' })).body.message).toBe('صلاحياتك في الطاقم لا تسمح بذلك.');
   });
 
   it('speaks Arabic to an app that is in Arabic', async () => {
@@ -219,7 +265,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     c.language = 'ar';
     await c.signIn();
     await c.open();
-    await expect(c.get('/v1/admin/see/audit')).rejects.toThrow('رتبتك في الطاقم لا تسمح بذلك.');
+    await expect(c.get('/v1/admin/see/audit')).rejects.toThrow('صلاحياتك في الطاقم لا تسمح بذلك.');
     expect(await c.ask({ t: 'match.rematch' })).toMatchObject({ ok: false, message: expect.stringMatching(/[\u0600-\u06ff]/) });
     await mod.do('warn', { playerId: c.id, reason: 'Spam' });
     await told(c, 'وصلك تحذير');

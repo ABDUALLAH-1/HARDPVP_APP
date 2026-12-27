@@ -76,19 +76,20 @@ function appState(p: AdminPlayerRow): string {
 /** What staff can do to someone who is in the Game Server right now. */
 export function InServer({ player: p, onKick, onLink }: { player: AdminPlayerRow; onKick: () => void; onLink?: () => void }) {
   const { data, can, act, host } = useStaff();
-  if (!can('moderator')) return null;
   const { robloxId } = p;
-  const goTo = data.players.some((other) => other.robloxId === host.robloxId) && host.robloxId !== robloxId;
+  const goTo = can('teleport') && data.players.some((other) => other.robloxId === host.robloxId) && host.robloxId !== robloxId;
   const move = (who: string | null, to: unknown) => void act('teleport', { robloxId: who, to }, t('Teleport is waiting in line'));
   return (
     <span className="deeds-row">
-      {onLink && can('admin') && !p.playerId && <Quiet onClick={onLink}>{t('Link')}</Quiet>}
-      <Quiet onClick={() => void act('heal', { robloxId }, t('Heal is waiting in line'))}>{t('Heal')}</Quiet>
-      {data.settings.hub && !p.inMatch && <Quiet onClick={() => move(robloxId, { kind: 'hub' })}>{t('To the hub')}</Quiet>}
+      {onLink && can('linkRoblox') && !p.playerId && <Quiet onClick={onLink}>{t('Link')}</Quiet>}
+      {can('heal') && <Quiet onClick={() => void act('heal', { robloxId }, t('Heal is waiting in line'))}>{t('Heal')}</Quiet>}
+      {can('teleport') && data.settings.hub && !p.inMatch && <Quiet onClick={() => move(robloxId, { kind: 'hub' })}>{t('To the hub')}</Quiet>}
       {goTo && <Quiet onClick={() => move(host.robloxId, { kind: 'player', robloxId })}>{t('Go to them')}</Quiet>}
-      <Quiet danger onClick={onKick}>
-        {t('Kick')}
-      </Quiet>
+      {can('kick') && (
+        <Quiet danger onClick={onKick}>
+          {t('Kick')}
+        </Quiet>
+      )}
     </span>
   );
 }

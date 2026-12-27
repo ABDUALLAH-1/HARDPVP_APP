@@ -1,4 +1,3 @@
-import { roleAtLeast } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { CalendarDays, ChartNoAxesColumn, Settings as Cog, ShieldHalf, Swords, Tent, User, Users } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -88,7 +87,7 @@ function Menu() {
     ['settings', t('Settings'), Cog],
   ];
   const shape = SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet';
-  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', t('Staff'), ShieldHalf]);
+  if (me && me.access.length > 0) pages.push(['staff', t('Staff'), ShieldHalf]);
   return (
     <div className="shade">
       <main data-panel={shape === 'open' ? undefined : ''} className={shape}>

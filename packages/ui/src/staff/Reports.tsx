@@ -18,9 +18,9 @@ export function Reports() {
   const [tab, setTab] = useState<'reports' | 'appeals' | 'closed' | 'closedAppeals'>('reports');
   const options: (readonly [typeof tab, string, number?])[] = [
     ['reports', t('Reports'), data.open.reports],
-    ...(can('moderator') ? ([['appeals', t('Appeals'), data.open.appeals]] as const) : []),
+    ...(can('appeals') ? ([['appeals', t('Appeals'), data.open.appeals]] as const) : []),
     ['closed', t('Closed reports')],
-    ...(can('moderator') ? ([['closedAppeals', t('Closed appeals')]] as const) : []),
+    ...(can('appeals') ? ([['closedAppeals', t('Closed appeals')]] as const) : []),
   ];
   return (
     <div className="stack">
@@ -68,7 +68,7 @@ export function ReportRow({ report: r, reload, onOpen }: { report: Report; reloa
           </p>
         )}
       </div>
-      {!r.closed && can('moderator') && (
+      {!r.closed && can('closeReport') && (
         <span className="deeds-row">
           <Quiet onClick={() => setClosing('acted')}>{t('I acted on it')}</Quiet>
           <Quiet onClick={() => setClosing('nothing')}>{t('Nothing to do')}</Quiet>
@@ -141,7 +141,7 @@ export function AppealRow({ appeal: a, reload, onOpen }: { appeal: Appeal; reloa
           </p>
         )}
       </div>
-      {!a.closed && can('admin') && (
+      {!a.closed && can('closeAppeal') && (
         <span className="deeds-row">
           <Quiet onClick={() => setClosing('accept')}>{t('Accept and lift the ban')}</Quiet>
           <Quiet danger onClick={() => setClosing('refuse')}>

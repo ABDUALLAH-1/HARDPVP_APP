@@ -8,6 +8,10 @@ const USER = '222222222222222222';
 const TRAP = '333333333333333333';
 
 const state = vi.hoisted(() => ({ cfg: {} as any, posted: [] as any[], canPost: true, canBan: true }));
+vi.mock('../services/game.js', async (orig) => ({
+  ...(await orig<object>()),
+  gameStanding: async () => ({ access: ['owner'], robloxId: null }),
+}));
 vi.mock('../db/models/System.js', async (orig) => ({
   ...(await orig<object>()),
   UserSessionModel: {

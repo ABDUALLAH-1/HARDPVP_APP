@@ -159,7 +159,9 @@ export const ar: Readonly<Record<string, string>> = {
   // Staff tools
   'Only for RockHard Bot.': 'هذا الطلب خاص بـ RockHard Bot.',
   'Only for ER:LC.': 'هذا الطلب خاص بـ ER:LC.',
-  'Your staff role does not allow that.': 'رتبتك في الطاقم لا تسمح بذلك.',
+  'Your Staff Access does not allow that.': 'صلاحياتك في الطاقم لا تسمح بذلك.',
+  'Only owners can do that to staff.': 'لا يمكن لغير المالكين فعل ذلك مع أفراد الطاقم.',
+  'ID {id} belongs to somebody already.': 'الرقم {id} يخص شخصًا آخر بالفعل.',
   'There is no such page.': 'هذه الصفحة غير موجودة.',
   'There is no such action.': 'هذا الإجراء غير موجود.',
   'The round is not being played right now.': 'الجولة لا تُلعب الآن.',
@@ -174,7 +176,7 @@ export const ar: Readonly<Record<string, string>> = {
   'That map has no start position yet.': 'لا يوجد موقع بداية لهذه الخريطة بعد.',
   'That warning is not there any more.': 'هذا التحذير لم يعد موجودًا.',
   'That note is not there any more.': 'هذه الملاحظة لم تعد موجودة.',
-  'Only an admin can delete a note somebody else wrote.': 'لا يحذف ملاحظة كتبها غيره إلا Admin.',
+  'You can only delete notes you wrote yourself.': 'يمكنك حذف الملاحظات التي كتبتها أنت فقط.',
   'Someone already closed that report.': 'أُغلق هذا البلاغ بالفعل.',
   'Someone already answered that appeal.': 'رُد على هذا الاستئناف بالفعل.',
 

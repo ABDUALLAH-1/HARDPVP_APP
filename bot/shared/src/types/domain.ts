@@ -152,10 +152,6 @@ export interface RanksConfig {
   channelId?: string;
 }
 
-/** Staff roles in the ER:LC server, as the backend of the app names them. */
-export const GAME_ROLES = ['player', 'helper', 'moderator', 'admin', 'owner'] as const;
-export type GameRole = (typeof GAME_ROLES)[number];
-
 /** The link between RockHard Bot and the app, as the dashboard shows it. */
 export interface GameStatus {
   /** The app has answered since the bot started. */

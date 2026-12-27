@@ -122,7 +122,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(code).toBe(4000);
   });
 
-  it('takes staff roles from the game server and guards staff actions', async () => {
+  it('shows staff roles from the game server and guards staff actions', async () => {
     const owner = await player('HardOwner', '1');
     const guest = await player('Guesty', '50');
     await owner.until(() => owner.last('hello')!.me.role === 'owner' || owner.last('me')?.me.role === 'owner');

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
 import type { Rank } from './ranks.ts';
+import type { Access } from './access.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
@@ -18,7 +19,7 @@ export type PresenceState = 'offline' | 'app' | 'ingame' | 'queue' | 'match';
 /** The little that everyone may see about a player next to their name. */
 export interface PlayerCard {
   id: string;
-  /** The ID: permanent, shown as #42. */
+  /** The ID, shown as #42. */
   number: number;
   /** Roblox username. */
   name: string;
@@ -56,7 +57,7 @@ export interface PlayerProfile extends PlayerCard {
   bannedUntil: number | null;
   badges: BadgeId[];
   clanId: string | null;
-  /** Only for the player and for moderators and up. The username is empty until Discord has told us. */
+  /** Only for the player and for staff who may see it. The username is empty until Discord has told us. */
   discord: { id: string; username: string } | null;
 }
 
@@ -77,6 +78,8 @@ export interface Me {
   id: string;
   number: number;
   role: Role;
+  /** What they may do on the staff pages. */
+  access: Access;
   discord: { username: string; name: string; avatarUrl: string };
   roblox: { id: string; username: string; displayName: string } | null;
   bio: string;

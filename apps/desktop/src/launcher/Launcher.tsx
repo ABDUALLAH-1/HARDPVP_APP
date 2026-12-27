@@ -1,5 +1,4 @@
 import { Mark, Wordmark } from '@hardpvp/brand/logo';
-import { roleAtLeast } from '@hardpvp/shared';
 import {
   Action,
   Avatar,
@@ -54,7 +53,7 @@ export function Launcher() {
     ['events', t('Events')],
     ['settings', t('Settings')],
   ];
-  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', t('Staff')]);
+  if (me && me.access.length > 0) pages.push(['staff', t('Staff')]);
   const shown = ready || (page === 'staff' && me) ? page : 'home';
 
   return (

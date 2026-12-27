@@ -112,18 +112,18 @@ export function Live() {
             ))}
           </div>
         </section>
-        {can('admin') && (
+        {(can('announce') || can('command')) && (
           <section className="stack">
             <h2>{t('Send')}</h2>
-            <Sender label={t('Message to everyone with the app')} button={t('Send')} onSend={(text) => act('announce', { text, inGame: false }, t('Sent'))} />
-            <Sender label={t('Message in the game')} button={t('Send')} onSend={(text) => act('announce', { text, inGame: true }, t('Waiting in line'))} />
-            <Sender
+            {can('announce') && <Sender label={t('Message to everyone with the app')} button={t('Send')} onSend={(text) => act('announce', { text, inGame: false }, t('Sent'))} />}
+            {can('announce') && <Sender label={t('Message in the game')} button={t('Send')} onSend={(text) => act('announce', { text, inGame: true }, t('Waiting in line'))} />}
+            {can('command') && <Sender
               label={t('ER:LC command')}
               dir="ltr"
               placeholder=":h Welcome to HARDPVP"
               button={t('Run')}
               onSend={(command) => act('command', { command }, t('Waiting in line'))}
-            />
+            />}
           </section>
         )}
       </div>
@@ -148,7 +148,7 @@ function Calls() {
               </span>
             </span>
             <span className="faint">{ago(at)}</span>
-            {can('moderator') && here(host.robloxId) && here(caller.robloxId) && host.robloxId !== caller.robloxId && (
+            {can('teleport') && here(host.robloxId) && here(caller.robloxId) && host.robloxId !== caller.robloxId && (
               <Quiet
                 onClick={() =>
                   void act('teleport', { robloxId: host.robloxId, to: { kind: 'player', robloxId: caller.robloxId } }, t('Teleport is waiting in line'))
@@ -190,18 +190,20 @@ function MatchRow({ match: m }: { match: MatchView }) {
           {facts(modeText(m), m.arena?.name, t('round {n}', { n: m.round }), t(PHASE[m.phase]))}
         </span>
       </span>
-      {can('moderator') && (
+      {(can('replayRound') || can('awardRound') || can('voidMatch')) && (
         <span className="deeds-row">
-          {m.phase === 'live' && <Quiet onClick={() => void act('replayRound', { matchId }, t('Round restarted'))}>{t('Replay round')}</Quiet>}
-          {m.phase === 'live' && can('admin') && (
+          {m.phase === 'live' && can('replayRound') && <Quiet onClick={() => void act('replayRound', { matchId }, t('Round restarted'))}>{t('Replay round')}</Quiet>}
+          {m.phase === 'live' && can('awardRound') && (
             <>
               <Quiet onClick={point(0)}>{t('Point for {names}', { names: names(0) })}</Quiet>
               <Quiet onClick={point(1)}>{t('Point for {names}', { names: names(1) })}</Quiet>
             </>
           )}
-          <Quiet danger onClick={() => void act('voidMatch', { matchId }, t('Match cancelled'))}>
-            {t('Cancel match')}
-          </Quiet>
+          {can('voidMatch') && (
+            <Quiet danger onClick={() => void act('voidMatch', { matchId }, t('Match cancelled'))}>
+              {t('Cancel match')}
+            </Quiet>
+          )}
         </span>
       )}
     </div>

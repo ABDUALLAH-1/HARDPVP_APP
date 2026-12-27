@@ -5,6 +5,7 @@ import {
   barsAt,
   defaultSettings,
   settingsSchema,
+  type AccessRules,
   type Arena,
   type Appeal,
   type AuditRow,
@@ -48,6 +49,8 @@ export interface RobloxIdentity {
 export interface PlayerDoc {
   _id: string;
   number: number;
+  /** IDs they had before. Nobody else ever gets one of these, and searching for one still finds them. */
+  oldNumbers?: number[];
   createdAt: number;
   lastSeenAt: number;
   /** `username` is the unique handle, `name` is what the player shows to others. */
@@ -255,6 +258,7 @@ export class Store {
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
+        { key: { oldNumbers: 1 }, sparse: true },
         { key: { 'discord.id': 1 }, unique: true },
         {
           key: { 'roblox.id': 1 },
@@ -316,12 +320,20 @@ export class Store {
   }
 
   async nextNumber(): Promise<number> {
-    const doc = await this.state.findOneAndUpdate(
-      { _id: 'playerNumber' },
-      { $inc: { value: 1 } as never },
-      { upsert: true, returnDocument: 'after' },
-    );
-    return Number(doc!.value);
+    for (;;) {
+      const doc = await this.state.findOneAndUpdate(
+        { _id: 'playerNumber' },
+        { $inc: { value: 1 } as never },
+        { upsert: true, returnDocument: 'after' },
+      );
+      const number = Number(doc!.value);
+      // Staff can give an ID away by hand before the counter gets there.
+      if (!(await this.byNumber(number))) return number;
+    }
+  }
+  /** Whoever has this ID, or had it once. */
+  async byNumber(number: number): Promise<PlayerDoc | null> {
+    return this.players.findOne({ $or: [{ number }, { oldNumbers: number }] });
   }
 
   async loadSettings(): Promise<Settings> {
@@ -338,6 +350,12 @@ export class Store {
   }
   async saveChatSeen(): Promise<void> {
     await this.state.updateOne({ _id: 'chatSeen' }, { $set: { value: true } }, { upsert: true });
+  }
+  async loadAccess(): Promise<unknown> {
+    return (await this.state.findOne({ _id: 'access' }))?.value ?? {};
+  }
+  async saveAccess(value: AccessRules): Promise<void> {
+    await this.state.updateOne({ _id: 'access' }, { $set: { value } }, { upsert: true });
   }
   async loadStaff(): Promise<StaffDoc | null> {
     const doc = await this.state.findOne({ _id: 'staff' });
