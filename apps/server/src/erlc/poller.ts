@@ -60,7 +60,7 @@ export class Poller {
         // ER:LC shuts an empty server down and answers that it is offline. That is news, not a fault.
         if (failure.kind === 'empty' && this.latest) {
           const at = this.#options.now();
-          this.latest = { ...this.latest, requestedAt: at, receivedAt: at, players: [], kills: [], currentPlayers: 0, waiting: 0 };
+          this.latest = { ...this.latest, requestedAt: at, receivedAt: at, players: [], kills: [], joins: [], commands: [], calls: [], currentPlayers: 0, waiting: 0 };
           this.#options.onSnapshot(this.latest, []);
         }
         this.#options.onError?.(failure);

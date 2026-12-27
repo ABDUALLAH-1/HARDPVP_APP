@@ -77,6 +77,8 @@ export class Match {
   readonly id: string;
   readonly mode: Mode;
   readonly ranked: boolean;
+  /** Players arranged it themselves, so it counts for nothing but the memory. */
+  readonly friendly: boolean;
   readonly fighters: Fighter[];
   readonly options: Arena[];
   readonly startedAt: number;
@@ -95,6 +97,7 @@ export class Match {
   readonly #deps: MatchDeps;
   readonly #picks = new Map<string, string>();
   readonly #replayVotes = new Set<string>();
+  readonly #rematchVotes = new Set<string>();
   #teamPicks: [string | null, string | null] = [null, null];
   #jobs: CommandJob[] = [];
   #teleports: { job: CommandJob; fighters: Fighter[] }[] = [];
@@ -106,12 +109,13 @@ export class Match {
   #replaying = false;
 
   constructor(
-    input: { id: string; mode: Mode; ranked: boolean; fighters: FighterInput[]; arenas: Arena[] },
+    input: { id: string; mode: Mode; ranked: boolean; friendly?: boolean; fighters: FighterInput[]; arenas: Arena[] },
     deps: MatchDeps,
   ) {
     this.id = input.id;
     this.mode = input.mode;
     this.ranked = input.ranked;
+    this.friendly = input.friendly ?? false;
     this.options = input.arenas;
     this.#deps = deps;
     this.startedAt = deps.now();
@@ -219,7 +223,21 @@ export class Match {
   }
 
   close(playerId: string): void {
-    if (this.over) this.closedBy.add(playerId);
+    if (!this.over || this.closedBy.has(playerId)) return;
+    this.closedBy.add(playerId);
+    // The others see at once that there is nobody left to play again.
+    if (this.phase === 'finished') this.#changed();
+  }
+
+  get canRematch(): boolean {
+    return this.phase === 'finished' && !this.done && this.closedBy.size === 0 && this.fighters.every((f) => this.#present(f));
+  }
+  /** Returns true once everyone wants to play the same Teams again. */
+  voteRematch(playerId: string): boolean {
+    if (!this.canRematch || !this.fighter(playerId) || this.#rematchVotes.has(playerId)) return false;
+    this.#rematchVotes.add(playerId);
+    this.#changed();
+    return this.fighters.every((f) => this.#rematchVotes.has(f.playerId));
   }
 
   setConnected(playerId: string, connected: boolean): void {
@@ -692,6 +710,8 @@ export class Match {
       countdownSeconds: this.#deps.settings().countdownSeconds,
       replaying: this.#replaying,
       replayVotes: [...this.#replayVotes],
+      rematchVotes: this.canRematch ? [...this.#rematchVotes] : null,
+      friendly: this.friendly,
       result: this.result,
     };
   }

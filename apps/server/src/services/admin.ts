@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   LADDERS,
   LEVELS,
+  LOG_KINDS,
   PLACEMENT_MATCHES,
   arenaInputSchema,
   barsAt,
@@ -12,6 +13,7 @@ import {
   type AdminOverview,
   type AdminPlayerRow,
   type AuditRow,
+  type PlayerCard,
   type Position,
   type Role,
   type TeleportCheckResult,
@@ -27,6 +29,8 @@ import { runTeleportCheck } from './teleport-check.ts';
 
 const robloxId = z.string().regex(/^\d{1,20}$/);
 const reason = z.string().trim().min(2).max(120);
+const answer = z.string().trim().max(300).default('');
+const inBracket = { id: z.string(), round: z.number().int().min(0).max(5), index: z.number().int().min(0).max(15) };
 
 /** Everything staff can do, who may do it and what it needs. */
 export const adminActions = {
@@ -58,6 +62,18 @@ export const adminActions = {
   deleteArena: { role: 'admin', input: z.object({ id: z.string() }) },
   saveEvent: { role: 'admin', input: z.object({ id: z.string().nullable(), event: eventInputSchema }) },
   deleteEvent: { role: 'admin', input: z.object({ id: z.string() }) },
+  removeTeam: { role: 'moderator', input: z.object({ id: z.string(), teamId: z.string() }) },
+  startEvent: { role: 'admin', input: z.object({ id: z.string() }) },
+  /** Calls both Teams of one place in the bracket to their Match. */
+  playEventMatch: { role: 'moderator', input: z.object(inBracket) },
+  decideEventMatch: { role: 'admin', input: z.object({ ...inBracket, teamId: z.string() }) },
+  warn: { role: 'moderator', input: z.object({ playerId: z.string(), reason, points: z.number().int().min(1).max(5).default(1) }) },
+  removeWarning: { role: 'moderator', input: z.object({ id: z.string() }) },
+  addNote: { role: 'helper', input: z.object({ playerId: z.string(), text: z.string().trim().min(2).max(500) }) },
+  deleteNote: { role: 'helper', input: z.object({ id: z.string() }) },
+  closeReport: { role: 'moderator', input: z.object({ id: z.string(), outcome: z.enum(['acted', 'nothing']), answer }) },
+  closeAppeal: { role: 'admin', input: z.object({ id: z.string(), accepted: z.boolean(), answer }) },
+  deleteClan: { role: 'admin', input: z.object({ id: z.string() }) },
   teleportCheck: { role: 'admin', input: z.object({ robloxIds: z.array(robloxId).min(1).max(2) }) },
   /** For when a code cannot be delivered and staff know who the player is. */
   linkRoblox: { role: 'admin', input: z.object({ robloxId, number: z.number().int().positive() }) },
@@ -79,6 +95,29 @@ export const adminActions = {
 } as const satisfies Record<string, { role: Role; input: z.ZodType }>;
 
 export type AdminAction = keyof typeof adminActions;
+
+const isOpen = z.object({ open: z.stringbool().or(z.boolean()).default(true) });
+/** Everything staff can look at, who may and how it is narrowed down. The app sends the input in the address, so all of it can be text. */
+export const adminViews = {
+  overview: { role: 'helper', input: z.object({}) },
+  arenas: { role: 'helper', input: z.object({}) },
+  events: { role: 'helper', input: z.object({}) },
+  players: { role: 'helper', input: z.object({ q: z.string().max(40).default('') }) },
+  file: { role: 'helper', input: z.object({ playerId: z.string() }) },
+  reports: { role: 'helper', input: isOpen },
+  clans: { role: 'helper', input: z.object({}) },
+  appeals: { role: 'moderator', input: isOpen },
+  log: {
+    role: 'moderator',
+    input: z.object({ kind: z.enum(LOG_KINDS).optional(), robloxId: robloxId.optional(), before: z.coerce.number().optional() }),
+  },
+  audit: { role: 'admin', input: z.object({}) },
+  activity: { role: 'admin', input: z.object({}) },
+  capture: { role: 'admin', input: z.object({ robloxId }) },
+} as const satisfies Record<string, { role: Role; input: z.ZodType }>;
+export type AdminView = keyof typeof adminViews;
+type ViewInput<V extends AdminView> = z.output<(typeof adminViews)[V]['input']>;
+
 type Input<A extends AdminAction> = z.output<(typeof adminActions)[A]['input']>;
 
 export class Admin {
@@ -96,6 +135,33 @@ export class Admin {
     }
   }
 
+  async see(viewer: PlayerDoc, view: string, query: unknown): Promise<unknown> {
+    const definition = Object.hasOwn(adminViews, view) ? adminViews[view as AdminView] : null;
+    if (!definition) throw new UserError('not_found', 'There is no such page.', 404);
+    this.require(viewer, definition.role);
+    const read = this.#views[view as AdminView] as (input: unknown, viewer: PlayerDoc) => unknown;
+    return read(definition.input.parse(query ?? {}), viewer);
+  }
+
+  readonly #views: { [V in AdminView]: (input: ViewInput<V>, viewer: PlayerDoc) => unknown } = {
+    overview: () => this.#overview(),
+    arenas: () => ({ arenas: this.#b.arenas, lastCheck: this.#lastCheck }),
+    events: async () => ({ events: await this.#b.events.list(true) }),
+    players: async ({ q }, viewer): Promise<{ players: PlayerCard[] }> => ({ players: await this.#b.people.search(q, viewer) }),
+    file: async ({ playerId }, viewer) => this.#b.files.read(await this.#b.people.must(playerId), viewer),
+    reports: async ({ open }) => ({ reports: await this.#b.files.reports(open) }),
+    clans: async (_, viewer) => ({ clans: (await this.#b.clans.page(viewer._id)).clans }),
+    appeals: async ({ open }) => ({ appeals: await this.#b.files.appeals(open) }),
+    log: async (filter) => ({ rows: await this.#b.files.log(filter) }),
+    audit: async () => ({ rows: await this.#auditLog() }),
+    activity: async () => {
+      const { staff } = this.#b.people;
+      const ids = staff ? [staff.owner, ...staff.coOwners, ...staff.admins, ...staff.mods, ...staff.helpers] : [];
+      return { rows: await this.#b.files.activity(ids, this.#b.config.OWNER_DISCORD_IDS) };
+    },
+    capture: ({ robloxId: id }) => ({ position: this.#capture(id), label: this.#inGame(id).location?.label ?? '' }),
+  };
+
   async run(actor: PlayerDoc, action: string, body: unknown): Promise<unknown> {
     const definition = Object.hasOwn(adminActions, action) ? adminActions[action as AdminAction] : null;
     if (!definition) throw new UserError('not_found', 'There is no such action.', 404);
@@ -106,7 +172,8 @@ export class Admin {
     await this.#b.store.audit.insertOne({
       _id: randomUUID(),
       at: new Date(this.#b.now()),
-      actor: this.#b.people.card(actor).name,
+      actor: this.#name(actor),
+      actorId: actor._id,
       action,
       detail,
     });
@@ -155,22 +222,60 @@ export class Admin {
       return { detail: `${matchId}, team ${team + 1}` };
     },
     ban: async ({ playerId, hours, reason: why }, actor) => {
-      const target = await this.#b.people.must(playerId);
-      if (this.#b.people.role(target) !== 'player') this.require(actor, 'owner');
-      const until = hours === null ? null : this.#b.now() + hours * 3_600_000;
-      const doc = await this.#b.people.update(playerId, {
-        $set: { ban: { until, reason: why, by: this.#name(actor), at: this.#b.now() } },
-      });
-      if (doc.roblox) this.#b.gate.ban(doc.roblox.id);
-      this.#b.sendMe(playerId);
-      return { detail: `${this.#name(doc)}, ${hours === null ? 'for good' : `${hours} hours`}: ${why}` };
+      const target = await this.#punishable(playerId, actor);
+      await this.#ban(target, hours, why, actor);
+      return { detail: `${this.#name(target)}, ${hours === null ? 'for good' : `${hours} hours`}: ${why}` };
     },
-    unban: async ({ playerId }) => {
-      const doc = await this.#b.people.update(playerId, { $set: { ban: null } });
-      if (doc.roblox) this.#b.gate.unban(doc.roblox.id);
-      this.#b.sendMe(playerId);
+    unban: async ({ playerId }, actor) => ({ detail: await this.#unban(playerId, actor) }),
+    warn: async ({ playerId, reason: why, points }, actor) => {
+      const target = await this.#punishable(playerId, actor);
+      const { points: total, banHours } = await this.#b.files.warn(playerId, actor, why, points);
+      const limit = this.#b.settings.warningLimit;
+      this.#b.notify(playerId, { tone: 'bad', title: 'You got a warning', body: `${why} (${Math.min(total, limit)} of ${limit} points)` });
+      const until = target.ban?.until;
+      const longer = this.#b.people.isBanned(target) && (until === null || until! > this.#b.now() + (banHours ?? 0) * 3_600_000);
+      if (banHours !== null && !longer) await this.#ban(target, banHours, `Too many warnings. The last one: ${why}`.slice(0, 160), actor);
+      return {
+        detail: `${this.#name(target)}, ${points}: ${why}${banHours === null ? '' : `. Banned for ${banHours} hours`}`,
+        result: { points: total, banHours },
+      };
+    },
+    removeWarning: async ({ id }) => {
+      const { playerId, reason: why } = await this.#b.files.removeWarning(id);
+      return { detail: `${this.#name(await this.#b.people.must(playerId))}: ${why}` };
+    },
+    addNote: async ({ playerId, text }, actor) => {
+      const doc = await this.#b.people.must(playerId);
+      await this.#b.files.note(playerId, actor, text);
       return { detail: this.#name(doc) };
     },
+    deleteNote: async ({ id }, actor) => {
+      const isAdmin = roleAtLeast(this.#b.people.role(actor), 'admin');
+      const playerId = await this.#b.files.deleteNote(id, (writtenBy) => isAdmin || writtenBy === actor._id);
+      return { detail: this.#name(await this.#b.people.must(playerId)) };
+    },
+    closeReport: async ({ id, outcome, answer: text }, actor) => {
+      const report = await this.#b.files.closeReport(id, actor, outcome, text);
+      const about = report.about.map((a) => a.name).join(' and ');
+      if (report.from) {
+        const title = outcome === 'acted' ? `Staff acted on your report about ${about}` : `Staff looked at your report about ${about}`;
+        this.#b.notify(report.from.id, { tone: 'info', title, ...(text ? { body: text } : {}) });
+      }
+      return { detail: `${about}: ${outcome === 'acted' ? 'acted on' : 'nothing to do'}` };
+    },
+    closeAppeal: async ({ id, accepted, answer: text }, actor) => {
+      const { player, ban } = await this.#b.files.closeAppeal(id, actor, accepted, text);
+      const doc = await this.#b.people.must(player.id);
+      // They may have been banned again since they wrote it.
+      if (accepted && doc.ban?.at === ban.at) await this.#unban(player.id, actor);
+      this.#b.notify(player.id, {
+        tone: accepted ? 'good' : 'bad',
+        title: accepted ? 'Your appeal was accepted' : 'Your appeal was refused',
+        ...(text ? { body: text } : {}),
+      });
+      return { detail: `${player.name}: ${accepted ? 'accepted' : 'refused'}` };
+    },
+    deleteClan: async ({ id }) => ({ detail: await this.#b.clans.remove(id) }),
     announce: async ({ text, inGame }) => {
       for (const id of this.#b.sockets.players) this.#b.notify(id, { tone: 'info', title: text });
       if (inGame) {
@@ -188,12 +293,14 @@ export class Admin {
       return { detail: command };
     },
     settings: async (patch) => {
+      const before: Record<string, unknown> = this.#b.settings;
       const result = await this.#b.changeSettings(patch);
-      return { detail: Object.entries(patch).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', '), result };
+      const changed = Object.entries(patch).filter(([key, value]) => JSON.stringify(before[key]) !== JSON.stringify(value));
+      return { detail: changed.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', '), result };
     },
     setHub: async ({ robloxId: id }) => {
       const hub = this.#capture(id);
-      return { detail: JSON.stringify(hub), result: await this.#b.changeSettings({ hub }) };
+      return { detail: '', result: await this.#b.changeSettings({ hub }) };
     },
     saveArena: async ({ id, arena }) => {
       const _id = id ?? randomUUID();
@@ -208,14 +315,13 @@ export class Admin {
       return { detail: name };
     },
     saveEvent: async ({ id, event }) => {
-      const _id = id ?? randomUUID();
-      await this.#b.store.events.replaceOne({ _id }, event, { upsert: true });
-      return { detail: event.title, result: { id: _id } };
+      return { detail: event.title, result: { id: await this.#b.events.save(id, event) } };
     },
-    deleteEvent: async ({ id }) => {
-      await this.#b.store.events.deleteOne({ _id: id });
-      return { detail: id };
-    },
+    deleteEvent: async ({ id }) => ({ detail: await this.#b.events.remove(id) }),
+    removeTeam: async ({ id, teamId }) => ({ detail: await this.#b.events.removeTeam(id, teamId) }),
+    startEvent: async ({ id }) => ({ detail: await this.#b.events.start(id) }),
+    playEventMatch: async ({ id, round, index }) => ({ detail: await this.#b.events.play(id, round, index) }),
+    decideEventMatch: async ({ id, round, index, teamId }) => ({ detail: await this.#b.events.decide(id, round, index, teamId) }),
     teleportCheck: async ({ robloxIds }) => {
       if (this.#checking) throw new UserError('check_running', 'A check is already running.', 409);
       const poller = this.#b.poller;
@@ -277,17 +383,7 @@ export class Admin {
     },
   };
 
-  capture(actor: PlayerDoc, id: string): { position: Position; label: string } {
-    this.require(actor, 'admin');
-    return { position: this.#capture(robloxId.parse(id)), label: this.#inGame(id).location?.label ?? '' };
-  }
-
-  get lastCheck(): TeleportCheckResult | null {
-    return this.#lastCheck;
-  }
-
-  overview(actor: PlayerDoc): AdminOverview {
-    this.require(actor, 'helper');
+  #overview(): AdminOverview {
     const b = this.#b;
     const rate = b.poller?.latest ? b.pollRate() : null;
     const players: AdminPlayerRow[] = (b.poller?.latest?.players ?? []).map((p) => {
@@ -332,16 +428,38 @@ export class Admin {
       matches: [...b.director.matches.values()].filter((m) => !m.over).map((m) => m.view(0)),
       queues: b.director.queue.counts(),
       alerts: b.alerts,
+      calls: b.serverLog.calls,
+      open: { ...b.files.waiting },
       settings: b.settings,
     };
   }
 
-  async auditLog(actor: PlayerDoc): Promise<AuditRow[]> {
-    this.require(actor, 'admin');
+  async #auditLog(): Promise<AuditRow[]> {
     const rows = await this.#b.store.audit.find().sort({ at: -1 }).limit(100).toArray();
     return rows.map(({ _id, at, ...rest }) => ({ id: _id, at: at.getTime(), ...rest }));
   }
 
+  /** Punishing staff is for owners. */
+  async #punishable(playerId: string, actor: PlayerDoc): Promise<PlayerDoc> {
+    const target = await this.#b.people.must(playerId);
+    if (this.#b.people.role(target) !== 'player') this.require(actor, 'owner');
+    return target;
+  }
+  async #ban({ _id }: PlayerDoc, hours: number | null, why: string, actor: PlayerDoc): Promise<void> {
+    const at = this.#b.now();
+    const ban = { until: hours === null ? null : at + hours * 3_600_000, reason: why, by: this.#name(actor), at };
+    const doc = await this.#b.people.update(_id, { $set: { ban } });
+    await this.#b.files.banned(_id, ban);
+    if (doc.roblox) this.#b.gate.ban(doc.roblox.id);
+    this.#b.sendMe(_id);
+  }
+  async #unban(playerId: string, actor: PlayerDoc): Promise<string> {
+    const doc = await this.#b.people.update(playerId, { $set: { ban: null } });
+    await this.#b.files.unbanned(playerId, this.#name(actor));
+    if (doc.roblox) this.#b.gate.unban(doc.roblox.id);
+    this.#b.sendMe(playerId);
+    return this.#name(doc);
+  }
   async #link(number: number, roblox: RobloxAccount): Promise<Outcome> {
     const doc = await this.#b.store.players.findOne({ number });
     if (!doc) throw new UserError('no_player', `There is no HARDPVP player with ID ${number}.`, 404);

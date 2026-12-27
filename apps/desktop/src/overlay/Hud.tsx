@@ -1,10 +1,11 @@
+import { Avatar, clockText, playerNumber, t } from '@hardpvp/ui';
 import { Mark } from '@hardpvp/brand/logo';
 import { Mic, MicOff, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
-import { Avatar, clockText, playerNumber, useNow } from '../ui/bits.tsx';
 import { useVoice } from '../voice/voice.ts';
+import { useNow } from '../ui/clock.ts';
 
 /** What is always on screen in the Hub: the server, your number, voice and the key for the menu. */
 export function HubBar() {
@@ -13,7 +14,7 @@ export function HubBar() {
   if (!connected) {
     return (
       <div className="hud-top">
-        <div className="banner shear warn">Reconnecting to HARDPVP</div>
+        <div className="banner shear warn">{t('Reconnecting to HARDPVP')}</div>
       </div>
     );
   }
@@ -24,14 +25,16 @@ export function HubBar() {
           <Mark className="mark" />
           {server && (
             <span>
-              {server.players}
-              <span className="faint"> / {server.maxPlayers}</span>
+              <bdi>
+                {server.players}
+                <span className="faint"> / {server.maxPlayers}</span>
+              </bdi>
             </span>
           )}
           <span>{playerNumber(me!.number)}</span>
           {voice.kind !== 'off' && <MicrophoneState />}
           <span className="row soft" style={{ gap: '.4rem' }}>
-            <span className="key">{menuKey}</span> Menu
+            <span className="key">{menuKey}</span> {t('Menu')}
           </span>
         </div>
       )}
@@ -44,7 +47,7 @@ function SearchPlate({ since, holding, modes }: { since: number; holding: boolea
   const now = useNow(500);
   return (
     <div className="banner shear">
-      {holding ? 'Waiting for a free map' : `Searching ${modes}`}
+      {holding ? t('Waiting for a free map') : t('Searching {modes}', { modes })}
       <span className="score">{clockText(now - since)}</span>
     </div>
   );
@@ -53,9 +56,9 @@ function SearchPlate({ since, holding, modes }: { since: number; holding: boolea
 export function MicrophoneState() {
   const { status, talking } = useVoice();
   if (status === 'off') return null;
-  if (status === 'no-microphone') return <span className="alarm">No microphone</span>;
+  if (status === 'no-microphone') return <span className="alarm">{t('No microphone')}</span>;
   const Icon = talking ? Mic : MicOff;
-  return <Icon size="1.2rem" color={talking ? 'var(--ice)' : 'var(--faint)'} aria-label={talking ? 'Microphone open' : 'Microphone closed'} />;
+  return <Icon size="1.2rem" color={talking ? 'var(--ice)' : 'var(--faint)'} aria-label={talking ? t('Microphone open') : t('Microphone closed')} />;
 }
 
 const SHOWN_MS = 7_000;
@@ -78,7 +81,7 @@ export function Feed() {
         .map((k) => (
           <div key={k.id}>
             <span className={k.killer === mine ? 'brand-text' : ''}>{k.killer}</span>
-            <Swords size="1.05rem" color="var(--faint)" aria-label="killed" />
+            <Swords size="1.05rem" color="var(--faint)" aria-label={t('killed')} />
             <span className={k.victim === mine ? 'brand-text' : 'soft'}>{k.victim}</span>
           </div>
         ))}

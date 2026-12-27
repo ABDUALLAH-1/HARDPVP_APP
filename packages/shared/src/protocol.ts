@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
 import type { Rank } from './ranks.ts';
+import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, Settings } from './settings.ts';
+import type { ModCall } from './staff.ts';
 
 // ---------------------------------------------------------------- people
 
@@ -27,6 +29,8 @@ export interface PlayerCard {
   /** The whole Roblox avatar on a transparent background. Empty when Roblox has not answered yet. */
   bodyUrl: string;
   ranks: Record<Ladder, Rank>;
+  /** The tag of their Clan. */
+  clan: string | null;
 }
 
 export interface LadderStats {
@@ -50,6 +54,8 @@ export interface PlayerProfile extends PlayerCard {
   /** How the viewer relates to this player. */
   relation: 'self' | 'none' | 'friends' | 'sent' | 'received';
   bannedUntil: number | null;
+  badges: BadgeId[];
+  clanId: string | null;
   /** Only for the player and for moderators and up. The username is empty until Discord has told us. */
   discord: { id: string; username: string } | null;
 }
@@ -194,6 +200,10 @@ export interface MatchView {
   replaying: boolean;
   /** Players who asked to replay this round. */
   replayVotes: string[];
+  /** Players who want to play the same Teams again. null while there can be no Rematch. */
+  rematchVotes: string[] | null;
+  /** Players arranged it themselves, so it changes no rank and no statistics. */
+  friendly: boolean;
   result: MatchResultView | null;
 }
 
@@ -233,6 +243,8 @@ export interface Links {
   website: string;
   discord: string | null;
   dashboard: string | null;
+  /** ER:LC passes on what players type after a semicolon, such as `;link 1234`. True once it has. */
+  chat: boolean;
 }
 
 export type ServerMessage =
@@ -244,11 +256,18 @@ export type ServerMessage =
   | { t: 'party'; party: PartyView | null; invites: PartyInvite[] }
   | { t: 'friends'; friends: FriendsView }
   | { t: 'match'; match: MatchView | null }
+  | { t: 'challenges'; received: ChallengeView[]; sent: ChallengeView | null }
   | { t: 'feed'; item: KillFeedItem }
   | { t: 'voice'; plan: VoicePlan }
   | { t: 'notice'; notice: Notice }
   | { t: 'ok'; id: number }
   | { t: 'fail'; id: number; code: string; message: string };
+
+/** One Player asked another for an Unranked 1v1, without the Queue. */
+export interface ChallengeView {
+  player: PlayerCard;
+  expiresAt: number;
+}
 
 export interface PartyInvite {
   partyId: string;
@@ -258,7 +277,7 @@ export interface PartyInvite {
 
 const id = z.string().min(1).max(64);
 export const clientMessageSchema = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('auth'), token: z.string().min(20).max(200), surface: z.enum(['launcher', 'overlay']) }),
+  z.object({ t: z.literal('auth'), token: z.string().min(20).max(200), surface: z.enum(['launcher', 'overlay']), language: z.enum(['en', 'ar']).default('en') }),
   z.object({ t: z.literal('ping'), id: z.number() }),
   z.object({ t: z.literal('queue.join'), id: z.number(), modes: z.array(z.enum(MODES)).min(1).max(3), ranked: z.boolean() }),
   z.object({ t: z.literal('queue.leave'), id: z.number() }),
@@ -268,6 +287,11 @@ export const clientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('match.replay'), id: z.number() }),
   z.object({ t: z.literal('match.forfeit'), id: z.number() }),
   z.object({ t: z.literal('match.close'), id: z.number() }),
+  z.object({ t: z.literal('match.rematch'), id: z.number() }),
+  z.object({ t: z.literal('challenge.send'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('challenge.accept'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('challenge.decline'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('challenge.cancel'), id: z.number() }),
   z.object({ t: z.literal('party.invite'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('party.accept'), id: z.number(), partyId: id }),
   z.object({ t: z.literal('party.decline'), id: z.number(), partyId: id }),
@@ -304,6 +328,7 @@ export interface MatchSummary {
   id: string;
   mode: Mode;
   ranked: boolean;
+  friendly: boolean;
   arenaName: string;
   endedAt: number;
   durationMs: number;
@@ -316,6 +341,15 @@ export interface MatchSummary {
   bars: number | null;
   opponents: { id: string; name: string; avatarUrl: string }[];
   teammates: { id: string; name: string; avatarUrl: string }[];
+}
+
+/** What the numbers on a profile look like over time. */
+export interface PlayerTrends {
+  /** Bars after each of the last Ranked Matches, oldest first. */
+  bars: Record<Ladder, { at: number; bars: number }[]>;
+  arenas: { name: string; played: number; wins: number }[];
+  /** The viewer against this Player, in Matches where they were on different Teams. */
+  versus: { played: number; wins: number; losses: number; lastAt: number } | null;
 }
 
 // ---------------------------------------------------------------- admin
@@ -359,6 +393,9 @@ export interface AdminOverview {
   matches: MatchView[];
   queues: { mode: Mode; ranked: boolean; players: number }[];
   alerts: { id: string; at: number; text: string; matchId: string | null }[];
+  calls: ModCall[];
+  /** Waiting for staff. */
+  open: { reports: number; appeals: number };
   settings: Settings;
 }
 
@@ -366,6 +403,7 @@ export interface AuditRow {
   id: string;
   at: number;
   actor: string;
+  actorId?: string;
   action: string;
   detail: string;
 }

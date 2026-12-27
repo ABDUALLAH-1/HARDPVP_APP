@@ -14,9 +14,10 @@ Ranked 1v1, 2v2 and 3v3 fights in one ER:LC private server. A Windows app finds 
 | The backend and the website | `apps/server` | Accounts, Queues, Matches, Ranks, voice and staff tools. The only part that talks to ER:LC |
 | RockHard Bot and its dashboard | `bot` | The Discord bot and its website for staff |
 | The look | `packages/brand` | Logo, colors and typeface, used by all of the above |
-| The rules | `packages/shared` | Messages and rank maths, used by the app and the backend |
+| The staff panel | `packages/ui` | The staff pages, and the controls and texts the app and the dashboard share |
+| The rules | `packages/shared` | Messages and rank maths, used by the app, the backend and the dashboard |
 | The host | `deploy` | The one file that runs on the Awtad server, and its settings |
-| Tools | `tools` | A try-out setup for your computer, and the check on a real Windows desktop |
+| Tools | `tools` | A try-out setup for your computer, the check on a real Windows desktop, and the [scripts that drew](tools/brand-kit/README.md) the Discord and social pictures |
 
 Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one Discord application** (RockHard Bot), at `hardpvp.awtadlabs.com`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the parts are linked.
 
@@ -26,8 +27,8 @@ Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one 
 |---|---|
 | Set everything up, or update an older setup (Arabic) | [docs/SETUP.md](docs/SETUP.md) |
 | See how the parts are linked, and where a change belongs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Know the rules of Matches and Ranks | [docs/PLAN.md](docs/PLAN.md) |
-| Know what the Discord bot does and what comes next | [docs/BOT.md](docs/BOT.md) |
+| Know the rules, and what ER:LC forces on them | [docs/RULES.md](docs/RULES.md) |
+| Know what was agreed about the Discord bot, and what comes next | [docs/BOT.md](docs/BOT.md) |
 | Work on the bot | [bot/README.md](bot/README.md) |
 | Know what a word means | [CONTEXT.md](CONTEXT.md) |
 | Know why it is built this way | [docs/adr](docs/adr), and [bot/docs/adr](bot/docs/adr) for the bot alone |
@@ -85,8 +86,8 @@ Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` 
 
 | What changed | What to do | What happens |
 |---|---|---|
-| The app or the backend | Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch | GitHub publishes the installer and the backend. Installed apps offer the update, and the host takes the backend at its next restart |
-| `bot/` or `packages/brand/` | Merge to the default branch | GitHub publishes the bot. The host takes it at its next restart |
+| The app, the backend, the website, the bot or the dashboard | Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch | GitHub publishes the installer and the backend, and the bot when something of it changed. Installed apps offer the update, and the host takes the rest at its next restart |
+| Anything, without a new `version` | Merge to the default branch | Nothing is published. It waits for the next version |
 | `deploy/index.js` | Upload it to the host by hand and restart | It does not update itself |
 
 HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.

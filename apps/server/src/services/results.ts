@@ -2,6 +2,9 @@ import {
   START_BARS,
   barsAfter,
   ladderOf,
+  missionsOf,
+  newWeek,
+  weekOf,
   type MatchResultView,
   type TeamIndex,
 } from '@hardpvp/shared';
@@ -66,14 +69,17 @@ export class Results {
     return { winner, reason, mvpId: mostValuable(match, winner)?.playerId ?? null, moves };
   }
 
-  async save(match: Match, result: MatchResultView): Promise<void> {
-    if (!match.arena) return;
+  /** Returns what was stored, or null for a Match that never reached an Arena. */
+  async save(match: Match, result: MatchResultView): Promise<MatchDoc | null> {
+    if (!match.arena) return null;
     const ladder = ladderOf(match.mode);
     const { winner } = result;
+    const barsBefore = new Map(match.fighters.map((f) => [f.playerId, this.#people.cached(f.playerId)?.ladders[ladder].bars]));
     const doc: MatchDoc = {
       _id: match.id,
       mode: match.mode,
       ranked: match.ranked,
+      friendly: match.friendly,
       arenaId: match.arena.id,
       arenaName: match.arena.name,
       startedAt: match.startedAt,
@@ -81,27 +87,33 @@ export class Results {
       winner,
       reason: result.reason,
       score: [...match.score],
-      players: match.fighters.map((f) => ({
-        id: f.playerId,
-        name: f.card.name,
-        avatarUrl: f.card.avatarUrl,
-        team: f.team,
-        kills: f.kills,
-        deaths: f.deaths,
-        forfeited: f.forfeited,
-        bars: result.moves[f.playerId]?.bars ?? null,
-      })),
+      players: match.fighters.map((f) => {
+        const move = result.moves[f.playerId];
+        const before = barsBefore.get(f.playerId);
+        return {
+          id: f.playerId,
+          name: f.card.name,
+          avatarUrl: f.card.avatarUrl,
+          team: f.team,
+          kills: f.kills,
+          deaths: f.deaths,
+          forfeited: f.forfeited,
+          bars: move?.bars ?? null,
+          ...(move && before !== undefined ? { after: before + move.bars } : {}),
+        };
+      }),
       rounds: match.rounds,
     };
     // Written first: if the process stops here, a match without its stats is better than the reverse.
     await this.#store.matches.insertOne(doc);
-    if (winner === null) return;
+    if (winner === null || match.friendly) return doc;
     await Promise.all(
-      match.fighters.map((fighter) => {
+      match.fighters.map(async (fighter) => {
         const won = fighter.team === winner && !fighter.forfeited;
         const own = match.score[fighter.team];
         const theirs = match.score[fighter.team === 0 ? 1 : 0];
         const move = result.moves[fighter.playerId];
+        const week = this.#week(await this.#people.must(fighter.playerId), match, fighter, won);
         const streak = won ? { $add: ['$stats.streak', 1] } : 0;
         const add = (path: string, amount: number) => ({ [path]: { $add: [`$${path}`, amount] } });
         return this.#people.update(fighter.playerId, [
@@ -114,6 +126,7 @@ export class Results {
               ...add('stats.roundsWon', own),
               ...add('stats.roundsLost', theirs),
               'stats.streak': streak,
+              ...week,
               ...(move
                 ? {
                     ...add(`ladders.${ladder}.bars`, move.bars),
@@ -135,6 +148,29 @@ export class Results {
       }),
     );
     if (Object.keys(result.moves).length > 0) await this.#people.refreshBest();
+    return doc;
+  }
+
+  /** Counts the Match towards this week's missions. */
+  #week(doc: PlayerDoc, match: Match, fighter: Fighter, won: boolean): Partial<PlayerDoc> {
+    const week = weekOf(this.#now());
+    const current = doc.weekly?.week === week ? doc.weekly : { week, counts: newWeek(), finished: false };
+    const counts = { ...current.counts };
+    if (!fighter.forfeited) {
+      counts.matches += 1;
+      counts.kills += fighter.kills;
+      counts.rounds += match.score[fighter.team];
+      if (won) {
+        counts.wins += 1;
+        if (match.mode !== '1v1') counts.teamWins += 1;
+        if (match.ranked) counts.rankedWins += 1;
+      }
+    }
+    const finished = missionsOf(week).every((m) => counts[m.counts] >= m.goal);
+    return {
+      weekly: { week, counts, finished },
+      weeksDone: (doc.weeksDone ?? 0) + (finished && !current.finished ? 1 : 0),
+    };
   }
 
   async punishLeaver(playerId: string): Promise<void> {

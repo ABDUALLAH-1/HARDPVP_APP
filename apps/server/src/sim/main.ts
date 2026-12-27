@@ -3,7 +3,7 @@ import { SimWorld } from './world.ts';
 
 /**
  * Runs the stand-in ER:LC server on its own, for trying the backend and the app without Roblox.
- * Besides the real API it answers POST /sim with {"do":"join|leave|move|kill|fall|hurt", ...}.
+ * Besides the real API it answers POST /sim with {"do":"join|leave|move|kill|fall|hurt|type|call", ...}.
  */
 const port = Number(process.env.SIM_PORT ?? 20100);
 const world = new SimWorld({
@@ -27,6 +27,8 @@ createServer(async (request, response) => {
     if (order.do === 'kill') answer = world.kill(String(order.killer), String(order.victim));
     if (order.do === 'fall') world.fall(String(order.id));
     if (order.do === 'hurt') world.hurt(String(order.id), Number(order.amount));
+    if (order.do === 'type') world.type(String(order.id), String(order.command));
+    if (order.do === 'call') world.callMod(String(order.id));
     if (order.do === 'staff') Object.assign(world, order.staff);
     result = { status: 200, headers: {}, body: { answer, players: [...world.players.values()], commands: world.commands.slice(-50), messages: Object.fromEntries(world.messages) } };
   } else result = world.handle(request.method ?? 'GET', path, body);

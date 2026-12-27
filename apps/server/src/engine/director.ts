@@ -25,6 +25,19 @@ export interface DirectorDeps {
   onAlert: (text: string, match: Match | null) => void;
 }
 
+/** A Match somebody asked for, instead of one the Queue found. */
+export interface Arranged {
+  mode: Mode;
+  friendly: boolean;
+  /** Player ids. */
+  teams: [string[], string[]];
+  onStart?: (match: Match) => void;
+  /** It never started: there was no room, or these players did not accept. */
+  onDropped?: (declined: string[]) => void;
+}
+/** How long an arranged Match waits for a free Arena. */
+const ARRANGED_WAIT_MS = 90_000;
+
 /**
  * Two Matches always fit: rounds then start about 12 to 15 seconds apart. More only start while the command
  * line would still have room, because every extra one makes all of them wait longer between rounds.
@@ -43,6 +56,8 @@ export class Director {
   readonly matches = new Map<string, Match>();
   readonly #deps: DirectorDeps;
   readonly #entries = new Map<string, QueueEntry[]>();
+  readonly #arranged: { match: Arranged; until: number }[] = [];
+  readonly #arrangedBy = new Map<string, Arranged>();
   #lastContact: number;
 
   constructor(deps: DirectorDeps) {
@@ -66,6 +81,35 @@ export class Director {
 
   get liveMatches(): Match[] {
     return [...this.matches.values()].filter((m) => !m.over);
+  }
+
+  /** Starts as soon as there is an Arena for it, before anything from the Queue. */
+  arrange(match: Arranged): void {
+    this.#arranged.push({ match, until: this.#deps.now() + ARRANGED_WAIT_MS });
+  }
+  /** Whether a Match was arranged for this player and has not started yet. */
+  awaits(playerId: string): boolean {
+    return this.#arranged.some(({ match }) => match.teams.flat().includes(playerId));
+  }
+  #startArranged(now: number): void {
+    for (const waiting of [...this.#arranged]) {
+      const { match, until } = waiting;
+      const drop = () => this.#arranged.splice(this.#arranged.indexOf(waiting), 1);
+      if (now > until || match.teams.flat().some((id) => this.busyWith(id))) {
+        drop();
+        match.onDropped?.([]);
+      } else if (this.#canHost(match.mode)) {
+        drop();
+        const left = match.teams.flat().flatMap((id) => this.queue.leave(id)?.playerIds ?? []);
+        if (left.length > 0) this.#deps.onQueueChange(left);
+        const started = this.#create({ mode: match.mode, ranked: false }, match.teams, match.friendly);
+        if (!started) match.onDropped?.([]);
+        else {
+          this.#arrangedBy.set(started.id, match);
+          match.onStart?.(started);
+        }
+      }
+    }
   }
 
   #freeArenas(mode: Mode): Arena[] {
@@ -99,6 +143,7 @@ export class Director {
 
   tick(): void {
     const now = this.#deps.now();
+    this.#startArranged(now);
     if (this.#deps.settings().queueOpen) {
       const holding = new Map(this.queue.entries.map((e) => [e, e.holding]));
       for (let pairing = this.#next(now); pairing; pairing = this.#next(now)) this.#start(pairing);
@@ -114,6 +159,7 @@ export class Director {
       if (!match.done) continue;
       this.matches.delete(match.id);
       this.#entries.delete(match.id);
+      this.#arrangedBy.delete(match.id);
       this.#deps.onMatchGone(match);
     }
   }
@@ -123,26 +169,33 @@ export class Director {
   }
 
   #start(pairing: Pairing): void {
+    const teams = pairing.teams.map((entries) => entries.flatMap((e) => e.playerIds)) as [string[], string[]];
+    this.#deps.onQueueChange(teams.flat());
+    const match = this.#create(pairing, teams, false);
+    if (match) this.#entries.set(match.id, pairing.teams.flat());
+  }
+
+  #create({ mode, ranked }: Pick<Pairing, 'mode' | 'ranked'>, teams: [string[], string[]], friendly: boolean): Match | null {
     const { random, newId } = this.#deps;
     const fighters: FighterInput[] = [];
     for (const team of [0, 1] as const) {
-      for (const playerId of pairing.teams[team].flatMap((e) => e.playerIds)) {
+      for (const playerId of teams[team]) {
         const fighter = this.#deps.fighter(playerId, team);
         if (fighter) fighters.push(fighter);
       }
     }
-    const expected = pairing.teams.flat().flatMap((e) => e.playerIds);
-    this.#deps.onQueueChange(expected);
-    if (fighters.length !== expected.length) return;
+    if (fighters.length !== teams.flat().length) return null;
+    // Whoever still looks at the last result has a new Match now.
+    for (const { playerId } of fighters) this.matchOf(playerId)?.close(playerId);
 
-    const free = this.#freeArenas(pairing.mode);
+    const free = this.#freeArenas(mode);
     for (let i = free.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [free[i], free[j]] = [free[j]!, free[i]!];
     }
     const id = newId();
     const match = new Match(
-      { id, mode: pairing.mode, ranked: pairing.ranked, fighters, arenas: free.slice(0, 3) },
+      { id, mode, ranked, friendly, fighters, arenas: free.slice(0, 3) },
       {
         now: this.#deps.now,
         random,
@@ -156,12 +209,14 @@ export class Director {
       },
     );
     this.matches.set(id, match);
-    this.#entries.set(id, pairing.teams.flat());
     this.#deps.onMatchChange(match);
+    return match;
   }
 
   /** Whoever was ready goes back to the front of the queue. */
   #putBack(match: Match, declined: string[]): void {
+    const arranged = this.#arrangedBy.get(match.id);
+    if (arranged) return arranged.onDropped?.(declined);
     const ready = (this.#entries.get(match.id) ?? []).filter((e) => !e.playerIds.some((id) => declined.includes(id)));
     for (const entry of ready) this.queue.join(entry);
     this.#deps.onDeclined(declined);

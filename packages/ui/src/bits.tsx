@@ -1,8 +1,7 @@
 import type { PlayerCard, PresenceState } from '@hardpvp/shared';
 import { Check, Copy as CopyIcon } from 'lucide-react';
-import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
-import { live } from '../net/live.ts';
-import { notify } from '../state.ts';
+import { Fragment, useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { count, dateText, mark, pieces, t } from './texts.ts';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
 
@@ -51,12 +50,13 @@ export function PlayerName({ player: p, size, center, mark }: { player: PlayerCa
   return (
     <span className={`who ${size ?? ''} ${center ? 'center' : ''}`}>
       <strong>
+        {p.clan && <bdi className="clan">[{p.clan}]</bdi>}
         {/* A backend from before the names were split does not send this one. */}
         <bdi className="cut">{p.discordName || p.name}</bdi>
         {mark}
       </strong>
       <span>
-        <span className="cut">@{p.name}</span> <b className="num">{playerNumber(p.number)}</b>
+        <bdi className="cut">@{p.name}</bdi> <b className="num">{playerNumber(p.number)}</b>
       </span>
     </span>
   );
@@ -76,21 +76,17 @@ function toClipboard(text: string): boolean {
 
 /** A value that is copied when pressed. */
 export function Copy({ label, value }: { label: string; value: string }) {
-  const [done, setDone] = useState(false);
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
   useEffect(() => {
-    if (!done) return;
-    const timer = setTimeout(() => setDone(false), 1_500);
+    if (!result) return;
+    const timer = setTimeout(() => setResult(null), 1_500);
     return () => clearTimeout(timer);
-  }, [done]);
-  const copy = () => {
-    if (toClipboard(value)) setDone(true);
-    else notify({ tone: 'bad', title: 'Windows did not let us copy that. Try again.' });
-  };
+  }, [result]);
   return (
-    <button type="button" className="copy" onClick={copy} aria-label={`Copy ${label}`}>
-      <span className="faint">{done ? 'Copied' : label}</span>
-      <span className="num">{value}</span>
-      {done ? <Check size="1.05rem" color="var(--ice)" /> : <CopyIcon size="1.05rem" />}
+    <button type="button" className="copy" onClick={() => setResult(toClipboard(value) ? 'copied' : 'failed')} aria-label={t('Copy {what}', { what: label })}>
+      <span className="faint">{result === 'copied' ? t('Copied') : result === 'failed' ? t('Not copied, try again') : label}</span>
+      <bdi className="num">{value}</bdi>
+      {result === 'copied' ? <Check size="1.05rem" color="var(--ice)" /> : <CopyIcon size="1.05rem" />}
     </button>
   );
 }
@@ -98,18 +94,18 @@ export function Copy({ label, value }: { label: string; value: string }) {
 export const playerNumber = (n: number): string => `#${n}`;
 
 const PRESENCE: Record<PresenceState, [string, string]> = {
-  offline: ['', 'Offline'],
-  app: ['on', 'In the app'],
-  ingame: ['on', 'In the server'],
-  queue: ['busy', 'Searching for a match'],
-  match: ['busy', 'In a match'],
+  offline: ['', mark('Offline')],
+  app: ['on', mark('In the app')],
+  ingame: ['on', mark('In the server')],
+  queue: ['busy', mark('Searching for a match')],
+  match: ['busy', mark('In a match')],
 };
 export function Presence({ state }: { state: PresenceState }) {
   const [tone, label] = PRESENCE[state];
   return (
     <span className="row soft" style={{ gap: '.45rem', fontSize: '.92rem' }}>
       <i className={`dot ${tone}`} />
-      {label}
+      {t(label)}
     </span>
   );
 }
@@ -127,7 +123,7 @@ export function Person({ player, detail, end, onOpen }: { player: PlayerCard; de
   return (
     <div className="person">
       {onOpen ? (
-        <button type="button" className="row grow" onClick={onOpen} aria-label={`Open ${player.name}'s profile`}>
+        <button type="button" className="row grow" onClick={onOpen} aria-label={t('Open {name}', { name: player.name })}>
           {who}
         </button>
       ) : (
@@ -138,12 +134,13 @@ export function Person({ player, detail, end, onOpen }: { player: PlayerCard; de
   );
 }
 
-export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void; label: string }) {
+export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string, number?])[]; onChange: (value: T) => void; label: string }) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
-      {options.map(([key, text]) => (
+      {options.map(([key, text, waiting]) => (
         <button type="button" role="tab" key={key} aria-selected={key === value} onClick={() => onChange(key)}>
           {text}
+          {!!waiting && <span className="count-mark num">{waiting}</span>}
         </button>
       ))}
     </div>
@@ -159,13 +156,18 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-/** Server time, refreshed often enough for what is on screen. */
-export function useNow(everyMs = 250): number {
-  const [now, setNow] = useState(() => live.now());
+/** A text with something else in its placeholders: `<Rich text={mark('Press {key} to talk')} parts={{ key: … }} />`. */
+export function Rich({ text, parts }: { text: string; parts: Record<string, ReactNode> }) {
+  return pieces(text).map((piece, i) => <Fragment key={i}>{piece.startsWith('{') ? <bdi>{parts[piece.slice(1, -1)]}</bdi> : piece}</Fragment>);
+}
+
+/** The time, refreshed often enough for what is on screen. */
+export function useTime(everyMs: number, read: () => number = Date.now): number {
+  const [now, setNow] = useState(read);
   useEffect(() => {
-    const timer = setInterval(() => setNow(live.now()), everyMs);
+    const timer = setInterval(() => setNow(read()), everyMs);
     return () => clearInterval(timer);
-  }, [everyMs]);
+  }, [everyMs, read]);
   return now;
 }
 
@@ -175,12 +177,16 @@ export const clockText = (ms: number): string => {
 };
 export function ago(at: number): string {
   const minutes = Math.floor((Date.now() - at) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t('just now');
+  if (minutes < 60) return t('{n} min ago', { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t('{n} h ago', { n: hours });
   const days = Math.floor(hours / 24);
-  return days < 30 ? `${days} d ago` : new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+  return days < 30 ? t('{n} d ago', { n: days }) : dateText(at, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 export const ratio = (kills: number, deaths: number): string => (kills / Math.max(1, deaths)).toFixed(2);
-export const barsText = (n: number): string => `${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'bar' : 'bars'}`;
+/** "Gold II", or that there is no Rank yet. */
+export const rankText = (rank: { level: string | null; label: string }): string => (rank.level ? rank.label : t('Not placed yet'));
+
+/** Bars won or lost. */
+export const barsText = (n: number): string => count(Math.abs(n), '{sign}{n} bar', '{sign}{n} bars', { sign: n > 0 ? '+' : n < 0 ? '-' : '' });

@@ -6,16 +6,24 @@ import {
   defaultSettings,
   settingsSchema,
   type Arena,
+  type Appeal,
   type AuditRow,
+  type BanRecord,
   type CommunityEvent,
+  type EventInput,
   type Ladder,
+  type LogKind,
   type MatchResultView,
   type Mode,
   type PlayerStats,
+  type Report,
   type RoundView,
   type Settings,
+  type StaffNote,
   type TeamIndex,
   type Tier,
+  type Warning,
+  type WeekCounts,
 } from '@hardpvp/shared';
 import { MongoClient, type Collection, type Db } from 'mongodb';
 
@@ -50,6 +58,11 @@ export interface PlayerDoc {
   penalty: { level: number; lastAt: number; until: number };
   ladders: Record<Ladder, LadderDoc>;
   stats: PlayerStats;
+  /** Mission progress. Missing until the first Match after missions came. */
+  weekly?: { week: number; counts: WeekCounts; finished: boolean };
+  weeksDone?: number;
+  /** Events won. */
+  titles?: number;
 }
 export interface SessionDoc {
   /** SHA-256 of the token, so a leaked database does not hand out logins. */
@@ -68,11 +81,15 @@ export interface MatchPlayerDoc {
   forfeited: boolean;
   /** Bars won or lost. null when the Match was not ranked. */
   bars: number | null;
+  /** Bars held afterwards. Missing in Matches from before 0.1.10. */
+  after?: number;
 }
 export interface MatchDoc {
   _id: string;
   mode: Mode;
   ranked: boolean;
+  /** Missing in Matches from before 0.1.10, when there were none. */
+  friendly?: boolean;
   arenaId: string | null;
   arenaName: string;
   startedAt: number;
@@ -99,6 +116,41 @@ export interface KillDoc {
   victim: string;
   matchId: string | null;
 }
+export interface WarningDoc extends Omit<Warning, 'id' | 'state'> {
+  _id: string;
+  playerId: string;
+  removed: boolean;
+  /** It was one of the Warnings a Game Ban was given for. */
+  paid: boolean;
+}
+export type NoteDoc = Omit<StaffNote, 'id'> & { _id: string; playerId: string };
+export type BanDoc = Omit<BanRecord, 'id'> & { _id: string; playerId: string };
+export type ReportDoc = Omit<Report, 'id'> & { _id: string };
+export type AppealDoc = Omit<Appeal, 'id'> & { _id: string };
+/** One line of ER:LC's own logs. The id is made from its content, so reading a line twice stores it once. */
+export interface ServerLogDoc {
+  _id: string;
+  at: Date;
+  kind: LogKind;
+  robloxId: string;
+  name: string;
+  text: string;
+}
+export interface ClanDoc {
+  _id: string;
+  name: string;
+  /** Lower case, so two Clans cannot differ by capitals alone. */
+  key: string;
+  tag: string;
+  leaderId: string;
+  members: string[];
+  invited: string[];
+  createdAt: number;
+  points: number;
+  wins: number;
+}
+/** Sign-ups and results are kept apart from what staff type about an Event, so saving one never loses the other. */
+export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'> & { _id: string };
 export interface StaffDoc {
   owner: string;
   coOwners: string[];
@@ -155,7 +207,15 @@ export class Store {
   readonly friends: Collection<FriendDoc>;
   readonly kills: Collection<KillDoc>;
   readonly arenas: Collection<Omit<Arena, 'id'> & { _id: string }>;
-  readonly events: Collection<Omit<CommunityEvent, 'id'> & { _id: string }>;
+  readonly events: Collection<EventInput & { _id: string }>;
+  readonly eventPlay: Collection<EventPlayDoc>;
+  readonly clans: Collection<ClanDoc>;
+  readonly warnings: Collection<WarningDoc>;
+  readonly notes: Collection<NoteDoc>;
+  readonly bans: Collection<BanDoc>;
+  readonly reports: Collection<ReportDoc>;
+  readonly appeals: Collection<AppealDoc>;
+  readonly serverLog: Collection<ServerLogDoc>;
   readonly audit: Collection<Omit<AuditRow, 'id' | 'at'> & { _id: string; at: Date }>;
   /** Single documents: settings, the last known staff list and the player number counter. */
   readonly state: Collection<{ _id: string; [key: string]: unknown }>;
@@ -176,6 +236,14 @@ export class Store {
     this.kills = this.db.collection('kills');
     this.arenas = this.db.collection('arenas');
     this.events = this.db.collection('events');
+    this.eventPlay = this.db.collection('eventPlay');
+    this.clans = this.db.collection('clans');
+    this.warnings = this.db.collection('warnings');
+    this.notes = this.db.collection('notes');
+    this.bans = this.db.collection('bans');
+    this.reports = this.db.collection('reports');
+    this.appeals = this.db.collection('appeals');
+    this.serverLog = this.db.collection('serverLog');
     this.audit = this.db.collection('audit');
     this.state = this.db.collection('state');
   }
@@ -201,6 +269,19 @@ export class Store {
       this.friends.createIndexes([{ key: { players: 1 } }]),
       this.kills.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }]),
       this.audit.createIndexes([{ key: { at: -1 }, expireAfterSeconds: 90 * DAY }]),
+      this.warnings.createIndexes([{ key: { playerId: 1, at: -1 } }]),
+      this.notes.createIndexes([{ key: { playerId: 1, at: -1 } }]),
+      this.bans.createIndexes([{ key: { playerId: 1, at: -1 } }]),
+      this.reports.createIndexes([{ key: { at: -1 } }, { key: { 'about.id': 1, at: -1 } }]),
+      this.appeals.createIndexes([{ key: { at: -1 } }, { key: { 'player.id': 1, at: -1 } }]),
+      this.serverLog.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }, { key: { robloxId: 1, at: -1 } }]),
+      this.clans.createIndexes([
+        // A Player is in one Clan at most, and the database is what makes sure of it.
+        { key: { members: 1 }, unique: true },
+        { key: { key: 1 }, unique: true },
+        { key: { tag: 1 }, unique: true },
+        { key: { points: -1 } },
+      ]),
     ]);
   }
 
@@ -250,6 +331,13 @@ export class Store {
   }
   async saveSettings(value: Settings): Promise<void> {
     await this.state.updateOne({ _id: 'settings' }, { $set: { value } }, { upsert: true });
+  }
+  /** Whether ER:LC has ever passed on what players type after a semicolon. */
+  async loadChatSeen(): Promise<boolean> {
+    return (await this.state.countDocuments({ _id: 'chatSeen' })) > 0;
+  }
+  async saveChatSeen(): Promise<void> {
+    await this.state.updateOne({ _id: 'chatSeen' }, { $set: { value: true } }, { upsert: true });
   }
   async loadStaff(): Promise<StaffDoc | null> {
     const doc = await this.state.findOne({ _id: 'staff' });

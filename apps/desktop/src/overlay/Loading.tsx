@@ -3,6 +3,7 @@ import { api } from '../net/api.ts';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
 import { Mark } from '@hardpvp/brand/logo';
+import { Rich, mark } from '@hardpvp/ui';
 
 const LONGEST_MS = 8_000;
 const SHORTEST_MS = 1_400;
@@ -64,7 +65,10 @@ export function Loading({ onReady }: { onReady: () => void }) {
         </div>
       </div>
       <p className="soft row" style={{ gap: '.5rem' }}>
-        Getting the maps ready. Press <span className="key">{menuKey}</span> in the game to open the menu.
+        <Rich
+          text={mark('Getting the maps ready. Press {key} in the game to open the menu.')}
+          parts={{ key: <span className="key">{menuKey}</span> }}
+        />
       </p>
     </div>
   );

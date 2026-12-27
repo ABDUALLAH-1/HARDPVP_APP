@@ -1,26 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createServer as createHttp, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Backend } from '../src/backend.ts';
-import { loadConfig } from '../src/config.ts';
-import { createServer } from '../src/http/server.ts';
-import { SimWorld } from '../src/sim/world.ts';
+import type { Backend } from '../src/backend.ts';
 import { TestPlayer } from './player.ts';
+import { Stage } from './stage.ts';
 
 const uri = process.env.TEST_MONGODB_URI;
 
 describe.skipIf(!uri)('the whole backend', () => {
-  const world = new SimWorld({ commandEveryMs: 100, respawnMs: 300, positionLagMs: 300, readsPerWindow: 1_000 });
-  let sim: Server;
-  let backend: Backend;
-  let app: FastifyInstance;
-  let base = '';
-  const logged: string[] = [];
-  const people = new Map<string, TestPlayer>();
-
   /** Discord and Roblox, as far as signing in needs them. */
   const outside: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
@@ -42,44 +29,12 @@ describe.skipIf(!uri)('the whole backend', () => {
     return new Response('', { status: 404 });
   };
 
-  const player = async (name: string, robloxId: string, inGame = true) => {
-    const p = await new TestPlayer(base, name, robloxId).signIn();
-    if (inGame) world.join(robloxId, name);
-    await p.open();
-    people.set(name, p);
-    return p;
-  };
-  const inServer = (p: TestPlayer) => p.until(() => backend.presence(p.id) !== 'app');
-  /** Plays until the match ends, with `winner` always getting the kill. */
-  const fight = async (winner: TestPlayer, loser: TestPlayer) => {
-    let round = 0;
-    const phase = () => winner.match?.phase;
-    for (;;) {
-      await winner.until(() => phase() === 'finished' || (phase() === 'live' && winner.match!.round > round));
-      if (phase() === 'finished') return;
-      round = winner.match!.round;
-      expect(world.kill(winner.robloxId, loser.robloxId)).toBe(true);
-    }
-  };
-
-  beforeAll(async () => {
-    sim = createHttp(async (request, response) => {
-      let body = '';
-      for await (const chunk of request) body += chunk;
-      const result = world.handle(request.method!, request.url!, body);
-      response.writeHead(result.status, result.headers).end(JSON.stringify(result.body));
-    }).listen(0);
-    const config = loadConfig({
-      MONGODB_URI: uri,
-      MONGODB_DB: `test-${Date.now()}`,
-      ERLC_API_URL: `http://127.0.0.1:${(sim.address() as AddressInfo).port}`,
-      ERLC_SERVER_KEY: 'key',
-      ERLC_COMMAND_INTERVAL_MS: '120',
-      DEV_LOGIN: 'true',
+  const stage = new Stage({
+    outside,
+    config: {
       DISCORD_CLIENT_ID: 'd',
       DISCORD_CLIENT_SECRET: 'd',
       DISCORD_BOT_TOKEN: 'bot-token',
-      BOT_KEY: 'bot-key',
       BOT_PORT: '20127',
       DISCORD_INVITE_URL: 'https://discord.gg/hardpvp',
       ROBLOX_CLIENT_ID: 'r',
@@ -87,20 +42,16 @@ describe.skipIf(!uri)('the whole backend', () => {
       LIVEKIT_URL: 'wss://voice.test',
       LIVEKIT_API_KEY: 'lk',
       LIVEKIT_API_SECRET: 'secret',
-    });
-    world.join('1', 'HardOwner');
-    backend = new Backend(config, { fetch: outside, pollEveryMs: 250, log: (m, d) => logged.push(`${m} ${d ?? ''}`) });
-    await backend.open();
-    app = await createServer(backend);
-    base = await app.listen({ port: 0, host: '127.0.0.1' });
+    },
   });
-  afterAll(async () => {
-    await app.close();
-    await backend.store.db.dropDatabase();
-    await backend.close();
-    sim.close();
-    expect(logged.filter((l) => /failed|rejection/i.test(l))).toEqual([]);
+  const { world, people, player, inServer, fight } = stage;
+  let backend: Backend;
+  let base = '';
+  beforeAll(async () => {
+    await stage.open();
+    ({ backend, base } = stage);
   });
+  afterAll(() => stage.close());
 
   const signIn = async (provider: 'discord' | 'roblox', token = '') => {
     const verifier = randomBytes(32).toString('base64url');
@@ -152,7 +103,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).body.code).toBe('not_in_server');
     world.join('9002', 'CodePlayer');
     // Spelled differently, and still the right player.
-    expect((await call('/v1/auth/code/begin', { username: 'codeplayer' })).body).toEqual({ username: 'CodePlayer' });
+    expect((await call('/v1/auth/code/begin', { username: 'codeplayer' })).body).toEqual({ username: 'CodePlayer', chat: null, delivered: true });
     const code = /^YOUR CODE : (\d{4})$/.exec(world.messages.get('CodePlayer')!.at(-1)!)![1]!;
     expect((await call('/v1/auth/code/finish', { code: '0000' })).body.code).toBe('code_wrong');
     expect((await call('/v1/auth/code/begin', { username: 'CodePlayer' })).status).toBe(429);
@@ -176,10 +127,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     const guest = await player('Guesty', '50');
     await owner.until(() => owner.last('hello')!.me.role === 'owner' || owner.last('me')?.me.role === 'owner');
     await expect(guest.do('settings', { roundsToWin: 1 })).rejects.toMatchObject({ status: 403 });
-    await expect(guest.get('/v1/admin/overview')).rejects.toMatchObject({ status: 403 });
+    await expect(guest.get('/v1/admin/see/overview')).rejects.toMatchObject({ status: 403 });
     const settings = await owner.do('settings', { acceptSeconds: 5, voteSeconds: 5, countdownSeconds: 3, settleSeconds: 0.2, returnSeconds: 15 });
     expect(settings.acceptSeconds).toBe(5);
-    const capture = await owner.get('/v1/admin/capture/1');
+    const capture = await owner.get('/v1/admin/see/capture?robloxId=1');
     expect(capture.position).toMatchObject({ kind: 'map' });
     await owner.do('setHub', { robloxId: '1' });
     for (const [i, x] of [0.2, 0.5, 0.8].entries()) {
@@ -194,8 +145,8 @@ describe.skipIf(!uri)('the whole backend', () => {
       });
     }
     await owner.until(() => backend.presence(guest.id) === 'ingame');
-    expect((await owner.get('/v1/admin/overview')).players).toMatchObject([{ role: 'owner' }, { hasApp: true }]);
-    expect((await owner.get('/v1/admin/audit')).rows[0].action).toBe('saveArena');
+    expect((await owner.get('/v1/admin/see/overview')).players).toMatchObject([{ role: 'owner' }, { hasApp: true }]);
+    expect((await owner.get('/v1/admin/see/audit')).rows[0].action).toBe('saveArena');
   });
 
   it('lets only owners link an account without a code', async () => {
@@ -271,7 +222,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     await owner.do('setRank', rank);
     const { profile } = await a.get(`/v1/players/${a.id}`);
     expect(profile.ladders.team).toMatchObject({ rank: { label: 'Platinum II', filled: 0, size: 6 }, place: 1 });
-    expect((await owner.get('/v1/admin/audit')).rows[0]).toMatchObject({ action: 'setRank', detail: 'Alpha teams: Platinum II' });
+    expect((await owner.get('/v1/admin/see/audit')).rows[0]).toMatchObject({ action: 'setRank', detail: 'Alpha teams: Platinum II' });
   });
 
   it('tells RockHard Bot who the players are, and nobody else', async () => {
@@ -458,6 +409,7 @@ describe.skipIf(!uri)('the whole backend', () => {
       website: backend.config.PUBLIC_URL,
       discord: 'https://discord.gg/hardpvp',
       dashboard: `${backend.config.PUBLIC_URL}/dashboard`,
+      chat: false,
     });
     expect((await fetch(`${base}/v1/me`, { headers: { authorization: 'Bearer nope' } })).status).toBe(401);
     expect((await fetch(`${base}/v1/players/x`, {})).status).toBe(401);

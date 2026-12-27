@@ -9,8 +9,13 @@ export const UI_ARABIC = {
   'Discord login failed. Please try again.': 'تعذر تسجيل الدخول بديسكورد. حاول مرة أخرى.',
   'The dashboard of the HARDPVP Discord server. It opens for staff who sign in with Discord.':
     'لوحة تحكم سيرفر HARDPVP في ديسكورد. تفتح للإدارة بعد تسجيل الدخول بحساب ديسكورد.',
-  '{name} has no access to this dashboard. Ask the server owner to add you in Settings.':
-    'لا يملك {name} صلاحية لدخول هذه اللوحة. اطلب من مالك السيرفر إضافتك من الإعدادات.',
+  '{name} has no access to this dashboard. It opens for staff of the ER:LC server who linked their Roblox account in the app, and for people the owner added in Settings.':
+    'لا يملك {name} صلاحية لدخول هذه اللوحة. تفتح اللوحة لطاقم سيرفر ER:LC ممن ربطوا حساب Roblox في التطبيق، ولمن أضافهم المالك من الإعدادات.',
+  Staff: 'الطاقم',
+  'The staff pages of the app, for your browser or phone.': 'صفحات الطاقم في التطبيق، من المتصفح أو الهاتف.',
+  'Staff page of the game': 'صفحة من صفحات طاقم اللعبة',
+  'The dashboard did not load. Reload the page.': 'لم تُحمَّل اللوحة. أعد تحميل الصفحة.',
+  'The game does not answer. Try again in a moment.': 'اللعبة لا تستجيب. حاول مرة أخرى بعد قليل.',
   'Use another account': 'استخدام حساب آخر',
   'RockHard Bot is not in the Discord server yet. Add it, then reload this page.':
     'لم يدخل RockHard Bot سيرفر ديسكورد بعد. أضفه، ثم أعد تحميل هذه الصفحة.',

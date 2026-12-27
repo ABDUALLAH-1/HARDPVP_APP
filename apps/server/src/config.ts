@@ -29,6 +29,8 @@ const schema = z.object({
   ERLC_API_URL: z.string().url().default('https://api.erlc.gg'),
   ERLC_SERVER_KEY: optional,
   ERLC_APP_KEY: optional,
+  /** The key ER:LC signs its webhook with. Only tests use their own. */
+  ERLC_WEBHOOK_KEY: optional,
   /** Only the simulator uses a shorter gap. */
   ERLC_COMMAND_INTERVAL_MS: z.coerce.number().int().min(50).default(5_100),
   LIVEKIT_URL: optional,

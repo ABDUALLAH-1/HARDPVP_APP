@@ -1,4 +1,5 @@
 import type { ClientMessage, ServerMessage } from '@hardpvp/shared';
+import { t, type Language } from '@hardpvp/ui';
 
 type Asked = ClientMessage extends infer M ? (M extends { id: number; t: string } ? Omit<M, 'id'> : never) : never;
 type Handler = (message: ServerMessage) => void;
@@ -6,6 +7,7 @@ type Handler = (message: ServerMessage) => void;
 interface Hello {
   token: string;
   surface: 'launcher' | 'overlay';
+  language: Language;
 }
 interface Handlers {
   message: Handler;
@@ -65,6 +67,13 @@ export class Connection {
   stop(): void {
     this.#wanted = false;
     this.#drop();
+  }
+
+  /** Says hello again, for when something it says there has changed. */
+  renew(): void {
+    if (!this.#wanted) return;
+    this.#drop();
+    this.#connect();
   }
 
   /** The player or the internet is back: no reason to sit out a pause, and a good moment to see whether we are still connected. */
@@ -135,7 +144,7 @@ export class Connection {
     this.#greeted = false;
     socket.onopen = socket.onmessage = socket.onclose = null;
     socket.close();
-    for (const { reject } of this.#open.values()) reject(new Error('The connection was lost. Try again.'));
+    for (const { reject } of this.#open.values()) reject(new Error(t('The connection was lost. Try again.')));
     this.#open.clear();
     this.#handlers.state(false);
   }
@@ -183,14 +192,14 @@ export class Connection {
   ask(message: Asked): Promise<void> {
     return new Promise((resolve, reject) => {
       if (this.#socket?.readyState !== WebSocket.OPEN) {
-        reject(new Error('You are not connected right now. Try again in a moment.'));
+        reject(new Error(t('You are not connected right now. Try again in a moment.')));
         return;
       }
       const id = this.#next++;
       this.#open.set(id, { resolve, reject });
       this.#send({ ...message, id });
       setTimeout(() => {
-        if (this.#open.delete(id)) reject(new Error('The server did not answer. Try again.'));
+        if (this.#open.delete(id)) reject(new Error(t('The server did not answer. Try again.')));
       }, 10_000);
     });
   }

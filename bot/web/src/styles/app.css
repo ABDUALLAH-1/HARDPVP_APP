@@ -3,6 +3,7 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import '@heroui/styles';
 @import '@hardpvp/brand/theme.css';
+@import '@hardpvp/ui/shapes.css';
 
 html,
 body {
@@ -173,4 +174,13 @@ select:user-invalid {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* The staff pages of the app, which fill their window there. Here the whole page scrolls, and phones are a thing. */
+.rh-game .page {
+  display: block;
+  height: auto;
+}
+.rh-game .scroll {
+  overflow: visible;
 }

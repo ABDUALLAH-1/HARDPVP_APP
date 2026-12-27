@@ -13,6 +13,7 @@ export class TestPlayer {
   readonly robloxId: string;
   readonly base: string;
   token = '';
+  language: 'en' | 'ar' = 'en';
   id = '';
   constructor(base: string, name: string, robloxId: string) {
     Object.assign(this, { base, name, robloxId });
@@ -32,7 +33,7 @@ export class TestPlayer {
     this.#ws = ws;
     ws.on('message', (data) => this.log.push(JSON.parse(String(data))));
     await new Promise((resolve, reject) => ws.once('open', resolve).once('error', reject));
-    ws.send(JSON.stringify({ t: 'auth', token: this.token, surface }));
+    ws.send(JSON.stringify({ t: 'auth', token: this.token, surface, language: this.language }));
     await this.until(() => this.last('friends') !== undefined);
     return this;
   }
@@ -64,6 +65,7 @@ export class TestPlayer {
     const response = await fetch(this.base + path, {
       method,
       headers: {
+        'accept-language': this.language,
         ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },

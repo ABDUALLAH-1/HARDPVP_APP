@@ -1,7 +1,9 @@
+import type { Language } from '@hardpvp/ui';
 import { useSyncExternalStore } from 'react';
 
 /** Choices that belong to this computer. Both windows read the same copy. */
 export interface Preferences {
+  language: Language;
   menuKey: string;
   talkKey: string;
   voiceOn: boolean;
@@ -22,6 +24,7 @@ export interface Preferences {
 
 const KEY = 'preferences';
 const defaults: Preferences = {
+  language: navigator.language.startsWith('ar') ? 'ar' : 'en',
   menuKey: 'F1',
   talkKey: 'V',
   voiceOn: true,

@@ -1,11 +1,12 @@
 import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
+import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText, facts, rankText, t } from '@hardpvp/ui';
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Action, Avatar, Body, Empty, Person, PlayerName, Presence, Quiet, clockText, useNow } from '../ui/bits.tsx';
-import { Dialog } from '../ui/controls.tsx';
+import { Challenges } from '../ui/Challenges.tsx';
 import { RankIcon } from '../ui/ranks.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const KEY = 'search';
 interface Choice {
@@ -47,10 +48,13 @@ export function Play() {
     <div className="play">
       <Lanes ladder={ladder} locked={queue !== null}>
         {/* Only the leader's choice counts, and nobody else is told what it is before the search. */}
-        {queue ? <Searching since={queue.since} /> : leader && `${modes.join(' or ')} ${shown.ranked ? 'ranked' : 'unranked'}`}
+        {queue ? <Searching since={queue.since} /> : leader && facts(modes.join(' / '), shown.ranked ? t('Ranked') : t('Unranked'))}
       </Lanes>
+      <div className="asks" data-panel>
+        <Challenges />
+      </div>
       <div className="controls" data-panel>
-        <div className="choice" role="group" aria-label="Kind of match">
+        <div className="choice" role="group" aria-label={t('Kind of match')}>
           {([true, false] as const).map((ranked) => (
             <button
               type="button"
@@ -60,11 +64,11 @@ export function Play() {
               disabled={locked}
               onClick={() => setChoice((c) => ({ ...c, ranked }))}
             >
-              {ranked ? 'Ranked' : 'Unranked'}
+              {ranked ? t('Ranked') : t('Unranked')}
             </button>
           ))}
         </div>
-        <div className="modes" role="group" aria-label="Modes">
+        <div className="modes" role="group" aria-label={t('Modes')}>
           {MODES.map((mode) => (
             <button
               type="button"
@@ -72,7 +76,7 @@ export function Play() {
               key={mode}
               aria-pressed={modes.includes(mode)}
               disabled={locked || !fits(mode)}
-              title={fits(mode) ? undefined : 'Your party is too big'}
+              title={fits(mode) ? undefined : t('Your party is too big')}
               onClick={() => toggle(mode)}
             >
               {mode}
@@ -82,17 +86,17 @@ export function Play() {
         <p className="soft grow">
           {queue
             ? queue.holding
-              ? 'Opponents are ready. Waiting for a free map.'
-              : 'You can close this and keep playing while we search.'
+              ? t('Opponents are ready. Waiting for a free map.')
+              : t('You can close this and keep playing while we search.')
             : server && !server.queueOpen
-              ? 'Matchmaking is closed right now.'
+              ? t('Matchmaking is closed right now.')
               : choice.ranked
-                ? 'Best of 5. Pick more than one mode to find a match sooner.'
-                : 'Best of 5. Counts for your statistics, never for your rank.'}
+                ? t('Best of 5. Pick more than one mode to find a match sooner.')
+                : t('Best of 5. Counts for your statistics, never for your rank.')}
         </p>
         {queue ? (
           <Action size="big" className="stop" onClick={() => void attempt(live.ask({ t: 'queue.leave' }))}>
-            Stop searching
+            {t('Stop searching')}
           </Action>
         ) : (
           <Action
@@ -100,7 +104,7 @@ export function Play() {
             disabled={!leader || server?.queueOpen === false}
             onClick={() => void attempt(live.ask({ t: 'queue.join', modes: ready, ranked: choice.ranked }))}
           >
-            {leader ? 'Search' : 'Waiting for the leader'}
+            {leader ? t('Search') : t('Waiting for the leader')}
           </Action>
         )}
       </div>
@@ -117,24 +121,26 @@ function MatchControls({ match: m }: { match: MatchView }) {
   return (
     <div className="page">
       <h1>
-        {m.score[m.yourTeam]} to {m.score[them]} on {m.arena?.name ?? 'the next map'}
+        {m.arena
+          ? t('{won} to {lost} on {map}', { won: m.score[m.yourTeam], lost: m.score[them], map: m.arena.name })
+          : t('{won} to {lost}, the next map is being chosen', { won: m.score[m.yourTeam], lost: m.score[them] })}
       </h1>
       <div className="stack" style={{ gap: '2rem', maxWidth: '38rem' }}>
         <section className="stack" style={{ justifyItems: 'start' }}>
-          <h2>Something went wrong in this round</h2>
+          <h2>{t('Something went wrong in this round')}</h2>
           <p className="soft">
-            If someone is stuck or died without being counted, ask to play the round again. It restarts without a point when both sides agree.
+            {t('If someone is stuck or died without being counted, ask to play the round again. It restarts without a point when both sides agree.')}
           </p>
           <Quiet disabled={asked || m.phase !== 'live'} onClick={() => void attempt(live.ask({ t: 'match.replay' }))}>
-            {asked ? 'Waiting for the other side' : 'Ask to play this round again'}
+            {asked ? t('Waiting for the other side') : t('Ask to play this round again')}
           </Quiet>
         </section>
         <section className="stack" style={{ justifyItems: 'start' }}>
-          <h2>Give up</h2>
+          <h2>{t('Give up')}</h2>
           <p className="soft">
             {m.mode === '1v1'
-              ? 'Your opponent wins the match.'
-              : 'You leave, your team plays on without you, and you cannot search for a while.'}
+              ? t('Your opponent wins the match.')
+              : t('You leave, your team plays on without you, and you cannot search for a while.')}
           </p>
           {sure ? (
             <div className="row">
@@ -145,13 +151,13 @@ function MatchControls({ match: m }: { match: MatchView }) {
                   void attempt(live.ask({ t: 'match.forfeit' }));
                 }}
               >
-                Yes, give up
+                {t('Yes, give up')}
               </Quiet>
-              <Quiet onClick={() => setSure(false)}>Keep playing</Quiet>
+              <Quiet onClick={() => setSure(false)}>{t('Keep playing')}</Quiet>
             </div>
           ) : (
             <Quiet danger onClick={() => setSure(true)}>
-              Give up the match
+              {t('Give up the match')}
             </Quiet>
           )}
         </section>
@@ -164,7 +170,7 @@ function Searching({ since }: { since: number }) {
   const now = useNow(500);
   return (
     <>
-      Searching <span className="score num">{clockText(now - since)}</span>
+      {t('Searching')} <span className="score num">{clockText(now - since)}</span>
     </>
   );
 }
@@ -181,7 +187,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
     ...(party?.invited ?? []).map((player) => ({ player, invited: true })),
   ];
   const crown = (p: PlayerCard) =>
-    party?.leaderId === p.id && <Crown size="1.15em" color="var(--ice)" aria-label="Party leader" />;
+    party?.leaderId === p.id && <Crown size="1.15em" color="var(--ice)" aria-label={t('Party leader')} />;
   const remove = (p: PlayerCard) => void attempt(live.ask({ t: 'party.kick', playerId: p.id }));
 
   const beside = (seat: { player: PlayerCard; invited: boolean } | undefined, key: string) =>
@@ -190,7 +196,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
         {leader && !locked && (
           <Quiet
             bare
-            aria-label={seat.invited ? `Take back the invite to ${seat.player.name}` : `Remove ${seat.player.name}`}
+            aria-label={seat.invited ? t('Take back the invite to {name}', { name: seat.player.name }) : t('Remove {name}', { name: seat.player.name })}
             onClick={() => remove(seat.player)}
           >
             <X size="1.2em" />
@@ -201,7 +207,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
       <div className="lane free" key={key}>
         <button type="button" className="pane" disabled={locked} onClick={() => setPicking(true)}>
           <Plus size="2.6em" strokeWidth={1.6} />
-          Invite a friend
+          {t('Invite a friend')}
         </button>
       </div>
     );
@@ -212,7 +218,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
       <Lane player={own} ladder={ladder} mark={crown(own)} mine tag={children}>
         {party && !locked && (
           <Quiet onClick={() => void attempt(live.ask({ t: 'party.leave' }))}>
-            Leave party
+            {t('Leave party')}
           </Quiet>
         )}
       </Lane>
@@ -238,15 +244,15 @@ function Lane(props: {
       <span className="pane" />
       <Body src={p.bodyUrl} height={mine ? '31em' : '26em'} />
       {tag && <span className="tag num">{tag}</span>}
-      {invited && <span className="tag">Invited</span>}
+      {invited && <span className="tag">{t('Invited')}</span>}
       <div className="plaque">
-        <button type="button" onClick={() => openProfile(p.id)} aria-label={`Open ${p.name}'s profile`}>
+        <button type="button" onClick={() => openProfile(p.id)} aria-label={t('Open {name}', { name: p.name })}>
           <Avatar src={p.avatarUrl} name={p.name} size="3em" />
           <PlayerName player={p} mark={mark} />
         </button>
-        <span className="rank" title={rank.label}>
+        <span className="rank" title={rankText(rank)}>
           <RankIcon rank={rank} size="6.6em" />
-          {rank.label}
+          {rankText(rank)}
         </span>
       </div>
       <span className="out">{children}</span>
@@ -258,16 +264,16 @@ function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: ()
   const friends = useApp((s) => s.friends.friends);
   const around = friends.filter((f) => f.presence !== 'offline' && !taken.includes(f.id));
   return (
-    <Dialog open={opened} onClose={onClose} title="Invite a friend">
+    <Dialog open={opened} onClose={onClose} title={t('Invite a friend')}>
       {around.length === 0 ? (
-        <Empty title="None of your friends are online">
+        <Empty title={t('None of your friends are online')}>
           <Quiet
             onClick={() => {
               onClose();
               go('friends');
             }}
           >
-            Find players
+            {t('Find players')}
           </Quiet>
         </Empty>
       ) : (
@@ -281,10 +287,10 @@ function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: ()
                 <Quiet
                   onClick={() => {
                     onClose();
-                    void attempt(live.ask({ t: 'party.invite', playerId: f.id }), `Invited ${f.name}`);
+                    void attempt(live.ask({ t: 'party.invite', playerId: f.id }), t('Invited {name}', { name: f.name }));
                   }}
                 >
-                  Invite
+                  {t('Invite')}
                 </Quiet>
               }
             />

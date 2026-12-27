@@ -5,5 +5,5 @@ The app was built with Mantine and the dashboard with HeroUI, and the logo and c
 ## Consequences
 
 - The brand package has no build step. Every part reads its source, and the website uses the same values for its plain HTML.
-- The bot is installed on its own and still reads `packages/brand`, so a change there publishes the bot as well.
+- The bot is installed on its own and still reads `packages/brand`, so a change there makes a new version publish the bot as well.
 - The app loads only the HeroUI styles it uses. A new HeroUI component needs its line in `apps/desktop/src/ui/heroui.css`.

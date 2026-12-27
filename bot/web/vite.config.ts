@@ -2,18 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
+import { linked } from './linked';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      '@rockhard/shared': path.resolve(__dirname, '../shared/src/index.ts'),
-      '@hardpvp/brand/logo': path.resolve(__dirname, '../../packages/brand/src/logo.tsx'),
-      '@hardpvp/brand/theme.css': path.resolve(__dirname, '../../packages/brand/src/theme.css'),
-      '@': path.resolve(__dirname, './src'),
-    },
-    // The brand package lies outside this workspace and must use the React of the dashboard.
-    dedupe: ['react', 'react-dom'],
+    alias: { ...linked.alias, '@': path.resolve(__dirname, './src') },
+    dedupe: linked.dedupe,
   },
   build: {
     outDir: 'dist',

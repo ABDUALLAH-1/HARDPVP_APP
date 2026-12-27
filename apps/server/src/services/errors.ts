@@ -9,3 +9,7 @@ export class UserError extends Error {
     this.status = status;
   }
 }
+
+/** Why a Match that was arranged for certain Players did not start. */
+export const whyDropped = (declined: string[]): string =>
+  declined.length > 0 ? `${declined.join(' and ')} did not accept.` : 'There was no free map, or someone was busy or left.';

@@ -1,13 +1,15 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { clientMessageSchema, type Board, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, clanInputSchema, clientMessageSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
 import type { Backend } from '../backend.ts';
 import type { PlayerDoc } from '../db/store.ts';
 import { Admin } from '../services/admin.ts';
+import { ERLC_WEBHOOK_KEY, isFromErlc } from '../services/chat.ts';
 import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
+import { arabic, inArabic, languageOf, type Language } from '../texts/arabic.ts';
 import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
 import { SITE_FILES, siteFile } from './website/files.ts';
@@ -16,6 +18,10 @@ import { deleteDataPage, legalPage, privacyPage, termsPage } from './website/leg
 import { downloadUrl, resultPage, wordmark } from './website/pages.ts';
 
 const HEARTBEAT_MS = 25_000;
+/** The live messages that carry texts of the backend. The others come too often to look through. */
+const SPEAKING = new Set<ServerMessage['t']>(['notice', 'me']);
+const said = <T>(language: Language, answer: T): T => (language === 'ar' ? inArabic(answer) : answer);
+
 const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
 const claimInput = z.object({ attemptId: z.string().max(64), code: z.string().max(64), verifier: z.string().min(43).max(128) });
 const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.string().max(64).optional() });
@@ -28,7 +34,11 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   /** Everyone together, for a flood that keeps changing its address or token. */
   const totalLimit = new Limiter(1_000, 12_000);
 
-  const fail = (error: unknown): { status: number; code: string; message: string } => {
+  const fail = (error: unknown, language: Language): { status: number; code: string; message: string } => {
+    const { message, ...rest } = failure(error);
+    return { ...rest, message: (language === 'ar' && arabic(message)) || message };
+  };
+  const failure = (error: unknown): { status: number; code: string; message: string } => {
     if (error instanceof UserError) return { status: error.status, code: error.code, message: error.message };
     if (error instanceof ZodError) return { status: 400, code: 'bad_input', message: z.prettifyError(error) };
     const status = (error as { statusCode?: number }).statusCode;
@@ -36,8 +46,9 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     backend.log('Request failed', error);
     return { status: 500, code: 'server_error', message: 'Something broke on our side. Try again in a moment.' };
   };
-  app.setErrorHandler((error, _request, reply) => {
-    const { status, code, message } = fail(error);
+  const spoken = (request: FastifyRequest): Language => languageOf(request.headers['accept-language']);
+  app.setErrorHandler((error, request, reply) => {
+    const { status, code, message } = fail(error, spoken(request));
     return reply.status(status).send({ code, message });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found' }));
@@ -46,6 +57,9 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const header = request.headers.authorization ?? '';
     return header.startsWith('Bearer ') ? header.slice(7) : '';
   };
+  const digest = (text: string) => createHash('sha256').update(text).digest();
+  const botKey = backend.config.BOT_KEY ? digest(backend.config.BOT_KEY) : null;
+  const isBot = (request: FastifyRequest): boolean => botKey !== null && timingSafeEqual(digest(tokenOf(request)), botKey);
   // The bot has its own limits and headers, so its requests go straight on.
   const toBot = backend.config.BOT_PORT ? dashboardForward(backend.config.BOT_PORT) : null;
   app.addHook('onRequest', async (request, reply) => {
@@ -64,6 +78,8 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     if (request.method === 'OPTIONS') return reply.status(204).send();
     // One visit asks for some twenty of these, straight from memory. Counting them would lock out players at the same address.
     if (request.url.startsWith(SITE_FILES)) return;
+    // The dashboard counts its own visitors.
+    if (request.url.startsWith('/bot/') && isBot(request)) return;
     // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
     if (!totalLimit.allow('all') || !requestLimit.allow(tokenOf(request) || request.ip)) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
   });
@@ -115,7 +131,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       try {
         return await reply.redirect(await backend.auth.answer(provider, oauthQuery.parse(request.query)));
       } catch (error) {
-        const { status, message } = fail(error);
+        const { status, message } = failure(error);
         return reply.status(status).header('content-type', 'text/html; charset=utf-8').send(resultPage(message));
       }
     });
@@ -185,6 +201,61 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const { before } = z.object({ before: z.coerce.number().optional() }).parse(request.query);
     return { matches: await backend.people.history(request.params.id, before ?? null) };
   });
+  app.get<{ Params: { id: string } }>('/v1/players/:id/trends', async (request) => {
+    const viewer = await signedIn(request);
+    return { trends: await backend.people.trends(await backend.people.must(request.params.id), viewer._id) };
+  });
+  app.get('/v1/missions', async (request) => backend.people.missions(await signedIn(request)));
+
+  // Somebody who is banned can still read why and ask to come back.
+  app.get('/v1/record', async (request) => backend.files.own(await signedIn(request)));
+  app.post('/v1/appeals', async (request) => {
+    const doc = await signedIn(request);
+    await backend.files.appeal(doc, appealInputSchema.parse(request.body).text);
+    return { ok: true };
+  });
+  const playing = async (request: FastifyRequest): Promise<PlayerDoc> => {
+    const doc = await signedIn(request);
+    if (!doc.roblox) throw new UserError('no_roblox', 'Link your Roblox account first.');
+    if (backend.people.isBanned(doc)) throw new UserError('banned', 'You are banned.', 403);
+    return doc;
+  };
+  app.post('/v1/reports', async (request) => {
+    const doc = await playing(request);
+    await backend.files.report(doc, reportInputSchema.parse(request.body), 'app');
+    return { ok: true };
+  });
+
+  app.get('/v1/clans', async (request) => backend.clans.page((await signedIn(request))._id));
+  app.get<{ Params: { id: string } }>('/v1/clans/:id', async (request) => ({
+    clan: await backend.clans.view(request.params.id, (await signedIn(request))._id),
+  }));
+  app.post('/v1/clans', async (request) => {
+    const doc = await playing(request);
+    return { clan: await backend.clans.create(doc._id, clanInputSchema.parse(request.body)) };
+  });
+  const theirId = z.object({ playerId: z.string().max(64) });
+  const clanId = z.object({ clanId: z.string().max(64) });
+  const clanSteps: Record<string, (doc: PlayerDoc, body: unknown) => Promise<unknown>> = {
+    invite: async (doc, body) => {
+      const { playerId } = theirId.parse(body);
+      const { name } = await backend.clans.invite(doc._id, playerId);
+      backend.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
+    },
+    accept: (doc, body) => backend.clans.accept(doc._id, clanId.parse(body).clanId),
+    decline: (doc, body) => backend.clans.decline(doc._id, clanId.parse(body).clanId),
+    kick: (doc, body) => backend.clans.kick(doc._id, theirId.parse(body).playerId),
+    lead: (doc, body) => backend.clans.lead(doc._id, theirId.parse(body).playerId),
+    leave: (doc) => backend.clans.leave(doc._id),
+  };
+  app.post<{ Params: { step: string } }>('/v1/clan/:step', async (request, reply) => {
+    const doc = await playing(request);
+    const { step } = request.params;
+    if (!Object.hasOwn(clanSteps, step)) return reply.callNotFound();
+    await clanSteps[step]!(doc, request.body);
+    return backend.clans.page(doc._id);
+  });
+
   app.get('/v1/arenas', async (request) => {
     await signedIn(request);
     return {
@@ -195,40 +266,76 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   app.get('/v1/events', async (request) => {
     await signedIn(request);
-    return { events: await backend.events(false) };
+    return { events: await backend.events.list(false) };
+  });
+  app.post<{ Params: { id: string } }>('/v1/events/:id/join', async (request) => {
+    const doc = await playing(request);
+    const party = backend.parties.of(doc._id);
+    if (party && party.leaderId !== doc._id) throw new UserError('party_leader', 'Only the party leader can sign the team up.');
+    await backend.events.join(request.params.id, party ? [doc._id, ...party.members.filter((id) => id !== doc._id)] : [doc._id]);
+    return { events: await backend.events.list(false) };
+  });
+  app.post<{ Params: { id: string } }>('/v1/events/:id/leave', async (request) => {
+    await backend.events.leave(request.params.id, (await signedIn(request))._id);
+    return { events: await backend.events.list(false) };
   });
   app.post('/v1/voice', async (request) => backend.voiceAccess((await signedIn(request))._id));
 
   // ------------------------------------------------------------ RockHard Bot
 
-  const botKey = backend.config.BOT_KEY;
   if (botKey) {
-    const digest = (text: string) => createHash('sha256').update(text).digest();
-    const expected = digest(botKey);
+    const onlyBot = (request: FastifyRequest): void => {
+      if (!isBot(request)) throw new UserError('no_access', 'Only for RockHard Bot.', 401);
+    };
     app.get('/bot/players', async (request) => {
-      if (!timingSafeEqual(digest(tokenOf(request)), expected)) throw new UserError('no_access', 'Only for RockHard Bot.', 401);
+      onlyBot(request);
       const { since } = z.object({ since: z.string().max(64).optional() }).parse(request.query);
       return backend.roster.read(since ?? null);
     });
+    // The bot says who is signed in to the dashboard. What they may do is decided here, as for the app.
+    const staffInput = z.object({
+      discordId: z.string().regex(/^\d{5,25}$/),
+      ask: z.enum(['role', 'see', 'do']),
+      name: z.string().max(40).default(''),
+      input: z.unknown().optional(),
+      language: z.enum(['en', 'ar']).default('en'),
+    });
+    app.post('/bot/staff', async (request) => {
+      onlyBot(request);
+      const { discordId, ask, name, input, language } = staffInput.parse(request.body);
+      const doc = await backend.people.byDiscord(discordId);
+      if (ask === 'role') return { role: doc ? backend.people.role(doc) : 'player', robloxId: doc?.roblox?.id ?? null };
+      if (!doc) throw new UserError('no_account', 'Sign in to the HARDPVP app with this Discord account once first.', 403);
+      // What goes wrong is told by the same language, which the bot only knows from its own request.
+      request.headers['accept-language'] = language;
+      const result = ask === 'see' ? await admin.see(doc, name, input) : await admin.run(doc, name, input);
+      return { result: said(language, result) };
+    });
   }
+
+  // ------------------------------------------------------------ ER:LC's Event Webhook
+
+  app.register(async (hook) => {
+    // The signature covers the exact bytes, so the body is not read as JSON before it was checked.
+    hook.removeAllContentTypeParsers();
+    hook.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
+    hook.post('/erlc/webhook', async (request) => {
+      const body = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
+      const { 'x-signature-ed25519': signature, 'x-signature-timestamp': timestamp } = request.headers;
+      const key = backend.config.ERLC_WEBHOOK_KEY ?? ERLC_WEBHOOK_KEY;
+      if (!isFromErlc(key, signature, timestamp, body, backend.now())) throw new UserError('bad_signature', 'Only for ER:LC.', 401);
+      backend.hearWebhook(body.toString('utf8'));
+      return { ok: true };
+    });
+  });
 
   // ------------------------------------------------------------ staff
 
-  app.get('/v1/admin/overview', async (request) => admin.overview(await signedIn(request)));
-  app.get('/v1/admin/arenas', async (request) => {
-    admin.require(await signedIn(request), 'helper');
-    return { arenas: backend.arenas, lastCheck: admin.lastCheck };
-  });
-  app.get('/v1/admin/events', async (request) => {
-    admin.require(await signedIn(request), 'helper');
-    return { events: await backend.events(true) };
-  });
-  app.get('/v1/admin/audit', async (request) => ({ rows: await admin.auditLog(await signedIn(request)) }));
-  app.get<{ Params: { robloxId: string } }>('/v1/admin/capture/:robloxId', async (request) =>
-    admin.capture(await signedIn(request), request.params.robloxId),
+  app.get<{ Params: { view: string } }>('/v1/admin/see/:view', async (request) =>
+    said(spoken(request), await admin.see(await signedIn(request), request.params.view, request.query)),
   );
   app.post<{ Params: { action: string } }>('/v1/admin/do/:action', async (request) =>
-    admin.run(await signedIn(request), request.params.action, request.body),
+    said(spoken(request), await admin.run(await signedIn(request), request.params.action, request.body)),
   );
 
   // ------------------------------------------------------------ live connection
@@ -242,10 +349,11 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const live = (ws: WebSocket): void => {
     let connection: Connection | null = null;
     let greeting = false;
+    let language: Language = 'en';
     let alive = true;
     const limit = new Limiter(30, 600);
     const send = (message: ServerMessage) => {
-      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(SPEAKING.has(message.t) ? said(language, message) : message));
     };
     // Not 4001, which signs the player out: a slow connection says nothing about who they are.
     const deadline = setTimeout(() => connection ?? ws.close(4000, 'too_slow'), 15_000);
@@ -276,6 +384,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       if (message.t === 'auth') {
         if (greeting) return;
         greeting = true;
+        language = message.language;
         try {
           const doc = await backend.auth.session(message.token);
           if (!doc) return ws.close(4001, 'signed_out');
@@ -283,7 +392,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
           connection = { playerId: doc._id, surface: message.surface, send };
           await backend.connect(connection, doc);
         } catch (error) {
-          fail(error);
+          fail(error, language);
           ws.close(1011, 'server_error');
         }
         return;
@@ -294,7 +403,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
         await backend.handle(connection.playerId, message);
         send({ t: 'ok', id: message.id });
       } catch (error) {
-        const { code, message: text } = fail(error);
+        const { code, message: text } = fail(error, language);
         send({ t: 'fail', id: message.id, code, message: text });
       }
     });

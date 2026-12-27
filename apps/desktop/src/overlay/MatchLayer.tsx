@@ -1,13 +1,16 @@
 import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type TeamIndex } from '@hardpvp/shared';
+import { Action, Avatar, Body, PlayerName, Quiet, Rich, barsText, clockText, count, facts, mark, rankText, t } from '@hardpvp/ui';
+import { Flag } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
-import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
+import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { LEVEL_SHADES } from '@hardpvp/brand/ranks';
 import { MicrophoneState } from './Hud.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const theirsOf = (m: MatchView): TeamIndex => (m.yourTeam === 0 ? 1 : 0);
 /** Of three, the one that matters most stands between the others. */
@@ -55,7 +58,7 @@ function Accept({ match: m }: { match: MatchView }) {
           return (
             <div key={`${p.id}${secret}`} className={p.accepted ? (secret ? '' : 'land') : 'unready'}>
               <Body src={p.bodyUrl} height="30em" hidden={secret} />
-              {secret ? <strong className="soft">Not ready yet</strong> : <PlayerName player={p} center />}
+              {secret ? <strong className="soft">{t('Not ready yet')}</strong> : <PlayerName player={p} center />}
             </div>
           );
         })}
@@ -63,23 +66,23 @@ function Accept({ match: m }: { match: MatchView }) {
     </div>
   );
   return (
-    <div className="found" role="alertdialog" aria-label="Match found">
+    <div className="found" role="alertdialog" aria-label={t('Match found')}>
       {team('us', inTheMiddle(teamOf(m, m.yourTeam), (p) => p.id === myId))}
       {team('them', teamOf(m, theirsOf(m)))}
       <div className="head land">
-        <span className="verdict">Match found</span>
+        <span className="verdict">{t('Match found')}</span>
         <span>
-          {m.mode} {m.ranked ? 'ranked' : 'unranked'}
+          {m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
         </span>
       </div>
       <div className="foot">
         {mine ? (
           <strong className="num">
-            {ready} of {m.players.length} players are ready
+            {t('{n} of {all} players are ready', { n: ready, all: m.players.length })}
           </strong>
         ) : (
           <div className="banner shear">
-            Press <span className="key">{menuKey}</span> to accept
+            <Rich text={mark('Press {key} to accept')} parts={{ key: <span className="key">{menuKey}</span> }} />
           </div>
         )}
         <div className="meter" style={{ width: '26rem' }}>
@@ -100,8 +103,8 @@ function Vote({ match: m }: { match: MatchView }) {
   return (
     <div className="stage" style={{ background: 'rgba(0,0,0,.9)' }}>
       <div style={{ textAlign: 'center' }}>
-        <h1>Pick a map</h1>
-        <p className="soft">Each side picks one, then one of the two is drawn. You play the whole match on it.</p>
+        <h1>{t('Pick a map')}</h1>
+        <p className="soft">{t('Each side picks one, then one of the two is drawn. You play the whole match on it.')}</p>
       </div>
       <div className="arenas" data-panel>
         {vote.options.map((a) => (
@@ -124,7 +127,7 @@ function Vote({ match: m }: { match: MatchView }) {
           </button>
         ))}
       </div>
-      <span className="score" style={{ fontSize: '2.8rem' }} aria-label={`${left} seconds left`}>
+      <span className="score" style={{ fontSize: '2.8rem' }} aria-label={count(left, '{n} second left', '{n} seconds left')}>
         {left}
       </span>
     </div>
@@ -162,7 +165,7 @@ function Drawn({ match: m }: { match: MatchView }) {
   const options = m.vote?.options ?? (m.arena ? [m.arena] : []);
   return (
     <div className="stage" style={{ background: 'rgba(0,0,0,.9)' }}>
-      <h1>{settled ? m.arena?.name : 'Drawing the map'}</h1>
+      <h1>{settled ? m.arena?.name : t('Drawing the map')}</h1>
       <div className="arenas">
         {options.map((a) => (
           <div
@@ -184,7 +187,10 @@ function StartsIn({ match: m }: { match: MatchView }) {
   const now = useNow(250);
   return (
     <p className="soft num">
-      Best of {m.roundsToWin * 2 - 1}. Get your weapon ready. The fight starts in {clockText(Math.max(0, m.endsAt! - now) + 999)}.
+      {t('Best of {n}. Get your weapon ready. The fight starts in {time}.', {
+        n: m.roundsToWin * 2 - 1,
+        time: clockText(Math.max(0, m.endsAt! - now) + 999),
+      })}
     </p>
   );
 }
@@ -197,14 +203,17 @@ function RoundEnd({ match: m }: { match: MatchView }) {
   return (
     <div className="band">
       <h1 className={`land ${won && !replay ? 'brand-text' : ''}`} style={{ fontSize: '3rem' }}>
-        {replay ? 'This round is played again' : won ? 'Round won' : 'Round lost'}
+        {replay ? t('This round is played again') : won ? t('Round won') : t('Round lost')}
       </h1>
       <Tally match={m} />
       {last && !replay && (
         <div className="row" style={{ gap: '1.6rem' }}>
           {last.kills.map((k) => (
             <span key={k.victimId} className="soft">
-              <strong style={{ color: '#fff' }}>{name(k.killerId)}</strong> killed {name(k.victimId)}
+              <Rich
+                text={mark('{killer} killed {victim}')}
+                parts={{ killer: <strong style={{ color: '#fff' }}>{name(k.killerId)}</strong>, victim: name(k.victimId) }}
+              />
             </span>
           ))}
           <span className="faint num">{clockText(last.durationMs)}</span>
@@ -226,14 +235,14 @@ function Countdown({ match: m, now }: { match: MatchView; now: number }) {
       <div className="versus">
         <Corner players={teamOf(m, m.yourTeam)} match={m} />
         <span key={left} className="score count land">
-          {left > 0 ? left : 'Go'}
+          {left > 0 ? left : t('Go')}
         </span>
         <Corner players={teamOf(m, theirsOf(m))} match={m} />
       </div>
       <div className="stack" style={{ justifyItems: 'center' }}>
         <Pips match={m} />
         <p className="soft">
-          Round {m.round} on {m.arena?.name}
+          {t('Round {n} on {map}', { n: m.round, map: m.arena?.name ?? '' })}
         </p>
       </div>
     </div>
@@ -248,7 +257,7 @@ function Corner({ players, match }: { players: MatchPlayerView[]; match: MatchVi
           <Avatar src={p.avatarUrl} name={p.name} size="4.4rem" leaning />
           <span>
             <PlayerName player={p} />
-            <span className="soft">{p.forfeited ? 'Left the match' : p.ranks[ladderOf(match.mode)].label}</span>
+            <span className="soft">{p.forfeited ? t('Left the match') : rankText(p.ranks[ladderOf(match.mode)])}</span>
           </span>
           <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="4.4rem" />
         </div>
@@ -263,7 +272,7 @@ function Pips({ match: m }: { match: MatchView }) {
   const played = m.rounds.map((r) => (r.winner === m.yourTeam ? 'ours' : 'theirs'));
   const total = m.roundsToWin * 2 - 1;
   return (
-    <div className="pips" role="img" aria-label={`${m.score[m.yourTeam]} to ${m.score[theirsOf(m)]}, first to ${m.roundsToWin}`}>
+    <div className="pips" role="img" aria-label={t('{ours} to {theirs}, first to {n}', { ours: m.score[m.yourTeam], theirs: m.score[theirsOf(m)], n: m.roundsToWin })}>
       {Array.from({ length: Math.max(total, played.length) }, (_, i) => (
         <i key={i} className={played[i] ?? ''} />
       ))}
@@ -293,7 +302,7 @@ function Scoreboard({ match: m }: { match: MatchView }) {
         <Avatar src={p.avatarUrl} name={p.name} size="2.5rem" leaning />
       </span>
     ));
-    const label = <strong className="cut" style={{ maxWidth: '10rem' }}>{players.length === 1 ? players[0]!.name : team === m.yourTeam ? 'Your team' : 'Opponents'}</strong>;
+    const label = <strong className="cut" style={{ maxWidth: '10rem' }}>{players.length === 1 ? players[0]!.name : team === m.yourTeam ? t('Your team') : t('Opponents')}</strong>;
     return <div className={`side shear ${place}`}>{place === 'left' ? [<span key="l" className="cut">{label}</span>, ...faces] : [...faces, <span key="l" className="cut">{label}</span>]}</div>;
   };
   return (
@@ -312,18 +321,18 @@ function Scoreboard({ match: m }: { match: MatchView }) {
           </span>
         )}
       </div>
-      {!connected && <div className="banner shear warn">Reconnecting to HARDPVP</div>}
-      {me?.outside && <div className="banner shear warn">Go back to the arena or you lose the round</div>}
-      {me && !me.alive && m.phase === 'live' && m.mode !== '1v1' && <div className="banner shear">You are out. Your team plays on.</div>}
+      {!connected && <div className="banner shear warn">{t('Reconnecting to HARDPVP')}</div>}
+      {me?.outside && <div className="banner shear warn">{t('Go back to the arena or you lose the round')}</div>}
+      {me && !me.alive && m.phase === 'live' && m.mode !== '1v1' && <div className="banner shear">{t('You are out. Your team plays on.')}</div>}
       {gone.map((p) => (
         <div className="banner shear" key={p.id}>
-          {p.id === myId ? 'Come back to the server' : `${p.name} left and can come back`}
+          {p.id === myId ? t('Come back to the server') : t('{name} left and can come back', { name: p.name })}
           <span className="score">{clockText(p.returnBy! - now)}</span>
         </div>
       ))}
       {m.replayVotes.length > 0 && m.phase === 'live' && (
         <div className="banner shear">
-          {m.replayVotes.includes(myId ?? '') ? 'You asked to replay this round' : 'Someone asked to replay this round. Answer in the menu.'}
+          {m.replayVotes.includes(myId ?? '') ? t('You asked to replay this round') : t('Someone asked to replay this round. Answer in the menu.')}
         </div>
       )}
     </div>
@@ -338,6 +347,8 @@ function Result({ match: m }: { match: MatchView }) {
   const won = result?.winner === m.yourTeam;
   const cancelled = !result || result.winner === null;
   const move = result?.moves[myId];
+  const rematch = m.rematchVotes;
+  const [reporting, setReporting] = useState(false);
   const close = () => attempt(live.ask({ t: 'match.close' }));
   const again = async () => {
     if (!(await close())) return;
@@ -347,9 +358,9 @@ function Result({ match: m }: { match: MatchView }) {
   const leader = useApp((s) => !s.party || s.party.leaderId === s.me?.id);
   const why = {
     score: null,
-    forfeit: won ? 'The other side left the match.' : 'Your side left the match.',
-    admin: 'Staff decided this match.',
-    void: 'The match was cancelled. Nobody won or lost any rank.',
+    forfeit: won ? t('The other side left the match.') : t('Your side left the match.'),
+    admin: t('Staff decided this match.'),
+    void: t('The match was cancelled. Nobody won or lost any rank.'),
   }[result?.reason ?? 'void'];
 
   const best = result?.mvpId;
@@ -360,7 +371,7 @@ function Result({ match: m }: { match: MatchView }) {
 
   return (
     <div data-panel className={`result ${cancelled ? 'cancelled' : won ? 'won' : 'lost'}`}>
-      <span className="headline land">{cancelled ? 'Cancelled' : won ? 'Victory' : 'Defeat'}</span>
+      <span className="headline land">{cancelled ? t('Cancelled') : won ? t('Victory') : t('Defeat')}</span>
       <div className={`line-up of${team.length}`}>
         {team.map((p) => (
           <div key={p.id} className={p === first ? 'first' : ''}>
@@ -370,13 +381,13 @@ function Result({ match: m }: { match: MatchView }) {
               <PlayerName player={p} center />
               <span className="row num">
                 <span>
-                  <b className="score">{p.kills}</b> {p.kills === 1 ? 'kill' : 'kills'}
+                  <b className="score">{p.kills}</b> {count(p.kills, 'kill', 'kills')}
                 </span>
                 <span>
-                  <b className="score">{p.deaths}</b> {p.deaths === 1 ? 'death' : 'deaths'}
+                  <b className="score">{p.deaths}</b> {count(p.deaths, 'death', 'deaths')}
                 </span>
               </span>
-              {p.forfeited ? <span className="alarm">Left the match</span> : <Moved move={result?.moves[p.id]} />}
+              {p.forfeited ? <span className="alarm">{t('Left the match')}</span> : <Moved move={result?.moves[p.id]} />}
             </div>
           </div>
         ))}
@@ -386,7 +397,7 @@ function Result({ match: m }: { match: MatchView }) {
         {why && <p className="soft">{why}</p>}
         {move && <RankMove {...move} />}
         <div>
-          <h2>Opponents</h2>
+          <h2>{t('Opponents')}</h2>
           <div className="list">
             {teamOf(m, theirsOf(m))
               .sort((a, b) => b.kills - a.kills)
@@ -395,22 +406,34 @@ function Result({ match: m }: { match: MatchView }) {
                   <Avatar src={p.avatarUrl} name={p.name} />
                   <span className="grow">
                     <PlayerName player={p} />
-                    {p.forfeited && <span className="alarm">Left the match</span>}
+                    {p.forfeited && <span className="alarm">{t('Left the match')}</span>}
                   </span>
                   {p.id === best && <BestPlayer />}
-                  <span className="soft num" aria-label={`${p.kills} kills, ${p.deaths} deaths`}>
-                    {p.kills} / {p.deaths}
+                  <span className="soft num" aria-label={facts(count(p.kills, '{n} kill', '{n} kills'), count(p.deaths, '{n} death', '{n} deaths'))}>
+                    <bdi>
+                      {p.kills} / {p.deaths}
+                    </bdi>
                   </span>
                 </div>
               ))}
           </div>
         </div>
-        <div className="row">
-          {leader && <Action onClick={() => void again()}>Search again</Action>}
-          <Quiet onClick={() => void close()} style={{ minHeight: '3.25rem', padding: '0 1.6rem' }}>
-            Close
+        <div className="row ways">
+          {rematch && (
+            <Action disabled={rematch.includes(myId)} onClick={() => void attempt(live.ask({ t: 'match.rematch' }))}>
+              {t('Rematch')} <span className="num">{t('{n} of {all}', { n: rematch.length, all: m.players.length })}</span>
+            </Action>
+          )}
+          {leader && !rematch && <Action onClick={() => void again()}>{t('Search again')}</Action>}
+          {leader && rematch && <Quiet onClick={() => void again()}>{t('Search again')}</Quiet>}
+          <Quiet onClick={() => void close()}>{t('Close')}</Quiet>
+          <Quiet bare onClick={() => setReporting(true)}>
+            <Flag size="1.1rem" /> {t('Report')}
           </Quiet>
         </div>
+        {rematch && !rematch.includes(myId) && rematch.length > 0 && <p className="soft">{t('They want to play again.')}</p>}
+        {rematch?.includes(myId) && <p className="soft">{t('It starts when everybody wants one.')}</p>}
+        {reporting && <ReportPlayer players={m.players.filter((p) => p.id !== myId)} matchId={m.id} onClose={() => setReporting(false)} />}
       </aside>
     </div>
   );
@@ -418,7 +441,7 @@ function Result({ match: m }: { match: MatchView }) {
 
 const BestPlayer = () => (
   <span className="tag">
-    <Star fill="#000" /> MVP
+    <Star fill="#000" /> {'MVP'}
   </span>
 );
 
@@ -427,7 +450,7 @@ function Moved({ move }: { move: { bars: number; to: Rank } | undefined }) {
   if (!move) return null;
   return (
     <span className="row soft" style={{ gap: '.5rem' }}>
-      <RankIcon rank={move.to} size="2.8em" /> {move.to.label}
+      <RankIcon rank={move.to} size="2.8em" /> {rankText(move.to)}
     </span>
   );
 }
@@ -459,10 +482,10 @@ function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
         </span>
         <div className="grow stack" style={{ gap: '.5rem' }}>
           <div className="row between">
-            <strong style={{ fontSize: '1.6rem', lineHeight: 1.1 }}>{shown.label}</strong>
+            <strong style={{ fontSize: '1.6rem', lineHeight: 1.1 }}>{rankText(shown)}</strong>
             {to.placementsLeft === 0 && from.placementsLeft === 0 && (
               <span className="score" style={{ fontSize: '1.3rem' }}>
-                {bars === 0 ? 'No bar lost' : barsText(bars)}
+                {bars === 0 ? t('No bar lost') : barsText(bars)}
               </span>
             )}
           </div>
@@ -485,7 +508,7 @@ function NewLevel({ rank, first, onSkip }: { rank: Rank; first: boolean; onSkip:
       </span>
       <strong className="verdict">{rank.label}</strong>
       <span style={{ fontSize: '1.25rem' }}>
-        {first ? 'Your first rank' : rank.level === 'hardinet' ? 'You are one of the best ten' : 'You reached a new level'}
+        {first ? t('Your first rank') : rank.level === 'hardinet' ? t('You are one of the best ten') : t('You reached a new level')}
       </span>
     </div>
   );

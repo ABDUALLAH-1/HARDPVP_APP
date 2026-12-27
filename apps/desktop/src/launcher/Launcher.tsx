@@ -1,20 +1,40 @@
 import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { roleAtLeast } from '@hardpvp/shared';
+import {
+  Action,
+  Avatar,
+  Dialog,
+  Person,
+  PlayerName,
+  Presence,
+  Quiet,
+  Rich,
+  clockText,
+  count,
+  dateText,
+  facts,
+  mark,
+  playerNumber,
+  rankText,
+  t,
+} from '@hardpvp/ui';
 import { Maximize, Minimize, Minus, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
+import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
 import { Friends, Invites } from '../pages/Friends.tsx';
 import { Profile } from '../pages/Profile.tsx';
+import { OwnAppeal } from '../pages/Record.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
-import { Action, Avatar, Person, PlayerName, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
-import { Dialog } from '../ui/controls.tsx';
+import { Challenges } from '../ui/Challenges.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
@@ -26,14 +46,15 @@ export function Launcher() {
   const drag = full ? undefined : true;
   const ready = session === 'in' && !!me?.roblox;
   const pages: [Page, string][] = [
-    ['home', 'Home'],
-    ['ranks', 'Leaderboard'],
-    ['profile', 'Profile'],
-    ['friends', 'Friends'],
-    ['events', 'Events'],
-    ['settings', 'Settings'],
+    ['home', t('Home')],
+    ['ranks', t('Leaderboard')],
+    ['profile', t('Profile')],
+    ['friends', t('Friends')],
+    ['clans', t('Clans')],
+    ['events', t('Events')],
+    ['settings', t('Settings')],
   ];
-  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', 'Staff']);
+  if (me && roleAtLeast(me.role, 'helper')) pages.push(['staff', t('Staff')]);
   const shown = ready || (page === 'staff' && me) ? page : 'home';
 
   return (
@@ -41,7 +62,7 @@ export function Launcher() {
       <header className="titlebar" data-tauri-drag-region={drag}>
         <Mark className="mark" fill="#fff" />
         {session === 'in' && me && (
-          <nav aria-label="Pages">
+          <nav aria-label={t('Pages')}>
             {pages
               .filter(([key]) => ready || key === 'home' || key === 'staff')
               .map(([key, label]) => (
@@ -54,26 +75,26 @@ export function Launcher() {
         <span className="grow" data-tauri-drag-region={drag} style={{ height: '100%' }} />
         {platform.native && (
           <span className="row" style={{ gap: 0 }}>
-            <Quiet bare aria-label="Minimise" onClick={() => platform.minimize()}>
+            <Quiet bare aria-label={t('Minimise')} onClick={() => platform.minimize()}>
               <Minus size="1.1rem" />
             </Quiet>
-            <Quiet bare aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen (F11)' : 'Full screen (F11)'} onClick={toggleFull}>
+            <Quiet bare aria-label={full ? t('Leave full screen') : t('Full screen')} title={`${full ? t('Leave full screen') : t('Full screen')} (F11)`} onClick={toggleFull}>
               {full ? <Minimize size="1rem" /> : <Maximize size="1rem" />}
             </Quiet>
-            <Quiet bare aria-label="Close" onClick={() => (me?.inServer ? setLeaving(true) : platform.close())}>
+            <Quiet bare aria-label={t('Close')} onClick={() => (me?.inServer ? setLeaving(true) : platform.close())}>
               <X size="1.1rem" />
             </Quiet>
           </span>
         )}
       </header>
-      <Dialog open={leaving} onClose={() => setLeaving(false)} title="Close HARDPVP?">
+      <Dialog open={leaving} onClose={() => setLeaving(false)} title={t('Close HARDPVP?')}>
         <div className="stack">
-          <p className="soft">The overlay closes too. In a match, you lose if you are not back within a minute.</p>
+          <p className="soft">{t('The overlay closes too. In a match, you lose if you are not back within a minute.')}</p>
           <div className="row">
             <Quiet danger onClick={() => platform.close()}>
-              Close HARDPVP
+              {t('Close HARDPVP')}
             </Quiet>
-            <Quiet onClick={() => setLeaving(false)}>Keep it open</Quiet>
+            <Quiet onClick={() => setLeaving(false)}>{t('Keep it open')}</Quiet>
           </div>
         </div>
       </Dialog>
@@ -85,6 +106,7 @@ export function Launcher() {
             {shown === 'ranks' && <Ranks />}
             {shown === 'profile' && <Profile />}
             {shown === 'friends' && <Friends />}
+            {shown === 'clans' && <Clans />}
             {shown === 'events' && <Events />}
             {shown === 'settings' && <Settings />}
             {shown === 'staff' && <Staff />}
@@ -124,12 +146,12 @@ function Home() {
         {session === 'in' && me && !me.roblox && (
           <div className="stack" style={{ gap: '1rem' }}>
             <LinkRoblox />
-            <p className="faint num">Your HARDPVP ID is {playerNumber(me.number)}.</p>
+            <p className="faint num">{t('Your HARDPVP ID is {id}.', { id: playerNumber(me.number) })}</p>
           </div>
         )}
         {session === 'in' && me?.roblox && <JoinServer />}
         {session === 'in' && !me && (
-          <p className="soft">{connected ? 'Loading your account' : 'Connecting to HARDPVP. This retries by itself.'}</p>
+          <p className="soft">{connected ? t('Loading your account') : t('Connecting to HARDPVP. This retries by itself.')}</p>
         )}
         <Updates />
       </section>
@@ -140,25 +162,24 @@ function Home() {
 
 function ServerLine() {
   const { server, connected, session } = useApp();
-  if (session === 'in' && !connected) return <p className="soft">Reconnecting to HARDPVP</p>;
+  if (session === 'in' && !connected) return <p className="soft">{t('Reconnecting to HARDPVP')}</p>;
   if (!server) return null;
   const text = {
-    unconfigured: 'The game server is not connected yet.',
-    connecting: 'Checking the game server.',
-    unreachable: 'ER:LC is not answering right now, so matches are paused.',
-    empty: 'The server is empty. Be the first one in.',
+    unconfigured: t('The game server is not connected yet.'),
+    connecting: t('Checking the game server.'),
+    unreachable: t('ER:LC is not answering right now, so matches are paused.'),
+    empty: t('The server is empty. Be the first one in.'),
     online: null,
   }[server.state];
   if (text) return <p className="soft">{text}</p>;
   return (
     <p className="soft num">
-      <strong style={{ color: '#fff' }}>
-        {server.players} of {server.maxPlayers}
-      </strong>{' '}
-      players in the server
-      {server.liveMatches > 0 && `, ${server.liveMatches} ${server.liveMatches === 1 ? 'match' : 'matches'} running`}
-      {server.queued > 0 && `, ${server.queued} searching`}
-      {server.waiting > 0 && `, ${server.waiting} waiting to get in`}
+      {facts(
+        t('{players} of {max} players in the server', { players: server.players, max: server.maxPlayers }),
+        server.liveMatches > 0 && count(server.liveMatches, '{n} match running', '{n} matches running'),
+        server.queued > 0 && count(server.queued, '{n} searching', '{n} searching now'),
+        server.waiting > 0 && count(server.waiting, '{n} waiting to get in', '{n} waiting to get in now'),
+      )}
     </p>
   );
 }
@@ -170,10 +191,14 @@ function JoinServer() {
   if (me!.banned) {
     return (
       <div className="stack">
-        <h1>You are banned from HARDPVP</h1>
-        <p className="soft">
-          {me!.banned.reason}. {me!.banned.until ? `Ends ${new Date(me!.banned.until).toLocaleString('en')}.` : 'This ban has no end date.'}
+        <h1>{t('You are banned from HARDPVP')}</h1>
+        <p style={{ fontSize: '1.15rem' }}>
+          <bdi>{me!.banned.reason}</bdi>
         </p>
+        <p className="soft">
+          {me!.banned.until ? t('Ends {date}.', { date: dateText(me!.banned.until) }) : t('This ban has no end date.')}
+        </p>
+        <OwnAppeal />
       </div>
     );
   }
@@ -181,33 +206,31 @@ function JoinServer() {
     <div className="stack" style={{ gap: '1rem', justifyItems: 'start' }}>
       {match?.phase === 'accept' && !match.players.find((p) => p.id === me!.id)?.accepted && (
         <Action size="big" brand onClick={() => void attempt(live.ask({ t: 'match.accept' }))}>
-          Match found, accept
+          {t('Match found, accept')}
         </Action>
       )}
       {me!.inServer ? (
         <div className="stack" style={{ gap: '.3rem' }}>
-          <h1>{match ? 'Your match is running' : 'You are in the server'}</h1>
+          <h1>{match ? t('Your match is running') : t('You are in the server')}</h1>
           <p className="soft row" style={{ gap: '.5rem' }}>
             {game.running ? (
-              <>
-                Go back to Roblox and press <span className="key">{menuKey}</span> to open the menu.
-              </>
+              <Rich text={mark('Go back to Roblox and press {key} to open the menu.')} parts={{ key: <span className="key">{menuKey}</span> }} />
             ) : (
-              'Open Roblox on this computer to see the overlay.'
+              t('Open Roblox on this computer to see the overlay.')
             )}
           </p>
         </div>
       ) : (
         <>
           <Action size="big" disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
-            Join server
+            {t('Join server')}
           </Action>
-          {game.running && <p className="soft">Roblox is open. The overlay starts by itself once you are in the server.</p>}
+          {game.running && <p className="soft">{t('Roblox is open. The overlay starts by itself once you are in the server.')}</p>}
         </>
       )}
       <ServerLine />
       {me!.cooldownUntil && me!.cooldownUntil > now && (
-        <p className="soft num">You left a match early. You can search again in {clockText(me!.cooldownUntil - now)}.</p>
+        <p className="soft num">{t('You left a match early. You can search again in {time}.', { time: clockText(me!.cooldownUntil - now) })}</p>
       )}
     </div>
   );
@@ -231,8 +254,8 @@ function Side() {
             <RankIcon rank={card.ranks[ladder]} size="4.8rem" />
             <span className="grow stack" style={{ gap: '.3rem' }}>
               <span className="row between">
-                <strong>{card.ranks[ladder].label}</strong>
-                <span className="soft">{ladder === 'solo' ? '1v1' : '2v2 and 3v3'}</span>
+                <strong>{rankText(card.ranks[ladder])}</strong>
+                <span className="soft">{ladder === 'solo' ? '1v1' : t('2v2 and 3v3')}</span>
               </span>
               <RankBars rank={card.ranks[ladder]} />
               <span className="faint num" style={{ fontSize: '.9rem', lineHeight: 1.3 }}>
@@ -242,14 +265,15 @@ function Side() {
           </div>
         ))}
       </div>
+      <Challenges />
       <Invites />
       <div>
-        <h2>Friends online</h2>
+        <h2>{t('Friends online')}</h2>
         {around.length === 0 ? (
           <p className="soft">
-            Nobody right now.{' '}
+            {t('Nobody right now.')}{' '}
             <button type="button" className="link" onClick={() => go('friends')}>
-              Find players
+              {t('Find players')}
             </button>
           </p>
         ) : (
@@ -260,7 +284,7 @@ function Side() {
                 player={f}
                 detail={<Presence state={f.presence} />}
                 onOpen={() => openProfile(f.id)}
-                end={<Quiet onClick={() => void attempt(live.ask({ t: 'party.invite', playerId: f.id }), `Invited ${f.name}`)}>Invite</Quiet>}
+                end={<Quiet onClick={() => void attempt(live.ask({ t: 'party.invite', playerId: f.id }), t('Invited {name}', { name: f.name }))}>{t('Invite')}</Quiet>}
               />
             ))}
           </div>
@@ -283,7 +307,7 @@ function Updates() {
   if (!update) return <span />;
   return (
     <div className="row">
-      <span>Version {update.version} is ready.</span>
+      <span>{t('Version {version} is ready.', { version: update.version })}</span>
       <Quiet
         disabled={busy || inMatch}
         onClick={() => {
@@ -291,7 +315,7 @@ function Updates() {
           void attempt(platform.installUpdate()).then(() => setBusy(false));
         }}
       >
-        {busy ? 'Downloading' : 'Update and restart'}
+        {busy ? t('Downloading') : t('Update and restart')}
       </Quiet>
     </div>
   );

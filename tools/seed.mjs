@@ -50,6 +50,9 @@ await act('saveEvent', {
     mode: '1v1',
     startsAt: Date.now() + 3 * 86_400_000,
     published: true,
+    signUp: true,
+    maxTeams: 16,
+    prize: 'A role on Discord',
   },
 });
 console.log(token);

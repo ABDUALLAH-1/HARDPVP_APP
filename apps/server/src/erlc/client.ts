@@ -28,6 +28,9 @@ const serverSchema = z.object({
   KillLogs: z
     .array(z.object({ Killed: z.string(), Killer: z.string(), Timestamp: z.number() }))
     .default([]),
+  JoinLogs: z.array(z.object({ Join: z.boolean(), Timestamp: z.number(), Player: z.string() })).default([]),
+  CommandLogs: z.array(z.object({ Player: z.string(), Timestamp: z.number(), Command: z.string() })).default([]),
+  ModCalls: z.array(z.object({ Caller: z.string(), Moderator: z.string().nullish(), Timestamp: z.number() })).default([]),
   Staff: z.object({ Admins: staffList, Mods: staffList, Helpers: staffList }).partial().default({}),
 });
 
@@ -46,6 +49,23 @@ export interface KillLog {
   killer: PlayerRef;
   victim: PlayerRef;
 }
+/** Someone came or went. All three logs carry epoch seconds. */
+export interface JoinLog {
+  timestamp: number;
+  player: PlayerRef;
+  joined: boolean;
+}
+export interface CommandLog {
+  timestamp: number;
+  player: PlayerRef;
+  command: string;
+}
+export interface CallLog {
+  timestamp: number;
+  caller: PlayerRef;
+  /** Who answered it. */
+  moderator: PlayerRef | null;
+}
 export interface Snapshot {
   /** When the request was sent. Positions are at best this fresh. */
   requestedAt: number;
@@ -62,6 +82,9 @@ export interface Snapshot {
   waiting: number;
   players: SnapshotPlayer[];
   kills: KillLog[];
+  joins: JoinLog[];
+  commands: CommandLog[];
+  calls: CallLog[];
 }
 
 export type ErlcErrorKind =
@@ -125,7 +148,7 @@ export class ErlcClient {
 
   async snapshot(): Promise<Snapshot> {
     const requestedAt = this.#options.now();
-    const query = 'Players=true&KillLogs=true&Queue=true&Staff=true';
+    const query = 'Players=true&KillLogs=true&Queue=true&Staff=true&JoinLogs=true&CommandLogs=true&ModCalls=true';
     const body = await this.#request('GET', `/v2/server?${query}`);
     const parsed = serverSchema.safeParse(body);
     if (!parsed.success) {
@@ -156,6 +179,18 @@ export class ErlcClient {
       const victim = parsePlayer(row.Killed);
       if (killer && victim) kills.push({ timestamp: row.Timestamp, killer, victim });
     }
+    const joins: JoinLog[] = data.JoinLogs.flatMap((row) => {
+      const player = parsePlayer(row.Player);
+      return player ? [{ timestamp: row.Timestamp, player, joined: row.Join }] : [];
+    });
+    const commands: CommandLog[] = data.CommandLogs.flatMap((row) => {
+      const player = parsePlayer(row.Player);
+      return player ? [{ timestamp: row.Timestamp, player, command: row.Command }] : [];
+    });
+    const calls: CallLog[] = data.ModCalls.flatMap((row) => {
+      const caller = parsePlayer(row.Caller);
+      return caller ? [{ timestamp: row.Timestamp, caller, moderator: row.Moderator ? parsePlayer(row.Moderator) : null }] : [];
+    });
     return {
       requestedAt,
       receivedAt: this.#options.now(),
@@ -171,6 +206,9 @@ export class ErlcClient {
       waiting: data.Queue.length,
       players,
       kills,
+      joins,
+      commands,
+      calls,
     };
   }
 

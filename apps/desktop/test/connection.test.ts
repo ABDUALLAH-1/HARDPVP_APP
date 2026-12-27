@@ -51,7 +51,7 @@ function start() {
   const seen = { connected: false, rejected: false };
   const connection = new Connection(
     () => new FakeSocket() as unknown as WebSocket,
-    () => ({ token: 'token', surface: 'launcher' }),
+    () => ({ token: 'token', surface: 'launcher', language: 'en' }),
   );
   connection.start({ message: () => {}, state: (on) => (seen.connected = on), rejected: () => (seen.rejected = true) });
   return { connection, seen };

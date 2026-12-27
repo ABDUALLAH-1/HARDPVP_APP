@@ -46,8 +46,12 @@ export class SimWorld {
   owner = { id: '1', name: 'HardOwner' };
   admins: Record<string, string> = {};
   mods: Record<string, string> = {};
+  helpers: Record<string, string> = {};
   /** An empty server that ER:LC has shut down. */
   offline = false;
+  joinLogs: { Join: boolean; Timestamp: number; Player: string }[] = [];
+  commandLogs: { Player: string; Timestamp: number; Command: string }[] = [];
+  modCalls: { Caller: string; Moderator: string | null; Timestamp: number }[] = [];
   #kills: { Killed: string; Killer: string; Timestamp: number }[] = [];
   #positions: { at: number; places: Map<string, { x: number; z: number }> }[] = [];
   #lastCommandAt = Number.NEGATIVE_INFINITY;
@@ -79,11 +83,33 @@ export class SimWorld {
       deadUntil: null,
     };
     this.players.set(id, player);
+    this.#logJoin(player, true);
     return player;
   }
 
   leave(id: string): void {
+    const player = this.players.get(id);
+    if (player) this.#logJoin(player, false);
     this.players.delete(id);
+  }
+  #logJoin(player: SimPlayer, joined: boolean): void {
+    this.joinLogs.unshift({ Join: joined, Timestamp: this.#seconds(), Player: `${player.name}:${player.id}` });
+    this.joinLogs.length = Math.min(this.joinLogs.length, 100);
+  }
+  #seconds(): number {
+    return Math.floor(this.options.now() / 1000);
+  }
+
+  /** A command somebody typed in the game. */
+  type(id: string, command: string): void {
+    const player = this.players.get(id)!;
+    this.commandLogs.unshift({ Player: `${player.name}:${id}`, Timestamp: this.#seconds(), Command: command });
+  }
+  callMod(id: string): void {
+    this.modCalls.unshift({ Caller: `${this.players.get(id)!.name}:${id}`, Moderator: null, Timestamp: this.#seconds() });
+  }
+  answerCall(id: string): void {
+    this.modCalls[0]!.Moderator = `${this.players.get(id)!.name}:${id}`;
   }
 
   isAlive(id: string): boolean {
@@ -247,8 +273,11 @@ export class SimWorld {
       });
     }
     if (wants('KillLogs')) body.KillLogs = [...this.#kills];
+    if (wants('JoinLogs')) body.JoinLogs = [...this.joinLogs];
+    if (wants('CommandLogs')) body.CommandLogs = [...this.commandLogs];
+    if (wants('ModCalls')) body.ModCalls = this.modCalls.map((c) => ({ ...c }));
     if (wants('Queue')) body.Queue = [];
-    if (wants('Staff')) body.Staff = { Admins: this.admins, Mods: this.mods, Helpers: {} };
+    if (wants('Staff')) body.Staff = { Admins: this.admins, Mods: this.mods, Helpers: this.helpers };
     return body;
   }
 
@@ -288,7 +317,7 @@ export class SimWorld {
       for (const p of targets) this.messages.set(p.name, [...(this.messages.get(p.name) ?? []), text]);
     }
     if (verb === ':heal') for (const p of targets) if (p.deadUntil === null) p.health = 100;
-    if (verb === ':kick') for (const p of targets) this.players.delete(p.id);
+    if (verb === ':kick') for (const p of targets) this.leave(p.id);
     if (verb === ':tpc') {
       const n = where.split(',').map(Number);
       const { mapSize } = this.options;

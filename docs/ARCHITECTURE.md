@@ -26,6 +26,7 @@ flowchart LR
   Launcher -.->|starts| Bot
   Backend --- Game
   Bot --- Rock
+  ERLC -->|"what players type"| Backend
   Backend <--> ERLC["ER:LC"]
   Bot <--> Discord
   App <--> LiveKit["LiveKit (voice)"]
@@ -39,7 +40,7 @@ flowchart LR
 | **Address** | `hardpvp.awtadlabs.com`, one public port. The backend answers it and passes the bot's addresses on. |
 | **Database cluster** | One, from `MONGODB_URI`. The game is in the database `hardpvp` and the bot in `rockhard`, so each part changes only its own data. |
 | **Discord application** | RockHard Bot. It signs Players in to the app, signs staff in to the dashboard, reads new Discord names and pictures, and is the bot in the Discord server. |
-| **Look** | `packages/brand` holds the logo, colors and typeface. The app and the dashboard both build on HeroUI, Tailwind and Lucide icons. |
+| **Look** | `packages/brand` holds the logo, colors and typeface. The app and the dashboard both build on HeroUI, Tailwind and Lucide icons, and share the staff pages and the texts in `packages/ui`. |
 
 ## Who owns what
 
@@ -48,7 +49,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | | Owner | Who uses it |
 |---|---|---|
 | Accounts, and which Discord and Roblox accounts belong together | Backend | App, bot |
-| Bars, Ranks, Matches, Game Bans, staff roles | Backend | App, bot |
+| Bars, Ranks, Matches, Clans, Events, Game Bans, Warnings, Reports, Staff Roles | Backend | App, dashboard, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
 | The roles it gave, saved messages, Custom Commands and settings of the Discord server | Bot | Dashboard |
 | Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |
@@ -60,7 +61,8 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/`, `/legal`, `/privacy`, `/terms`, `/delete-data`, `/download`, `/site/...` | Backend: the website and its files |
 | `/v1/...`, `/ws` | Backend: the app |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
-| `/bot/players` | Backend: only for RockHard Bot, with a key made new at each start |
+| `/erlc/webhook` | Backend: ER:LC's Event Webhook, refused without ER:LC's signature |
+| `/bot/players`, `/bot/staff` | Backend: only for RockHard Bot, with a key made new at each start |
 | `/dashboard`, `/docs`, `/api/...`, `/assets/...` | Bot, through the backend |
 
 The website leads to the Discord server and the dashboard. The app leads to the website and the Discord server, and to the dashboard for staff. The dashboard leads back to the website.
@@ -74,6 +76,10 @@ The website leads to the Discord server and the dashboard. The app leads to the 
 
 The bot takes away only roles it gave. When one side is down, the other keeps working, and the bot catches up afterwards.
 
+## How staff work from two places
+
+The staff pages exist once, in `packages/ui/src/staff`. In the app they ask the backend directly. On the dashboard they ask the bot, which passes the question to `/bot/staff` with the Discord account of whoever is signed in. The backend decides by their Staff Role in both cases, so nothing about the game is allowed or refused by the bot. See [ADR 0011](adr/0011-one-staff-panel-for-the-app-and-the-dashboard.md).
+
 ## Where a change belongs
 
 | Change | Place |
@@ -81,7 +87,10 @@ The bot takes away only roles it gave. When one side is down, the other keeps wo
 | A rule of a Match | `apps/server/src/engine` |
 | How Bars and Ranks are worked out | `packages/shared/src/ranks.ts` |
 | A message between the app and the backend | `packages/shared/src/protocol.ts` |
-| A page of the app, the overlay, the staff pages | `apps/desktop/src/pages`, `overlay`, `staff` |
+| A page of the app, or the overlay | `apps/desktop/src/pages`, `overlay` |
+| A staff page, or a control both the app and the dashboard use | `packages/ui`. What it may do is one line in `adminActions` or `adminViews` in `apps/server/src/services/admin.ts` |
+| The Arabic of a text | `apps/desktop/src/ar.ts` for the app, `packages/ui/src/ar.ts` for the shared pages, `apps/server/src/texts/ar.ts` for what the backend says, `bot/web/src/i18n/ar-ui.ts` for the rest of the dashboard |
+| A command players type in the game | `apps/server/src/services/chat.ts` |
 | Something only Windows can do | `apps/desktop/src-tauri` |
 | The website | `apps/server/src/http/website`: `home.ts` for the texts and questions, `status.ts` for the state of the server, `legal.ts` for the privacy policy and the terms, `assets` for pictures, styles and the script. The build puts them inside the backend's one file |
 | What any part collects, keeps or shares about people | The same change goes in `apps/server/src/http/website/legal.ts`, with its date |

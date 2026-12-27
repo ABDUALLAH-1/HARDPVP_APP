@@ -3,7 +3,7 @@ import { Switch, toast } from '@heroui/react';
 import { PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
 import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { AppShell } from '../components/layout/AppShell.js';
-import { PLUGIN_GROUPS } from '../components/layout/navigation.js';
+import { PLUGIN_GROUPS, navigationFor } from '../components/layout/navigation.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +42,11 @@ export function DashboardHome() {
   }
 
   const { guild, enabledPlugins } = guildSummary;
+  const staff = navigationFor(guildSummary, hasPagePerm).find((group) => group.key === 'staff');
+  const plugins = PLUGIN_GROUPS.map((group) => ({
+    ...group,
+    plugins: group.plugins.filter((id) => hasPagePerm(PLUGINS_REGISTRY.find((p) => p.id === id)!.pageKey, 'view')),
+  })).filter((group) => group.plugins.length > 0);
   return (
     <AppShell>
       {/* The H of the logo, far larger than the page, as in the app and on the website. */}
@@ -59,7 +64,22 @@ export function DashboardHome() {
       </div>
 
       <div className="grid gap-x-14 gap-y-12 pt-10 lg:grid-cols-2">
-        {PLUGIN_GROUPS.map((group) => (
+        {staff && (
+          <section>
+            <h2 className="text-xl font-bold">{staff.name}</h2>
+            <p className="mt-1 text-sm text-muted">{tx('The staff pages of the app, for your browser or phone.')}</p>
+            <ul className="mt-3 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+              {staff.pages.map((page) => (
+                <li key={page.slug}>
+                  <Link to={`${base}/${page.slug}`} className="block py-2 font-semibold hover:text-accent">
+                    {page.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {plugins.map((group) => (
           <section key={group.key}>
             <h2 className="text-xl font-bold">{group.name()}</h2>
             <ul className="mt-2 divide-y divide-border">

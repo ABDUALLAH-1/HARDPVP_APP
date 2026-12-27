@@ -1,4 +1,5 @@
 import type {
+  ChallengeView,
   FriendsView,
   GameServerStatus,
   KillFeedItem,
@@ -12,12 +13,13 @@ import type {
   ServerMessage,
   VoicePlan,
 } from '@hardpvp/shared';
+import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
 import { api, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'events' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';
@@ -28,6 +30,7 @@ interface State {
   party: PartyView | null;
   invites: PartyInvite[];
   friends: FriendsView;
+  challenges: { received: ChallengeView[]; sent: ChallengeView | null };
   match: MatchView | null;
   feed: KillFeedItem[];
   voice: VoicePlan;
@@ -47,6 +50,7 @@ const empty = {
   party: null,
   invites: [],
   friends: { friends: [], received: [], sent: [] },
+  challenges: { received: [], sent: null },
   match: null,
   feed: [],
   voice: { room: null, kind: 'off' as const, peers: [] },
@@ -81,6 +85,8 @@ function receive(message: ServerMessage): void {
       return set({ party: message.party, invites: message.invites });
     case 'friends':
       return set({ friends: message.friends });
+    case 'challenges':
+      return set({ challenges: { received: message.received, sent: message.sent } });
     case 'match':
       return set({ match: message.match });
     case 'feed':
@@ -107,7 +113,7 @@ export async function attempt(work: Promise<unknown>, done?: string): Promise<bo
     if (done) notify({ tone: 'good', title: done });
     return true;
   } catch (error) {
-    notify({ tone: 'bad', title: error instanceof Error ? error.message : 'Something went wrong. Try again.' });
+    notify({ tone: 'bad', title: error instanceof Error ? error.message : t('Something went wrong. Try again.') });
     return false;
   }
 }
