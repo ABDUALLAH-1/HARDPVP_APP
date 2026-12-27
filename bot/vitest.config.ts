@@ -1,12 +1,8 @@
 import { defineConfig } from 'vitest/config';
-import path from 'node:path';
+import { linked } from './web/linked';
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@rockhard/shared': path.resolve(__dirname, 'shared/src/index.ts'),
-    },
-  },
+  resolve: linked,
   test: {
     globals: true,
     environment: 'node',
