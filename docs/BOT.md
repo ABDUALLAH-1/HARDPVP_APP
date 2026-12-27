@@ -9,7 +9,7 @@ What was agreed about the Discord bot on 25 and 26 December 2026, and what is st
 
 ## Who may do what
 
-- **The dashboard** opens for anyone with a Staff Role in ER:LC or a place in `OWNER_DISCORD_IDS`, as long as they are in the Discord server. The game pages allow what that role allows in the app. The Plugin pages are for ER:LC admins, and Security and the settings for owners. The owner of the Discord server and its Administrators reach every Plugin page whatever they are in ER:LC.
+- **The dashboard** opens for anyone with Staff Access, as long as they are in the Discord server. The game pages allow exactly what that access allows in the app. The Plugin pages, Security and the settings are for owners, and for the roles owners add under Settings, Dashboard Permissions. The owner of the Discord server and its Administrators get nothing by themselves.
 - **Members without linked accounts** see the channels that are open to `@everyone`. The bot gives new Members no role.
 - **Roles:** the bot takes away only roles it gave itself, and never gives one with Administrator.
 - **Arenas** are recorded in the app, since staff have to stand in them. Everything else staff do there is on the dashboard too.

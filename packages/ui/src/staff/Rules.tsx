@@ -232,12 +232,12 @@ export function Rules() {
           </div>
         </section>
       )}
-      <div className="row savebar">
-        <Action disabled={!dirty} onClick={() => void act('settings', draft, t('Rules saved')).then((ok) => ok && setDraft({}))}>
-          {t('Save rules')}
-        </Action>
-        {dirty && <Quiet onClick={() => setDraft({})}>{t('Undo changes')}</Quiet>}
-      </div>
+      {dirty && (
+        <div className="row savebar">
+          <Action onClick={() => void act('settings', draft, t('Rules saved')).then((ok) => ok && setDraft({}))}>{t('Save rules')}</Action>
+          <Quiet onClick={() => setDraft({})}>{t('Undo changes')}</Quiet>
+        </div>
+      )}
     </div>
   );
 }
@@ -250,7 +250,7 @@ function MissionRules({ value, onChange }: { value: Settings['missions']; onChan
     <section className="stack">
       <h2>{t('Weekly missions')}</h2>
       <p className="soft">{t('Every week has one mission from each list. A change counts for this week too.')}</p>
-      <div className="fields">
+      <div className="fields" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 26rem), 1fr))' }}>
         {value.map((list, at) => (
           <div className="stack" key={at}>
             <h3>{lists[at]}</h3>
@@ -258,8 +258,8 @@ function MissionRules({ value, onChange }: { value: Settings['missions']; onChan
               const edit = (part: Partial<MissionRule>) => put(at, list.map((m, n) => (n === i ? { ...m, ...part } : m)));
               return (
                 <div className="row" key={i}>
-                  <Choice name={t('What counts')} options={options} value={mission.counts} onChange={(counts) => edit({ counts })} />
-                  <NumberBox name={t('How many')} min={1} max={1000} value={mission.goal} onChange={(goal) => edit({ goal })} style={{ maxWidth: '9rem' }} />
+                  <Choice name={t('What counts')} options={options} value={mission.counts} onChange={(counts) => edit({ counts })} style={{ flex: 1, minWidth: 0 }} />
+                  <NumberBox name={t('How many')} min={1} max={1000} value={mission.goal} onChange={(goal) => edit({ goal })} style={{ width: '9rem', flex: 'none' }} />
                   {list.length > 1 && (
                     <Quiet bare danger aria-label={t('Delete')} onClick={() => put(at, list.filter((_, n) => n !== i))}>
                       <X size="1rem" aria-hidden />

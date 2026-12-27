@@ -36,7 +36,7 @@ const schema = z.object({
   LIVEKIT_URL: optional,
   LIVEKIT_API_KEY: optional,
   LIVEKIT_API_SECRET: optional,
-  /** Discord ids that are always owners, for the first setup before Roblox is linked. */
+  /** Discord ids that are the owners. Only they hand out Staff Access. */
   OWNER_DISCORD_IDS: z
     .string()
     .default('')

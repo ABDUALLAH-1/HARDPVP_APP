@@ -205,7 +205,7 @@ export const privacyPage = (contact: Contact): string =>
           [
             ['Messages in the server', 'The bot reads new messages in channels it can see, to answer commands and to run the trap channel. It does not store them.'],
             ['Commands you use', 'Your Discord user ID and name, the command, and the start of what you wrote after it (at most 120 characters in all). Used by staff to find mistakes and misuse.'],
-            ['Members and roles', 'Used live to give the right roles and to check who may do what.'],
+            ['Members and roles', 'Used live to give the right roles and to check who may do what. HARDPVP is told who has a role that opens staff pages, and keeps that only while it runs.'],
             ['Linked players', 'If you use the app with the same Discord account, the bot gets your player number, Roblox name and ranks. It can give you roles, change your name in the server to your Roblox name, announce a new level, and show your ranks when someone asks. It keeps which roles it gave you and your highest level.'],
             ['The trap channel', 'A channel that catches hacked accounts. If it is on and you write in it, the bot deletes your messages of the last day, removes you from the server and shows staff your name and the start of the message. You can join again.'],
             ['What staff save', 'Messages, custom commands and settings made on the dashboard.'],
