@@ -186,7 +186,7 @@ STAFF                                      [ Search any player...      ]
 - While a Player is in the Game Server, their Discord profile shows HARDPVP: what they do ("Ranked 2v2, Round 3, 2:1", "Searching for a Match", "In the Hub"), their Rank as the picture, and the time since they joined.
 - Two buttons, which is Discord's limit: **Join server** and **Website**.
 - It ends when they leave the server. A switch in Settings turns it off.
-- Discord shows the name of the Discord application, which is RockHard Bot. To show HARDPVP, a second application with that name is needed, for this and nothing else. The owner creates it. This is an exception to [ADR 0007](../../adr/0007-one-discord-application.md).
+- Discord shows the name of the Discord application, which is RockHard Bot today. The owner renames that application before this release, so there is still only one ([ADR 0007](../../adr/0007-one-discord-application.md)).
 
 ### The rest
 
