@@ -8,10 +8,9 @@ const wanted = new URLSearchParams(location.search).get('variant');
 export const PROTOTYPE = import.meta.env.MODE === 'prototype' || (import.meta.env.DEV && wanted !== null);
 
 export type Variant = 'A' | 'B' | 'C';
-export const useProto = create<{ variant: Variant; balance: number; name: number }>(() => ({
+export const useProto = create<{ variant: Variant; balance: number }>(() => ({
   variant: wanted === 'B' || wanted === 'C' ? wanted : 'A',
-  balance: 1_840,
-  name: 0,
+  balance: 6_240,
 }));
 
 export function startPrototype(): void {

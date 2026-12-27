@@ -5,9 +5,9 @@
 .cur-a > button { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.8rem; font-size: 1.15rem; }
 .cur-a > button img { width: 2.6rem; height: 2.6rem; }
 .cur-a > button:hover, .cur-a > button[aria-expanded='true'] { background: var(--wash-more); }
-.cur-a-sheet { position: absolute; top: 100%; inset-inline-end: 0; width: 25rem; max-width: calc(100vw - 1.5rem); padding: 1.1rem 1.3rem 1.3rem; background: #161616; box-shadow: 0 1.6rem 5rem #000; }
-.cur-a-sheet ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
-.cur-a-sheet li { display: grid; justify-items: center; padding: 0.6rem 0.2rem; line-height: 1.35; font-weight: 600; }
+.cur-a-sheet { position: absolute; top: 100%; inset-inline-end: 0; width: 31rem; max-width: calc(100vw - 1.5rem); padding: 1.1rem 1.3rem 1.3rem; background: #161616; box-shadow: 0 1.6rem 5rem #000; }
+.cur-a-sheet ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
+.cur-a-sheet li { display: grid; justify-items: center; align-content: start; text-align: center; padding: 0.6rem 0.2rem; line-height: 1.35; font-weight: 600; }
 .cur-a-sheet li img { width: 5rem; height: 5rem; }
 .cur-a-sheet li.now { background: var(--wash-more); }
 .cur-a-sheet li.later img { filter: brightness(0) invert(1); opacity: 0.16; }
@@ -23,10 +23,10 @@
 .cur-c strong { font-size: 1.3rem; }
 .cur-c-next { width: 1.9rem; height: 1.9rem; opacity: 0.55; }
 .cur-c-bar { display: block; height: 0.62rem; background: var(--wash-more); transform: skewX(-25.7deg); }
-.cur-c-bar i { display: block; height: 100%; background: linear-gradient(100deg, #33681f, #a3d95b); transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.cur-c-bar i { display: block; height: 100%; transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 .cur-c .faint { font-size: 0.9rem; line-height: 1.3; }
 .cur-c dl { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; margin: 0.6rem 0 0; color: var(--soft); }
-.cur-c dd { margin: 0; color: #a3d95b; font-weight: 650; }
+.cur-c dd { margin: 0; color: var(--ice); font-weight: 650; }
 
 /* The bar is white so that nobody takes it for a part of the design. */
 .cur-bar { position: fixed; z-index: 50; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; width: max-content; max-width: calc(100vw - 16px); padding: 5px 12px; border-radius: 12px; background: #fff; color: #000; font-size: 14px; box-shadow: 0 4px 24px #000; }
@@ -49,6 +49,6 @@ body:has(.cur-bar) .launcher { height: calc(100vh - 62px); }
   body:has(.cur-bar) .home { grid-template-columns: minmax(0, 1fr); padding: 1rem 1.2rem; }
   body:has(.cur-bar) .home:has(.cur-b) .cur-b { position: static; transform: none; order: -1; }
   .cur-b img { width: min(20rem, 80vw); }
-  .cur-a-sheet { width: 22rem; }
+  .cur-a-sheet li img { width: 4rem; height: 4rem; }
   body:has(.cur-a-sheet) .home { padding-top: 26rem; }
 }

@@ -1,32 +1,29 @@
 /**
  * PROTOTYPE, throwaway. Do not merge.
- * Question: what should HARDPVP's currency be, how does its icon grow with the balance, and where does it live?
- * Three currencies on the launcher's own home page, switchable with ?variant=:
- *   A  Brass: a counter in the title bar that opens into the whole collection
- *   B  Rocks: the icon is the scenery of the home page
- *   C  Loot: a wallet between the Player and their ranks, with where it came from
+ * Decided: the currency is called Hard Gems. Brass, Rocks and Loot were turned down (see the first commit of this branch).
+ * Question now: do these eight gems feel right, and where does the balance live? Switchable with ?variant=:
+ *   A  a counter in the title bar that opens into the whole collection
+ *   B  the gem is the scenery of the home page
+ *   C  a wallet between the Player and their ranks
  */
 import { useEffect, useRef, useState } from 'react';
 import './currency.css';
-import { iconUrl, type Family } from './icons.ts';
+import { GEMS, gemUrl } from './icons.ts';
 import { PROTOTYPE, useProto, type Variant } from './mode.ts';
 
 /** What a balance has to reach for the next icon. Placeholders: how much a win pays is not decided. */
-const STEPS = [0, 100, 500, 2_500, 10_000, 50_000];
-const CURRENCY: Record<Variant, { family: Family; place: string; names: string[]; stages: string[] }> = {
-  A: { family: 'brass', place: 'title bar', names: ['Brass', 'Casings', 'Shells'], stages: ['Casing', 'Handful', 'Magazine', 'Belt', 'Ammo box', 'Arsenal'] },
-  B: { family: 'rocks', place: 'scenery', names: ['Rocks', 'Ore', 'Stones'], stages: ['Pebble', 'Stone', 'Boulder', 'Geode', 'Crystal', 'Meteor'] },
-  C: { family: 'loot', place: 'wallet', names: ['Loot', 'Cash', 'Stacks'], stages: ['Bill', 'Roll', 'Stack', 'Duffel', 'Safe', 'Vault'] },
-};
+const STEPS = [0, 100, 500, 1_500, 5_000, 15_000, 50_000, 100_000];
+const NAME = 'Hard Gems';
+const PLACE: Record<Variant, string> = { A: 'title bar', B: 'big gem', C: 'wallet' };
+const stages = GEMS.map((gem) => gem.name);
 const n = (value: number) => value.toLocaleString('en-US');
 
 function useCurrency() {
-  const { variant, balance, name } = useProto();
-  const c = CURRENCY[variant];
+  const { variant, balance } = useProto();
   const stage = STEPS.findLastIndex((step) => balance >= step);
   const next = STEPS[stage + 1];
   const part = next === undefined ? 1 : (balance - STEPS[stage]!) / (next - STEPS[stage]!);
-  return { ...c, variant, balance, stage, next, part, name: c.names[name]!, stageName: c.stages[stage]! };
+  return { variant, balance, stage, next, part };
 }
 type Money = ReturnType<typeof useCurrency>;
 
@@ -39,23 +36,23 @@ export function Currency({ at }: { at: 'titlebar' | 'scenery' | 'side' }) {
   return null;
 }
 
-/** Brass: always in sight, one click shows everything there is to collect. */
-function VariantA({ family, balance, stage, next, name, stages }: Money) {
+/** Always in sight, one click shows everything there is to collect. */
+function VariantA({ balance, stage, next }: Money) {
   const [open, setOpen] = useState(true);
   return (
     <div className="cur-a">
-      <button type="button" aria-expanded={open} aria-label={`${n(balance)} ${name}`} onClick={() => setOpen(!open)}>
-        <img key={stage} className="cur-hit" src={iconUrl(family, stage)} alt="" />
+      <button type="button" aria-expanded={open} aria-label={`${n(balance)} ${NAME}`} onClick={() => setOpen(!open)}>
+        <img key={stage} className="cur-hit" src={gemUrl(stage)} alt="" />
         <b className="num">{n(balance)}</b>
       </button>
       {open && (
         <div className="cur-a-sheet">
-          <h2>{name}</h2>
-          <p className="soft num">{next === undefined ? 'You have the last icon.' : `${n(next - balance)} more for the next icon`}</p>
+          <h2>{NAME}</h2>
+          <p className="soft num">{next === undefined ? 'You have the best gem.' : `${n(next - balance)} more for ${stages[stage + 1]}`}</p>
           <ol>
             {stages.map((label, i) => (
               <li key={label} className={i === stage ? 'now' : i > stage ? 'later' : ''}>
-                <img src={iconUrl(family, i)} alt="" />
+                <img src={gemUrl(i)} alt="" />
                 <span>{label}</span>
                 <span className="soft num">{n(STEPS[i]!)}</span>
               </li>
@@ -67,34 +64,34 @@ function VariantA({ family, balance, stage, next, name, stages }: Money) {
   );
 }
 
-/** Rocks: what you own is the largest thing on the page. */
-function VariantB({ family, balance, stage, next, name, stageName }: Money) {
+/** What you own is the largest thing on the page. */
+function VariantB({ balance, stage, next }: Money) {
   return (
     <div className="cur-b">
-      <img key={stage} className="cur-hit" src={iconUrl(family, stage)} alt={stageName} />
+      <img key={stage} className="cur-hit" src={gemUrl(stage)} alt={stages[stage]} />
       <p>
-        <b className="num">{n(balance)}</b> {name}
+        <b className="num">{n(balance)}</b> {NAME}
       </p>
-      <span className="soft num">{next === undefined ? stageName : `${stageName}, grows at ${n(next)}`}</span>
+      <span className="soft num">{next === undefined ? stages[stage] : `${stages[stage]}, turns into ${stages[stage + 1]} at ${n(next)}`}</span>
     </div>
   );
 }
 
-/** Loot: an account you read, not a trophy. */
-function VariantC({ family, balance, stage, next, part, name, stages }: Money) {
+/** An account you read, not a trophy. */
+function VariantC({ balance, stage, next, part }: Money) {
   return (
     <section className="cur-c">
       <div className="row" style={{ gap: '1rem' }}>
-        <img key={stage} className="cur-hit" src={iconUrl(family, stage)} alt={stages[stage]} />
+        <img key={stage} className="cur-hit" src={gemUrl(stage)} alt={stages[stage]} />
         <span className="grow stack" style={{ gap: '.3rem' }}>
           <span className="row between">
             <strong className="num">
-              {n(balance)} {name}
+              {n(balance)} {NAME}
             </strong>
-            {next !== undefined && <img className="cur-c-next" src={iconUrl(family, stage + 1)} alt={`Next: ${stages[stage + 1]}`} />}
+            {next !== undefined && <img className="cur-c-next" src={gemUrl(stage + 1)} alt={`Next: ${stages[stage + 1]}`} />}
           </span>
           <span className="cur-c-bar" aria-hidden>
-            <i style={{ width: `${part * 100}%` }} />
+            <i style={{ width: `${part * 100}%`, background: GEMS[stage]!.shades[2] ?? '#9fe8e0' }} />
           </span>
           <span className="faint num">{next === undefined ? stages[stage] : `${n(next - balance)} to ${stages[stage + 1]}`}</span>
         </span>
@@ -111,11 +108,10 @@ const KEYS: Variant[] = ['A', 'B', 'C'];
 /** Not part of the design: flips through the variants and pretends to earn and spend. */
 export function CurrencySwitcher() {
   const money = useCurrency();
-  const chosen = useProto((s) => s.name);
   const { variant, balance, stage } = money;
   const flip = (by: number) => {
     const to = KEYS[(KEYS.indexOf(useProto.getState().variant) + by + KEYS.length) % KEYS.length]!;
-    useProto.setState({ variant: to, name: 0 });
+    useProto.setState({ variant: to });
     try {
       const url = new URL(location.href);
       url.searchParams.set('variant', to);
@@ -141,27 +137,20 @@ export function CurrencySwitcher() {
       <div>
         <button type="button" aria-label="Previous variant" onClick={() => flip(-1)}>‹</button>
         <strong>
-          {variant} ({money.names[0]}, {money.place})
+          {variant} ({PLACE[variant]})
         </strong>
         <button type="button" aria-label="Next variant" onClick={() => flip(1)}>›</button>
       </div>
       <div>
-        {money.stages.map((label, i) => (
+        {stages.map((label, i) => (
           <button type="button" key={label} title={`${label}, from ${n(STEPS[i]!)}`} aria-label={`${label}, from ${n(STEPS[i]!)}`} aria-pressed={i === stage} onClick={() => useProto.setState({ balance: STEPS[i]! + (i ? Math.round(STEPS[i]! * 0.12) : 35) })}>
-            <img src={iconUrl(money.family, i)} alt="" />
+            <img src={gemUrl(i)} alt="" />
           </button>
         ))}
       </div>
       <div>
         <button type="button" onClick={() => pay(Math.max(45, Math.round(balance * 0.3)))}>Earn</button>
         <button type="button" onClick={() => pay(-Math.max(45, Math.round(balance * 0.4)))}>Spend</button>
-      </div>
-      <div>
-        {money.names.map((label, i) => (
-          <button type="button" key={label} aria-pressed={i === chosen} onClick={() => useProto.setState({ name: i })}>
-            {label}
-          </button>
-        ))}
       </div>
     </aside>
   );
