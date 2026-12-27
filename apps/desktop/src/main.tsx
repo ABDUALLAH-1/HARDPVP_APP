@@ -14,6 +14,8 @@ import { live } from './net/live.ts';
 import { platform } from './platform.ts';
 import { preferences } from './preferences.ts';
 import { session, useApp } from './state.ts';
+import { PROTOTYPE, startPrototype } from './prototype/currency/mode.ts'; // PROTOTYPE
+import { CurrencySwitcher } from './prototype/currency/Currency.tsx'; // PROTOTYPE
 import { Notices } from './ui/Notices.tsx';
 
 const root = document.documentElement;
@@ -37,7 +39,8 @@ preferences.subscribe(applyPreferences);
 applyPreferences();
 
 platform.onGame((game) => useApp.setState({ game }));
-void session.restore();
+if (PROTOTYPE) startPrototype();
+else void session.restore();
 
 if (platform.native) {
   // This is an app, not a web page: no context menu, reload, print or browser search.
@@ -55,6 +58,7 @@ function App() {
     <I18nProvider key={language} locale={language === 'ar' ? 'ar-AE-u-nu-latn' : 'en-US'}>
       {platform.surface === 'overlay' ? <Overlay /> : <Launcher />}
       <Notices />
+      {PROTOTYPE && <CurrencySwitcher />}
     </I18nProvider>
   );
 }

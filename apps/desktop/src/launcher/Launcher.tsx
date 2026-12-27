@@ -35,6 +35,7 @@ import { Challenges } from '../ui/Challenges.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
 import { useNow } from '../ui/clock.ts';
+import { Currency } from '../prototype/currency/Currency.tsx'; // PROTOTYPE
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
@@ -73,6 +74,7 @@ export function Launcher() {
           </nav>
         )}
         <span className="grow" data-tauri-drag-region={drag} style={{ height: '100%' }} />
+        <Currency at="titlebar" />
         {platform.native && (
           <span className="row" style={{ gap: 0 }}>
             <Quiet bare aria-label={t('Minimise')} onClick={() => platform.minimize()}>
@@ -140,6 +142,7 @@ function Home() {
   return (
     <main className="home">
       <Mark className="scenery" />
+      {me?.card && <Currency at="scenery" />}
       <section className="hero">
         <Wordmark className="wordmark" />
         {session === 'out' && <SignIn />}
@@ -248,6 +251,7 @@ function Side() {
           <PlayerName player={card} />
         </span>
       </button>
+      <Currency at="side" />
       <div className="stack" style={{ gap: '.8rem' }}>
         {(['solo', 'team'] as const).map((ladder) => (
           <div className="row" key={ladder} style={{ gap: '1rem' }}>
