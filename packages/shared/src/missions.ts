@@ -35,7 +35,7 @@ export interface MissionsPage {
 /** The numbers in these names are only names: an owner can change what a Badge asks for. */
 export const BADGES = [
   'first-win', 'wins-25', 'wins-100', 'kills-100', 'kills-1000', 'streak-5', 'streak-10',
-  'gold', 'diamond', 'summit', 'week-1', 'week-10', 'champion',
+  'gold', 'diamond', 'summit', 'week-1', 'week-10', 'champion', 'best-week',
 ] as const;
 export type BadgeId = (typeof BADGES)[number];
 
@@ -45,8 +45,10 @@ export function badgesOf(player: {
   ladders: Record<Ladder, { peak: number }>;
   weeksDone: number;
   titles: number;
+  /** Weeks this Player was the Player of the Week. */
+  bestWeeks: number;
 }): BadgeId[] {
-  const { stats, ladders, weeksDone, titles } = player;
+  const { stats, ladders, weeksDone, titles, bestWeeks } = player;
   const peak = Math.max(ladders.solo.peak, ladders.team.peak);
   const earned: Record<BadgeId, boolean> = {
     'first-win': stats.wins >= 1,
@@ -62,6 +64,7 @@ export function badgesOf(player: {
     'week-1': weeksDone >= 1,
     'week-10': weeksDone >= rules.badgeWeeks,
     champion: titles >= 1,
+    'best-week': bestWeeks >= 1,
   };
   return BADGES.filter((id) => earned[id]);
 }

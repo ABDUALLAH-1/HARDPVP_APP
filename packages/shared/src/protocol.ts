@@ -90,6 +90,8 @@ export interface Me {
   card: PlayerCard | null;
   /** The Game Server's player list has this player in it. */
   inServer: boolean;
+  /** Since when, in server time. null while they are not in it. */
+  inServerSince: number | null;
   /** They still have to accept the Fight Rules before a Match. */
   rulesDue: boolean;
 }
@@ -219,6 +221,8 @@ export interface MatchView {
   rematchVotes: string[] | null;
   /** Players arranged it themselves, so it changes no rank and no statistics. */
   friendly: boolean;
+  /** Without a score, until either Player ends it. */
+  practice: boolean;
   result: MatchResultView | null;
 }
 
@@ -258,6 +262,8 @@ export interface Links {
   website: string;
   discord: string | null;
   dashboard: string | null;
+  /** The Discord application, for the activity on a Player's Discord profile. */
+  discordApp: string | null;
   /** ER:LC passes on what players type after a semicolon, such as `;link 1234`. True once it has. */
   chat: boolean;
 }
@@ -274,6 +280,8 @@ export type ServerMessage =
   | { t: 'friends'; friends: FriendsView }
   | { t: 'match'; match: MatchView | null }
   | { t: 'challenges'; received: ChallengeView[]; sent: ChallengeView | null }
+  /** Something about the Clan wars of the Player changed. */
+  | { t: 'clan' }
   | { t: 'feed'; item: KillFeedItem }
   | { t: 'voice'; plan: VoicePlan }
   | { t: 'notice'; notice: Notice }
@@ -283,6 +291,8 @@ export type ServerMessage =
 /** One Player asked another for an Unranked 1v1, without the Queue. */
 export interface ChallengeView {
   player: PlayerCard;
+  /** A 1v1 without a score, until either Player ends it. */
+  practice: boolean;
   expiresAt: number;
 }
 
@@ -305,7 +315,7 @@ export const clientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('match.forfeit'), id: z.number() }),
   z.object({ t: z.literal('match.close'), id: z.number() }),
   z.object({ t: z.literal('match.rematch'), id: z.number() }),
-  z.object({ t: z.literal('challenge.send'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('challenge.send'), id: z.number(), playerId: id, practice: z.boolean().optional() }),
   z.object({ t: z.literal('challenge.accept'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('challenge.decline'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('challenge.cancel'), id: z.number() }),
@@ -465,6 +475,34 @@ export interface TeleportCheckResult {
   lagMs: number | null;
   multiTarget: 'works' | 'failed' | 'skipped';
   notes: string[];
+}
+
+/** What a Match counts for. */
+export type MatchKind = 'ranked' | 'casual' | 'friendly' | 'event' | 'war' | 'practice';
+/** A Match being played, as everybody can follow it. It never has a position in it. */
+export interface LiveMatch extends Pick<MatchView, 'id' | 'mode' | 'phase' | 'round' | 'score' | 'roundsToWin' | 'liveSince'> {
+  kind: MatchKind;
+  arenaName: string | null;
+  startedAt: number;
+  players: (PlayerCard & Pick<MatchPlayerView, 'team' | 'alive' | 'forfeited' | 'kills' | 'deaths'>)[];
+}
+export interface LivePage {
+  matches: LiveMatch[];
+}
+
+export interface WeekPlayer {
+  player: PlayerCard;
+  /** Won minus lost. */
+  bars: number;
+  matches: number;
+  wins: number;
+}
+export interface BestWeekPage {
+  /** The Player of the last week. null when nobody played enough. */
+  last: WeekPlayer | null;
+  /** The best of this week so far. */
+  leaders: WeekPlayer[];
+  endsAt: number;
 }
 
 export interface EventsPage {

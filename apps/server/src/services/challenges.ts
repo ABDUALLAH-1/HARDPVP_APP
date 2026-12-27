@@ -8,44 +8,44 @@ export interface ChallengesDeps {
   blocks: (playerId: string, other: string) => boolean;
   /** Throws unless both could play right now. */
   check: (playerIds: string[], askerId: string) => void;
-  start: (from: string, to: string) => void;
+  start: (from: string, to: string, practice: boolean) => void;
   onChange: (playerId: string) => void;
 }
 
-
-/** One Player asks another for a friendly 1v1. Everybody can ask one person at a time. */
+/** One Player asks another for a friendly 1v1, or for Practice. Everybody can ask one person at a time. */
 export class Challenges {
   readonly #d: ChallengesDeps;
-  readonly #open = new Map<string, { to: string; until: number }>();
+  readonly #open = new Map<string, { to: string; until: number; practice: boolean }>();
 
   constructor(deps: ChallengesDeps) {
     this.#d = deps;
   }
 
   view(playerId: string): { received: ChallengeView[]; sent: ChallengeView | null } {
-    const show = (id: string, expiresAt: number): ChallengeView[] => {
+    const show = (id: string, { until: expiresAt, practice }: { until: number; practice: boolean }): ChallengeView[] => {
       const player = this.#d.card(id);
-      return player ? [{ player, expiresAt }] : [];
+      return player ? [{ player, expiresAt, practice }] : [];
     };
     const sent = this.#open.get(playerId);
     return {
-      received: [...this.#open].filter(([from, c]) => c.to === playerId && !this.#d.blocks(playerId, from)).flatMap(([from, c]) => show(from, c.until)),
-      sent: (sent && show(sent.to, sent.until)[0]) ?? null,
+      received: [...this.#open].filter(([from, c]) => c.to === playerId && !this.#d.blocks(playerId, from)).flatMap(([from, c]) => show(from, c)),
+      sent: (sent && show(sent.to, sent)[0]) ?? null,
     };
   }
 
-  send(from: string, to: string): void {
+  send(from: string, to: string, practice = false): void {
     if (from === to) throw new UserError('challenge_self', 'You cannot challenge yourself.');
     this.#d.check([from, to], from);
     this.#drop(from);
-    this.#open.set(from, { to, until: this.#d.now() + rules.challengeSeconds * 1000 });
+    this.#open.set(from, { to, until: this.#d.now() + rules.challengeSeconds * 1000, practice });
     this.#changed(from, to);
   }
   accept(playerId: string, from: string): void {
-    if (this.#open.get(from)?.to !== playerId) throw new UserError('challenge_gone', 'That challenge is no longer open.');
+    const challenge = this.#open.get(from);
+    if (challenge?.to !== playerId) throw new UserError('challenge_gone', 'That challenge is no longer open.');
     this.#d.check([playerId, from], playerId);
     for (const id of [playerId, from]) this.forget(id);
-    this.#d.start(from, playerId);
+    this.#d.start(from, playerId, challenge.practice);
   }
   decline(playerId: string, from: string): void {
     if (this.#open.get(from)?.to === playerId) this.#drop(from);

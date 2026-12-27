@@ -61,6 +61,8 @@ export class People {
   revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
+  /** Set by the backend. Since when they are in it, or null. */
+  inServerSince: (robloxId: string) => number | null = () => null;
   /** Set by the backend, which knows the Discord roles. */
   accessOf: (discordId: string) => Access = () => [];
   /** Set by the backend, which knows the Clans. */
@@ -208,6 +210,7 @@ export class People {
       stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
       card: roblox ? this.card(doc) : null,
       inServer: roblox !== null && this.inServer(roblox.id),
+      inServerSince: roblox && this.inServerSince(roblox.id),
       rulesDue: this.rulesDue(doc),
     };
   }
@@ -263,7 +266,7 @@ export class People {
       },
       stats: doc.stats,
       relation,
-      badges: badgesOf({ stats: doc.stats, ladders: doc.ladders, weeksDone: doc.weeksDone ?? 0, titles: doc.titles ?? 0 }),
+      badges: badgesOf({ stats: doc.stats, ladders: doc.ladders, weeksDone: doc.weeksDone ?? 0, titles: doc.titles ?? 0, bestWeeks: doc.bestWeeks?.length ?? 0 }),
       clanId: this.clanOf(doc._id)?.id ?? null,
       bannedUntil: this.isBanned(doc) ? (doc.ban!.until ?? Number.MAX_SAFE_INTEGER) : null,
       discord:

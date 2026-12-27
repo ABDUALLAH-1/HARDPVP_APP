@@ -38,6 +38,7 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
     forfeits: [] as string[],
     declined: [] as string[],
     alerts: [] as string[],
+    gaveWay: [] as string[],
     street: 0,
     /** How many were alive each time players were told about a change. */
     changes: [] as number[],
@@ -61,6 +62,7 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
     onStreetKill: () => log.street++,
     onMatchKill: () => {},
     onAlert: (text) => log.alerts.push(text),
+    onGaveWay: (match) => log.gaveWay.push(match.id),
   });
   const poller = new Poller({ client, now: clock.now, wantedEvery: () => 2_000, onSnapshot: (s, k) => director.onSnapshot(s, k) });
   const tick = () => {
@@ -423,6 +425,48 @@ describe('team matches', () => {
     await g.live(match!);
     expect(g.world.commands).toHaveLength(12);
     expect(['1', '2', '3', '4', '5', '6'].every((id) => g.insideArena(match!, id))).toBe(true);
+  });
+});
+
+describe('Practice', () => {
+  const practise = (g: ReturnType<typeof game>, ...teams: [string[], string[]]) =>
+    g.director.arrange({ mode: '1v1', friendly: true, practice: true, teams });
+
+  it('goes on for as long as both want, with no vote and no result', async () => {
+    const g = game(2, {}, { roundsToWin: 1 });
+    practise(g, ['1'], ['2']);
+    const [match] = await g.begin();
+    expect(match!.phase).toBe('transition');
+    for (const round of [1, 2, 3]) {
+      await g.live(match!);
+      expect(match!.round).toBe(round);
+      g.world.kill('1', '2');
+      await g.wait(() => match!.round > round);
+    }
+    expect(match!.save()).toBeNull();
+    g.world.leave('2');
+    await g.wait(() => match!.over);
+    expect(match!.phase).toBe('cancelled');
+    expect(g.log).toMatchObject({ finished: [], forfeits: [], alerts: [] });
+  });
+
+  it('gives way to a match from the queue, but only when it has to', async () => {
+    const g = game(6, {}, { maxMatches: 2 });
+    practise(g, ['1'], ['2']);
+    const [practice] = await g.begin();
+    await g.live(practice!);
+    g.join(['3']);
+    g.join(['4']);
+    await g.begin();
+    expect(g.log.gaveWay).toEqual([]);
+    g.join(['5']);
+    g.join(['6']);
+    await g.wait(() => g.director.busyWith('5') !== null);
+    expect(g.log.gaveWay).toEqual([practice!.id]);
+    expect(practice!.phase).toBe('cancelled');
+    practise(g, ['1'], ['2']);
+    await g.run(3_000);
+    expect(g.director.busyWith('1')).toBeNull();
   });
 });
 

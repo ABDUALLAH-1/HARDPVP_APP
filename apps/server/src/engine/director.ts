@@ -23,12 +23,15 @@ export interface DirectorDeps {
   onStreetKill: (kill: KillLog) => void;
   onMatchKill: (kill: KillLog, match: Match) => void;
   onAlert: (text: string, match: Match | null) => void;
+  /** Practice ended because another Match needed the room. */
+  onGaveWay: (match: Match) => void;
 }
 
 /** A Match somebody asked for, instead of one the Queue found. */
 export interface Arranged {
   mode: Mode;
   friendly: boolean;
+  practice?: boolean;
   /** Player ids. */
   teams: [string[], string[]];
   onStart?: (match: Match) => void;
@@ -97,11 +100,11 @@ export class Director {
       if (now > until || match.teams.flat().some((id) => this.busyWith(id))) {
         drop();
         match.onDropped?.([]);
-      } else if (this.#canHost(match.mode)) {
+      } else if (match.practice ? !this.queue.entries.some((e) => e.holding) && this.#canHost(match.mode) : this.#makeRoom(match.mode)) {
         drop();
         const left = match.teams.flat().flatMap((id) => this.queue.leave(id)?.playerIds ?? []);
         if (left.length > 0) this.#deps.onQueueChange(left);
-        const started = this.#create({ mode: match.mode, ranked: false }, match.teams, match.friendly);
+        const started = this.#create({ mode: match.mode, ranked: false }, match.teams, match);
         if (!started) match.onDropped?.([]);
         else {
           this.#arrangedBy.set(started.id, match);
@@ -111,28 +114,46 @@ export class Director {
     }
   }
 
-  #freeArenas(mode: Mode): Arena[] {
-    const held = new Set(this.liveMatches.flatMap((m) => m.heldArenas));
+  #freeArenas(mode: Mode, without: Match[] = []): Arena[] {
+    const held = new Set(this.liveMatches.filter((m) => !without.includes(m)).flatMap((m) => m.heldArenas));
     return this.#deps
       .arenas()
       .filter((a) => a.enabled && a.modes.includes(mode) && !held.has(a.id))
       .filter((a) => a.spawns[0].length > 0 && a.spawns[1].length > 0);
   }
 
-  #canHost(mode: Mode): boolean {
+  /** `without` are Matches that would be ended for it. */
+  #canHost(mode: Mode, without: Match[] = []): boolean {
     const { commands, settings, canPlay } = this.#deps;
-    const active = this.liveMatches.length;
-    if (!canPlay() || active >= settings().maxMatches || this.#freeArenas(mode).length === 0) return false;
+    const staying = this.liveMatches.filter((m) => !without.includes(m));
+    const active = staying.length;
+    if (!canPlay() || active >= settings().maxMatches || this.#freeArenas(mode, without).length === 0) return false;
     if (active === 0) return true;
     const load = (commands.sentInLast(LOAD_WINDOW_MS) * commands.spacing) / LOAD_WINDOW_MS;
-    const loadWithOneMore = (load * (active + 1)) / active;
+    const loadWithOneMore = (load * (active + 1)) / (active + without.length);
     // Matches still being accepted or voted on will want their commands soon too.
-    const soon = this.liveMatches
+    const soon = staying
       .filter((m) => m.phase === 'accept' || m.phase === 'vote')
       .reduce((sum, m) => sum + this.#startCost(m.mode), 0);
     const started = commands.estimate(PRIORITY.round, this.#startCost(mode)) + soon * commands.spacing;
     if (started - this.#deps.now() > LONGEST_START_MS) return false;
     return active < ALWAYS_FIT || loadWithOneMore <= FULL;
+  }
+
+  get #practices(): Match[] {
+    return this.liveMatches.filter((m) => m.practice);
+  }
+  /** Practice gives way to every other Match. Ends as little of it as possible and returns true once there is room. */
+  #makeRoom(mode: Mode): boolean {
+    if (this.#canHost(mode)) return true;
+    const practices = this.#practices;
+    if (practices.length === 0 || !this.#canHost(mode, practices)) return false;
+    const enough = practices.find((m) => this.#canHost(mode, [m]));
+    for (const match of enough ? [enough] : practices) {
+      match.void();
+      this.#deps.onGaveWay(match);
+    }
+    return true;
   }
 
   /** Commands a first Round needs: a refresh and a move per Team, or per Player without group commands. */
@@ -164,17 +185,18 @@ export class Director {
   }
 
   #next(now: number): Pairing | null {
-    return this.queue.next(now, (mode) => this.#canHost(mode));
+    return this.queue.next(now, (mode) => this.#canHost(mode) || this.#canHost(mode, this.#practices));
   }
 
   #start(pairing: Pairing): void {
     const teams = pairing.teams.map((entries) => entries.flatMap((e) => e.playerIds)) as [string[], string[]];
     this.#deps.onQueueChange(teams.flat());
-    const match = this.#create(pairing, teams, false);
+    this.#makeRoom(pairing.mode);
+    const match = this.#create(pairing, teams);
     if (match) this.#entries.set(match.id, pairing.teams.flat());
   }
 
-  #create({ mode, ranked }: Pick<Pairing, 'mode' | 'ranked'>, teams: [string[], string[]], friendly: boolean): Match | null {
+  #create({ mode, ranked }: Pick<Pairing, 'mode' | 'ranked'>, teams: [string[], string[]], { friendly = false, practice = false }: Pick<Partial<Arranged>, 'friendly' | 'practice'> = {}): Match | null {
     const { random, newId } = this.#deps;
     const fighters: FighterInput[] = [];
     for (const team of [0, 1] as const) {
@@ -194,7 +216,7 @@ export class Director {
     }
     const id = newId();
     const match = new Match(
-      { id, mode, ranked, friendly, fighters, arenas: free.slice(0, 3) },
+      { id, mode, ranked, friendly, practice, fighters, arenas: free.slice(0, practice ? 1 : 3) },
       this.#matchDeps(),
     );
     this.matches.set(id, match);

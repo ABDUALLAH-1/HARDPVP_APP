@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyNumberSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyNumberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -270,6 +270,8 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   const theirId = z.object({ playerId: z.string().max(64) });
   const clanId = z.object({ clanId: z.string().max(64) });
+  const warId = z.object({ warId: z.string().max(64) });
+  const warTeam = warId.extend({ playerIds: z.array(z.string().max(64)).min(1).max(3) });
   const clanSteps: Record<string, (doc: PlayerDoc, body: unknown) => Promise<unknown>> = {
     invite: async (doc, body) => {
       const { playerId } = theirId.parse(body);
@@ -281,6 +283,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     kick: (doc, body) => backend.clans.kick(doc._id, theirId.parse(body).playerId),
     lead: (doc, body) => backend.clans.lead(doc._id, theirId.parse(body).playerId),
     leave: (doc) => backend.clans.leave(doc._id),
+    war: (doc, body) => backend.clanWars.ask(doc._id, clanWarInputSchema.parse(body)),
+    warAccept: (doc, body) => backend.clanWars.accept(doc._id, warId.parse(body).warId),
+    warOff: (doc, body) => backend.clanWars.off(doc._id, warId.parse(body).warId),
+    warTeam: (doc, body) => {
+      const { warId: id, playerIds } = warTeam.parse(body);
+      return backend.clanWars.lineup(doc._id, id, playerIds);
+    },
   };
   app.post<{ Params: { step: string } }>('/v1/clan/:step', async (request, reply) => {
     const doc = await playing(request);
@@ -303,6 +312,14 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     await signedIn(request);
     const arenas = backend.arenas.flatMap((a) => (a.enabled && arenaOnMap(a, backend.settings.mapSize)) || []);
     return { county: await admin.county(), spots: { arenas, hub: null, marks: [] } };
+  });
+  app.get('/v1/live', async (request): Promise<LivePage> => {
+    await signedIn(request);
+    return { matches: backend.live() };
+  });
+  app.get('/v1/week', async (request) => {
+    await signedIn(request);
+    return backend.bestWeek.page();
   });
   app.get('/v1/events', async (request) => {
     await signedIn(request);

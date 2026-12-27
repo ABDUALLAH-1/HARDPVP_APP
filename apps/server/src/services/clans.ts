@@ -4,6 +4,7 @@ import {
   rules,
   type ClanCard,
   type ClanView,
+  type ClanWarView,
   type ClansPage,
   type PresenceState,
   type clanInputSchema,
@@ -20,6 +21,7 @@ export interface ClansDeps {
   people: People;
   stars: StarBook;
   presence: (playerId: string) => PresenceState;
+  wars: (clanId: string, viewerId: string) => ClanWarView[];
   /** Their tag changed, or they were invited. */
   onChange: (playerIds: string[]) => void;
 }
@@ -55,6 +57,9 @@ export class Clans {
     const clan = this.#of.get(playerId);
     return clan ? { id: clan._id, tag: clan.tag } : null;
   }
+  get(id: string): Readonly<ClanDoc> | undefined {
+    return this.#clans.get(id);
+  }
 
   // ------------------------------------------------------------ reading
 
@@ -67,7 +72,7 @@ export class Clans {
   }
   async view(id: string, viewerId: string): Promise<ClanView> {
     const place = this.#ranked().findIndex((c) => c._id === id) + 1;
-    const clan = this.#must(id);
+    const clan = this.must(id);
     const invited = clan.leaderId === viewerId ? clan.invited : [];
     const docs = await this.#d.people.many([...clan.members, ...invited]);
     const cards = (ids: string[]) => ids.flatMap((i) => (docs.has(i) ? [this.#d.people.card(docs.get(i)!)] : []));
@@ -85,6 +90,7 @@ export class Clans {
     return {
       clans: cards.slice(0, LISTED).map((c) => c.card),
       mine: mine ? await this.view(mine._id, viewerId) : null,
+      wars: mine ? this.#d.wars(mine._id, viewerId) : [],
       invites: cards.filter((c) => c.clan.invited.includes(viewerId)).map((c) => c.card),
     };
   }
@@ -96,12 +102,14 @@ export class Clans {
     this.#line = next.catch(() => null);
     return next;
   }
-  #must(id: string): ClanDoc {
+  /** Throws when it does not exist. */
+  must(id: string): ClanDoc {
     const clan = this.#clans.get(id);
     if (!clan) throw new UserError('no_clan', 'That clan does not exist any more.', 404);
     return clan;
   }
-  #led(playerId: string): ClanDoc {
+  /** The Clan this Player leads. Throws when they lead none. */
+  led(playerId: string): ClanDoc {
     const clan = this.#of.get(playerId);
     if (clan?.leaderId !== playerId) throw new UserError('clan_leader', 'Only the leader of a clan can do that.', 403);
     return clan;
@@ -109,7 +117,7 @@ export class Clans {
   async #save(clan: ClanDoc, change: Partial<ClanDoc>, touched: string[]): Promise<void> {
     // Points can grow at the same moment, so only what changed is written.
     await this.#d.store.clans.updateOne({ _id: clan._id }, { $set: change });
-    this.#keep({ ...this.#must(clan._id), ...change });
+    this.#keep({ ...this.must(clan._id), ...change });
     this.#d.onChange(touched);
   }
 
@@ -144,7 +152,7 @@ export class Clans {
     return this.#next(() => this.#invite(playerId, targetId));
   }
   async #invite(playerId: string, targetId: string): Promise<ClanDoc> {
-    const clan = this.#led(playerId);
+    const clan = this.led(playerId);
     const target = await this.#d.people.must(targetId);
     if (!target.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
     if (this.#of.has(targetId)) throw new UserError('in_clan', 'They are already in a clan.');
@@ -157,7 +165,7 @@ export class Clans {
     return this.#next(() => this.#accept(playerId, clanId));
   }
   async #accept(playerId: string, clanId: string): Promise<void> {
-    const clan = this.#must(clanId);
+    const clan = this.must(clanId);
     if (!clan.invited.includes(playerId)) throw new UserError('clan_gone', 'That invite is no longer open.');
     if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
     if (clan.members.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
@@ -167,7 +175,7 @@ export class Clans {
     return this.#next(() => this.#decline(playerId, clanId));
   }
   async #decline(playerId: string, clanId: string): Promise<void> {
-    const clan = this.#must(clanId);
+    const clan = this.must(clanId);
     await this.#save(clan, { invited: clan.invited.filter((i) => i !== playerId) }, [playerId]);
   }
   /** The leader takes back an invite the same way as they remove a member. */
@@ -175,7 +183,7 @@ export class Clans {
     return this.#next(() => this.#kick(playerId, targetId));
   }
   async #kick(playerId: string, targetId: string): Promise<void> {
-    const clan = this.#led(playerId);
+    const clan = this.led(playerId);
     if (targetId === playerId) throw new UserError('clan_self', 'Leave the clan instead.');
     const without = (list: string[]) => list.filter((i) => i !== targetId);
     await this.#save(clan, { members: without(clan.members), invited: without(clan.invited) }, [targetId]);
@@ -184,7 +192,7 @@ export class Clans {
     return this.#next(() => this.#lead(playerId, targetId));
   }
   async #lead(playerId: string, targetId: string): Promise<void> {
-    const clan = this.#led(playerId);
+    const clan = this.led(playerId);
     if (!clan.members.includes(targetId)) throw new UserError('clan_member', 'They are not in your clan.');
     await this.#save(clan, { leaderId: targetId }, [playerId, targetId]);
   }
@@ -203,7 +211,7 @@ export class Clans {
     return this.#next(() => this.#remove(id));
   }
   async #remove(id: string): Promise<string> {
-    const clan = this.#must(id);
+    const clan = this.must(id);
     await this.#d.store.clans.deleteOne({ _id: id });
     this.#forget(id);
     this.#d.onChange([...clan.members, ...clan.invited]);
@@ -211,6 +219,12 @@ export class Clans {
   }
 
   // ------------------------------------------------------------ points
+
+  async addPoints(id: string, points: number): Promise<void> {
+    const clan = this.must(id);
+    clan.points += points;
+    await this.#d.store.clans.updateOne({ _id: id }, { $inc: { points } });
+  }
 
   async matchSaved(match: MatchDoc): Promise<void> {
     if (!match.ranked || match.winner === null) return;

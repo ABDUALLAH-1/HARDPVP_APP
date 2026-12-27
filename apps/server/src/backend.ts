@@ -8,6 +8,8 @@ import {
   type Arena,
   type ClientMessage,
   type GameServerStatus,
+  type LiveMatch,
+  type MatchKind,
   publicRules,
   setRules,
   type Links,
@@ -30,6 +32,8 @@ import { StaffAccess } from './services/access.ts';
 import { Auth } from './services/auth.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
+import { BestWeek } from './services/best-week.ts';
+import { ClanWars } from './services/clan-wars.ts';
 import { Clans } from './services/clans.ts';
 import { County } from './services/county.ts';
 import { UserError, whyDropped } from './services/errors.ts';
@@ -89,6 +93,8 @@ export class Backend {
   readonly clans: Clans;
   readonly events: Events;
   readonly challenges: Challenges;
+  readonly clanWars: ClanWars;
+  readonly bestWeek: BestWeek;
   readonly serverLog: ServerLog;
   readonly watch: Watch;
   readonly chat: Chat;
@@ -109,6 +115,8 @@ export class Backend {
   readonly #dirtyFriends = new Set<string>();
   readonly #presence = new Map<string, PresenceState>();
   readonly #pinned = new Set<string>();
+  /** When everybody in the Game Server was first seen there, by Roblox id. */
+  readonly #arrivals = new Map<string, number>();
   #chatHeard = false;
   #lastStatus = '';
   #statusAt = 0;
@@ -125,6 +133,7 @@ export class Backend {
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
     this.fightRules = new FightRulesBook(this.store);
     this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
+    this.people.inServerSince = (robloxId) => this.#arrivals.get(robloxId) ?? null;
     this.people.rulesDue = (doc) => this.fightRules.due(doc);
     this.#devices = new Devices(this.store, now);
     this.access = new StaffAccess({
@@ -193,6 +202,9 @@ export class Backend {
       onStreetKill: (kill) => this.#streetKill(kill),
       onMatchKill: (kill, match) => this.#feed(kill, match),
       onAlert: (text, match) => this.alert(text, match?.id ?? null),
+      onGaveWay: (match) => {
+        for (const { playerId } of match.fighters) this.notify(playerId, { tone: 'info', title: 'Practice ended', body: 'Another match needed the arena.' });
+      },
     });
     this.linkCodes = new LinkCodes({
       now,
@@ -219,7 +231,30 @@ export class Backend {
       people: this.people,
       stars: this.stars,
       presence: (id) => this.presence(id),
+      wars: (clanId, viewerId) => this.clanWars.view(clanId, viewerId),
       onChange: (ids) => ids.forEach((id) => this.sendMe(id)),
+    });
+    this.clanWars = new ClanWars({
+      now,
+      store: this.store,
+      people: this.people,
+      clans: this.clans,
+      check: (ids, askerId) => {
+        if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+        for (const id of ids) this.#ready(id, askerId);
+      },
+      arrange: (match) => this.director.arrange(match),
+      notify: (ids, title, body) => {
+        for (const id of ids) this.notify(id, { tone: 'info', title, ...(body ? { body } : {}) });
+      },
+      onChange: (ids) => ids.forEach((id) => this.sockets.send(id, { t: 'clan' })),
+      onError: (error) => this.log('A clan war could not go on', error),
+    });
+    this.bestWeek = new BestWeek({
+      now,
+      store: this.store,
+      people: this.people,
+      notify: (id, title) => this.notify(id, { tone: 'good', title }),
     });
     this.events = new Events({
       now,
@@ -246,7 +281,7 @@ export class Backend {
         this.#playable(['1v1']);
         for (const id of ids) this.#ready(id, askerId);
       },
-      start: (from, to) => this.#arrangeFriendly('1v1', [[from], [to]]),
+      start: (from, to, practice) => this.#arrangeFriendly('1v1', [[from], [to]], practice),
       onChange: (id) => this.#sendChallenges(id),
     });
     this.serverLog = new ServerLog({
@@ -335,7 +370,7 @@ export class Backend {
     await this.fightRules.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
-    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open()]);
+    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.bestWeek.open()]);
     await this.#restoreMatches();
     this.#timer = setInterval(() => this.tick(), 100);
   }
@@ -356,7 +391,7 @@ export class Backend {
       if (expired) restored.void();
       else running.add(match.id);
     }
-    await this.events.open(running);
+    await Promise.all([this.events.open(running), this.clanWars.open(running)]);
     if (saved.length > 0) this.log(`${running.size} of ${saved.length} matches go on after the restart`);
   }
 
@@ -388,6 +423,9 @@ export class Backend {
     if (beat) this.#later(beat);
     this.parties.tick();
     this.challenges.tick();
+    this.clanWars.tick();
+    const week = this.bestWeek.tick();
+    if (week) this.#later(week);
     this.#sendStatus();
     this.#updatePresence();
     this.#updateVoice();
@@ -429,6 +467,7 @@ export class Backend {
       this.#later(this.store.saveStaff(staff));
       for (const id of this.sockets.players) this.sendMe(id);
     }
+    this.#noteArrivals(snapshot);
     this.director.onSnapshot(snapshot, kills);
     this.gate.onSnapshot(snapshot);
     this.#later(this.serverLog.onSnapshot(snapshot));
@@ -436,6 +475,14 @@ export class Backend {
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
+  }
+
+  #noteArrivals({ players, currentPlayers }: Snapshot): void {
+    // An empty list with Players in the server is a glitch, not everybody leaving.
+    if (players.length === 0 && currentPlayers > 0) return;
+    const here = new Set(players.map((p) => p.id));
+    for (const id of this.#arrivals.keys()) if (!here.has(id)) this.#arrivals.delete(id);
+    for (const id of here) if (!this.#arrivals.has(id)) this.#arrivals.set(id, this.now());
   }
 
   async #freshSnapshot(): Promise<void> {
@@ -493,7 +540,7 @@ export class Backend {
   get links(): Links {
     const { PUBLIC_URL, DISCORD_INVITE_URL, BOT_PORT } = this.config;
     const website = PUBLIC_URL.replace(/\/$/, '');
-    return { website, discord: this.settings.discordUrl || DISCORD_INVITE_URL || null, dashboard: BOT_PORT ? `${website}/dashboard` : null, chat: this.#chatHeard };
+    return { website, discord: this.settings.discordUrl || DISCORD_INVITE_URL || null, dashboard: BOT_PORT ? `${website}/dashboard` : null, discordApp: this.config.DISCORD_CLIENT_ID || null, chat: this.#chatHeard };
   }
 
   #sendStatus(): void {
@@ -704,9 +751,9 @@ export class Backend {
       }
       case 'challenge.send': {
         await this.#mayAsk(playerId, message.playerId);
-        this.challenges.send(playerId, message.playerId);
+        this.challenges.send(playerId, message.playerId, message.practice);
         const from = this.people.cached(playerId)!;
-        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} challenges you to a 1v1` });
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: message.practice ? `${this.people.card(from).name} wants to practice with you` : `${this.people.card(from).name} challenges you to a 1v1` });
         return;
       }
       case 'challenge.accept':
@@ -797,10 +844,11 @@ export class Backend {
     if (playable.length === 0) throw new UserError('no_arena', 'There is no map ready for that mode yet.');
     return playable;
   }
-  #arrangeFriendly(mode: Mode, teams: [string[], string[]]): void {
+  #arrangeFriendly(mode: Mode, teams: [string[], string[]], practice = false): void {
     this.director.arrange({
       mode,
       friendly: true,
+      practice,
       teams,
       onDropped: (declined) => {
         const names = declined.flatMap((id) => {
@@ -920,6 +968,33 @@ export class Backend {
 
   // ------------------------------------------------------------ matches
 
+  /** What everybody may see of the running Matches: no positions, and nothing before all have accepted. */
+  live(): LiveMatch[] {
+    return this.director.liveMatches
+      .filter((m) => m.phase !== 'accept')
+      .sort((a, b) => a.startedAt - b.startedAt)
+      .map((m) => ({
+        id: m.id,
+        mode: m.mode,
+        kind: this.#kindOf(m),
+        phase: m.phase,
+        round: m.round,
+        score: [...m.score],
+        roundsToWin: this.settings.roundsToWin,
+        liveSince: m.liveSince,
+        arenaName: m.arena?.name ?? null,
+        startedAt: m.startedAt,
+        players: m.fighters.map(({ card, team, alive, forfeited, kills, deaths }) => ({ ...card, team, alive, forfeited, kills, deaths })),
+      }));
+  }
+  #kindOf(match: Match): MatchKind {
+    if (match.ranked) return 'ranked';
+    if (match.practice) return 'practice';
+    if (match.friendly) return 'friendly';
+    if (this.events.holds(match.id)) return 'event';
+    return this.clanWars.holds(match.id) ? 'war' : 'casual';
+  }
+
   #sendMatch(match: Match): void {
     for (const fighter of match.fighters) {
       if (this.director.matchOf(fighter.playerId) === match) {
@@ -932,7 +1007,7 @@ export class Backend {
 
   #finished(match: Match, winner: 0 | 1 | null, reason: 'score' | 'forfeit' | 'admin' | 'void'): void {
     match.result = this.results.settle(match, winner, reason);
-    if (winner !== null) this.#later(this.events.finished(match.id, winner, [...match.score]));
+    if (winner !== null) this.#later(Promise.all([this.events.finished(match.id, winner, [...match.score]), this.clanWars.finished(match.id, winner)]));
     this.#later(
       this.results.save(match, match.result).then(async (doc) => {
         match.fighters.forEach((f) => this.sendMe(f.playerId));
@@ -944,6 +1019,7 @@ export class Backend {
 
   #matchGone(match: Match): void {
     this.events.gone(match.id);
+    this.clanWars.gone(match.id);
     for (const { playerId } of match.fighters) {
       this.#pinned.delete(playerId);
       if (!this.director.matchOf(playerId)) this.sockets.send(playerId, { t: 'match', match: null });

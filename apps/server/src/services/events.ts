@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   champion,
+  LEVELS,
+  LEVEL_LABEL,
   ladderOf,
   makeBracket,
   settleBracket,
@@ -10,7 +12,7 @@ import {
   type EventTeam,
   type TeamIndex,
 } from '@hardpvp/shared';
-import type { EventPlayDoc, Store } from '../db/store.ts';
+import type { EventPlayDoc, PlayerDoc, Store } from '../db/store.ts';
 import type { Arranged } from '../engine/director.ts';
 import { UserError, whyDropped } from './errors.ts';
 import type { People } from './people.ts';
@@ -29,9 +31,9 @@ export interface EventsDeps {
 }
 
 /** What Events from before 0.1.10 lack. */
-const BEFORE_SIGN_UPS: Pick<EventInput, 'signUp' | 'maxTeams' | 'prize' | 'prizeStars'> = {
-  signUp: false, maxTeams: 16, prize: '', prizeStars: 0,
-};
+const BEFORE_SIGN_UPS = { signUp: false, maxTeams: 16, prize: '', prizeStars: 0 };
+/** What Events from before 0.1.15 lack. */
+const BEFORE_LOOKS = { importance: 'normal', imageUrl: '', color: '', minRank: null, maxRank: null } as const;
 const WAITING = 'waiting';
 const slot = (round: number, index: number) => `${round}:${index}`;
 const nothing = (id: string): EventPlayDoc => ({ _id: id, teams: [], bracket: null, playing: {} });
@@ -45,6 +47,11 @@ export class Events {
 
   constructor(deps: EventsDeps) {
     this.#d = deps;
+  }
+
+  /** Whether a Match belongs to an Event. */
+  holds(matchId: string): boolean {
+    return this.#matches.has(matchId);
   }
 
   /** Follows the Matches that go on after a restart. Any other one that was being played is open again. */
@@ -68,10 +75,13 @@ export class Events {
       .limit(50)
       .toArray();
     const plays = new Map((await store.eventPlay.find({ _id: { $in: docs.map((d) => d._id) } }).toArray()).map((p) => [p._id, p]));
-    return docs.reverse().map(({ _id, ...input }) => {
+    const events = docs.reverse().map(({ _id, ...input }): CommunityEvent => {
       const { teams, bracket, playing } = plays.get(_id) ?? nothing(_id);
-      return { ...BEFORE_SIGN_UPS, ...input, id: _id, teams, bracket, playing };
+      return { ...BEFORE_SIGN_UPS, ...BEFORE_LOOKS, ...input, id: _id, teams, bracket, playing };
     });
+    // Featured is pinned.
+    const pinned = (e: CommunityEvent) => Number(e.importance === 'featured');
+    return events.sort((a, b) => pinned(b) - pinned(a));
   }
 
   #change<T>(id: string, work: (event: EventInput, play: EventPlayDoc) => Promise<T> | T): Promise<T> {
@@ -112,11 +122,21 @@ export class Events {
         if (play.teams.some((t) => t.players.some((p) => p.id === playerId))) {
           throw new UserError('signed_up', `${name} is already signed up.`, 409);
         }
+        this.#checkRank(event, doc, name);
         return { id: playerId, name, avatarUrl: doc.discord.avatarUrl };
       });
       if (play.teams.length >= event.maxTeams) throw new UserError('event_full', 'This event is full.');
       play.teams.push({ id: randomUUID().slice(0, 8), name: players[0]!.name, players });
     });
+  }
+  /** With a limit, somebody without a Rank cannot show that they are inside it. */
+  #checkRank({ mode, minRank, maxRank }: EventInput, doc: PlayerDoc, name: string): void {
+    if (!minRank && !maxRank) return;
+    const { level } = this.#d.people.rank(doc, ladderOf(mode));
+    if (!level) throw new UserError('event_rank', `${name} needs a rank for this event. Play the placement matches first.`);
+    const at = LEVELS.indexOf(level);
+    if (minRank && at < LEVELS.indexOf(minRank)) throw new UserError('event_rank', `${name} is below ${LEVEL_LABEL[minRank]}.`);
+    if (maxRank && at > LEVELS.indexOf(maxRank)) throw new UserError('event_rank', `${name} is above ${LEVEL_LABEL[maxRank]}.`);
   }
   leave(id: string, playerId: string): Promise<void> {
     return this.#change(id, (_event, play) => {

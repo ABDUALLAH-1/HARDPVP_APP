@@ -1,8 +1,7 @@
+import { LEVELS, type Level } from './levels.ts';
 import { rules } from './settings.ts';
 import { targetBars } from './skill.ts';
 
-export const LEVELS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'hardinet'] as const;
-export type Level = (typeof LEVELS)[number];
 /** 1 is the lowest tier of a level, 3 the highest. */
 export type Tier = 1 | 2 | 3;
 /** Every level but the top one, which has no tiers. */

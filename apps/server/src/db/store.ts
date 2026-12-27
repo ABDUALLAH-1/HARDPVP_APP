@@ -12,6 +12,8 @@ import {
   type BanRecord,
   type BarsReason,
   type Skill,
+  type ClanWarState,
+  type ClanWarView,
   type CommunityEvent,
   type EventInput,
   type FightRules,
@@ -33,6 +35,7 @@ import {
   type Tier,
   type Warning,
   type WeekCounts,
+  type WeekPlayer,
 } from '@hardpvp/shared';
 import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
@@ -84,6 +87,8 @@ export interface PlayerDoc {
   weeksDone?: number;
   /** Events won. */
   titles?: number;
+  /** The weeks they were the Player of the Week. */
+  bestWeeks?: number[];
   /** Missing until the first Hard Stars. Read it with `starsOf`. */
   stars?: Partial<Stars>;
   /** Players whose Challenges, invites and friend requests they do not see, and whose voice they do not hear. */
@@ -156,6 +161,11 @@ export interface MatchDoc {
   players: MatchPlayerDoc[];
   rounds: RoundView[];
 }
+/** The last week whose Player of the Week was worked out. `row` is null when nobody played enough. */
+export interface BestWeekState {
+  week: number;
+  row: (Omit<WeekPlayer, 'player'> & { id: string }) | null;
+}
 export interface FriendDoc {
   /** Both ids in order, so a pair can only exist once. */
   _id: string;
@@ -203,6 +213,26 @@ export interface ClanDoc {
   createdAt: number;
   points: number;
   wins: number;
+}
+/** The Clan that asked comes first, in every pair here. */
+export interface ClanWarDoc {
+  _id: string;
+  state: ClanWarState;
+  mode: Mode;
+  matches: number;
+  startsAt: number;
+  /** As they were called when it was asked for. */
+  clans: [ClanWarView['sides'][0]['clan'], ClanWarView['sides'][0]['clan']];
+  /** Who each leader chose for the next Match. */
+  lineups: [string[], string[]];
+  score: [number, number];
+  winner: TeamIndex | null;
+  /** The Match being played, or `waiting` until there is an Arena for it. */
+  playing: string | null;
+  /** Everybody was told that it starts. */
+  announced: boolean;
+  points: number;
+  endedAt: number | null;
 }
 /** Sign-ups and results are kept apart from what staff type about an Event, so saving one never loses the other. */
 export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'> & {
@@ -272,6 +302,7 @@ export class Store {
   readonly liveMatches: Collection<LiveMatchDoc>;
   readonly devices: Collection<DeviceDoc>;
   readonly clans: Collection<ClanDoc>;
+  readonly clanWars: Collection<ClanWarDoc>;
   readonly stars: Collection<StarDoc>;
   readonly warnings: Collection<WarningDoc>;
   readonly notes: Collection<NoteDoc>;
@@ -304,6 +335,7 @@ export class Store {
     this.liveMatches = this.db.collection('liveMatches');
     this.devices = this.db.collection('devices');
     this.clans = this.db.collection('clans');
+    this.clanWars = this.db.collection('clanWars');
     this.stars = this.db.collection('stars');
     this.warnings = this.db.collection('warnings');
     this.notes = this.db.collection('notes');
@@ -335,7 +367,7 @@ export class Store {
         { key: { 'ladders.team.bars': -1 } },
       ]),
       this.sessions.createIndexes([{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }, { key: { playerId: 1 } }]),
-      this.matches.createIndexes([{ key: { 'players.id': 1, endedAt: -1 } }]),
+      this.matches.createIndexes([{ key: { 'players.id': 1, endedAt: -1 } }, { key: { endedAt: -1 } }]),
       this.devices.createIndexes([{ key: { until: 1 }, expireAfterSeconds: 0 }, { key: { code: 1 } }, { key: { playerId: 1, at: -1 } }]),
       this.friends.createIndexes([{ key: { players: 1 } }]),
       this.kills.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }]),
@@ -352,6 +384,7 @@ export class Store {
         { key: { 'by.id': 1, at: -1 }, sparse: true },
         { key: { until: 1 }, expireAfterSeconds: 0 },
       ]),
+      this.clanWars.createIndexes([{ key: { endedAt: -1 } }]),
       this.clans.createIndexes([
         // A Player is in one Clan at most, and the database is what makes sure of it.
         { key: { members: 1 }, unique: true },
@@ -450,6 +483,12 @@ export class Store {
   }
   async saveChatSeen(): Promise<void> {
     await this.state.updateOne({ _id: 'chatSeen' }, { $set: { value: true } }, { upsert: true });
+  }
+  async loadBestWeek(): Promise<BestWeekState | null> {
+    return ((await this.state.findOne({ _id: 'bestWeek' }))?.value as BestWeekState | undefined) ?? null;
+  }
+  async saveBestWeek(value: BestWeekState): Promise<void> {
+    await this.state.updateOne({ _id: 'bestWeek' }, { $set: { value } }, { upsert: true });
   }
   async loadAccess(): Promise<unknown> {
     return (await this.state.findOne({ _id: 'access' }))?.value ?? {};

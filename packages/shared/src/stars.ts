@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { LEVELS, barsAt } from './ranks.ts';
+import { LEVELS } from './levels.ts';
+import { barsAt } from './ranks.ts';
 import type { Ladder } from './modes.ts';
 import { rules, type NumberSetting, type Settings, type StarSetting } from './settings.ts';
 

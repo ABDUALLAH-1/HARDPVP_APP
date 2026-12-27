@@ -95,6 +95,8 @@ export class Match {
   readonly ranked: boolean;
   /** Players arranged it themselves, so it counts for nothing but the memory. */
   readonly friendly: boolean;
+  /** Rounds without a score until either Player ends it. It leaves no trace. */
+  readonly practice: boolean;
   readonly fighters: Fighter[];
   readonly options: Arena[];
   startedAt: number;
@@ -129,13 +131,14 @@ export class Match {
   #regroupBy: number | null = null;
 
   constructor(
-    input: { id: string; mode: Mode; ranked: boolean; friendly?: boolean; fighters: FighterInput[]; arenas: Arena[] },
+    input: { id: string; mode: Mode; ranked: boolean; friendly?: boolean; practice?: boolean; fighters: FighterInput[]; arenas: Arena[] },
     deps: MatchDeps,
   ) {
     this.id = input.id;
     this.mode = input.mode;
     this.ranked = input.ranked;
     this.friendly = input.friendly ?? false;
+    this.practice = input.practice ?? false;
     this.options = input.arenas;
     this.#deps = deps;
     this.startedAt = deps.now();
@@ -161,9 +164,9 @@ export class Match {
     }));
   }
 
-  /** null when there is nothing to go on with: before everybody accepted, and once it is over. */
+  /** null when there is nothing to go on with: before everybody accepted, once it is over, and for Practice. */
   save(): SavedMatch | null {
-    if (this.over || this.phase === 'accept') return null;
+    if (this.over || this.phase === 'accept' || this.practice) return null;
     const { id, mode, ranked, friendly, startedAt, options, arena, score, round, rounds } = this;
     return {
       id, mode, ranked, friendly, startedAt, options, arena, score: [...score], round, rounds: [...rounds],
@@ -272,8 +275,11 @@ export class Match {
   surrender(playerId: string): void {
     const fighter = this.fighter(playerId);
     if (!fighter || fighter.forfeited || this.over || this.phase === 'accept') return;
-    this.#forfeit(fighter);
-    this.#afterAbsence();
+    if (this.practice) this.#stop();
+    else {
+      this.#forfeit(fighter);
+      this.#afterAbsence();
+    }
     this.#changed();
   }
 
@@ -320,11 +326,8 @@ export class Match {
 
   void(): void {
     if (this.over) return;
-    if (this.phase === 'accept') {
-      this.phase = 'cancelled';
-      this.endsAt = null;
-      this.#deps.commands.cancel(this.id);
-    } else this.#finish(null, 'void');
+    if (this.phase === 'accept') this.#stop();
+    else this.#finish(null, 'void');
     this.#changed();
   }
 
@@ -355,15 +358,18 @@ export class Match {
     }
     const late = this.fighters.filter((f) => !f.forfeited && f.returnBy !== null && now >= f.returnBy);
     if (late.length > 0) {
-      for (const fighter of late) this.#forfeit(fighter);
-      this.#afterAbsence();
+      if (this.practice) this.#stop();
+      else {
+        for (const fighter of late) this.#forfeit(fighter);
+        this.#afterAbsence();
+      }
       this.#changed();
       if (this.over) return;
     }
     if (this.phase === 'transition') this.#runTransition(now);
     if (this.phase === 'live') {
       this.#settleRound();
-      if (!this.#stallReported && now - this.#lastEventAt > rules.stallMinutes * 60_000) {
+      if (!this.practice && !this.#stallReported && now - this.#lastEventAt > rules.stallMinutes * 60_000) {
         this.#stallReported = true;
         this.#deps.onAlert(`No one has died for ${rules.stallMinutes} minutes. The round may be stuck.`, this);
       }
@@ -522,6 +528,12 @@ export class Match {
 
   #endRound(winner: TeamIndex): void {
     const now = this.#deps.now();
+    if (this.practice) {
+      this.#lastWinner = winner;
+      this.round += 1;
+      this.#startTransition();
+      return;
+    }
     this.rounds.push({
       number: this.round,
       winner,
@@ -609,7 +621,7 @@ export class Match {
     const multi = settings().multiTarget === true;
     const here = this.fighters.filter((f) => this.#present(f));
     // The fallen come back at full health, so without group commands only survivors cost a refresh.
-    const toRefresh = multi || this.rounds.length === 0 ? here : here.filter((f) => f.alive);
+    const toRefresh = multi || this.round === 1 ? here : here.filter((f) => f.alive);
     this.#jobs = commands.add(
       ...refreshPlan(toRefresh.map((f) => f.robloxName), multi).map((command) => ({
         command,
@@ -712,7 +724,17 @@ export class Match {
     this.#changed();
   }
 
+  /** Ends without a result. */
+  #stop(): void {
+    this.phase = 'cancelled';
+    this.endsAt = null;
+    this.blackoutAt = null;
+    this.#deps.commands.cancel(this.id);
+    this.#sendHome();
+  }
+
   #finish(winner: TeamIndex | null, reason: FinishReason): void {
+    if (this.practice) return this.#stop();
     this.phase = 'finished';
     this.finishedAt = this.#deps.now();
     this.endsAt = null;
@@ -744,7 +766,7 @@ export class Match {
 
   view(yourTeam: TeamIndex): MatchView {
     const card = (a: Arena): ArenaCard => ({ id: a.id, name: a.name, imageUrl: a.imageUrl });
-    const voting = this.phase === 'vote' || (this.phase === 'transition' && this.rounds.length === 0 && this.#picks.size > 0);
+    const voting = this.phase === 'vote' || (this.phase === 'transition' && this.round === 1 && this.#picks.size > 0);
     return {
       id: this.id,
       mode: this.mode,
@@ -780,6 +802,7 @@ export class Match {
       replayVotes: [...this.#replayVotes],
       rematchVotes: this.canRematch ? [...this.#rematchVotes] : null,
       friendly: this.friendly,
+      practice: this.practice,
       result: this.result,
     };
   }

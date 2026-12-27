@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
 
 /**
@@ -102,6 +103,8 @@ export const NUMBERS = {
   badgeStreak1: [5, 2, 1000],
   badgeStreak2: [10, 2, 1000],
   badgeWeeks: [10, 2, 520],
+  /** Ranked Matches somebody needs in a week to be the Player of the Week. */
+  bestWeekMatches: [5, 1, 200],
   // Friends, Parties and Clans
   friendLimit: [200, 10, 1000],
   challengeSeconds: [60, 10, 600],
@@ -110,6 +113,13 @@ export const NUMBERS = {
   clanSize: [20, 2, 100],
   clanWin: [1, 0, 100],
   clanWinOverClan: [3, 0, 100],
+  /** Clan points for a won Clan war, and how long the same two Clans wait before a war gives points again. */
+  clanWarWin: [10, 0, 1000],
+  clanWarAgainDays: [7, 0, 365],
+  /** How long after its start a Clan war has to be played. */
+  clanWarHours: [3, 1, 48],
+  /** Clan wars one Clan can have open at a time. */
+  clanWarsOpen: [3, 1, 20],
   // The app and the chat of the game
   requireAppSeconds: [120, 30, 900],
   appWarnSeconds: [10, 0, 900],
@@ -215,7 +225,8 @@ const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
   'bronzeSafe', 'boardKills',
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
-  'clanSize', 'clanWin', 'clanWinOverClan', 'clansOpen',
+  'bestWeekMatches',
+  'clanSize', 'clanWin', 'clanWinOverClan', 'clanWarWin', 'clanWarAgainDays', 'clanWarHours', 'clansOpen',
   ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit'> => key !== 'starsStaffLimit'),
 ] as const satisfies (keyof Settings)[];
 export type PublicRules = Pick<Settings, (typeof PUBLIC)[number]>;
@@ -237,6 +248,9 @@ export interface Arena extends ArenaInput {
   id: string;
 }
 
+export const IMPORTANCE = ['low', 'normal', 'high', 'featured'] as const;
+export type Importance = (typeof IMPORTANCE)[number];
+
 export const eventInputSchema = z.object({
   title: z.string().trim().min(3).max(60),
   description: z.string().trim().max(600).default(''),
@@ -249,6 +263,14 @@ export const eventInputSchema = z.object({
   prize: z.string().trim().max(120).default(''),
   /** Hard Stars for each Player of the Team that wins. */
   prizeStars: z.number().int().min(0).max(100_000).default(0),
+  /** A Featured Event is pinned above all others. */
+  importance: z.enum(IMPORTANCE).default('normal'),
+  imageUrl: webLink,
+  /** Empty means the color of HARDPVP. */
+  color: z.string().regex(/^(#[0-9a-f]{6})?$/i, 'A color looks like #ff3b3b').default(''),
+  /** Checked for every Player of a Team at sign-up. With either one, a Player without a Rank cannot sign up. */
+  minRank: z.enum(LEVELS).nullable().default(null),
+  maxRank: z.enum(LEVELS).nullable().default(null),
 });
 export type EventInput = z.infer<typeof eventInputSchema>;
 
