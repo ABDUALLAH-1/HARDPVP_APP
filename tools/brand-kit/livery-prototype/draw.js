@@ -113,4 +113,4 @@ const ART={
   c.fillStyle=INK;c.fillRect(0,855,2084,225);c.fillRect(300,640,1484,165);c.fillStyle=W;c.fillRect(0,843,2084,12);c.fillRect(0,1080,2084,12);plateSide(v,W,{w:530})}
  if(v==='Front'){for(let i=0;i<8;i++)[1,-1].forEach(s=>{const y=880+i*150;poly([[1042,y+260],[1042+s*1042,y-260],[1042+s*1042,y-185],[1042,y+335]],i&1?ICE:DEEP)})}}
 };
-function render(n,v){const s=SZ[v],k=document.createElement('canvas');[k.width,k.height]=s;c=k.getContext('2d');unroll(n,v,s);ART[n](v,v==='Right'?x=>4167-x:x=>x);return k.toDataURL('image/png')}
+function render(n,v){const s=SZ[v],k=document.createElement('canvas');const z=4096/Math.max(...s);[k.width,k.height]=s.map(q=>Math.round(q*z));c=k.getContext('2d');c.scale(z,z);unroll(n,v,s);ART[n](v,v==='Right'?x=>4167-x:x=>x);return k.toDataURL('image/png')}
