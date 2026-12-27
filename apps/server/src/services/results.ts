@@ -1,8 +1,8 @@
 import {
-  START_BARS,
   barsAfter,
   ladderOf,
   missionsOf,
+  rules,
   newWeek,
   weekOf,
   type MatchResultView,
@@ -14,12 +14,11 @@ import type { People } from './people.ts';
 
 const HOUR = 3_600_000;
 /** Queue bans for leaving, in minutes. Starts over after a day without leaving. */
-const PENALTY_MINUTES = [5, 15, 60];
-const DECLINE_SECONDS = 30;
 
 export function nextPenalty(current: PlayerDoc['penalty'], now: number): PlayerDoc['penalty'] {
-  const level = now - current.lastAt > 24 * HOUR ? 1 : Math.min(PENALTY_MINUTES.length, current.level + 1);
-  return { level, lastAt: now, until: now + PENALTY_MINUTES[level - 1]! * 60_000 };
+  const minutes = [rules.leaveMinutes1, rules.leaveMinutes2, rules.leaveMinutes3];
+  const level = now - current.lastAt > rules.leaveForgetHours * HOUR ? 1 : Math.min(minutes.length, current.level + 1);
+  return { level, lastAt: now, until: now + minutes[level - 1]! * 60_000 };
 }
 
 export class Results {
@@ -41,7 +40,7 @@ export class Results {
     if (counted) {
       const docs = new Map(match.fighters.map((f) => [f.playerId, this.#people.cached(f.playerId)]));
       const average = (team: TeamIndex) => {
-        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? START_BARS);
+        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? rules.startBars);
         return list.reduce((sum, bars) => sum + bars, 0) / list.length;
       };
       const teams = [average(0), average(1)] as const;
@@ -166,7 +165,8 @@ export class Results {
         if (match.ranked) counts.rankedWins += 1;
       }
     }
-    const finished = missionsOf(week).every((m) => counts[m.counts] >= m.goal);
+    // Done stays done, or changing the Missions would let a week count twice.
+    const finished = current.finished || missionsOf(week).every((m) => counts[m.counts] >= m.goal);
     return {
       weekly: { week, counts, finished },
       weeksDone: (doc.weeksDone ?? 0) + (finished && !current.finished ? 1 : 0),
@@ -180,7 +180,7 @@ export class Results {
 
   /** Not accepting is a shorter wait and does not count towards the longer ones. */
   async delayDecliner(playerId: string): Promise<void> {
-    const until = this.#now() + DECLINE_SECONDS * 1000;
+    const until = this.#now() + rules.declineSeconds * 1000;
     await this.#people.update(playerId, { $max: { 'penalty.until': until } });
   }
 

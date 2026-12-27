@@ -1,49 +1,27 @@
 import type { Ladder } from './modes.ts';
 import type { PlayerStats } from './protocol.ts';
-import { HARDINET_BARS, barsAt } from './ranks.ts';
+import { barsAt, hardinetBars } from './ranks.ts';
+import { rules, type MissionRule } from './settings.ts';
 
 /** What a Player did in Matches this week. */
-export interface WeekCounts {
-  matches: number;
-  wins: number;
-  kills: number;
-  rounds: number;
-  teamWins: number;
-  rankedWins: number;
-}
+export type WeekCounts = Record<MissionRule['counts'], number>;
 export const newWeek = (): WeekCounts => ({ matches: 0, wins: 0, kills: 0, rounds: 0, teamWins: 0, rankedWins: 0 });
 
-export interface Mission {
+export interface Mission extends MissionRule {
   id: string;
-  counts: keyof WeekCounts;
-  goal: number;
 }
-/** Every week has one from each row, so there is always an easy one. */
-const POOL: readonly (readonly Mission[])[] = [
-  [
-    { id: 'play-5', counts: 'matches', goal: 5 },
-    { id: 'play-8', counts: 'matches', goal: 8 },
-    { id: 'rounds-15', counts: 'rounds', goal: 15 },
-  ],
-  [
-    { id: 'kills-25', counts: 'kills', goal: 25 },
-    { id: 'kills-40', counts: 'kills', goal: 40 },
-    { id: 'wins-5', counts: 'wins', goal: 5 },
-  ],
-  [
-    { id: 'ranked-5', counts: 'rankedWins', goal: 5 },
-    { id: 'team-3', counts: 'teamWins', goal: 3 },
-    { id: 'wins-10', counts: 'wins', goal: 10 },
-  ],
-];
 
 const WEEK_MS = 7 * 86_400_000;
 /** 1 January 1970 was a Thursday. Weeks start on Monday at midnight UTC. */
 const FIRST_MONDAY = 4 * 86_400_000;
 export const weekOf = (now: number): number => Math.floor((now - FIRST_MONDAY) / WEEK_MS);
 export const weekEnds = (week: number): number => FIRST_MONDAY + (week + 1) * WEEK_MS;
+/** One from each list, so there is always an easy one. */
 export const missionsOf = (week: number): Mission[] =>
-  POOL.map((row, i) => row[(week + i * Math.floor(week / row.length)) % row.length]!);
+  rules.missions.map((list, i) => {
+    const mission = list[(week + i * Math.floor(week / list.length)) % list.length]!;
+    return { ...mission, id: `${i}-${mission.counts}-${mission.goal}` };
+  });
 
 export interface MissionView extends Mission {
   done: number;
@@ -54,6 +32,7 @@ export interface MissionsPage {
   weeksDone: number;
 }
 
+/** The numbers in these names are only names: an owner can change what a Badge asks for. */
 export const BADGES = [
   'first-win', 'wins-25', 'wins-100', 'kills-100', 'kills-1000', 'streak-5', 'streak-10',
   'gold', 'diamond', 'summit', 'week-1', 'week-10', 'champion',
@@ -71,17 +50,17 @@ export function badgesOf(player: {
   const peak = Math.max(ladders.solo.peak, ladders.team.peak);
   const earned: Record<BadgeId, boolean> = {
     'first-win': stats.wins >= 1,
-    'wins-25': stats.wins >= 25,
-    'wins-100': stats.wins >= 100,
-    'kills-100': stats.kills >= 100,
-    'kills-1000': stats.kills >= 1_000,
-    'streak-5': stats.bestStreak >= 5,
-    'streak-10': stats.bestStreak >= 10,
+    'wins-25': stats.wins >= rules.badgeWins1,
+    'wins-100': stats.wins >= rules.badgeWins2,
+    'kills-100': stats.kills >= rules.badgeKills1,
+    'kills-1000': stats.kills >= rules.badgeKills2,
+    'streak-5': stats.bestStreak >= rules.badgeStreak1,
+    'streak-10': stats.bestStreak >= rules.badgeStreak2,
     gold: peak >= barsAt('gold', 1),
     diamond: peak >= barsAt('diamond', 1),
-    summit: peak >= HARDINET_BARS,
+    summit: peak >= hardinetBars(),
     'week-1': weeksDone >= 1,
-    'week-10': weeksDone >= 10,
+    'week-10': weeksDone >= rules.badgeWeeks,
     champion: titles >= 1,
   };
   return BADGES.filter((id) => earned[id]);

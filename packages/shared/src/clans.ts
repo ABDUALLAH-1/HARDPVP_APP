@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import type { PlayerCard, PresenceState } from './protocol.ts';
 
-export const CLAN_SIZE = 20;
-/** For a Ranked win by a member. Beating somebody from another Clan is worth more. */
-export const CLAN_WIN = 1;
-export const CLAN_WIN_OVER_CLAN = 3;
-
 export const clanInputSchema = z.object({
   name: z.string().trim().min(3).max(24),
   tag: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,5}$/, 'A tag is 2 to 5 letters or digits'),

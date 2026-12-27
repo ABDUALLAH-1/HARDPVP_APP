@@ -1,4 +1,4 @@
-import type { ChallengeView, PlayerCard } from '@hardpvp/shared';
+import { rules, type ChallengeView, type PlayerCard } from '@hardpvp/shared';
 import { UserError } from './errors.ts';
 
 export interface ChallengesDeps {
@@ -10,7 +10,6 @@ export interface ChallengesDeps {
   onChange: (playerId: string) => void;
 }
 
-const OPEN_MS = 60_000;
 
 /** One Player asks another for a friendly 1v1. Everybody can ask one person at a time. */
 export class Challenges {
@@ -37,7 +36,7 @@ export class Challenges {
     if (from === to) throw new UserError('challenge_self', 'You cannot challenge yourself.');
     this.#d.check([from, to], from);
     this.#drop(from);
-    this.#open.set(from, { to, until: this.#d.now() + OPEN_MS });
+    this.#open.set(from, { to, until: this.#d.now() + rules.challengeSeconds * 1000 });
     this.#changed(from, to);
   }
   accept(playerId: string, from: string): void {

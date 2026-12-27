@@ -1,4 +1,4 @@
-import type { BadgeId, MissionView, MissionsPage } from '@hardpvp/shared';
+import { rules, type BadgeId, type MissionView, type MissionsPage } from '@hardpvp/shared';
 import { count, facts, t, useLoad } from '@hardpvp/ui';
 import { CalendarCheck, Crosshair, Flame, Medal, Mountain, Swords, Trophy, type LucideIcon } from 'lucide-react';
 import { api } from '../net/api.ts';
@@ -46,17 +46,17 @@ export function Missions() {
 
 const badges = (): Record<BadgeId, [LucideIcon, string]> => ({
   'first-win': [Swords, t('First win')],
-  'wins-25': [Swords, count(25, '{n} win', '{n} wins')],
-  'wins-100': [Swords, count(100, '{n} win', '{n} wins')],
-  'kills-100': [Crosshair, count(100, '{n} kill', '{n} kills')],
-  'kills-1000': [Crosshair, count(1000, '{n} kill', '{n} kills')],
-  'streak-5': [Flame, count(5, '{n} win in a row', '{n} wins in a row')],
-  'streak-10': [Flame, count(10, '{n} win in a row', '{n} wins in a row')],
+  'wins-25': [Swords, count(rules.badgeWins1, '{n} win', '{n} wins')],
+  'wins-100': [Swords, count(rules.badgeWins2, '{n} win', '{n} wins')],
+  'kills-100': [Crosshair, count(rules.badgeKills1, '{n} kill', '{n} kills')],
+  'kills-1000': [Crosshair, count(rules.badgeKills2, '{n} kill', '{n} kills')],
+  'streak-5': [Flame, count(rules.badgeStreak1, '{n} win in a row', '{n} wins in a row')],
+  'streak-10': [Flame, count(rules.badgeStreak2, '{n} win in a row', '{n} wins in a row')],
   gold: [Medal, t('Reached Gold')],
   diamond: [Medal, t('Reached Diamond')],
   summit: [Mountain, t('Climbed every rank')],
   'week-1': [CalendarCheck, t('All missions of a week')],
-  'week-10': [CalendarCheck, count(10, 'All missions of {n} week', 'All missions of {n} weeks')],
+  'week-10': [CalendarCheck, count(rules.badgeWeeks, 'All missions of {n} week', 'All missions of {n} weeks')],
   champion: [Trophy, t('Event champion')],
 });
 

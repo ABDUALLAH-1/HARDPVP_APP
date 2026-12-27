@@ -3,7 +3,7 @@ import {
   LADDERS,
   LEVELS,
   LOG_KINDS,
-  PLACEMENT_MATCHES,
+  rules,
   accessRulesSchema,
   arenaInputSchema,
   barsAt,
@@ -387,7 +387,7 @@ export class Admin {
             [`${at}.streak`]: 0,
             [`${at}.peak`]: { $max: [`$${at}.peak`, bars] },
             // Whoever is given a rank has no placement matches left to play.
-            [`${at}.played`]: { $max: [`$${at}.played`, PLACEMENT_MATCHES] },
+            [`${at}.played`]: { $max: [`$${at}.played`, rules.placementMatches] },
           },
         },
       ] as never);

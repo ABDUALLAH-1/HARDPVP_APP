@@ -4,7 +4,7 @@ import { MODES } from './modes.ts';
 import type { Rank } from './ranks.ts';
 import type { Access } from './access.ts';
 import type { BadgeId } from './missions.ts';
-import type { Arena, CommunityEvent, Settings } from './settings.ts';
+import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
 
 // ---------------------------------------------------------------- people
@@ -251,7 +251,9 @@ export interface Links {
 }
 
 export type ServerMessage =
-  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean; links: Links }
+  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean; links: Links; rules: PublicRules }
+  /** An owner changed them. */
+  | { t: 'rules'; links: Links; rules: PublicRules }
   | { t: 'pong'; id: number; now: number }
   | { t: 'me'; me: Me }
   | { t: 'server'; status: GameServerStatus }

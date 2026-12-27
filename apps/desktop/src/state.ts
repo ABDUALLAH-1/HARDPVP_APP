@@ -1,17 +1,18 @@
-import type {
-  ChallengeView,
-  FriendsView,
-  GameServerStatus,
-  KillFeedItem,
-  Links,
-  MatchView,
-  Me,
-  Notice,
-  PartyInvite,
-  PartyView,
-  QueueView,
-  ServerMessage,
-  VoicePlan,
+import {
+  setRules,
+  type ChallengeView,
+  type FriendsView,
+  type GameServerStatus,
+  type KillFeedItem,
+  type Links,
+  type MatchView,
+  type Me,
+  type Notice,
+  type PartyInvite,
+  type PartyView,
+  type QueueView,
+  type ServerMessage,
+  type VoicePlan,
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
@@ -74,7 +75,11 @@ const set = useApp.setState;
 function receive(message: ServerMessage): void {
   switch (message.t) {
     case 'hello':
+      setRules(message.rules);
       return set({ me: message.me, voiceEnabled: message.voiceEnabled, links: message.links });
+    case 'rules':
+      setRules(message.rules);
+      return set({ links: message.links });
     case 'me':
       return set({ me: message.me });
     case 'server':

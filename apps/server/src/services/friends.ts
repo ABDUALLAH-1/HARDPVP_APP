@@ -1,9 +1,8 @@
-import type { FriendsView, PresenceState } from '@hardpvp/shared';
+import { rules, type FriendsView, type PresenceState } from '@hardpvp/shared';
 import { pairId, type FriendDoc, type Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 
-const LIMIT = 200;
 
 export class Friends {
   readonly #store: Store;
@@ -19,7 +18,7 @@ export class Friends {
   }
 
   async load(playerId: string): Promise<void> {
-    this.#links.set(playerId, await this.#store.friends.find({ players: playerId }).limit(LIMIT * 2).toArray());
+    this.#links.set(playerId, await this.#store.friends.find({ players: playerId }).limit(rules.friendLimit * 2).toArray());
   }
   forget(playerId: string): void {
     this.#links.delete(playerId);
@@ -57,7 +56,7 @@ export class Friends {
     if (existing?.state === 'friends') throw new UserError('friend_already', 'You are already friends.');
     if (existing?.from === from) throw new UserError('friend_sent', 'Your request is already waiting.');
     if (existing) return this.accept(from, to);
-    if ((this.#links.get(from)?.length ?? 0) >= LIMIT) throw new UserError('friend_limit', 'Your friends list is full.');
+    if ((this.#links.get(from)?.length ?? 0) >= rules.friendLimit) throw new UserError('friend_limit', 'Your friends list is full.');
     await this.#store.friends.updateOne(
       { _id },
       { $setOnInsert: { players: [from, to], state: 'pending', from, at: this.#now() } },

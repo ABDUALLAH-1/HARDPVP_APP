@@ -1,4 +1,4 @@
-import { teamSize, type Arena, type Mode, type Settings, type TeamIndex } from '@hardpvp/shared';
+import { rules, teamSize, type Arena, type Mode, type Settings, type TeamIndex } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
 import { Match, type Fighter, type FighterInput, type FinishReason } from './match.ts';
@@ -36,7 +36,6 @@ export interface Arranged {
   onDropped?: (declined: string[]) => void;
 }
 /** How long an arranged Match waits for a free Arena. */
-const ARRANGED_WAIT_MS = 90_000;
 
 /**
  * Two Matches always fit: rounds then start about 12 to 15 seconds apart. More only start while the command
@@ -85,7 +84,7 @@ export class Director {
 
   /** Starts as soon as there is an Arena for it, before anything from the Queue. */
   arrange(match: Arranged): void {
-    this.#arranged.push({ match, until: this.#deps.now() + ARRANGED_WAIT_MS });
+    this.#arranged.push({ match, until: this.#deps.now() + rules.arrangedSeconds * 1000 });
   }
   /** Whether a Match was arranged for this player and has not started yet. */
   awaits(playerId: string): boolean {

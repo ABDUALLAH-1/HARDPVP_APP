@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { rules } from '@hardpvp/shared';
 import type {
   Appeal,
   BanRecord,
@@ -23,7 +24,6 @@ import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 
 const DAY = 86_400_000;
-const REPORTS_PER_DAY = 10;
 
 export interface FilesDeps {
   now: () => number;
@@ -133,7 +133,7 @@ export class Files {
       store.reports.findOne({ ...mine, 'about.id': about._id, closed: null, 'match.id': input.matchId ?? { $exists: false } }),
     ]);
     if (open) throw new UserError('report_open', 'You already reported them. Staff will look at it.', 409);
-    if (today >= REPORTS_PER_DAY) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
+    if (today >= rules.reportsPerDay) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
     let match: ReportMatch | null = null;
     if (input.matchId) {
       const doc = await store.matches.findOne({ _id: input.matchId, 'players.id': { $all: [from._id, about._id] } });

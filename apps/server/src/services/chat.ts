@@ -1,5 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto';
-import { REPORT_KINDS, MODES, type Mode, type ReportKind } from '@hardpvp/shared';
+import { REPORT_KINDS, MODES, rules, type Mode, type ReportKind } from '@hardpvp/shared';
 import type { PlayerRef } from '../erlc/client.ts';
 import { UserError } from './errors.ts';
 
@@ -82,7 +82,6 @@ export interface ChatDeps {
 /** The same message can come by the webhook and in the command log. */
 const SAME_MS = 20_000;
 /** Answers go through the one command line, so nobody may fill it. */
-const PER_MINUTE = 6;
 
 /** What players type in the game after a semicolon. */
 export class Chat {
@@ -105,7 +104,7 @@ export class Chat {
     if (!work) return;
     for (const [id, times] of this.#recent) if (times.every((at) => now - at > 60_000)) this.#recent.delete(id);
     const recent = (this.#recent.get(player.id) ?? []).filter((at) => now - at < 60_000);
-    if (recent.length >= PER_MINUTE) return;
+    if (recent.length >= rules.chatPerMinute) return;
     this.#recent.set(player.id, [...recent, now]);
     try {
       this.#d.answer(player, await work(), true);

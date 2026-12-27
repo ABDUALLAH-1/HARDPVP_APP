@@ -6,6 +6,8 @@ import {
   type Arena,
   type ClientMessage,
   type GameServerStatus,
+  publicRules,
+  setRules,
   type Links,
   type Mode,
   type Notice,
@@ -219,6 +221,7 @@ export class Backend {
       },
       check: (ids, askerId) => {
         if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+        if (!this.settings.challengesOpen) throw new UserError('challenges_closed', 'Challenges are closed right now.');
         this.#playable(['1v1']);
         for (const id of ids) this.#ready(id, askerId);
       },
@@ -306,6 +309,7 @@ export class Backend {
   async open(): Promise<void> {
     await this.store.open();
     this.settings = await this.store.loadSettings();
+    setRules(this.settings);
     await this.access.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
@@ -434,7 +438,7 @@ export class Backend {
   get links(): Links {
     const { PUBLIC_URL, DISCORD_INVITE_URL, BOT_PORT } = this.config;
     const website = PUBLIC_URL.replace(/\/$/, '');
-    return { website, discord: DISCORD_INVITE_URL ?? null, dashboard: BOT_PORT ? `${website}/dashboard` : null, chat: this.#chatHeard };
+    return { website, discord: this.settings.discordUrl || DISCORD_INVITE_URL || null, dashboard: BOT_PORT ? `${website}/dashboard` : null, chat: this.#chatHeard };
   }
 
   #sendStatus(): void {
@@ -534,7 +538,7 @@ export class Backend {
     this.parties.setAway(playerId, false);
     if (connection.surface === 'overlay') this.director.matchOf(playerId)?.setConnected(playerId, true);
     const current = this.people.cached(playerId) ?? doc;
-    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links });
+    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links, rules: publicRules(this.settings) });
     connection.send({ t: 'server', status: this.status() });
     this.#sendQueue(playerId);
     this.#sendParty(playerId);
@@ -733,6 +737,7 @@ export class Backend {
     const ids = party ? party.members : [playerId];
     if (party && party.leaderId !== playerId) throw new UserError('party_leader', 'Only the party leader can start a search.');
     if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+    if (ranked && !this.settings.rankedOpen) throw new UserError('ranked_closed', 'Ranked matches are closed right now.');
     const fitting = modes.filter((mode) => Number(mode[0]) >= ids.length);
     if (fitting.length === 0) throw new UserError('party_big', `Your party of ${ids.length} does not fit in ${modes.join(' or ')}.`);
     const docs = ids.map((id) => {
@@ -937,6 +942,10 @@ export class Backend {
     }
     await this.store.saveSettings(next);
     this.settings = next;
+    setRules(next);
+    await this.people.rulesChanged();
+    this.sockets.broadcast({ t: 'rules', links: this.links, rules: publicRules(next) });
+    this.sockets.players.forEach((id) => this.sendMe(id));
     if (!next.queueOpen) {
       for (const entry of [...this.director.queue.entries]) this.#leaveQueue(entry.playerIds[0]!);
     }

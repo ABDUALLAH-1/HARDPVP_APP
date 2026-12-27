@@ -1,12 +1,11 @@
 import {
   BOARDS,
-  HARDINET_BARS,
-  HARDINET_SLOTS,
   LADDERS,
-  PLACEMENT_MATCHES,
   ladderOf,
   badgesOf,
+  hardinetBars,
   missionsOf,
+  rules,
   rankOf,
   weekEnds,
   weekOf,
@@ -34,16 +33,16 @@ const PAGE = 50;
 const BOARD_CACHE_MS = 15_000;
 
 /** Fields each board sorts by, and who qualifies for it. */
-const BOARD_QUERY: Record<Board, { value: Document; filter: Filter<PlayerDoc> }> = {
-  solo: { value: { $toDouble: '$ladders.solo.bars' }, filter: { 'ladders.solo.played': { $gte: PLACEMENT_MATCHES } } },
-  team: { value: { $toDouble: '$ladders.team.bars' }, filter: { 'ladders.team.played': { $gte: PLACEMENT_MATCHES } } },
+const boardQuery = (): Record<Board, { value: Document; filter: Filter<PlayerDoc> }> => ({
+  solo: { value: { $toDouble: '$ladders.solo.bars' }, filter: { 'ladders.solo.played': { $gte: rules.placementMatches } } },
+  team: { value: { $toDouble: '$ladders.team.bars' }, filter: { 'ladders.team.played': { $gte: rules.placementMatches } } },
   wins: { value: { $toDouble: '$stats.wins' }, filter: { 'stats.wins': { $gt: 0 } } },
   kills: { value: { $toDouble: '$stats.kills' }, filter: { 'stats.kills': { $gt: 0 } } },
-  // Twenty kills keep a lucky first match from topping the list.
-  kd: { value: { $divide: ['$stats.kills', { $max: ['$stats.deaths', 1] }] }, filter: { 'stats.kills': { $gte: 20 } } },
+  // The lowest number of kills keeps a lucky first match from topping the list.
+  kd: { value: { $divide: ['$stats.kills', { $max: ['$stats.deaths', 1] }] }, filter: { 'stats.kills': { $gte: rules.boardKills } } },
   streak: { value: { $toDouble: '$stats.bestStreak' }, filter: { 'stats.bestStreak': { $gt: 1 } } },
   street: { value: { $toDouble: '$stats.streetKills' }, filter: { 'stats.streetKills': { $gt: 0 } } },
-};
+});
 
 /** Loads, caches and describes players. */
 export class People {
@@ -155,12 +154,12 @@ export class People {
   rank(doc: PlayerDoc, ladder: Ladder): Rank {
     const { bars, played } = doc.ladders[ladder];
     // Counted from the bars at hand, so a result can already show the slot it wins or loses.
-    const others = this.#best[ladder].filter((b) => b.id !== doc._id && b.bars >= HARDINET_BARS);
+    const others = this.#best[ladder].filter((b) => b.id !== doc._id && b.bars >= hardinetBars());
     return rankOf({
       bars,
       played,
       place: others.filter((b) => b.bars >= bars).length + 1,
-      lastSlotBars: others[HARDINET_SLOTS - 1]?.bars ?? null,
+      lastSlotBars: others[rules.hardinetSlots - 1]?.bars ?? null,
     });
   }
 
@@ -303,10 +302,10 @@ export class People {
 
   async #place(doc: PlayerDoc, ladder: Ladder): Promise<number | null> {
     const own = doc.ladders[ladder];
-    if (own.played < PLACEMENT_MATCHES) return null;
+    if (own.played < rules.placementMatches) return null;
     const ahead = await this.#store.players.countDocuments({
       [`ladders.${ladder}.bars`]: { $gt: own.bars },
-      [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES },
+      [`ladders.${ladder}.played`]: { $gte: rules.placementMatches },
       roblox: { $ne: null },
     } as Filter<PlayerDoc>);
     return ahead + 1;
@@ -315,12 +314,18 @@ export class People {
   // ------------------------------------------------------------ boards
 
   /** The best of each ladder decide who holds HARDINET. One more than the slots, so a holder also sees who is behind. */
+  /** Ranks and boards by the new rules, at once. */
+  async rulesChanged(): Promise<void> {
+    this.#boards.clear();
+    await this.refreshBest();
+  }
+
   async refreshBest(): Promise<void> {
     const top = (ladder: Ladder) =>
       this.#store.players
-        .find({ [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES }, roblox: { $ne: null } } as Filter<PlayerDoc>)
+        .find({ [`ladders.${ladder}.played`]: { $gte: rules.placementMatches }, roblox: { $ne: null } } as Filter<PlayerDoc>)
         .sort({ [`ladders.${ladder}.bars`]: -1, number: 1 })
-        .limit(HARDINET_SLOTS + 1)
+        .limit(rules.hardinetSlots + 1)
         .project<{ _id: string; ladders: PlayerDoc['ladders'] }>({ [`ladders.${ladder}.bars`]: 1 })
         .map((d) => ({ id: d._id, bars: d.ladders[ladder].bars }))
         .toArray();
@@ -332,7 +337,7 @@ export class People {
 
   async leaderboard(board: Board, viewerId: string): Promise<LeaderboardPage> {
     if (!BOARDS.includes(board)) throw new UserError('bad_board', 'That leaderboard does not exist.', 404);
-    const { value, filter } = BOARD_QUERY[board];
+    const { value, filter } = boardQuery()[board];
     let cached = this.#boards.get(board);
     if (!cached || this.#now() - cached.at > BOARD_CACHE_MS) {
       const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
@@ -360,7 +365,7 @@ export class People {
   }
 
   async #ownRow(board: Board, viewerId: string): Promise<LeaderboardRow | null> {
-    const { value, filter } = BOARD_QUERY[board];
+    const { value, filter } = boardQuery()[board];
     const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
     const [own] = await this.#store.players
       .aggregate<PlayerDoc & { value: number }>([

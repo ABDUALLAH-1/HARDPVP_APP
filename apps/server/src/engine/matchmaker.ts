@@ -1,4 +1,4 @@
-import { ladderOf, teamSize, type Ladder, type Mode } from '@hardpvp/shared';
+import { ladderOf, rules, teamSize, type Ladder, type Mode } from '@hardpvp/shared';
 
 export interface QueueEntry {
   id: string;
@@ -18,10 +18,10 @@ export interface Pairing {
   teams: [QueueEntry[], QueueEntry[]];
 }
 
-/** How many bars apart two sides may be: about two tiers at first, growing with waiting. After a minute anyone will do. */
+/** How many bars apart two sides may be: about two tiers at first, growing with waiting, until anyone will do. */
 function allowedGap(waitedMs: number): number {
   const seconds = waitedMs / 1000;
-  return seconds >= 60 ? Number.POSITIVE_INFINITY : 8 + seconds * 0.6;
+  return seconds >= rules.searchAnyoneSeconds ? Number.POSITIVE_INFINITY : rules.searchGap + (seconds * rules.searchGrowth) / 10;
 }
 
 /** The closest ranks are enough to find a good match without checking every combination in a full server. */

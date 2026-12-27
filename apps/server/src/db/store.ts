@@ -1,9 +1,9 @@
 import {
   LADDERS,
   LEVELS,
-  START_BARS,
   barsAt,
   defaultSettings,
+  rules,
   settingsSchema,
   type AccessRules,
   type Arena,
@@ -167,7 +167,7 @@ export interface StaffDoc {
 const DAY = 86_400;
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
-const newLadder = (): LadderDoc => ({ bars: START_BARS, peak: START_BARS, streak: 0, played: 0, wins: 0, losses: 0 });
+const newLadder = (): LadderDoc => ({ bars: rules.startBars, peak: rules.startBars, streak: 0, played: 0, wins: 0, losses: 0 });
 
 export const newPlayer = (
   id: string,
@@ -338,8 +338,12 @@ export class Store {
 
   async loadSettings(): Promise<Settings> {
     const doc = await this.state.findOne({ _id: 'settings' });
-    const parsed = settingsSchema.safeParse(doc?.value ?? {});
-    return parsed.success ? parsed.data : defaultSettings();
+    const saved = (doc?.value ?? {}) as Record<string, unknown>;
+    const parsed = settingsSchema.safeParse(saved);
+    if (parsed.success) return parsed.data;
+    // One value that no longer fits must not undo all the others.
+    const wrong = new Set(parsed.error.issues.map(({ path }) => path[0]));
+    return settingsSchema.parse(Object.fromEntries(Object.entries(saved).filter(([key]) => !wrong.has(key))));
   }
   async saveSettings(value: Settings): Promise<void> {
     await this.state.updateOne({ _id: 'settings' }, { $set: { value } }, { upsert: true });

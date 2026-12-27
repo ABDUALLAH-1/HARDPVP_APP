@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
-  HARDINET_BARS,
-  START_BARS,
   barsAfter,
+  hardinetBars,
+  publicRules,
+  rules,
+  setRules,
+  settingsSchema,
   barsAt,
   defaultSettings,
   distance,
@@ -22,7 +25,7 @@ describe('ranks', () => {
   });
 
   it('climbs three tiers in every level, each level with more bars than the last', () => {
-    const labels = [...new Set(Array.from({ length: HARDINET_BARS + 1 }, (_, bars) => placed(bars, { place: 1 }).label))];
+    const labels = [...new Set(Array.from({ length: hardinetBars() + 1 }, (_, bars) => placed(bars, { place: 1 }).label))];
     expect(labels.slice(0, 5)).toEqual(['Bronze I', 'Bronze II', 'Bronze III', 'Silver I', 'Silver II']);
     expect(labels.slice(-3)).toEqual(['Master II', 'Master III', 'HARDINET']);
     expect(labels).toHaveLength(19);
@@ -32,7 +35,7 @@ describe('ranks', () => {
   it('says how many wins the next rank is away', () => {
     expect(placed(28)).toMatchObject({ label: 'Gold II', filled: 2, size: 5, next: { label: 'Gold III', bars: 3 } });
     expect(placed(35)).toMatchObject({ label: 'Gold III', filled: 4, next: { label: 'Platinum I', bars: 1 } });
-    for (let bars = 0; bars < HARDINET_BARS; bars++) {
+    for (let bars = 0; bars < hardinetBars(); bars++) {
       const { next, label } = placed(bars, { place: 1 });
       expect(placed(bars + next!.bars, { place: 1 }).label).toBe(next!.label);
       expect(placed(bars + next!.bars - 1, { place: 1 }).label).toBe(label);
@@ -40,8 +43,8 @@ describe('ranks', () => {
   });
 
   it('gives HARDINET only to the best ten', () => {
-    expect(placed(HARDINET_BARS, { place: 10 })).toMatchObject({ label: 'HARDINET', next: null });
-    expect(placed(HARDINET_BARS + 5, { place: 11, lastSlotBars: HARDINET_BARS + 7 })).toMatchObject({
+    expect(placed(hardinetBars(), { place: 10 })).toMatchObject({ label: 'HARDINET', next: null });
+    expect(placed(hardinetBars() + 5, { place: 11, lastSlotBars: hardinetBars() + 7 })).toMatchObject({
       label: 'Master III',
       filled: 8,
       size: 8,
@@ -84,11 +87,37 @@ describe('bars after a match', () => {
   });
   it('sorts new players from Bronze to Gold in five matches', () => {
     const after = (wins: number) => {
-      let bars = START_BARS;
+      let bars = rules.startBars;
       for (let played = 0; played < 5; played++) bars = barsAfter({ ...base, bars, played, won: played < wins });
       return rankOf({ bars, played: 5 }).label;
     };
     expect([0, 1, 2, 3, 4, 5].map(after)).toEqual(['Bronze II', 'Silver I', 'Silver II', 'Gold I', 'Gold II', 'Gold III']);
+  });
+});
+
+describe('rules an owner changes', () => {
+  afterEach(() => setRules(defaultSettings()));
+  const base = { bars: 28, played: 50, streak: 5, teamBars: 28, opponentBars: 60 };
+
+  it('moves the ranks, the bars and the badges', () => {
+    setRules({ barsBronze: 1, barsSilver: 2, placementMatches: 1, streakBonus: 0, upsetBonus: 3, bronzeSafe: false });
+    expect(barsAt('gold', 1)).toBe(9);
+    expect(rankOf({ bars: 9, played: 1 }).label).toBe('Gold I');
+    expect(barsAfter({ ...base, won: true })).toBe(32);
+    expect(barsAfter({ ...base, bars: 0, teamBars: 0, opponentBars: 0, won: false })).toBe(0);
+    expect(barsAfter({ ...base, bars: 2, teamBars: 2, opponentBars: 2, won: false })).toBe(1);
+  });
+
+  it('gives the app nothing about what looks suspicious', () => {
+    const shown = publicRules(defaultSettings());
+    expect(shown.placementMatches).toBe(5);
+    expect(Object.keys(shown).filter((key) => /burst|trade|warning|map/.test(key))).toEqual([]);
+  });
+
+  it('refuses numbers out of range and links that are not web links', () => {
+    for (const wrong of [{ barsGold: 0 }, { roundsToWin: 2.5 }, { discordUrl: 'javascript:alert(1)' }, { missions: [[], [], []] }]) {
+      expect(settingsSchema.safeParse(wrong).success).toBe(false);
+    }
   });
 });
 

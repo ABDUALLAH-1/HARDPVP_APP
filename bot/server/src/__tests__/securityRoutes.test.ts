@@ -7,10 +7,16 @@ const GUILD = '111111111111111111';
 const USER = '222222222222222222';
 const TRAP = '333333333333333333';
 
-const state = vi.hoisted(() => ({ cfg: {} as any, posted: [] as any[], canPost: true, canBan: true }));
+const state = vi.hoisted(() => ({
+  cfg: {} as any,
+  posted: [] as any[],
+  canPost: true,
+  canBan: true,
+  access: ['owner'],
+}));
 vi.mock('../services/game.js', async (orig) => ({
   ...(await orig<object>()),
-  gameStanding: async () => ({ access: ['owner'], robloxId: null }),
+  gameStanding: async () => ({ access: state.access, robloxId: null }),
 }));
 vi.mock('../db/models/System.js', async (orig) => ({
   ...(await orig<object>()),
@@ -77,6 +83,7 @@ async function app(isAdmin = true) {
 }
 
 beforeEach(() => {
+  state.access = ['owner'];
   Object.assign(state, {
     posted: [],
     canPost: true,
@@ -94,6 +101,7 @@ describe('the Security page', () => {
   });
 
   it('is closed to members without access', async () => {
+    state.access = [];
     const call = await app(false);
     expect((await call('GET', '/security')).status).toBe(403);
     expect((await call('POST', '/security/honeypot-notice')).status).toBe(403);

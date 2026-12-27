@@ -1,4 +1,4 @@
-import type { StaffName } from '@hardpvp/shared';
+import { rules, type StaffName } from '@hardpvp/shared';
 import type { MatchDoc, Store } from '../db/store.ts';
 import type { KillLog, PlayerRef } from '../erlc/client.ts';
 import type { Files } from './files.ts';
@@ -14,12 +14,10 @@ export interface WatchDeps {
 }
 
 const DAY = 86_400_000;
-const TRADE_MATCHES = 5;
-const TRADE_SHARE = 0.8;
 /** More kills than anybody gets by shooting, in this many seconds. */
-const BURSTS = [
-  { kills: 5, seconds: 3 },
-  { kills: 15, seconds: 60 },
+const bursts = () => [
+  { kills: rules.burstKills1, seconds: rules.burstSeconds1 },
+  { kills: rules.burstKills2, seconds: rules.burstSeconds2 },
 ];
 
 /** Notices what looks like cheating and tells staff. It never punishes anybody. */
@@ -41,7 +39,7 @@ export class Watch {
       .find({ 'players.id': { $all: [a.id, b.id] }, mode: '1v1', ranked: true, winner: { $ne: null }, endedAt: { $gt: this.#d.now() - DAY } })
       .toArray();
     const empty = recent.filter((m) => Math.min(...m.score) === 0).length;
-    if (recent.length < TRADE_MATCHES || empty / recent.length < TRADE_SHARE) return;
+    if (recent.length < rules.tradeMatches || (empty / recent.length) * 100 < rules.tradePercent) return;
     const pair = [a, b].sort((x, y) => x.id.localeCompare(y.id)).map(({ id, name }) => ({ id, name }));
     const day = Math.floor(this.#d.now() / DAY);
     await this.#d.files.suspect(
@@ -70,7 +68,7 @@ export class Watch {
     }
     for (const [id, at] of this.#told) if (now - at > 600) this.#told.delete(id);
     for (const [id, killer] of killers) {
-      const burst = BURSTS.find(({ kills, seconds }) => densest(this.#kills.get(id) ?? [], seconds) >= kills);
+      const burst = bursts().find(({ kills, seconds }) => densest(this.#kills.get(id) ?? [], seconds) >= kills);
       if (!burst || this.#told.has(id)) continue;
       this.#told.set(id, now);
       const text = `${densest(this.#kills.get(id)!, burst.seconds)} kills in ${burst.seconds} seconds.`;

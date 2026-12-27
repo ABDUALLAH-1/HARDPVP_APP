@@ -6,7 +6,7 @@ followMatch();
 
 /** The ranks as a game. The rules are those of `barsAfter` in packages/shared/src/ranks.ts. */
 function climb() {
-  const { rungs, streakFrom, safeBelow, intro } = JSON.parse(document.querySelector('#climb-game').textContent);
+  const { rungs, streakFrom, streakBonus, upsetBonus, slots, safeBelow, intro } = JSON.parse(document.querySelector('#climb-game').textContent);
   const stage = document.querySelector('.climb');
   const deck = document.querySelector('.deck');
   const columns = [...stage.querySelectorAll('li')];
@@ -62,7 +62,7 @@ function climb() {
     const above = rungs[rungs.indexOf(rung) + 1];
     column.querySelector('.pan p').textContent = above
       ? `${left} ${left === 1 ? 'win' : 'wins'} to ${above.label}`
-      : 'You are one of the ten best players';
+      : `You are one of the best ${slots} players`;
     if (name.textContent !== rung.label.replace(' ', '')) {
       icon.src = rung.icon;
       name.replaceChildren(...rung.label.split(' ').map((word) => Object.assign(document.createElement('span'), { textContent: word })));
@@ -112,19 +112,20 @@ function climb() {
     let why;
     if (won) {
       streak++;
-      const hot = streak >= streakFrom;
-      const gain = 1 + hot + outranked;
+      const hot = streak >= streakFrom ? streakBonus : 0;
+      const upset = outranked ? upsetBonus : 0;
+      const gain = 1 + hot + upset;
       moveTo(Math.min(top, bars + gain));
-      if (before === top) why = 'Still one of the ten best.';
+      if (before === top) why = `Still one of the best ${slots}.`;
       else if (gain === 1) why = 'One bar for the win.';
       else
-        why = `${gain} bars: one for the win${hot ? `, one for ${streak} wins in a row` : ''}${outranked ? ', one for beating a higher level' : ''}.`;
+        why = `${gain} bars: one for the win${hot ? `, ${hot} for ${streak} wins in a row` : ''}${upset ? `, ${upset} for beating a higher level` : ''}.`;
     } else {
       streak = 0;
       if (outranked) why = 'Losing to a higher level costs nothing.';
       else if (bars < safeBelow) why = 'Nothing is lost in Bronze.';
       else why = 'One bar lost.';
-      moveTo(outranked || bars < safeBelow ? bars : bars - 1);
+      moveTo(outranked || bars < safeBelow ? bars : Math.max(0, bars - 1));
     }
     const now = rungOf(bars);
     return now === old ? why : `${bars > before ? 'Up' : 'Down'} to ${now.label}. ${why}`;

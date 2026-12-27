@@ -1,17 +1,18 @@
-import { LEVELS, LEVEL_LABEL, PLACEMENT_MATCHES, barsAt, rankOf } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, barsAt, rankOf } from '@hardpvp/shared';
 import { count, dateText, t } from '@hardpvp/ui';
 import { useState, type PointerEvent } from 'react';
 
 type Point = { at: number; bars: number };
 
-const nameOf = (bars: number): string => rankOf({ bars, played: PLACEMENT_MATCHES }).label;
+const nameOf = (bars: number): string => rankOf({ bars, played: Infinity }).label;
 
-const TIERS = LEVELS.flatMap((level) => (level === 'hardinet' ? [] : ([1, 2, 3] as const).map((tier) => ({ bars: barsAt(level, tier), name: nameOf(barsAt(level, tier)) }))));
-const TOPS = LEVELS.map((level) => ({ bars: barsAt(level, 1), name: LEVEL_LABEL[level] }));
+const tiers = () => LEVELS.flatMap((level) => (level === 'hardinet' ? [] : ([1, 2, 3] as const).map((tier) => ({ bars: barsAt(level, tier), name: nameOf(barsAt(level, tier)) }))));
+const tops = () => LEVELS.map((level) => ({ bars: barsAt(level, 1), name: LEVEL_LABEL[level] }));
 /** Where a rank begins, as lines across the chart. Every tier while those fit, whole levels when they do not. */
 function steps(low: number, high: number) {
-  const inside = (all: typeof TIERS) => all.filter(({ bars }) => bars > low && bars < high);
-  return inside(TIERS).length <= 4 ? inside(TIERS) : inside(TOPS);
+  const inside = (all: { bars: number; name: string }[]) => all.filter(({ bars }) => bars > low && bars < high);
+  const close = inside(tiers());
+  return close.length <= 4 ? close : inside(tops());
 }
 
 /** How the bars went over the last ranked matches, against the ranks they stand for. */

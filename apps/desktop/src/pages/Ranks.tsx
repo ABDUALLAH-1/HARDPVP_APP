@@ -1,9 +1,8 @@
 import {
-  BARS_PER_TIER,
-  HARDINET_SLOTS,
+  barsPerTier,
   LEVELS,
   LEVEL_LABEL,
-  PLACEMENT_MATCHES,
+  rules,
   type Board,
   type Ladder,
   type LeaderboardPage,
@@ -43,14 +42,14 @@ const inWords: Record<Board, (n: number) => string> = {
   streak: (n) => count(n, '{n} win in a row', '{n} wins in a row'),
   street: (n) => count(n, '{n} street kill', '{n} street kills'),
 };
-const NOBODY: Record<Board, string> = {
-  solo: mark('Play five ranked 1v1 matches to be the first name here.'),
-  team: mark('Play five ranked 2v2 or 3v3 matches to be the first name here.'),
-  wins: mark('The first win of any match puts you here.'),
-  kills: mark('The first kill in any match puts you here.'),
-  kd: mark('You need 20 kills in matches to appear here.'),
-  streak: mark('Win two matches in a row to appear here.'),
-  street: mark('Kills outside matches count here and never move your rank.'),
+const NOBODY: Record<Board, () => string> = {
+  solo: () => count(rules.placementMatches, 'Play {n} ranked 1v1 match to be the first name here.', 'Play {n} ranked 1v1 matches to be the first name here.'),
+  team: () => count(rules.placementMatches, 'Play {n} ranked 2v2 or 3v3 match to be the first name here.', 'Play {n} ranked 2v2 or 3v3 matches to be the first name here.'),
+  wins: () => t('The first win of any match puts you here.'),
+  kills: () => t('The first kill in any match puts you here.'),
+  kd: () => count(rules.boardKills, 'You need {n} kill in matches to appear here.', 'You need {n} kills in matches to appear here.'),
+  streak: () => t('Win two matches in a row to appear here.'),
+  street: () => t('Kills outside matches count here and never move your rank.'),
 };
 
 export function Ranks() {
@@ -110,7 +109,7 @@ export function Ranks() {
           )}
           {data && data.rows.length === 0 && (
             <Empty title={t('Nobody is here yet')}>
-              <span>{t(NOBODY[board])}</span>
+              <span>{NOBODY[board]()}</span>
             </Empty>
           )}
           {data && data.rows.length > 0 && rest.length === 0 && <p className="soft">{t('Everyone on this list is on the podium.')}</p>}
@@ -201,16 +200,21 @@ function Guide({ onBack }: { onBack: () => void }) {
                   </figure>
                 ))
               )}
-              <span className="soft">{level === 'hardinet' ? t('The best {n}', { n: HARDINET_SLOTS }) : count(BARS_PER_TIER[level], '{n} bar a tier', '{n} bars a tier')}</span>
+              <span className="soft">{level === 'hardinet' ? t('The best {n}', { n: rules.hardinetSlots }) : count(barsPerTier()[level], '{n} bar a tier', '{n} bars a tier')}</span>
             </section>
           ))}
         </div>
         <ul className="rules">
-          <li>{t('Your first {n} ranked matches place you between Bronze and Gold.', { n: PLACEMENT_MATCHES })}</li>
+          <li>{t('Your first {n} ranked matches place you between Bronze and Gold.', { n: rules.placementMatches })}</li>
           <li>{t('A win fills one bar and a loss empties one. Fill them all to move up.')}</li>
-          <li>{t('From the third win in a row on, every win fills two bars.')}</li>
-          <li>{t('Beating a side a whole level above you fills one bar more. Losing to them costs nothing.')}</li>
-          <li>{t('In Bronze a loss never costs a bar.')}</li>
+          {rules.streakBonus > 0 && (
+            <li>{count(1 + rules.streakBonus, 'From win {from} in a row on, every win fills {n} bar.', 'From win {from} in a row on, every win fills {n} bars.', { from: rules.streakFrom })}</li>
+          )}
+          {rules.upsetBonus > 0 && (
+            <li>{count(rules.upsetBonus, 'Beating a side a whole level above you fills {n} bar more.', 'Beating a side a whole level above you fills {n} bars more.')}</li>
+          )}
+          <li>{t('Losing to a side a whole level above you costs nothing.')}</li>
+          {rules.bronzeSafe && <li>{t('In Bronze a loss never costs a bar.')}</li>}
           <li>{t('1v1 has its own rank. 2v2 and 3v3 share one.')}</li>
         </ul>
       </div>
