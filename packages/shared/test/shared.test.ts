@@ -14,6 +14,7 @@ import {
   teleportTarget,
   toMapPosition,
   toPoint,
+  toWorldPosition,
 } from '../src/index.ts';
 
 describe('ranks', () => {
@@ -124,15 +125,26 @@ describe('rules an owner changes', () => {
 describe('coordinates', () => {
   const { mapSize } = defaultSettings();
   it('turns a reported location into map coordinates and back', () => {
-    const point = { x: 1084.965, z: -302.28 };
-    const position = toMapPosition(point, mapSize);
+    const point = { x: 1555.5, z: 3847.2 };
+    const position = toMapPosition(point, mapSize)!;
+    expect(position).toEqual({ kind: 'map', x: 0.29048, y: 0.71843 });
+    expect(distance(point, toPoint(position, mapSize))).toBeLessThan(0.1);
+  });
+  it('gives no map coordinates for a place outside the map image, instead of moving it to the edge', () => {
+    expect(toMapPosition({ x: 1000, z: mapSize + 1 }, mapSize)).toBeNull();
+    expect(toMapPosition({ x: -1, z: 1000 }, mapSize)).toBeNull();
+  });
+  it('turns a reported location into an exact in-game position and back', () => {
+    const point = { x: 1300, z: 3400 };
+    const position = toWorldPosition(point, 56);
+    expect(teleportTarget(position)).toBe('-2158.2,56,-2826.2');
     expect(distance(point, toPoint(position, mapSize))).toBeLessThan(0.1);
   });
   it('writes the two forms :tpc accepts', () => {
     expect(teleportTarget({ kind: 'map', x: 0.5, y: 0.123456789 })).toBe('0.5,0.12346');
     expect(teleportTarget({ kind: 'world', x: -10, y: 55.126, z: 300 })).toBe('-10,55.13,300');
   });
-  it('puts the middle of the map at 0,0', () => {
-    expect(toPoint({ kind: 'map', x: 0.5, y: 0.5 }, mapSize)).toEqual({ x: 0, z: 0 });
+  it('puts 0,0 at the top left corner of the map', () => {
+    expect(toPoint({ kind: 'map', x: 0, y: 0 }, mapSize)).toEqual({ x: 0, z: 0 });
   });
 });

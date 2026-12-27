@@ -1,6 +1,6 @@
 # One command queue, owned by the backend
 
-ER:LC accepts one remote command every 5 seconds for the whole Game Server, and its key grants full control of that server. So the desktop app never talks to ER:LC: the backend holds the key and sends every heal, teleport and kick through one priority queue. That queue is the scarcest resource in the system, so the backend also uses it to decide how many Matches may run at once and when a Round Transition countdown may start.
+ER:LC accepts one remote command every 5 seconds for the whole Game Server, and its key grants full control of that server. So the desktop app never talks to ER:LC: the backend holds the key and sends every refresh, teleport and kick through one priority queue. That queue is the scarcest resource in the system, so the backend also uses it to decide how many Matches may run at once and when a Round Transition countdown may start.
 
 ## Consequences
 

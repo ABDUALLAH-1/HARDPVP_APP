@@ -135,7 +135,7 @@ export interface FriendsView {
 export type MatchPhase =
   | 'accept'
   | 'vote'
-  /** Heals and teleports are on their way. Ends when the fight goes live. */
+  /** Refreshes and teleports are on their way. Ends when the fight goes live. */
   | 'transition'
   /** A player left and still has time to come back. */
   | 'waiting'

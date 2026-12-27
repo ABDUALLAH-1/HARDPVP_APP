@@ -34,8 +34,8 @@ export interface SimCommand {
   ok: boolean;
 }
 
-const HOSPITAL = { x: 1900, z: -1900 };
-const SPAWN = { x: 0, z: 0 };
+const HOSPITAL = { x: 2711, z: 3322 };
+const SPAWN = { x: 1560, z: 3847 };
 
 export class SimWorld {
   readonly players = new Map<string, SimPlayer>();
@@ -316,15 +316,15 @@ export class SimWorld {
       const text = command.slice(`${verb} ${who} `.length);
       for (const p of targets) this.messages.set(p.name, [...(this.messages.get(p.name) ?? []), text]);
     }
-    if (verb === ':heal') for (const p of targets) if (p.deadUntil === null) p.health = 100;
+    if (verb === ':refresh') for (const p of targets) if (p.deadUntil === null) p.health = 100;
     if (verb === ':kick') for (const p of targets) this.leave(p.id);
     if (verb === ':tpc') {
       const n = where.split(',').map(Number);
       const { mapSize } = this.options;
       for (const p of targets) {
         if (p.deadUntil !== null) continue;
-        if (n.length === 2) Object.assign(p, { x: (n[0]! - 0.5) * mapSize, y: 5, z: (n[1]! - 0.5) * mapSize });
-        if (n.length === 3) Object.assign(p, { x: n[0], y: n[1], z: n[2] });
+        if (n.length === 2) Object.assign(p, { x: n[0]! * mapSize, y: 5, z: n[1]! * mapSize });
+        if (n.length === 3) Object.assign(p, { x: (n[2]! + 5426.232) / 2, y: n[1], z: (4641.842 - n[0]!) / 2 });
       }
     }
   }

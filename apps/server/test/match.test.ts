@@ -112,12 +112,13 @@ describe('a 1v1 match', () => {
     expect(match!.score).toEqual([3, 1]);
     expect(g.log.finished).toMatchObject([{ winner: 0, reason: 'score' }]);
     expect(match!.fighter('1')).toMatchObject({ kills: 3, deaths: 1 });
-    // A heal and two teleports, five seconds apart, plus the landing time.
+    // A refresh and two teleports, five seconds apart, plus the landing time.
     for (const gap of gaps.slice(1)) expect(gap).toBeLessThan(13_500);
     expect(g.world.commands.every((c) => c.ok)).toBe(true);
     await g.run(8_000);
     const { x, z } = g.world.players.get('1')!;
-    expect(Math.hypot(x, z)).toBeLessThan(5);
+    const hub = toPoint(g.settings.hub!, g.settings.mapSize);
+    expect(Math.hypot(x - hub.x, z - hub.z)).toBeLessThan(5);
   });
 
   it('costs the same three commands when group commands do not work', async () => {

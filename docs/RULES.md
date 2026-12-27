@@ -65,7 +65,7 @@ Sign in with Roblox (OAuth) is the main way, and a code inside the game the othe
 
 ## What ER:LC forces
 
-- One command every 5 seconds for the whole server. A Round Transition needs a heal and a teleport per Team, so only a few Matches fit at once.
+- One command every 5 seconds for the whole server. A Round Transition needs a refresh and a teleport per Team, so only a few Matches fit at once.
 - The kill log has no record of falling or drowning. A Player who was in the Arena and then turns up far outside it counts as dead.
 - Positions arrive seconds late and without height. The setup check measures how late, and nobody is judged by a position older than that. Voice opens at one distance and closes at a larger one.
 - Whether `:tpc a,b X,Y` moves both players is unknown until it is tried. An admin runs the setup check once and the backend adapts to the answer.

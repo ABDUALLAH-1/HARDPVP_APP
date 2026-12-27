@@ -18,7 +18,7 @@ import {
 } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandJob, type CommandQueue } from '../erlc/command-queue.ts';
-import { heal, healPlan, teleportPlan } from '../erlc/commands.ts';
+import { refresh, refreshPlan, teleportPlan } from '../erlc/commands.ts';
 
 export interface FighterInput {
   playerId: string;
@@ -539,15 +539,15 @@ export class Match {
 
     const multi = settings().multiTarget === true;
     const here = this.fighters.filter((f) => this.#present(f));
-    // The fallen come back at full health, so without group commands only survivors cost a heal.
-    const toHeal = multi || this.rounds.length === 0 ? here : here.filter((f) => f.alive);
+    // The fallen come back at full health, so without group commands only survivors cost a refresh.
+    const toRefresh = multi || this.rounds.length === 0 ? here : here.filter((f) => f.alive);
     this.#jobs = commands.add(
-      ...healPlan(toHeal.map((f) => f.robloxName), multi).map((command) => ({
+      ...refreshPlan(toRefresh.map((f) => f.robloxName), multi).map((command) => ({
         command,
-        label: `Heal for round ${this.round}`,
+        label: `Refresh for round ${this.round}`,
         priority: PRIORITY.round,
         owner: this.id,
-        group: multi ? { kind: 'heal', names: toHeal.map((f) => f.robloxName), build: heal } : null,
+        group: multi ? { kind: 'refresh', names: toRefresh.map((f) => f.robloxName), build: refresh } : null,
       })),
     );
     this.#teleports = [];

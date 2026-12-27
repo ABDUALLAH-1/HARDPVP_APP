@@ -8,7 +8,8 @@ const safeName = (name: string): string => {
 const names = (list: readonly string[]): string => list.map(safeName).join(',');
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim().slice(0, 200);
 
-export const heal = (players: readonly string[]): string => `:heal ${names(players)}`;
+/** Gives full health by loading the character again. The project owner chose it over :heal. */
+export const refresh = (players: readonly string[]): string => `:refresh ${names(players)}`;
 export const teleport = (players: readonly string[], to: Position): string =>
   `:tpc ${names(players)} ${teleportTarget(to)}`;
 export const kick = (player: string, reason: string): string => `:kick ${safeName(player)} ${oneLine(reason)}`;
@@ -20,10 +21,10 @@ export interface Traveller {
   to: Position;
 }
 
-/** The fewest commands that heal these players. */
-export function healPlan(players: readonly string[], multiTarget: boolean): string[] {
+/** The fewest commands that refresh these players. */
+export function refreshPlan(players: readonly string[], multiTarget: boolean): string[] {
   if (players.length === 0) return [];
-  return multiTarget ? [heal(players)] : players.map((player) => heal([player]));
+  return multiTarget ? [refresh(players)] : players.map((player) => refresh([player]));
 }
 
 /** The fewest commands that move these players. Together they all land on the first one's spot. */

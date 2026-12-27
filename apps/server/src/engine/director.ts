@@ -135,7 +135,7 @@ export class Director {
     return active < ALWAYS_FIT || loadWithOneMore <= FULL;
   }
 
-  /** Commands a first Round needs: a heal and a move per Team, or per Player without group commands. */
+  /** Commands a first Round needs: a refresh and a move per Team, or per Player without group commands. */
   #startCost(mode: Mode): number {
     return this.#deps.settings().multiTarget === true ? 3 : teamSize(mode) * 4;
   }

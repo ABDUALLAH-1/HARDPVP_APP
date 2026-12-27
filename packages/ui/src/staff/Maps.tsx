@@ -1,4 +1,4 @@
-import { MODES, distance, toPoint, type Arena, type ArenaInput, type Position } from '@hardpvp/shared';
+import { MODES, distance, toMapPosition, toPoint, toWorldPosition, TOWN_HEIGHT, type Arena, type ArenaInput, type Position } from '@hardpvp/shared';
 import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Action, Empty, Quiet } from '../bits.tsx';
@@ -177,6 +177,7 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
   }
   const point = toPoint(value, mapSize);
   const high = value.kind === 'world';
+  const ground = toMapPosition(point, mapSize);
   return (
     <div className="slot" style={{ flexWrap: 'wrap' }}>
       <span className="grow num">
@@ -188,12 +189,12 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
       {high ? (
         <NumberBox style={{ width: '9rem' }} name={t('Height')} value={value.y} onChange={(y) => onChange({ ...value, y })} />
       ) : (
-        <Quiet bare onClick={() => onChange({ kind: 'world', x: Math.round(point.x * 10) / 10, y: 10, z: Math.round(point.z * 10) / 10 })}>
+        <Quiet bare onClick={() => onChange(toWorldPosition(point, TOWN_HEIGHT))}>
           {t('Set height')}
         </Quiet>
       )}
-      {high && (
-        <Quiet bare onClick={() => onChange({ kind: 'map', x: point.x / mapSize + 0.5, y: point.z / mapSize + 0.5 })}>
+      {high && ground && (
+        <Quiet bare onClick={() => onChange(ground)}>
           {t('On the ground')}
         </Quiet>
       )}
