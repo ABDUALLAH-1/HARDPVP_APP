@@ -22,6 +22,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
+import { FightRules } from '../pages/FightRules.tsx';
 import { Friends, Invites } from '../pages/Friends.tsx';
 import { Profile } from '../pages/Profile.tsx';
 import { OwnAppeal } from '../pages/Record.tsx';
@@ -112,6 +113,7 @@ export function Launcher() {
             {shown === 'clans' && <Clans />}
             {shown === 'events' && <Events />}
             {shown === 'stars' && <Stars />}
+            {shown === 'rules' && <FightRules />}
             {shown === 'settings' && <Settings />}
             {shown === 'staff' && <Staff />}
           </Suspense>
@@ -233,6 +235,12 @@ function JoinServer() {
         </>
       )}
       <ServerLine />
+      {me!.rulesDue && (
+        <div className="row wrap">
+          <span>{t('Accept the fight rules before your first match.')}</span>
+          <Quiet onClick={() => go('rules')}>{t('Read the rules')}</Quiet>
+        </div>
+      )}
       {me!.cooldownUntil && me!.cooldownUntil > now && (
         <p className="soft num">{t('You left a match early. You can search again in {time}.', { time: clockText(me!.cooldownUntil - now) })}</p>
       )}

@@ -36,6 +36,8 @@ export interface Platform {
   /** Waits on a local port for the browser to come back from a sign-in. */
   waitForBrowser(): Promise<{ port: number; answer: Promise<string>; cancel: () => void }>;
   whyOffline(url: string): Promise<Obstacle>;
+  /** A code for this computer that says nothing about it. null when Windows does not give one. */
+  deviceCode(): Promise<string | null>;
   onGame(handler: (state: GameState) => void): void;
   onMenuKey(handler: () => void): void;
   onStaffKey(handler: () => void): void;
@@ -74,6 +76,7 @@ function tauriPlatform(): Platform {
       return { port, answer, cancel };
     },
     whyOffline: (url) => invoke('why_offline', { url }),
+    deviceCode: () => invoke('device_code'),
     onGame: (handler) => {
       void listen<GameState>('game', ({ payload }) => handler(payload));
       void invoke<GameState>('game_state').then(handler);
@@ -114,6 +117,7 @@ function browserPlatform(): Platform {
     openUrl: async (url) => void globalThis.open(url, '_blank', 'noopener'),
     waitForBrowser: async () => ({ port: 5174, answer: new Promise(() => {}), cancel: () => {} }),
     whyOffline: async () => 'blocked',
+    deviceCode: async () => null,
     onGame: (handler) => handler({ running: true, focused: true }),
     onMenuKey: (handler) => onPress('menu', handler),
     onStaffKey: (handler) => onPress('staff', handler),

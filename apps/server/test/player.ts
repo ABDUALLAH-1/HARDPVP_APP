@@ -22,11 +22,16 @@ export class TestPlayer {
     this.robloxId = robloxId;
   }
 
-  async signIn(): Promise<this> {
+  async signIn(acceptRules = true): Promise<this> {
     const { token, me } = await this.post('/v1/dev/sign-in', { name: this.name, robloxId: this.robloxId });
     this.token = token;
     this.id = me.id;
+    if (acceptRules) await this.acceptRules();
     return this;
+  }
+  async acceptRules(): Promise<void> {
+    const { rules } = await this.get('/v1/fight-rules');
+    await this.post('/v1/fight-rules/accept', { version: rules.version });
   }
   async open(surface: 'launcher' | 'overlay' = 'overlay'): Promise<this> {
     const ws = new WebSocket(`${this.base.replace('http', 'ws')}/ws`);

@@ -2,7 +2,7 @@ import { Choice, Quiet, Slide, Toggle, t, type Language } from '@hardpvp/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
-import { attempt, isStaff, session, useApp } from '../state.ts';
+import { attempt, go, isStaff, session, useApp } from '../state.ts';
 import { sound } from '../sound.ts';
 
 /** Each in its own language, so that everybody finds theirs. */
@@ -58,6 +58,9 @@ export function Settings() {
           <Line label={t('Keep playing with the menu open')} hint={t('Turn this off if the game reacts to your clicks on the menu.')}>
             <Toggle on={p.keepPlaying} onChange={(keepPlaying) => preferences.set({ keepPlaying })} name={t('Keep playing with the menu open')} />
           </Line>
+          <Line label={t('Low-performance mode')} hint={t('No shadows or movement, and fewer updates. For computers that struggle with the overlay.')}>
+            <Toggle on={p.light} onChange={(light) => preferences.set({ light })} name={t('Low-performance mode')} />
+          </Line>
           <Line label={t('Show server information')} hint={t('The bar at the top outside matches.')}>
             <Toggle on={p.showHud} onChange={(showHud) => preferences.set({ showHud })} name={t('Show server information')} />
           </Line>
@@ -108,6 +111,7 @@ export function Settings() {
             </Line>
             {links && (
               <div className="row">
+                <Quiet onClick={() => go('rules')}>{t('Fight rules')}</Quiet>
                 <Quiet onClick={() => void attempt(platform.openUrl(links.website))}>{t('Website')}</Quiet>
                 {links.discord && <Quiet onClick={() => void attempt(platform.openUrl(links.discord!))}>{t('Discord server')}</Quiet>}
               </div>

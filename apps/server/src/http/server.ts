@@ -177,6 +177,20 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     backend.sendMe(doc._id);
     return { me };
   });
+  app.get('/v1/fight-rules', async (request) => {
+    await signedIn(request);
+    return { rules: backend.fightRules.current };
+  });
+  app.post('/v1/fight-rules/accept', async (request) => {
+    const doc = await signedIn(request);
+    await backend.acceptFightRules(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
+    return { ok: true };
+  });
+  app.post('/v1/device', async (request) => {
+    const doc = await signedIn(request);
+    await backend.deviceSeen(doc, z.object({ code: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.body).code);
+    return { ok: true };
+  });
   app.get<{ Params: { board: string } }>('/v1/leaderboard/:board', async (request) => {
     const doc = await signedIn(request);
     const page = await backend.people.leaderboard(request.params.board as Board, doc._id);

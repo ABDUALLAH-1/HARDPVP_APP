@@ -1,7 +1,8 @@
 import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
-import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText, facts, rankText, t } from '@hardpvp/ui';
+import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText, count, facts, rankText, t } from '@hardpvp/ui';
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { FightRules } from './FightRules.tsx';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
@@ -43,10 +44,20 @@ export function Play() {
   const modes = queue?.modes ?? ready;
 
   if (match) return <MatchControls match={match} />;
+  if (me?.rulesDue && !queue) {
+    return (
+      <div className="tablet" data-panel>
+        <FightRules />
+      </div>
+    );
+  }
+  /** How many we have to find for them, in the largest Mode they picked. */
+  const missing = Math.max(...modes.map(teamSize)) - size;
+  const searching = (mode: Mode) => server?.searching?.find((s) => s.mode === mode && s.ranked === shown.ranked)?.players ?? 0;
   const ladder = modes.every((m) => m === '1v1') ? 'solo' : 'team';
   return (
     <div className="play">
-      <Lanes ladder={ladder} locked={queue !== null}>
+      <Lanes ladder={ladder} locked={queue !== null} missing={missing}>
         {/* Only the leader's choice counts, and nobody else is told what it is before the search. */}
         {queue ? <Searching since={queue.since} /> : leader && facts(modes.join(' / '), shown.ranked ? t('Ranked') : t('Unranked'))}
       </Lanes>
@@ -80,6 +91,7 @@ export function Play() {
               onClick={() => toggle(mode)}
             >
               {mode}
+              {searching(mode) > 0 && <small className="num">{count(searching(mode), '{n} searching', '{n} searching now')}</small>}
             </button>
           ))}
         </div>
@@ -90,9 +102,11 @@ export function Play() {
               : t('You can close this and keep playing while we search.')
             : server && !server.queueOpen
               ? t('Matchmaking is closed right now.')
-              : choice.ranked
-                ? t('Best of 5. Pick more than one mode to find a match sooner.')
-                : t('Best of 5. Counts for your statistics, never for your rank.')}
+              : missing > 0 && leader
+                ? count(missing, 'We find you a teammate, or you invite a friend.', 'We find you {n} teammates, or you invite friends.')
+                : choice.ranked
+                  ? t('Best of 5. Pick more than one mode to find a match sooner.')
+                  : t('Best of 5. Counts for your statistics, never for your rank.')}
         </p>
         {queue ? (
           <Action size="big" className="stop" onClick={() => void attempt(live.ask({ t: 'queue.leave' }))}>
@@ -176,7 +190,7 @@ function Searching({ since }: { since: number }) {
 }
 
 /** The party, with you in the middle. `children` is what you are about to play. */
-function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; children: ReactNode }) {
+function Lanes({ ladder, locked, missing, children }: { ladder: Ladder; locked: boolean; missing: number; children: ReactNode }) {
   const { party, me } = useApp();
   const [picking, setPicking] = useState(false);
   const own = party?.members.find((m) => m.id === me?.id) ?? me?.card;
@@ -190,8 +204,11 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
     party?.leaderId === p.id && <Crown size="1.15em" color="var(--ice)" aria-label={t('Party leader')} />;
   const remove = (p: PlayerCard) => void attempt(live.ask({ t: 'party.kick', playerId: p.id }));
 
-  const beside = (seat: { player: PlayerCard; invited: boolean } | undefined, key: string) =>
-    seat ? (
+  const beside = (at: number, key: string) => {
+    const seat = others[at];
+    // The seats after the party are the ones we fill.
+    const filled = at - others.length < missing;
+    return seat ? (
       <Lane key={key} player={seat.player} ladder={ladder} mark={crown(seat.player)} invited={seat.invited}>
         {leader && !locked && (
           <Quiet
@@ -208,13 +225,15 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
         <button type="button" className="pane" disabled={locked} onClick={() => setPicking(true)}>
           <Plus size="2.6em" strokeWidth={1.6} />
           {t('Invite a friend')}
+          {filled && <small>{t('or we find you a teammate')}</small>}
         </button>
       </div>
     );
+  };
 
   return (
     <div className="lanes" data-panel>
-      {beside(others[0], 'left')}
+      {beside(0, 'left')}
       <Lane player={own} ladder={ladder} mark={crown(own)} mine tag={children}>
         {party && !locked && (
           <Quiet onClick={() => void attempt(live.ask({ t: 'party.leave' }))}>
@@ -222,7 +241,7 @@ function Lanes({ ladder, locked, children }: { ladder: Ladder; locked: boolean; 
           </Quiet>
         )}
       </Lane>
-      {beside(others[1], 'right')}
+      {beside(1, 'right')}
       <InviteFriend opened={picking} onClose={() => setPicking(false)} taken={[own.id, ...others.map((o) => o.player.id)]} />
     </div>
   );

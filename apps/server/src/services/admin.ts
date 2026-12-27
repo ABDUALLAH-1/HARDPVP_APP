@@ -10,6 +10,7 @@ import {
   arenaInputSchema,
   barsAt,
   eventInputSchema,
+  fightRulesInputSchema,
   settingsSchema,
   toMapPosition,
   type Access,
@@ -128,6 +129,7 @@ export const adminActions = {
     right: 'changeNumber',
     input: z.object({ playerId: z.string(), number: z.number().int().min(1).max(999_999_999), reason }),
   },
+  saveFightRules: { right: 'owner', input: fightRulesInputSchema },
   saveAccess: { right: 'owner', input: z.object({ rules: accessRulesSchema }) },
 } as const satisfies Record<string, { right: Access[number]; input: z.ZodType }>;
 
@@ -152,6 +154,7 @@ export const adminViews = {
   audit: { rights: ['audit'], input: z.object({}) },
   activity: { rights: ['activity'], input: z.object({}) },
   capture: { rights: ['saveArena'], input: z.object({ robloxId }) },
+  fightRules: { rights: ['owner'], input: z.object({}) },
   access: { rights: ['owner'], input: z.object({}) },
 } as const satisfies Record<string, { rights: readonly Access[number][] | null; input: z.ZodType }>;
 export type AdminView = keyof typeof adminViews;
@@ -194,6 +197,7 @@ export class Admin {
       const { balance, total } = starsOf(doc);
       return { ...file, stars: { balance, total, history } };
     },
+    fightRules: () => this.#b.fightRules.current,
     shop: () => this.#b.stars.shop(),
     reports: async ({ open }) => ({ reports: await this.#b.files.reports(open) }),
     clans: async (_, viewer) => ({ clans: (await this.#b.clans.page(viewer._id)).clans }),
@@ -456,6 +460,10 @@ export class Admin {
       const doc = await this.#b.people.update(playerId, { $set: { number }, $addToSet: { oldNumbers: target.number } });
       this.#b.sendMe(playerId);
       return { detail: `${this.#name(doc)}, ${target.number} to ${number}: ${why}` };
+    },
+    saveFightRules: async (input) => {
+      await this.#b.saveFightRules(input);
+      return { detail: input.important ? 'Everybody accepts them again' : 'Small change' };
     },
     saveAccess: async ({ rules }) => ({ detail: (await this.#b.access.save(rules)).join(', ') }),
   };

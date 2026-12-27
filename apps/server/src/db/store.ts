@@ -14,6 +14,7 @@ import {
   type Skill,
   type CommunityEvent,
   type EventInput,
+  type FightRules,
   type Ladder,
   type LogKind,
   type MatchResultView,
@@ -85,6 +86,8 @@ export interface PlayerDoc {
   stars?: Partial<Stars>;
   /** Players whose Challenges, invites and friend requests they do not see, and whose voice they do not hear. */
   blocked?: string[];
+  /** The version of the Fight Rules they accepted last. */
+  rulesAccepted?: number;
 }
 /** One line in the book of Hard Stars. */
 export interface StarDoc extends Omit<StarEntry, 'id'> {
@@ -118,6 +121,15 @@ export interface MatchPlayerDoc {
   after?: number;
   /** Why the Bars moved by something else than one. */
   why?: BarsReason;
+}
+/** `_id` is `playerId:code`. */
+export interface DeviceDoc {
+  _id: string;
+  playerId: string;
+  code: string;
+  at: number;
+  /** When the line is deleted. */
+  until: Date;
 }
 export interface LiveMatchDoc {
   _id: string;
@@ -255,6 +267,7 @@ export class Store {
   readonly events: Collection<EventInput & { _id: string }>;
   readonly eventPlay: Collection<EventPlayDoc>;
   readonly liveMatches: Collection<LiveMatchDoc>;
+  readonly devices: Collection<DeviceDoc>;
   readonly clans: Collection<ClanDoc>;
   readonly stars: Collection<StarDoc>;
   readonly warnings: Collection<WarningDoc>;
@@ -285,6 +298,7 @@ export class Store {
     this.events = this.db.collection('events');
     this.eventPlay = this.db.collection('eventPlay');
     this.liveMatches = this.db.collection('liveMatches');
+    this.devices = this.db.collection('devices');
     this.clans = this.db.collection('clans');
     this.stars = this.db.collection('stars');
     this.warnings = this.db.collection('warnings');
@@ -317,6 +331,7 @@ export class Store {
       ]),
       this.sessions.createIndexes([{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }, { key: { playerId: 1 } }]),
       this.matches.createIndexes([{ key: { 'players.id': 1, endedAt: -1 } }]),
+      this.devices.createIndexes([{ key: { until: 1 }, expireAfterSeconds: 0 }, { key: { code: 1 } }, { key: { playerId: 1, at: -1 } }]),
       this.friends.createIndexes([{ key: { players: 1 } }]),
       this.kills.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }]),
       this.audit.createIndexes([{ key: { at: -1 }, expireAfterSeconds: 90 * DAY }]),
@@ -428,6 +443,12 @@ export class Store {
   }
   async saveAccess(value: AccessRules): Promise<void> {
     await this.state.updateOne({ _id: 'access' }, { $set: { value } }, { upsert: true });
+  }
+  async loadFightRules(): Promise<FightRules | null> {
+    return ((await this.state.findOne({ _id: 'fightRules' }))?.value as FightRules | undefined) ?? null;
+  }
+  async saveFightRules(value: FightRules): Promise<void> {
+    await this.state.updateOne({ _id: 'fightRules' }, { $set: { value } }, { upsert: true });
   }
   async loadStaff(): Promise<StaffDoc | null> {
     const doc = await this.state.findOne({ _id: 'staff' });

@@ -364,6 +364,11 @@ html[data-surface='launcher'] body {
   font-size: 1.2rem;
   transition: background var(--quick);
 }
+.modes button small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-inline-start: 0.5rem;
+}
 .modes button:hover:not(:disabled) {
   background: #2c2c2c;
 }
@@ -1309,6 +1314,26 @@ html[data-surface='launcher'] .notices {
   ::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+/* Low-performance mode. */
+:root[data-light] {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .body img {
+    filter: none;
+  }
+  .notice {
+    box-shadow: none;
+  }
+  .tablet {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
   }
 }
 .titlebar .mark {

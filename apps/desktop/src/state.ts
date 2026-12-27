@@ -16,11 +16,11 @@ import {
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
-import { api, setToken, whenSignedOut } from './net/api.ts';
+import { api, getToken, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'stars' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'stars' | 'rules' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';
@@ -80,6 +80,7 @@ function receive(message: ServerMessage): void {
   switch (message.t) {
     case 'hello':
       setRules(message.rules);
+      void sayDevice();
       return set({ me: message.me, voiceEnabled: message.voiceEnabled, links: message.links });
     case 'rules':
       setRules(message.rules);
@@ -104,6 +105,22 @@ function receive(message: ServerMessage): void {
       return set({ voice: message.plan });
     case 'notice':
       return notify(message.notice);
+  }
+}
+
+/** Whose computer code was sent since the app started. */
+let sentFor: string | null = null;
+/** Tells the backend which computer this is, as a code. It lets staff see when a banned player may be back. */
+async function sayDevice(): Promise<void> {
+  const token = getToken();
+  if (platform.surface !== 'launcher' || !token || sentFor === token) return;
+  sentFor = token;
+  try {
+    const code = await platform.deviceCode();
+    if (code) await api.post('/v1/device', { code });
+  } catch {
+    // The next connection tries again.
+    sentFor = null;
   }
 }
 

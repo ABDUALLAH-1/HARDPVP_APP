@@ -111,6 +111,14 @@ A kill of an opponent during a live Round of the same Match.
 Any other kill in the Game Server. It is recorded separately and never affects rank.
 _Avoid_: Random kill, RDM
 
+**Skill**:
+The hidden number that says how strong a Player is on a Ladder. It picks opponents and decides how fast Bars move. Players never see it.
+_Avoid_: Rating, MMR, ELO
+
+**Fight Rules**:
+What is allowed in a fight, in the owners' words. Every Player accepts them before their first Match, and again after an important change.
+_Avoid_: Rules on its own (the numbers and switches on the staff page), terms
+
 **Challenge**:
 One Player asking another for a friendly 1v1, without a Queue. It never changes a Rank.
 _Avoid_: Duel, request
@@ -120,6 +128,10 @@ The same Teams playing again right after a Match, once everyone in it asks for i
 _Avoid_: Replay (staff repeating one Round)
 
 ### Community
+
+**Block**:
+One Player not wanting to hear from another: no Challenges, Party invites, friend requests or voice from them. They can still meet in a Match.
+_Avoid_: Mute, ban
 
 **Clan**:
 A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Hard Stars.

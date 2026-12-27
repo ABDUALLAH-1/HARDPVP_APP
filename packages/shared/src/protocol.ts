@@ -90,6 +90,8 @@ export interface Me {
   card: PlayerCard | null;
   /** The Game Server's player list has this player in it. */
   inServer: boolean;
+  /** They still have to accept the Fight Rules before a Match. */
+  rulesDue: boolean;
 }
 
 // ---------------------------------------------------------------- live state
@@ -104,6 +106,8 @@ export interface GameServerStatus {
   appPlayers: number;
   liveMatches: number;
   queued: number;
+  /** Who searches in which Mode. Somebody who searches in two counts in both. */
+  searching: { mode: Mode; ranked: boolean; players: number }[];
   queueOpen: boolean;
   updatedAt: number;
 }

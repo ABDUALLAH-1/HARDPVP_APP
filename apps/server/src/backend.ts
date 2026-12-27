@@ -33,6 +33,8 @@ import { Chat, chatIn } from './services/chat.ts';
 import { Clans } from './services/clans.ts';
 import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
+import { Devices } from './services/devices.ts';
+import { FightRulesBook } from './services/fight-rules.ts';
 import { Files } from './services/files.ts';
 import { Friends } from './services/friends.ts';
 import { Gate } from './services/gate.ts';
@@ -93,6 +95,8 @@ export class Backend {
   readonly alerts: Alert[] = [];
   readonly log: (message: string, detail?: unknown) => void;
   settings!: Settings;
+  readonly fightRules: FightRulesBook;
+  readonly #devices: Devices;
   arenas: Arena[] = [];
   readonly #client: ErlcClient | null;
   readonly #voice: VoiceConfig | null;
@@ -117,6 +121,9 @@ export class Backend {
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.fightRules = new FightRulesBook(this.store);
+    this.people.rulesDue = (doc) => this.fightRules.due(doc);
+    this.#devices = new Devices(this.store, now);
     this.access = new StaffAccess({
       now,
       store: this.store,
@@ -322,6 +329,7 @@ export class Backend {
     this.settings = await this.store.loadSettings();
     setRules(this.settings);
     await this.access.open();
+    await this.fightRules.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
     await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open()]);
@@ -472,6 +480,7 @@ export class Backend {
         (joinKey ? `https://policeroleplay.community/join/${encodeURIComponent(joinKey)}` : null),
       appPlayers: this.sockets.players.length,
       liveMatches: this.director.liveMatches.length,
+      searching: this.director.queue.counts(),
       queued: waiting.size,
       queueOpen: this.settings.queueOpen,
       updatedAt: latest?.receivedAt ?? 0,
@@ -775,6 +784,9 @@ export class Backend {
     if (!doc || !this.sockets.hasOverlay(id) || !this.inGame(doc)) {
       throw new UserError('not_in_server', you ? 'You are not in the HARDPVP server.' : `${who} is not in the HARDPVP server.`);
     }
+    if (this.fightRules.due(doc)) {
+      throw new UserError('rules_due', you ? 'Read and accept the fight rules on the Play page first.' : `${who} still has to accept the fight rules.`);
+    }
     return doc;
   }
   #playable(modes: readonly Mode[]): Mode[] {
@@ -1007,6 +1019,32 @@ export class Backend {
     const docs = await this.store.arenas.find().sort({ name: 1 }).toArray();
     this.arenas = docs.map(({ _id, ...rest }) => ({ id: _id, ...rest }));
   }
+  async acceptFightRules(playerId: string, version: number): Promise<void> {
+    this.fightRules.check(version);
+    await this.people.update(playerId, { $set: { rulesAccepted: version } });
+    this.sendMe(playerId);
+  }
+  /** A Match that is running or being searched for goes on. The new rules are asked for before the next one. */
+  async saveFightRules(input: Parameters<FightRulesBook['save']>[0]): Promise<void> {
+    await this.fightRules.save(input);
+    this.sockets.players.forEach((id) => this.sendMe(id));
+  }
+
+  /** The app says which computer it runs on. A Game Ban on the same one is worth a look, and never more than that. */
+  async deviceSeen(doc: PlayerDoc, code: string): Promise<void> {
+    await this.#devices.seen(doc._id, code);
+    if (this.people.isBanned(doc)) return;
+    for (const banned of await this.#devices.bannedOn(code, doc._id)) {
+      await this.files.suspect(
+        `second:${banned._id}:${banned.ban!.at}:${doc._id}`,
+        'rules',
+        'This player uses a computer that a banned player used. It can be a second account, or somebody from the same home.',
+        [this.files.name(doc), this.files.name(banned)],
+        null,
+      );
+    }
+  }
+
   async changeSettings(patch: Partial<Settings>): Promise<Settings> {
     const next = settingsSchema.parse({ ...this.settings, ...patch });
     if (next.voiceLeaveDistance < next.voiceEnterDistance) {

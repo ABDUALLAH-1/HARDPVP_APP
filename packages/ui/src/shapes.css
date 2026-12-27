@@ -648,4 +648,22 @@
     background: var(--brand);
     font-weight: 700;
   }
+
+  .rules-text {
+    display: grid;
+    gap: 0.45rem;
+    max-width: 46rem;
+    line-height: 1.5;
+  }
+  .rules-text h2:not(:first-child) {
+    margin-top: 0.9rem;
+  }
+  .rules-text .point {
+    display: list-item;
+    margin-inline-start: 1.2rem;
+    list-style: square;
+  }
+  .rules-text .point::marker {
+    color: var(--ice);
+  }
 }

@@ -45,9 +45,9 @@ const boardQuery = (): Record<Board, { value: Document; filter: Filter<PlayerDoc
   street: { value: { $toDouble: '$stats.streetKills' }, filter: { 'stats.streetKills': { $gt: 0 } } },
 });
 
-/** Loads, caches and describes players. */
 const MAX_BLOCKED = 200;
 
+/** Loads, caches and describes players. */
 export class People {
   readonly #store: Store;
   readonly #now: () => number;
@@ -65,6 +65,8 @@ export class People {
   accessOf: (discordId: string) => Access = () => [];
   /** Set by the backend, which knows the Clans. */
   clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
+  /** Set by the backend, which knows the Fight Rules. */
+  rulesDue: (doc: PlayerDoc) => boolean = () => false;
 
   constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
     this.#store = store;
@@ -206,6 +208,7 @@ export class People {
       stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
       card: roblox ? this.card(doc) : null,
       inServer: roblox !== null && this.inServer(roblox.id),
+      rulesDue: this.rulesDue(doc),
     };
   }
 

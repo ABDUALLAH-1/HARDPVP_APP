@@ -21,7 +21,7 @@ root.dataset.surface = platform.surface;
 addArabic(ar);
 
 function applyPreferences(): void {
-  const { language, hudScale, hudTop } = preferences.get();
+  const { language, hudScale, hudTop, light } = preferences.get();
   if (root.lang !== language) {
     setLanguage(language);
     root.lang = language;
@@ -29,6 +29,7 @@ function applyPreferences(): void {
     // The backend writes some texts itself, and has to know the language for those.
     live.renew();
   }
+  root.toggleAttribute('data-light', light);
   root.style.setProperty('--hud-scale', String(hudScale));
   root.style.setProperty('--hud-top', `${hudTop}px`);
 }

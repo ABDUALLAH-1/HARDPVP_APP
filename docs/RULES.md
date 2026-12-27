@@ -10,6 +10,9 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Round:** if both Teams die in the same second the Round is replayed. A Match has no time limit.
 - **Leaving:** leaving the Game Server costs the current Round, and staying away forfeits the Match and bans from the Queue for a while, longer each time. In 2v2 and 3v3 the rest of the Team plays on.
 - **Search:** the closest Skill first, wider while waiting, and somebody new rather than somebody just met. After a while anyone will do, because a small community has to find somebody.
+- **Alone in 2v2 and 3v3:** whoever searches without a full Party gets teammates from the Queue. Nobody needs a friend online to play.
+- **Fight Rules:** weapons are banned in the settings of the private server itself, because ER:LC never says which weapon was used. The page only tells Players, and staff act on Reports.
+- **A restart** of the backend does not end a Match. The Round that was running is played again once everybody is back. If they are not back in time, the Match counts for nobody and nobody is punished, because it was not their fault.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Clans. Otherwise two friends could farm all of them.
 
 ## Ranks
@@ -19,6 +22,7 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 
 ## Community
 
+- **Blocking** never keeps two Players apart in the Queue. Otherwise people would block whoever beats them. The blocked Player is not told.
 - **Clans** get more for beating another Clan than for any other Ranked win.
 - **Missions** are the same for everyone and change on Monday at midnight UTC. A week that is finished stays finished when owners change the Missions.
 - **Events:** the leader signs up a full Party. The strongest Teams are kept apart until late in the Bracket. Staff call each Match, and a Match without a winner is played again.
@@ -45,6 +49,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **IDs** can be changed. The old one stays reserved and still finds the Player.
 - **Warnings** stop counting after a while, and a Game Ban that comes from them uses them up.
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
+- **Second accounts:** the app sends a code for the computer it runs on, never the Windows ID behind it. A Player on the computer of a banned one opens a Report and nothing more, because brothers share computers. IP addresses are not used: a whole school can have one.
 - **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
 
 ## Agreed on 27 December 2026, not built yet
@@ -57,7 +62,6 @@ Take a line out once the code does it.
 - **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right and a line in the log.
 - **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, and a lowest and highest Rank.
 - **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
-- **Weak computers** get a low-performance mode for the overlay in the settings of the app.
 
 ## Linking Roblox
 

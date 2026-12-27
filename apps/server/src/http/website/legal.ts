@@ -160,13 +160,14 @@ export const privacyPage = (contact: Contact): string =>
           [
             ['Account', 'Your player number, when you joined and when you were last seen. Used to run your account.'],
             ['Matches', 'Players, map, rounds, kills, deaths, result and times. Used for your match history, statistics and ranks.'],
-            ['Ranks and statistics', 'Bars, ranks, wins, losses, kills and streaks. Used for matchmaking and leaderboards.'],
+            ['Ranks and statistics', 'Bars, ranks, wins, losses, kills and streaks, and a skill number worked out from your ranked matches that is not shown to players. Used for matchmaking and leaderboards.'],
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
-            ['Profile text and friends', 'What you write on your profile, and your friends and friend requests.'],
+            ['Profile text, friends and blocks', 'What you write on your profile, your friends and friend requests, and the players you blocked. They are not told.'],
+            ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to and its points, the events you signed up for, and your progress in the missions of the week.'],
             ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
             ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
-            ['Reports and appeals', 'Who sent it, who it is about, what was written, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
+            ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
             ['Game server log', 'Who joined and left the game server, who asked for a moderator, and which commands staff used there. ER:LC reports this for everyone on it, so it includes the Roblox name and user ID of people who do not have the app.'],
           ],
         )}
@@ -185,6 +186,7 @@ export const privacyPage = (contact: Contact): string =>
           '<strong>It finds the Roblox window</strong> by looking at open windows and the names of their programs, so the overlay can sit on top of it. This is not sent to us.',
           '<strong>It listens for the keys you chose</strong> for the menu and for talking, only while the game is in front. It also looks at where the mouse is and whether a mouse button is held, so clicks reach the right window. It does not record what you type.',
           '<strong>It does not</strong> inject code into Roblox, read its memory, change its files, take screenshots, or look through your files.',
+          '<strong>It reads the ID of your Windows installation</strong> and sends us only a scrambled code made from it, to notice when a banned player comes back on another account.',
           '<strong>It keeps on your computer</strong> your sign-in, encrypted for your Windows account, and your settings, such as keys and volumes.',
           '<strong>It looks for updates</strong> on GitHub, where our releases are. GitHub receives your IP address when it does, and when you download the app.',
         ),
@@ -225,7 +227,7 @@ export const privacyPage = (contact: Contact): string =>
         title: 'Why we may use your data',
         body: `<p>Where the law asks for a legal reason, such as in the European Union and the United Kingdom, these are ours:</p>${list(
           '<strong>To give you what you asked for:</strong> your account, matches, ranks, friends, voice and the commands you use.',
-          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, warnings, bans, reports, the game server log, staff notes and logs, and protection against floods.',
+          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, warnings, bans, reports, the code for your computer, the game server log, staff notes and logs, and protection against floods.',
           '<strong>Your permission</strong> for your microphone. You take it back by turning voice off.',
           '<strong>The law,</strong> when it requires us to keep or hand over something.',
         )}
@@ -264,6 +266,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Hard Stars', 'Your balance and what you bought, spent or were given: until your account is deleted. Single amounts earned by playing: 180 days.'],
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
             ['Game server log', '30 days.'],
+            ['The code for your computer', 'One year after you last opened the app there.'],
             ['Staff log of the app', '90 days.'],
             ['Warnings, staff notes, reports and appeals', 'Until your account is deleted. A warning stops counting long before that, normally after 30 days.'],
             ['Sign-in to the app', 'Until you sign out, or 60 days without using it.'],
@@ -460,7 +463,7 @@ export const deleteDataPage = (contact: Contact): string =>
         id: 'deleted',
         title: 'What we delete',
         body: list(
-          'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics.',
+          'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics, the players you blocked and the codes for your computers.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
           'Warnings and notes about you, and your reports and appeals.',

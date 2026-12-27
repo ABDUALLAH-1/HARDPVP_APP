@@ -1,5 +1,5 @@
 import { WebSocket } from 'ws';
-import type { MatchView, ServerMessage } from '@hardpvp/shared';
+import type { FightRules, MatchView, ServerMessage } from '@hardpvp/shared';
 
 /**
  * Fills the simulated server with players who have the app, search for matches, vote and fight.
@@ -25,6 +25,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function bot(name: string, robloxId: string): Promise<void> {
   const { token, me } = await post(API, '/v1/dev/sign-in', { name, robloxId });
+  const { rules } = (await (await fetch(`${API}/v1/fight-rules`, { headers: { authorization: `Bearer ${token}` } })).json()) as { rules: FightRules };
+  await post(API, '/v1/fight-rules/accept', { version: rules.version }, token);
   await sim({ do: 'join', id: robloxId, name });
   const socket = new WebSocket(`${API.replace('http', 'ws')}/ws`);
   let id = 0;

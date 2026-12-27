@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
+import { FightRules } from '../pages/FightRules.tsx';
 import { Friends } from '../pages/Friends.tsx';
 import { Play } from '../pages/Play.tsx';
 import { Profile } from '../pages/Profile.tsx';
@@ -19,6 +20,7 @@ import { Feed, HubBar, Speakers } from './Hud.tsx';
 import { Loading } from './Loading.tsx';
 import { MatchLayer, useMatchSounds } from './MatchLayer.tsx';
 import { useReach } from './reach.ts';
+import { useSlowHint } from './slow.ts';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
@@ -31,6 +33,7 @@ export function Overlay() {
   const usable = open !== null || match?.phase === 'vote' || match?.phase === 'finished';
   useReach(playing && loaded && usable);
   useMatchSounds();
+  useSlowHint(playing && match?.phase === 'live');
 
   useEffect(() => voice.start(), []);
   // Without Staff Access the staff key is never taken from the game, so pressing it does nothing here.
@@ -137,6 +140,7 @@ function Menu() {
           {page === 'clans' && <Clans />}
           {page === 'events' && <Events />}
           {page === 'stars' && <Stars />}
+          {page === 'rules' && <FightRules />}
           {page === 'settings' && <Settings />}
         </Suspense>
       </main>

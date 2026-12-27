@@ -19,6 +19,10 @@ export interface Preferences {
   keepPlaying: boolean;
   showHud: boolean;
   showFeed: boolean;
+  /** Low-performance mode, for computers that struggle to draw the overlay over the game. */
+  light: boolean;
+  /** They were told about it once, which is enough. */
+  lightOffered: boolean;
   /** Volume per player id, 0 to 2. Missing means 1. */
   playerVolume: Record<string, number>;
 }
@@ -40,6 +44,8 @@ const defaults: Preferences = {
   keepPlaying: true,
   showHud: true,
   showFeed: true,
+  light: false,
+  lightOffered: false,
   playerVolume: {},
 };
 

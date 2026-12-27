@@ -54,6 +54,11 @@ export const ar: Readonly<Record<string, string>> = {
   '{name} still needs to link Roblox.': 'على {name} ربط حساب Roblox أولًا.',
   'You are banned.': 'لديك Ban.',
   '{name} is banned.': 'لدى {name} Ban.',
+  'Read and accept the fight rules on the Play page first.': 'اقرأ قوانين القتال ووافق عليها في صفحة اللعب أولًا.',
+  '{name} still has to accept the fight rules.': 'على {name} الموافقة على قوانين القتال أولًا.',
+  'The fight rules changed just now. Read them again.': 'تغيّرت قوانين القتال الآن. اقرأها مرة أخرى.',
+  'This player uses a computer that a banned player used. It can be a second account, or somebody from the same home.':
+    'هذا اللاعب يستخدم جهازًا استخدمه لاعب لديه Ban. قد يكون حسابًا ثانيًا، أو شخصًا من البيت نفسه.',
   'You are still in a match.': 'ما زلت في مباراة.',
   '{name} is still in a match.': 'ما زال {name} في مباراة.',
   'You are not in the HARDPVP server.': 'أنت لست في سيرفر HARDPVP.',

@@ -18,7 +18,7 @@ const online: GameServerStatus = {
   joinUrl: null,
   appPlayers: 0,
   liveMatches: 5,
-  queued: 1,
+  searching: [], queued: 1,
   queueOpen: true,
   updatedAt: 0,
 };

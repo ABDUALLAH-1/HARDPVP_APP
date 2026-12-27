@@ -87,8 +87,9 @@ Which Discord role opens what is kept by the backend. Who has those roles is onl
 | Change | Place |
 |---|---|
 | A rule of a Match | `apps/server/src/engine` |
+| Something a running Match has to remember | Also `save` and `restore` in `apps/server/src/engine/match.ts`, or a restart loses it |
 | A number or switch of the game | `packages/shared/src/settings.ts`, and its label in `packages/ui/src/staff/Rules.tsx`. If the app explains it to Players, also `PUBLIC` in the first |
-| How Bars and Ranks are worked out | `packages/shared/src/ranks.ts` |
+| How Skill, Bars and Ranks are worked out | `packages/shared/src/skill.ts` and `ranks.ts`. Try a change with `apps/server/src/sim/ranks.ts` first |
 | A message between the app and the backend | `packages/shared/src/protocol.ts` |
 | A page of the app, or the overlay | `apps/desktop/src/pages`, `overlay` |
 | A staff page, or a control both the app and the dashboard use | `packages/ui`. What it may do is one line in `adminActions` or `adminViews` in `apps/server/src/services/admin.ts` |

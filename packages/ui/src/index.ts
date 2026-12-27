@@ -7,6 +7,7 @@ export * from './ask.tsx';
 export * from './bits.tsx';
 export * from './controls.tsx';
 export * from './reports.ts';
+export * from './RulesText.tsx';
 export * from './stars.tsx';
 export * from './texts.ts';
 export * from './useLoad.ts';

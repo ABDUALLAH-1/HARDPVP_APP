@@ -3,6 +3,7 @@
 
 mod browser;
 mod callback;
+mod device;
 mod game;
 mod session;
 mod update;
@@ -39,6 +40,7 @@ pub fn run() {
             browser::open_url,
             browser::browser_wait,
             browser::why_offline,
+            device::device_code,
             game::game_state,
             game::set_keys,
             game::set_reach,

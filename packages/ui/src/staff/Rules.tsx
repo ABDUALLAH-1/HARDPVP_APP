@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Action, Quiet } from '../bits.tsx';
 import { Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { count, mark, t } from '../texts.ts';
+import { FightRulesEditor } from './FightRules.tsx';
 import { useStaff, useView } from './host.ts';
 import { NumberGroup, SaveBar, type Group } from './numbers.tsx';
 
@@ -144,7 +145,7 @@ const MISSION: Record<MissionRule['counts'], string> = {
 };
 
 export function Rules() {
-  const { data, act } = useStaff();
+  const { data, act, can } = useStaff();
   const [draft, setDraft] = useState<Partial<Settings>>({});
   const [find, setFind] = useState('');
   const value = { ...data.settings, ...draft };
@@ -172,6 +173,7 @@ export function Rules() {
       {GROUPS.map((group) => (
         <NumberGroup key={group[0]} group={group} value={value} onChange={change} fits={fits} />
       ))}
+      {can('owner') && fits(t('Fight rules')) && <FightRulesEditor />}
       {fits(t('Weekly missions')) && <MissionRules value={value.missions} onChange={(missions) => change({ missions })} />}
       {fits(t('Links'), t('Join link'), t('Discord invite')) && (
         <section className="stack">
