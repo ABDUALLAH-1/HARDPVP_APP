@@ -20,7 +20,7 @@
 .home:has(.cur-b) .wordmark { width: min(17rem, 100%); align-self: start; margin-top: 1rem; }
 
 .cur-c > .row > img { width: 4.8rem; height: 4.8rem; flex: none; }
-.cur-c strong { font-size: 1.3rem; }
+.cur-c strong { font-size: 1.12rem; white-space: nowrap; }
 .cur-c-next { width: 1.9rem; height: 1.9rem; opacity: 0.55; }
 .cur-c-bar { display: block; height: 0.62rem; background: var(--wash-more); transform: skewX(-25.7deg); }
 .cur-c-bar i { display: block; height: 100%; transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
