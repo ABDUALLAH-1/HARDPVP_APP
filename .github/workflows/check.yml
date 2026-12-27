@@ -75,6 +75,8 @@ jobs:
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017
           DEV_LOGIN: 'true'
+          # The owner tools/seed.mjs makes. Without an owner it may not set anything up.
+          OWNER_DISCORD_IDS: dev-1
           ERLC_SERVER_KEY: x
           ERLC_API_URL: http://127.0.0.1:20100
           HARDPVP_CHECK_GAME: StandInGame.exe
