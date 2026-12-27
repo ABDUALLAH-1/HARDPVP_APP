@@ -3,6 +3,7 @@ import { rankOf } from '@hardpvp/shared';
 import { describe, expect, it } from 'vitest';
 import { Director } from '../src/engine/director.ts';
 import type { Match } from '../src/engine/match.ts';
+import { matchCost } from '../src/engine/matchmaker.ts';
 import { ErlcClient } from '../src/erlc/client.ts';
 import { CommandQueue } from '../src/erlc/command-queue.ts';
 import { Poller } from '../src/erlc/poller.ts';
@@ -71,7 +72,16 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
   const ids_ = Array.from({ length: players }, (_, i) => String(i + 1));
   for (const id of ids_) world.join(id, `Player${id}`);
   const join = (who: string[], modes: Mode[] = ['1v1'], ranked = true) =>
-    director.queue.join({ id: who.join('+'), playerIds: who, bars: { solo: 20, team: 20 }, modes, ranked, since: clock.now(), holding: false });
+    director.queue.join({
+      id: who.join('+'),
+      playerIds: who,
+      ratings: { solo: who.map(() => 1500), team: who.map(() => 1500) },
+      met: { lately: new Set(), before: new Set() },
+      modes,
+      ranked,
+      since: clock.now(),
+      holding: false,
+    });
   const wait = (done: () => boolean, limit?: number) => clock.until(done, tick, limit);
   const run = (ms: number) => clock.run(ms, tick);
   /** Everyone accepts and votes for the first Arena on offer. */
@@ -427,19 +437,19 @@ describe('matchmaking', () => {
     const g = game(2);
     g.join(['1']);
     g.join(['2']);
-    g.director.queue.entries[1]!.bars.solo = 50;
+    g.director.queue.entries[1]!.ratings.solo = [1750];
     await g.run(20_000);
     expect(g.director.liveMatches).toHaveLength(0);
-    await g.run(21_000);
+    await g.run(12_000);
     expect(g.director.liveMatches).toHaveLength(1);
   });
 
-  it('picks the closest rank of everyone who is searching', async () => {
+  it('picks the closest skill of everyone who is searching', async () => {
     const g = game(16);
     for (let i = 1; i <= 14; i++) {
       g.join([String(i)]);
       // Everyone is close enough to play at once, and the last to join is the closest to the first.
-      g.director.queue.entries.at(-1)!.bars.solo = i === 1 ? 30 : i === 14 ? 31 : 22 + (i % 4);
+      g.director.queue.entries.at(-1)!.ratings.solo = [i === 1 ? 1500 : i === 14 ? 1510 : 1420 + i];
     }
     await g.run(200);
     expect(g.director.liveMatches[0]!.fighters.map((f) => f.playerId)).toEqual(['1', '14']);
@@ -447,14 +457,62 @@ describe('matchmaking', () => {
 
   it('splits solo players into the fairest teams', async () => {
     const g = game(4);
-    for (const [id, bars] of [['1', 26], ['2', 25], ['3', 21], ['4', 20]] as const) {
+    for (const [id, rating] of [['1', 1560], ['2', 1550], ['3', 1510], ['4', 1500]] as const) {
       g.join([id], ['2v2']);
-      g.director.queue.entries.at(-1)!.bars.team = bars;
+      g.director.queue.entries.at(-1)!.ratings.team = [rating];
     }
     await g.run(200);
     const [match] = g.director.liveMatches;
     expect(match!.fighter('1')!.team).toBe(match!.fighter('4')!.team);
     expect(match!.fighter('2')!.team).toBe(match!.fighter('3')!.team);
+  });
+
+  it('gives a teammate to somebody who searches 2v2 alone', async () => {
+    const g = game(4);
+    g.join(['1', '2'], ['2v2']);
+    g.join(['3'], ['2v2']);
+    g.join(['4'], ['2v2']);
+    await g.run(5_000);
+    const [match] = g.director.liveMatches;
+    expect(match!.fighter('3')!.team).toBe(match!.fighter('4')!.team);
+  });
+
+  it('prefers somebody new over somebody just met, and still plays the same two again when nobody else is there', async () => {
+    const g = game(3);
+    const met = { lately: new Set(['2']), before: new Set<string>() };
+    g.join(['1']);
+    g.director.queue.entries[0]!.met = met;
+    g.join(['2']);
+    await g.run(2_000);
+    expect(g.director.liveMatches).toHaveLength(0);
+    g.join(['3']);
+    g.director.queue.entries.at(-1)!.ratings.solo = [1580];
+    await g.run(500);
+    expect(g.director.liveMatches[0]!.fighters.map((f) => f.playerId)).toEqual(['1', '3']);
+
+    const alone = game(2);
+    alone.join(['1']);
+    alone.director.queue.entries[0]!.met = met;
+    alone.join(['2']);
+    await alone.run(6_000);
+    expect(alone.director.liveMatches).toHaveLength(1);
+  });
+
+  it('counts a Party as stronger than the same players alone', () => {
+    const entry = (ids: string[], ratings: number[]) => ({
+      id: ids.join(),
+      playerIds: ids,
+      ratings: { solo: ratings, team: ratings },
+      met: { lately: new Set<string>(), before: new Set<string>() },
+      modes: ['2v2' as const],
+      ranked: true,
+      since: 0,
+      holding: false,
+    });
+    const solos = [entry(['3'], [1500]), entry(['4'], [1500])];
+    expect(matchCost([[entry(['1', '2'], [1500, 1500])], solos], 'team')).toBe(40);
+    // The better of two friends carries: 1500 on average, a quarter of the way to 1700 more, and what a wide gap costs.
+    expect(matchCost([[entry(['1', '2'], [1300, 1700])], solos], 'team')).toBe(40 + 50 + 20);
   });
 });
 

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   barsAfter,
+  NEW_SKILL,
+  skillAfter,
   hardinetBars,
   publicRules,
   rules,
@@ -69,44 +71,74 @@ describe('ranks', () => {
 });
 
 describe('bars after a match', () => {
-  const base = { bars: 28, played: 50, streak: 0, teamBars: 28, opponentBars: 28 };
+  // Bars 28 belong to a rating close to 1508.
+  const base = { bars: 28, played: 50, rating: 1508 };
+  const moved = (input: Partial<typeof base>, won: boolean) => {
+    const all = { ...base, ...input };
+    const { bars, why } = barsAfter({ ...all, won });
+    return [bars - all.bars, why];
+  };
   it('moves one bar per match', () => {
-    expect(barsAfter({ ...base, won: true })).toBe(29);
-    expect(barsAfter({ ...base, won: false })).toBe(27);
+    expect([moved({}, true), moved({}, false)]).toEqual([[1, null], [-1, null]]);
   });
-  it('fills one more from the third win in a row', () => {
-    expect([0, 1, 2, 3].map((streak) => barsAfter({ ...base, streak, won: true }))).toEqual([29, 29, 30, 30]);
+  it('lifts whoever plays above their rank and costs them nothing', () => {
+    expect([moved({ rating: 1700 }, true), moved({ rating: 1700 }, false)]).toEqual([[2, 'above'], [0, 'shield']]);
   });
-  it('is kind to whoever meets a side a whole level above', () => {
-    expect(barsAfter({ ...base, opponentBars: 43, won: true })).toBe(30);
-    expect(barsAfter({ ...base, opponentBars: 43, won: false })).toBe(28);
-    expect(barsAfter({ ...base, opponentBars: 40, won: false })).toBe(27);
+  it('drops whoever plays below their rank faster', () => {
+    expect([moved({ rating: 1400 }, true), moved({ rating: 1400 }, false)]).toEqual([[1, null], [-2, 'below']]);
   });
   it('takes nothing in Bronze', () => {
-    expect(barsAfter({ ...base, bars: 8, teamBars: 8, opponentBars: 8, won: false })).toBe(8);
-    expect(barsAfter({ ...base, bars: 9, teamBars: 9, opponentBars: 9, won: false })).toBe(8);
+    expect([moved({ bars: 8, rating: 1300 }, false), moved({ bars: 9, rating: 1340 }, false)]).toEqual([[0, 'bronze'], [-1, null]]);
   });
-  it('sorts new players from Bronze to Gold in five matches', () => {
-    const after = (wins: number) => {
-      let bars = rules.startBars;
-      for (let played = 0; played < 5; played++) bars = barsAfter({ ...base, bars, played, won: played < wins });
-      return rankOf({ bars, played: 5 }).label;
-    };
-    expect([0, 1, 2, 3, 4, 5].map(after)).toEqual(['Bronze II', 'Silver I', 'Silver II', 'Gold I', 'Gold II', 'Gold III']);
+  it('places nobody before the last placement match, and nobody above Silver', () => {
+    expect(moved({ bars: 0, played: 3, rating: 1900 }, true)).toEqual([0, null]);
+    const first = (rating: number) => rankOf({ bars: barsAfter({ bars: 0, played: 4, rating, won: true }).bars, played: 5 }).label;
+    expect([900, 1300, 1500, 1700, 2400].map(first)).toEqual(['Bronze II', 'Bronze III', 'Silver III', 'Silver III', 'Silver III']);
+  });
+});
+
+describe('skill', () => {
+  const settled = { rating: 1500, unsure: 60 };
+  const step = (input: Partial<Parameters<typeof skillAfter>[0]>) =>
+    skillAfter({ own: settled, opponents: [settled], won: true, ...input }).rating - 1500;
+  it('moves new players far and known ones little', () => {
+    expect(step({ own: { ...NEW_SKILL } })).toBeGreaterThan(100);
+    expect(step({})).toBeLessThan(15);
+    expect(step({ won: false })).toBeCloseTo(-step({}));
+  });
+  it('gives more for beating somebody stronger', () => {
+    expect(step({ opponents: [{ rating: 1700, unsure: 60 }] })).toBeGreaterThan(step({}) * 1.4);
+  });
+  it('counts a clear win slightly more than a close one', () => {
+    const by = (rounds: number) => step({ margin: { rounds, toWin: 3 } });
+    expect(by(3) / by(1)).toBeCloseTo(1.15 / 0.85);
+    expect(by(2)).toBeCloseTo(step({}));
+    expect(step({ margin: { rounds: 1, toWin: 1 } })).toBeCloseTo(step({}));
+  });
+  it('compares whole teams, and each player learns their share', () => {
+    const weak = { rating: 1300, unsure: 60 };
+    // With a weaker teammate the Team was expected to lose, so a loss costs less.
+    expect(step({ mates: [weak], won: false })).toBeGreaterThan(step({ mates: [settled], won: false }));
+    expect(step({ mates: [settled], opponents: [settled, settled] })).toBeCloseTo(step({}) / 2, 0);
+  });
+  it('gets surer with every match, down to a floor', () => {
+    let own = { ...NEW_SKILL };
+    const seen = Array.from({ length: 200 }, (_, i) => (own = skillAfter({ own, opponents: [settled], won: i % 2 === 0 })).unsure);
+    expect(seen[0]).toBeLessThan(350);
+    expect(seen.at(-1)).toBe(60);
   });
 });
 
 describe('rules an owner changes', () => {
   afterEach(() => setRules(defaultSettings()));
-  const base = { bars: 28, played: 50, streak: 5, teamBars: 28, opponentBars: 60 };
 
   it('moves the ranks, the bars and the badges', () => {
-    setRules({ barsBronze: 1, barsSilver: 2, placementMatches: 1, streakBonus: 0, upsetBonus: 3, bronzeSafe: false });
+    setRules({ barsBronze: 1, barsSilver: 2, placementMatches: 1, climbFrom: 1, bronzeSafe: false });
     expect(barsAt('gold', 1)).toBe(9);
     expect(rankOf({ bars: 9, played: 1 }).label).toBe('Gold I');
-    expect(barsAfter({ ...base, won: true })).toBe(32);
-    expect(barsAfter({ ...base, bars: 0, teamBars: 0, opponentBars: 0, won: false })).toBe(0);
-    expect(barsAfter({ ...base, bars: 2, teamBars: 2, opponentBars: 2, won: false })).toBe(1);
+    expect(barsAfter({ bars: 24, played: 50, rating: 1500, won: true }).bars).toBe(26);
+    expect(barsAfter({ bars: 0, played: 50, rating: 1300, won: false }).bars).toBe(0);
+    expect(barsAfter({ bars: 2, played: 50, rating: 1300, won: false }).bars).toBe(1);
   });
 
   it('gives the app nothing about what looks suspicious', () => {

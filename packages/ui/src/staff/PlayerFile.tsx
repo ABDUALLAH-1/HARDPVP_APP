@@ -95,6 +95,8 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           [
             ['1v1', rankText(p.ladders.solo.rank)],
             [t('2v2 and 3v3'), rankText(p.ladders.team.rank)],
+            ...(file.skill.solo ? [[t('Skill in 1v1'), Math.round(file.skill.solo.rating)] as const] : []),
+            ...(file.skill.team ? [[t('Skill in teams'), Math.round(file.skill.team.rating)] as const] : []),
             [t('Wins'), p.stats.wins],
             [t('Losses'), p.stats.losses],
             [t('K/D'), ratio(p.stats.kills, p.stats.deaths)],

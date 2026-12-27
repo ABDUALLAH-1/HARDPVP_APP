@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { Mode, TeamIndex } from './modes.ts';
+import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState, Role } from './protocol.ts';
+import type { Skill } from './skill.ts';
 import type { StarEntry } from './stars.ts';
 
 /** What staff keep about a Player, and what Players ask of staff. */
@@ -99,6 +100,8 @@ export interface PlayerFile {
   reports: Report[];
   appeals: Appeal[];
   matches: MatchSummary[];
+  /** null before the first Ranked Match on that Ladder. Players never see theirs. */
+  skill: Record<Ladder, Skill | null>;
   log: ServerLogRow[];
   stars: { balance: number; total: number; history: StarEntry[] };
 }

@@ -57,7 +57,7 @@ export const homePage = (status: GameServerStatus, links: Links): string =>
 <div class="acts">${download}${join(links)}</div></div>
 <div class="squad" aria-hidden="true"><img class="p2" src="${fileUrl('two.webp')}" alt=""><img class="p3" src="${fileUrl('three.webp')}" alt=""><img class="p1" src="${fileUrl('one.webp')}" alt=""></div></section>
 <section aria-label="The server right now">${statusBand(status, links)}</section>
-<section class="ranks" id="ranks"><header><h2>Seven levels to climb</h2><p>A win fills a bar and a loss empties one. ${rules.streakBonus ? `From win ${rules.streakFrom} in a row on, every win fills ${word(1 + rules.streakBonus)}. ` : ''}These are the real rules, for 1v1 and for teams.</p></header>
+<section class="ranks" id="ranks"><header><h2>Seven levels to climb</h2><p>A win fills a bar and a loss empties one. Play better than your rank, and you climb twice as fast. These are the real rules, for 1v1 and for teams.</p></header>
 ${climb()}</section>
 <section class="match" id="match"><h2>One match, start to finish</h2><p>You never type a command or keep score. This is what you see on screen.</p>
 <div class="play"><div class="screen" aria-hidden="true">${steps().map(({ shot }, i) => `<img src="${fileUrl(shot)}" alt=""${i ? '' : ' class="on"'} loading="lazy">`).join('')}</div>

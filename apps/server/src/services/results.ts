@@ -9,12 +9,14 @@ import {
   weekOf,
   type MatchResultView,
   type StarEarning,
+  type Skill,
   type Stars,
   type TeamIndex,
 } from '@hardpvp/shared';
 import type { Fighter, FinishReason, Match } from '../engine/match.ts';
 import type { MatchDoc, PlayerDoc, Store } from '../db/store.ts';
 import type { People } from './people.ts';
+import { skillsAfter } from './skills.ts';
 import { starsOf, type StarBook } from './stars.ts';
 
 const HOUR = 3_600_000;
@@ -40,6 +42,8 @@ export class Results {
   readonly #now: () => number;
   /** Worked out for the result screen and saved exactly like that. */
   readonly #progress = new WeakMap<MatchResultView, Map<string, Progress>>();
+  /** Not in the result, because Players never see it. */
+  readonly #skills = new WeakMap<MatchResultView['moves'], Map<string, Skill>>();
 
   constructor(people: People, store: Store, book: StarBook, now: () => number) {
     this.#people = people;
@@ -55,27 +59,21 @@ export class Results {
     const moves: MatchResultView['moves'] = {};
     if (counted) {
       const docs = new Map(match.fighters.map((f) => [f.playerId, this.#people.cached(f.playerId)]));
-      const average = (team: TeamIndex) => {
-        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? rules.startBars);
-        return list.reduce((sum, bars) => sum + bars, 0) / list.length;
-      };
-      const teams = [average(0), average(1)] as const;
+      const skills = skillsAfter(
+        { winner, reason, score: match.score, players: match.fighters.map((f) => ({ id: f.playerId, team: f.team, forfeited: f.forfeited })) },
+        (id) => docs.get(id)?.ladders[ladder].skill,
+      );
+      this.#skills.set(moves, skills);
       for (const fighter of match.fighters) {
         const doc = docs.get(fighter.playerId);
         if (!doc) continue;
         const before = doc.ladders[ladder];
         const won = fighter.team === winner && !fighter.forfeited;
-        const bars = barsAfter({
-          bars: before.bars,
-          played: before.played,
-          streak: before.streak,
-          teamBars: teams[fighter.team],
-          opponentBars: teams[fighter.team === 0 ? 1 : 0],
-          won,
-        });
+        const { bars, why } = barsAfter({ bars: before.bars, played: before.played, won, rating: skills.get(fighter.playerId)!.rating });
         const after = { ...doc, ladders: { ...doc.ladders, [ladder]: { ...before, bars, played: before.played + 1 } } };
         moves[fighter.playerId] = {
           bars: bars - before.bars,
+          why,
           from: this.#people.rank(doc, ladder),
           to: this.#people.rank(after, ladder),
         };
@@ -127,6 +125,7 @@ export class Results {
           forfeited: f.forfeited,
           bars: move?.bars ?? null,
           ...(move && before !== undefined ? { after: before + move.bars } : {}),
+          ...(move?.why ? { why: move.why } : {}),
         };
       }),
       rounds: match.rounds,
@@ -172,6 +171,7 @@ export class Results {
               ...(move
                 ? {
                     ...add(`ladders.${ladder}.bars`, move.bars),
+                    [`ladders.${ladder}.skill`]: this.#skills.get(result.moves)!.get(fighter.playerId)!,
                     [`ladders.${ladder}.streak`]: won ? { $add: [`$ladders.${ladder}.streak`, 1] } : 0,
                     ...add(`ladders.${ladder}.played`, 1),
                     ...add(`ladders.${ladder}.wins`, won ? 1 : 0),
@@ -183,7 +183,13 @@ export class Results {
           {
             $set: {
               'stats.bestStreak': { $max: ['$stats.bestStreak', '$stats.streak'] },
-              ...(move ? { [`ladders.${ladder}.peak`]: { $max: [`$ladders.${ladder}.peak`, `$ladders.${ladder}.bars`] } } : {}),
+              ...(move ? {
+                    // Bars from before the last Placement Match were never a Rank.
+                    [`ladders.${ladder}.peak`]:
+                      move.why === 'placed'
+                        ? `$ladders.${ladder}.bars`
+                        : { $max: [`$ladders.${ladder}.peak`, `$ladders.${ladder}.bars`] },
+                  } : {}),
             },
           },
         ] as never);

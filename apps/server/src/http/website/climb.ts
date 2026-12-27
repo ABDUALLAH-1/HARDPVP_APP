@@ -23,9 +23,6 @@ function allRungs(): Rung[] {
 /** What `assets/home.js` plays with. It starts by climbing through `intro`, up to two wins before a new level. */
 const game = (rungs: Rung[]) => ({
   rungs,
-  streakFrom: rules.streakFrom,
-  streakBonus: rules.streakBonus,
-  upsetBonus: rules.upsetBonus,
   slots: rules.hardinetSlots,
   safeBelow: rules.bronzeSafe ? barsAt('silver', 1) : 0,
   intro: [barsAt('silver', 1), barsAt('gold', 1), Math.max(barsAt('gold', 1), barsAt('platinum', 1) - 2)],
@@ -49,6 +46,6 @@ export function climb(): string {
   const rungs = allRungs();
   return `<div><div class="climb"><ol>${LEVELS.map((level, i) => column(level, i, rungs)).join('')}</ol></div>
 <div class="deck"><div class="hit"><button type="button" class="go win">Win a match</button><button type="button" class="go lose">Lose a match</button><button type="button" class="go ten">Play 10 matches</button></div>
-<div class="told"><p role="status">Press a button and see how far you get.</p><label><input type="checkbox"> My opponent is a whole level above me</label></div></div></div>
+<div class="told"><p role="status">Press a button and see how far you get.</p><label><input type="checkbox"> I play better than my rank</label></div></div></div>
 <script type="application/json" id="climb-game">${JSON.stringify(game(rungs))}</script>`;
 }

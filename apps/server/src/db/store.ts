@@ -10,6 +10,8 @@ import {
   type Appeal,
   type AuditRow,
   type BanRecord,
+  type BarsReason,
+  type Skill,
   type CommunityEvent,
   type EventInput,
   type Ladder,
@@ -29,6 +31,7 @@ import {
   type Warning,
   type WeekCounts,
 } from '@hardpvp/shared';
+import { replaySkills } from '../services/skills.ts';
 import { MongoClient, type Collection, type Db } from 'mongodb';
 
 export interface LadderDoc {
@@ -41,6 +44,8 @@ export interface LadderDoc {
   played: number;
   wins: number;
   losses: number;
+  /** Missing until the first Ranked Match on this Ladder. */
+  skill?: Skill;
 }
 export interface RobloxIdentity {
   id: string;
@@ -108,6 +113,8 @@ export interface MatchPlayerDoc {
   bars: number | null;
   /** Bars held afterwards. Missing in Matches from before 0.1.10. */
   after?: number;
+  /** Why the Bars moved by something else than one. */
+  why?: BarsReason;
 }
 export interface MatchDoc {
   _id: string;
@@ -193,7 +200,7 @@ export interface StaffDoc {
 const DAY = 86_400;
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
-const newLadder = (): LadderDoc => ({ bars: rules.startBars, peak: rules.startBars, streak: 0, played: 0, wins: 0, losses: 0 });
+const newLadder = (): LadderDoc => ({ bars: 0, peak: 0, streak: 0, played: 0, wins: 0, losses: 0 });
 
 export const newPlayer = (
   id: string,
@@ -283,6 +290,7 @@ export class Store {
     await this.#client.connect();
     await this.#replaceRatings();
     await this.#splitDiscordNames();
+    await this.#addSkills();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -340,6 +348,21 @@ export class Store {
       }
       await this.players.updateOne({ _id: doc._id }, { $set: { ladders } });
     }
+  }
+
+  /** Versions before 0.1.13 had no Skill. It comes from the Matches already played, and nobody's Rank moves. */
+  async #addSkills(): Promise<void> {
+    if (await this.state.countDocuments({ _id: 'skills' })) return;
+    const ranked = this.matches.find({ ranked: true, friendly: { $ne: true }, winner: { $ne: null } });
+    const skills = await replaySkills(ranked.sort({ endedAt: 1 }).allowDiskUse());
+    const writes = [...skills].map(([id, own]) => ({
+      updateOne: {
+        filter: { _id: id },
+        update: { $set: Object.fromEntries(Object.entries(own).map(([ladder, skill]) => [`ladders.${ladder}.skill`, skill])) },
+      },
+    }));
+    if (writes.length > 0) await this.players.bulkWrite(writes, { ordered: false });
+    await this.state.insertOne({ _id: 'skills', at: Date.now() });
   }
 
   /** Versions up to 0.1.3 kept the shown name as the username and never saw the real one. */

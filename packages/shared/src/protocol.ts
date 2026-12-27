@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
-import type { Rank } from './ranks.ts';
+import type { BarsReason, Rank } from './ranks.ts';
 import type { Access } from './access.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
@@ -179,7 +179,7 @@ export interface MatchResultView {
   reason: 'score' | 'forfeit' | 'admin' | 'void';
   mvpId: string | null;
   /** How a Ranked Match moved each player, by player id. Empty when nothing was at stake. */
-  moves: Record<string, { bars: number; from: Rank; to: Rank }>;
+  moves: Record<string, { bars: number; why: BarsReason | null; from: Rank; to: Rank }>;
   /** The Hard Stars it gave each player, by player id. */
   stars: Record<string, StarEarning[]>;
 }

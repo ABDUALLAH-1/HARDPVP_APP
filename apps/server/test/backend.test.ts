@@ -201,18 +201,19 @@ describe.skipIf(!uri)('the whole backend', () => {
     await fight(a, b);
     await b.until(() => b.match?.phase === 'finished');
     expect(b.match!.result).toMatchObject({ winner: a.match!.yourTeam, reason: 'score', mvpId: a.id });
-    expect(b.match!.result!.moves[a.id]).toMatchObject({ bars: 4, to: { filled: 1, size: 5 } });
-    expect(b.match!.result!.moves[b.id]).toMatchObject({ bars: -2 });
+    expect(b.match!.result!.moves[a.id]).toMatchObject({ bars: 0, why: null, to: { filled: 1, size: 5 } });
+    expect(b.match!.result!.moves[b.id]).toMatchObject({ bars: 0 });
+    expect(JSON.stringify(b.match)).not.toContain('rating');
     await a.until(() => a.last('feed') !== undefined);
     await a.ask({ t: 'match.close' });
     await a.until(() => a.match === null);
 
     const { profile } = await b.get(`/v1/players/${a.id}`);
     expect(profile.stats).toMatchObject({ kills: 3, deaths: 0, wins: 1, streak: 1, bestStreak: 1, roundsWon: 3 });
-    expect(profile.ladders.solo).toMatchObject({ bars: 17, played: 1, place: null });
+    expect(profile.ladders.solo).toMatchObject({ bars: 0, played: 1, place: null });
     expect(profile.ladders.solo.rank.placementsLeft).toBe(4);
     const { matches } = await a.get(`/v1/players/${a.id}/matches`);
-    expect(matches[0]).toMatchObject({ won: true, score: [3, 0], bars: 4, opponents: [{ name: 'Bravo' }] });
+    expect(matches[0]).toMatchObject({ won: true, score: [3, 0], bars: 0, opponents: [{ name: 'Bravo' }] });
     const board = await a.get('/v1/leaderboard/wins');
     expect(board.rows[0].player.name).toBe('Alpha');
     expect(board.you.place).toBe(1);

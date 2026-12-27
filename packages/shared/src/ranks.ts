@@ -1,4 +1,5 @@
 import { rules } from './settings.ts';
+import { targetBars } from './skill.ts';
 
 export const LEVELS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'hardinet'] as const;
 export type Level = (typeof LEVELS)[number];
@@ -6,8 +7,6 @@ export type Level = (typeof LEVELS)[number];
 export type Tier = 1 | 2 | 3;
 /** Every level but the top one, which has no tiers. */
 export type TieredLevel = Exclude<Level, 'hardinet'>;
-
-const TIERS = 3;
 
 /** One win fills one bar. Unless an owner changes it, every level asks for one more win per tier than the level before it. */
 export const barsPerTier = (): Record<TieredLevel, number> => ({
@@ -128,24 +127,34 @@ export function promotion(from: Rank, to: Rank): 'level' | 'tier' | null {
 
 export interface BarsInput {
   bars: number;
+  /** Ranked Matches on this Ladder before this one. */
   played: number;
-  /** Ranked wins in a row on this ladder before this match. */
-  streak: number;
   won: boolean;
-  /** Average bars of each side. */
-  teamBars: number;
-  opponentBars: number;
+  /** The rating after this Match. */
+  rating: number;
 }
+/** Why a Match moved the Bars by something else than one. The result screen says it in words. */
+export const BARS_REASONS = ['placed', 'above', 'shield', 'bronze', 'below'] as const;
+export type BarsReason = (typeof BARS_REASONS)[number];
 
 /**
- * One win is one bar up and one loss is one bar down, so the empty bars are the wins still to go. That part is no
- * setting. Extra bars come only from winning streaks and from beating a side that is a whole level above.
- * Nothing is lost against a side a whole level above, nor in Bronze unless an owner changes that.
+ * One win is one Bar up and one loss is one Bar down, so the empty Bars are the wins still to go. That part is no
+ * setting. Somebody whose Skill is far above their Rank climbs faster and loses nothing, and somebody far below it
+ * falls faster. Placement Matches move nothing until the last one, which gives the first Rank.
  * The climb on the website plays by these rules too, in apps/server/src/http/website/assets/home.js.
  */
-export function barsAfter({ bars, played, streak, won, teamBars, opponentBars }: BarsInput): number {
-  if (played < rules.placementMatches) return Math.max(0, bars + (won ? rules.placementWin : -rules.placementLoss));
-  const outranked = rungIndex(opponentBars) - rungIndex(teamBars) >= TIERS;
-  if (won) return bars + 1 + (streak + 1 >= rules.streakFrom ? rules.streakBonus : 0) + (outranked ? rules.upsetBonus : 0);
-  return outranked || (rules.bronzeSafe && bars < barsAt('silver', 1)) ? bars : Math.max(0, bars - 1);
+export function barsAfter({ bars, played, won, rating }: BarsInput): { bars: number; why: BarsReason | null } {
+  const target = targetBars(rating);
+  if (played < rules.placementMatches) {
+    if (played + 1 < rules.placementMatches) return { bars, why: null };
+    // A cautious first Rank: everybody climbs from it, and nobody starts above Silver III.
+    const first = Math.round(target / 2 + rules.rankMiddle / 5);
+    return { bars: Math.min(barsAt('gold', 1) - 1, first), why: 'placed' };
+  }
+  const gap = target - bars;
+  if (won) return gap > rules.climbFrom ? { bars: bars + 2, why: 'above' } : { bars: bars + 1, why: null };
+  if (rules.bronzeSafe && bars < barsAt('silver', 1)) return { bars, why: 'bronze' };
+  if (gap > rules.shieldFrom) return { bars, why: 'shield' };
+  if (gap < -rules.dropFrom) return { bars: Math.max(0, bars - 2), why: 'below' };
+  return { bars: Math.max(0, bars - 1), why: null };
 }

@@ -98,7 +98,7 @@ export class Stage {
   readonly prepare = async (): Promise<TestPlayer> => {
     const owner = await this.player('HardOwner', '1');
     await owner.until(() => this.backend.people.staff !== null);
-    await owner.do('settings', { acceptSeconds: 5, voteSeconds: 5, countdownSeconds: 3, settleSeconds: 0.2, returnSeconds: 15, roundsToWin: 1 });
+    await owner.do('settings', { searchAnyoneSeconds: 5, acceptSeconds: 5, voteSeconds: 5, countdownSeconds: 3, settleSeconds: 0.2, returnSeconds: 15, roundsToWin: 1 });
     await owner.do('setHub', { robloxId: '1' });
     for (const [i, x] of [0.2, 0.5, 0.8].entries()) {
       const spawns = [[{ kind: 'map', x, y: 0.2 }], [{ kind: 'map', x: x + 0.01, y: 0.2 }]];

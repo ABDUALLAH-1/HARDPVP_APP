@@ -1,4 +1,4 @@
-import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type StarEarning, type TeamIndex } from '@hardpvp/shared';
+import { ladderOf, promotion, type BarsReason, type MatchPlayerView, type MatchView, type Rank, type StarEarning, type TeamIndex } from '@hardpvp/shared';
 import { Action, Avatar, Body, PlayerName, Quiet, Rich, STAR_KIND, barsText, clockText, count, facts, gain, mark, rankText, t } from '@hardpvp/ui';
 import { Flag } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -475,7 +475,15 @@ function Earned({ earned }: { earned: StarEarning[] }) {
   );
 }
 
-function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
+const BARS_WHY: Record<BarsReason, string> = {
+  placed: mark('Your first rank starts low on purpose, so you can climb from here.'),
+  above: mark('You play above your rank, so you climb faster.'),
+  shield: mark('You play above your rank, so this loss costs nothing.'),
+  bronze: mark('In Bronze a loss never costs a bar.'),
+  below: mark('You play below your rank, so a loss costs 2 bars.'),
+};
+
+function RankMove({ bars, why, from, to }: { bars: number; why: BarsReason | null; from: Rank; to: Rank }) {
   const [step, setStep] = useState<'before' | 'level' | 'after'>('before');
   const up = promotion(from, to);
   useEffect(() => {
@@ -509,6 +517,7 @@ function RankMove({ bars, from, to }: { bars: number; from: Rank; to: Rank }) {
             )}
           </div>
           <RankBars key={shown.label} rank={shown} className="tall" />
+          {why && step === 'after' && <span>{t(BARS_WHY[why])}</span>}
           <span className="soft num">{nextRankText(shown)}</span>
         </div>
       </div>

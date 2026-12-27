@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   LADDERS,
   MODES,
+  NEW_SKILL,
+  type Ladder,
   settingsSchema,
   type Arena,
   type ClientMessage,
@@ -255,7 +257,7 @@ export class Backend {
       rank: (player, name) => this.#chatRank(player, name),
       queue: async (player, modes, ranked) => {
         const doc = await this.#chatPlayer(player);
-        this.#joinQueue(doc._id, modes.length > 0 ? modes : [...MODES], ranked);
+        await this.#joinQueue(doc._id, modes.length > 0 ? modes : [...MODES], ranked);
         const { modes: joined } = this.director.queue.of(doc._id)!;
         return `Searching for ${ranked ? 'a ranked' : 'an unranked'} match: ${joined.join(', ')}.`;
       },
@@ -737,7 +739,8 @@ export class Backend {
     this.sockets.send(playerId, { t: 'challenges', ...this.challenges.view(playerId) });
   }
 
-  #joinQueue(playerId: string, modes: Parameters<Director['queue']['join']>[0]['modes'], ranked: boolean): void {
+  async #joinQueue(playerId: string, modes: Parameters<Director['queue']['join']>[0]['modes'], ranked: boolean): Promise<void> {
+    const met = await this.people.metLately(this.parties.of(playerId)?.members ?? [playerId]);
     const party = this.parties.of(playerId);
     const ids = party ? party.members : [playerId];
     if (party && party.leaderId !== playerId) throw new UserError('party_leader', 'Only the party leader can start a search.');
@@ -761,11 +764,12 @@ export class Backend {
     });
     const playable = this.#playable(fitting);
     for (const id of ids) this.director.queue.leave(id);
-    const average = (ladder: 'solo' | 'team') => docs.reduce((sum, d) => sum + d.ladders[ladder].bars, 0) / docs.length;
+    const ratings = (ladder: Ladder) => docs.map((d) => (d.ladders[ladder].skill ?? NEW_SKILL).rating);
     this.director.queue.join({
       id: randomUUID(),
       playerIds: [...ids],
-      bars: { solo: average('solo'), team: average('team') },
+      ratings: { solo: ratings('solo'), team: ratings('team') },
+      met,
       modes: playable,
       ranked,
       since: this.now(),

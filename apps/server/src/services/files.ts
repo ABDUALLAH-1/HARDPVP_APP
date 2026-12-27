@@ -250,6 +250,7 @@ export class Files {
       reports: reports.map(withId),
       appeals: appeals.map(withId),
       matches,
+      skill: { solo: doc.ladders.solo.skill ?? null, team: doc.ladders.team.skill ?? null },
       log,
     };
   }

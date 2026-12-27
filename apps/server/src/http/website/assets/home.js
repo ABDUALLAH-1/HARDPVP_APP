@@ -6,15 +6,14 @@ followMatch();
 
 /** The ranks as a game. The rules are those of `barsAfter` in packages/shared/src/ranks.ts. */
 function climb() {
-  const { rungs, streakFrom, streakBonus, upsetBonus, slots, safeBelow, intro } = JSON.parse(document.querySelector('#climb-game').textContent);
+  const { rungs, slots, safeBelow, intro } = JSON.parse(document.querySelector('#climb-game').textContent);
   const stage = document.querySelector('.climb');
   const deck = document.querySelector('.deck');
   const columns = [...stage.querySelectorAll('li')];
   const told = deck.querySelector('p');
-  const above = deck.querySelector('input');
+  const better = deck.querySelector('input');
   const top = rungs.at(-1).floor;
   let bars = 0;
-  let streak = 0;
   /** Goes up with every press, so whatever was playing by itself knows it has to stop. */
   let turn = 0;
 
@@ -106,26 +105,18 @@ function climb() {
 
   /** Plays one match and says why the bars moved. */
   function play(won) {
-    const outranked = above.checked;
     const before = bars;
     const old = rungOf(before);
     let why;
     if (won) {
-      streak++;
-      const hot = streak >= streakFrom ? streakBonus : 0;
-      const upset = outranked ? upsetBonus : 0;
-      const gain = 1 + hot + upset;
-      moveTo(Math.min(top, bars + gain));
+      moveTo(Math.min(top, bars + (better.checked ? 2 : 1)));
       if (before === top) why = `Still one of the best ${slots}.`;
-      else if (gain === 1) why = 'One bar for the win.';
-      else
-        why = `${gain} bars: one for the win${hot ? `, ${hot} for ${streak} wins in a row` : ''}${upset ? `, ${upset} for beating a higher level` : ''}.`;
+      else why = better.checked ? 'Two bars, because you play better than your rank.' : 'One bar for the win.';
     } else {
-      streak = 0;
-      if (outranked) why = 'Losing to a higher level costs nothing.';
-      else if (bars < safeBelow) why = 'Nothing is lost in Bronze.';
-      else why = 'One bar lost.';
-      moveTo(outranked || bars < safeBelow ? bars : Math.max(0, bars - 1));
+      const safe = better.checked || bars < safeBelow;
+      if (bars < safeBelow) why = 'Nothing is lost in Bronze.';
+      else why = safe ? 'Nothing lost, because you play better than your rank.' : 'One bar lost.';
+      moveTo(safe ? bars : Math.max(0, bars - 1));
     }
     const now = rungOf(bars);
     return now === old ? why : `${bars > before ? 'Up' : 'Down'} to ${now.label}. ${why}`;
@@ -135,7 +126,6 @@ function climb() {
     const mine = ++turn;
     const start = rungOf(bars);
     let wins = 0;
-    streak = 0;
     for (let match = 1; match <= 10; match++) {
       const won = Math.random() < 0.68;
       if (won) wins++;
@@ -158,8 +148,7 @@ function climb() {
   for (const column of columns) {
     column.querySelector('button').onclick = () => {
       turn++;
-      streak = 0;
-      const start = rungs.find((rung) => rung.level === column.dataset.level);
+        const start = rungs.find((rung) => rung.level === column.dataset.level);
       moveTo(start.floor);
       told.textContent = `Starting from ${start.label}.`;
     };

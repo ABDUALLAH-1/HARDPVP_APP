@@ -205,15 +205,10 @@ function Guide({ onBack }: { onBack: () => void }) {
           ))}
         </div>
         <ul className="rules">
-          <li>{t('Your first {n} ranked matches place you between Bronze and Gold.', { n: rules.placementMatches })}</li>
+          <li>{t('Your first {n} ranked matches place you in Bronze or Silver.', { n: rules.placementMatches })}</li>
           <li>{t('A win fills one bar and a loss empties one. Fill them all to move up.')}</li>
-          {rules.streakBonus > 0 && (
-            <li>{count(1 + rules.streakBonus, 'From win {from} in a row on, every win fills {n} bar.', 'From win {from} in a row on, every win fills {n} bars.', { from: rules.streakFrom })}</li>
-          )}
-          {rules.upsetBonus > 0 && (
-            <li>{count(rules.upsetBonus, 'Beating a side a whole level above you fills {n} bar more.', 'Beating a side a whole level above you fills {n} bars more.')}</li>
-          )}
-          <li>{t('Losing to a side a whole level above you costs nothing.')}</li>
+          <li>{t('Play above your rank and you climb faster: a win fills 2 bars and a loss costs nothing.')}</li>
+          <li>{t('Play far below your rank and a loss costs 2 bars.')}</li>
           {rules.bronzeSafe && <li>{t('In Bronze a loss never costs a bar.')}</li>}
           <li>{t('1v1 has its own rank. 2v2 and 3v3 share one.')}</li>
         </ul>

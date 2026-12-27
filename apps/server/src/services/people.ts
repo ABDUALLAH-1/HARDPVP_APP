@@ -26,7 +26,7 @@ import {
   type Role,
 } from '@hardpvp/shared';
 import type { Document, Filter, UpdateFilter } from 'mongodb';
-import type { PlayerDoc, StaffDoc, Store } from '../db/store.ts';
+import type { MatchDoc, PlayerDoc, StaffDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 
 const PAGE = 50;
@@ -259,6 +259,29 @@ export class People {
       missions: missionsOf(week).map((m) => ({ ...m, done: Math.min(m.goal, counts?.[m.counts] ?? 0) })),
       endsAt: weekEnds(week),
       weeksDone: doc.weeksDone ?? 0,
+    };
+  }
+
+  /** Who these Players fought against in their last three Matches, and in the five before those. */
+  async metLately(ids: string[]): Promise<{ lately: Set<string>; before: Set<string> }> {
+    const { matches } = this.#store;
+    const foes = await Promise.all(
+      ids.map(async (id) => {
+        const last = await matches
+          .find({ 'players.id': id, friendly: { $ne: true }, winner: { $ne: null } })
+          .sort({ endedAt: -1 })
+          .limit(8)
+          .project<Pick<MatchDoc, 'players'>>({ 'players.id': 1, 'players.team': 1 })
+          .toArray();
+        return last.map(({ players }) => {
+          const { team } = players.find((p) => p.id === id)!;
+          return players.filter((p) => p.team !== team).map((p) => p.id);
+        });
+      }),
+    );
+    return {
+      lately: new Set(foes.flatMap((own) => own.slice(0, 3).flat())),
+      before: new Set(foes.flatMap((own) => own.slice(3).flat())),
     };
   }
 

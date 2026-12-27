@@ -9,13 +9,13 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Arena vote:** each Team picks one of the offered Arenas, and one of the two picks is drawn at random, so neither side can force its favourite.
 - **Round:** if both Teams die in the same second the Round is replayed. A Match has no time limit.
 - **Leaving:** leaving the Game Server costs the current Round, and staying away forfeits the Match and bans from the Queue for a while, longer each time. In 2v2 and 3v3 the rest of the Team plays on.
-- **Search:** the closest Rank first, wider while waiting. After a while anyone will do, because a small community has to find somebody.
+- **Search:** the closest Skill first, wider while waiting, and somebody new rather than somebody just met. After a while anyone will do, because a small community has to find somebody.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Clans. Otherwise two friends could farm all of them.
 
 ## Ranks
 
 - There are no seasons.
-- Bars go up faster on a winning streak and for beating a side a whole Level above. Losing to such a side costs nothing. In Bronze nothing is lost unless owners change that. The reasons are in [ADR 0004](adr/0004-bars-instead-of-rating.md).
+- Whoever plays far above their Rank climbs faster and loses nothing, and whoever plays far below it falls faster. In Bronze nothing is lost unless owners change that. The reasons are in [ADR 0015](adr/0015-a-hidden-skill-guides-the-bars.md).
 
 ## Community
 

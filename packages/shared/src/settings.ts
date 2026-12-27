@@ -65,8 +65,12 @@ export const NUMBERS = {
   /** How long both Teams of a Friendly or Event Match have to be free. */
   arrangedSeconds: [90, 30, 600],
   // Finding a Match
-  searchGap: [8, 1, 200],
-  searchGrowth: [6, 0, 200],
+  /** In Skill, like the costs below. Not the names from before Skill, whose saved values counted Bars. */
+  skillGap: [100, 10, 2000],
+  skillGrowth: [5, 0, 100],
+  repeatCost: [120, 0, 2000],
+  repeatCostOlder: [60, 0, 2000],
+  partyCost: [40, 0, 1000],
   searchAnyoneSeconds: [60, 5, 900],
   declineSeconds: [30, 0, 3600],
   leaveMinutes1: [5, 0, 1440],
@@ -75,9 +79,6 @@ export const NUMBERS = {
   leaveForgetHours: [24, 1, 720],
   // Ranks
   placementMatches: [5, 1, 20],
-  placementWin: [4, 0, 20],
-  placementLoss: [2, 0, 20],
-  startBars: [13, 0, 200],
   barsBronze: [3, 1, 20],
   barsSilver: [4, 1, 20],
   barsGold: [5, 1, 20],
@@ -85,9 +86,13 @@ export const NUMBERS = {
   barsDiamond: [7, 1, 20],
   barsMaster: [8, 1, 20],
   hardinetSlots: [10, 1, 100],
-  streakFrom: [3, 2, 20],
-  streakBonus: [1, 0, 5],
-  upsetBonus: [1, 0, 5],
+  /** The Bars of an average Player, and how many more somebody 200 Skill above has. */
+  rankMiddle: [27, 0, 200],
+  rankSpread: [24, 1, 100],
+  /** How far somebody's Bars are from where they belong before a win gives more, a loss is free, or a loss costs more. */
+  climbFrom: [14, 1, 200],
+  shieldFrom: [15, 1, 200],
+  dropFrom: [10, 1, 200],
   boardKills: [20, 1, 1000],
   // Badges
   badgeWins1: [25, 2, 10_000],
@@ -208,7 +213,7 @@ export const setRules = (next: Partial<Settings>): void => void Object.assign(ru
 /** What the app needs to explain the rules to Players. The rest, such as what looks suspicious, stays with staff. */
 const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
-  'streakFrom', 'streakBonus', 'upsetBonus', 'bronzeSafe', 'boardKills',
+  'bronzeSafe', 'boardKills',
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
   'clanSize', 'clanWin', 'clanWinOverClan', 'clansOpen',
   ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit'> => key !== 'starsStaffLimit'),
