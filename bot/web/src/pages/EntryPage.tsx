@@ -56,9 +56,10 @@ export function EntryPage() {
         ) : server?.botPresent ? (
           <>
             <p className="max-w-xl text-lg leading-relaxed sm:text-xl">
-              {tx('{name} has no access to this dashboard. Ask the server owner to add you in Settings.', {
-                name: user?.globalName ?? '',
-              })}
+              {tx(
+                '{name} has no access to this dashboard. It opens for staff of the ER:LC server who linked their Roblox account in the app, and for people the owner added in Settings.',
+                { name: user?.globalName ?? '' }
+              )}
             </p>
             <button type="button" className="rh-go justify-self-start" onClick={() => void logout()}>
               {tx('Use another account')}

@@ -1,9 +1,8 @@
+import { Choice, Quiet, Slide, Toggle } from '@hardpvp/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
 import { attempt, session, useApp } from '../state.ts';
-import { Quiet } from '../ui/bits.tsx';
-import { Choice, Slide, Toggle } from '../ui/controls.tsx';
 import { sound } from '../sound.ts';
 
 export function Settings() {

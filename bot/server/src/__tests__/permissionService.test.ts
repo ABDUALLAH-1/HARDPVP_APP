@@ -81,6 +81,7 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: true,
         memberRoleIds: ['r_mgr'],
+        gameRole: 'player',
         pageKey: 'custom-commands',
         action: 'edit',
       })
@@ -94,6 +95,7 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: false,
         memberRoleIds: [],
+        gameRole: 'player',
         pageKey: 'custom-commands',
         action: 'edit',
       })
@@ -105,6 +107,7 @@ describe('PermissionService', () => {
         isOwner: false,
         isAdminOrManageGuild: false,
         memberRoleIds: [],
+        gameRole: 'player',
         pageKey: 'custom-commands',
         action: 'delete',
       })

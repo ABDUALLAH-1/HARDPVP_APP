@@ -1,4 +1,4 @@
-import { GAME_LEVELS } from '@rockhard/shared';
+import { GAME_LEVELS, GAME_ROLES, type GameRole } from '@rockhard/shared';
 import { z } from 'zod';
 import { loadEnv } from '../config/env.js';
 
@@ -56,3 +56,47 @@ export async function refreshGame(): Promise<void> {
 export const gamePlayers = (): ReadonlyMap<string, Player> | null => players;
 /** Changes whenever a Player, a Roblox name or a Rank did. */
 export const gameVersion = (): string => version;
+
+const NOBODY = { role: 'player' as GameRole, robloxId: null as string | null };
+const Standing = z.object({ role: z.enum(GAME_ROLES), robloxId: z.string().nullable() });
+export type GameStanding = z.infer<typeof Standing>;
+const ROLE_FOR_MS = 20_000;
+const standings = new Map<string, { until: number; standing: Promise<GameStanding> }>();
+
+/** One question about, or order from, the person who is signed in to the dashboard. The backend decides what they may do. */
+export async function askGame(
+  discordId: string,
+  question: { ask: 'role' | 'see' | 'do'; name?: string; input?: unknown; language?: string }
+): Promise<{ status: number; body: unknown }> {
+  const { gameUrl, gameKey } = loadEnv();
+  const silent = {
+    status: 503,
+    body: { code: 'NO_GAME', message: 'The game does not answer. Try again in a moment.' },
+  };
+  if (!gameUrl || !gameKey) return silent;
+  try {
+    const res = await fetch(`${gameUrl}/bot/staff`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${gameKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ discordId, ...question }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    return { status: res.status, body: await res.json() };
+  } catch {
+    return silent;
+  }
+}
+
+/**
+ * The staff role someone has in the ER:LC server. It is asked again after 20 seconds, so a role that was taken away
+ * soon stops opening the dashboard. Without an answer nobody is staff.
+ */
+export function gameStanding(discordId: string): Promise<GameStanding> {
+  const now = Date.now();
+  const known = standings.get(discordId);
+  if (known && known.until > now) return known.standing;
+  for (const [id, { until }] of standings) if (until <= now) standings.delete(id);
+  const standing = askGame(discordId, { ask: 'role' }).then(({ body }) => Standing.safeParse(body).data ?? NOBODY);
+  standings.set(discordId, { until: now + ROLE_FOR_MS, standing });
+  return standing;
+}

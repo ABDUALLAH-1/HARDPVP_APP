@@ -1,22 +1,20 @@
 import { MODES, distance, toPoint, type Arena, type ArenaInput, type Position } from '@hardpvp/shared';
 import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { api } from '../net/api.ts';
-import { attempt, useApp } from '../state.ts';
-import { Action, Empty, Quiet } from '../ui/bits.tsx';
-import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../ui/controls.tsx';
-import { useLoad } from '../ui/useLoad.ts';
-import type { StaffProps } from './Staff.tsx';
+import { Action, Empty, Quiet } from '../bits.tsx';
+import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
+import { facts, t } from '../texts.ts';
+import { useStaff, useView } from './host.ts';
 
 const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200 };
 
-export function Maps(props: StaffProps) {
-  const list = useLoad('arenas', () => api.get<{ arenas: Arena[] }>('/v1/admin/see/arenas'));
+export function Maps() {
+  const { act } = useStaff();
+  const list = useView<{ arenas: Arena[] }>('arenas');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
     return (
       <Editor
-        {...props}
         key={editing.id ?? 'new'}
         start={editing}
         onDone={() => {
@@ -30,15 +28,15 @@ export function Maps(props: StaffProps) {
   const missing = (a: Arena) => a.spawns.some((s) => s.length === 0);
   return (
     <div className="stack" style={{ gap: '1.6rem' }}>
-      <HubSpot {...props} />
+      <HubSpot />
       <section className="stack">
-        <div className="row between">
-          <h2>Maps</h2>
-          <Quiet onClick={() => setEditing({ id: null, arena: blank })}>Add a map</Quiet>
+        <div className="row between wrap">
+          <h2>{t('Maps')}</h2>
+          <Quiet onClick={() => setEditing({ id: null, arena: blank })}>{t('Add a map')}</Quiet>
         </div>
         {list.data && arenas.length === 0 && (
-          <Empty title="No maps yet">
-            <span>Load your layout in the server, then add each fighting area here. Three or more give players something to pick from.</span>
+          <Empty title={t('No maps yet')}>
+            <span>{t('Load your layout in the server, then add each fighting area here. Three or more give players something to pick from.')}</span>
           </Empty>
         )}
         <div className="list">
@@ -50,13 +48,12 @@ export function Maps(props: StaffProps) {
               <span className="grow">
                 <strong>{arena.name}</strong>
                 <span className="soft" style={{ display: 'block' }}>
-                  {arena.modes.join(', ')}
-                  {!arena.enabled && ', switched off'}
-                  {missing({ id, ...arena }) && <span className="alarm">, start positions missing</span>}
+                  {facts(...arena.modes, !arena.enabled && t('switched off'))}{' '}
+                  {missing({ id, ...arena }) && <span className="alarm">{t('start positions missing')}</span>}
                 </span>
               </span>
-              <Quiet onClick={() => setEditing({ id, arena })}>Edit</Quiet>
-              <Quiet danger bare aria-label={`Delete ${arena.name}`} onClick={() => void props.act('deleteArena', { id }, `${arena.name} deleted`).then(list.reload)}>
+              <Quiet onClick={() => setEditing({ id, arena })}>{t('Edit')}</Quiet>
+              <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(list.reload)}>
                 <Trash2 size="1.15rem" />
               </Quiet>
             </div>
@@ -67,25 +64,26 @@ export function Maps(props: StaffProps) {
   );
 }
 
-function HubSpot({ data, act }: StaffProps) {
-  const mine = useApp((s) => s.me?.roblox?.id);
+function HubSpot() {
+  const { data, act, host } = useStaff();
   const hub = data.settings.hub;
   return (
-    <section className="row between">
+    <section className="row between wrap">
       <div>
-        <h2>Hub</h2>
-        <p className="soft">{hub ? 'Players return here after a match.' : 'Not set. Players stay where they are after a match.'}</p>
+        <h2>{t('Hub')}</h2>
+        <p className="soft">{hub ? t('Players return here after a match.') : t('Not set. Players stay where they are after a match.')}</p>
       </div>
-      <Quiet disabled={!mine} onClick={() => void act('setHub', { robloxId: mine }, 'Hub saved')}>
-        <MapPin size="1.1rem" /> Use where I am standing
+      <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved'))}>
+        <MapPin size="1.1rem" /> {t('Use where I am standing')}
       </Quiet>
     </section>
   );
 }
 
-function Editor({ start, act, data, onDone }: { start: { id: string | null; arena: ArenaInput }; onDone: () => void } & StaffProps) {
+function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInput }; onDone: () => void }) {
+  const { act, data, host } = useStaff();
   const [arena, setArena] = useState(start.arena);
-  const [who, setWho] = useState(useApp.getState().me?.roblox?.id ?? '');
+  const [who, setWho] = useState(host.robloxId ?? '');
   const change = (part: Partial<ArenaInput>) => setArena((a) => ({ ...a, ...part }));
   const { mapSize } = data.settings;
   const points = arena.spawns.flat().map((p) => toPoint(p, mapSize));
@@ -98,36 +96,39 @@ function Editor({ start, act, data, onDone }: { start: { id: string | null; aren
       return { ...a, spawns };
     });
   const capture = async (team: 0 | 1, index: number) => {
-    await attempt(
-      api.get<{ position: Position }>(`/v1/admin/see/capture?robloxId=${who}`).then(({ position }) => setSpawn(team, index, position)),
-      'Position saved in this form',
-    );
+    try {
+      const { position } = await host.see<{ position: Position }>('capture', { robloxId: who });
+      setSpawn(team, index, position);
+      host.notify('good', t('Position saved in this form'));
+    } catch (failure) {
+      host.notify('bad', (failure as Error).message);
+    }
   };
 
   return (
     <div className="stack" style={{ gap: '1.4rem' }}>
       <div className="fields">
-        <TextBox label="Name" value={arena.name} maxLength={40} onChange={(name) => change({ name })} />
-        <TextBox label="Picture link" placeholder="https://" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
-        <CheckList label="Modes" options={MODES} value={arena.modes} onChange={(modes) => change({ modes })} />
+        <TextBox label={t('Name')} value={arena.name} maxLength={40} onChange={(name) => change({ name })} />
+        <TextBox label={t('Picture link')} dir="ltr" placeholder="https://" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
+        <CheckList label={t('Modes')} options={MODES} value={arena.modes} onChange={(modes) => change({ modes })} />
         <NumberBox
-          label="Size of the fighting area"
-          hint="Farther than this from the middle counts as leaving."
+          label={t('Size of the fighting area')}
+          hint={t('Farther than this from the middle counts as leaving.')}
           min={20}
           max={2000}
           value={arena.radius}
           onChange={(radius) => change({ radius })}
         />
       </div>
-      <Toggle label="Players can get this map" on={arena.enabled} onChange={(enabled) => change({ enabled })} />
+      <Toggle label={t('Players can get this map')} on={arena.enabled} onChange={(enabled) => change({ enabled })} />
       <section className="stack">
-        <div className="row between">
+        <div className="row between wrap">
           <div>
-            <h2>Start positions</h2>
-            <p className="soft">Stand on the spot in the game, wait about five seconds, then save it. The first spot of each team matters most.</p>
+            <h2>{t('Start positions')}</h2>
+            <p className="soft">{t('Stand on the spot in the game, wait about five seconds, then save it. The first spot of each team matters most.')}</p>
           </div>
           <Choice
-            label="Take the position of"
+            label={t('Take the position of')}
             options={data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }))}
             value={who}
             onChange={setWho}
@@ -136,7 +137,7 @@ function Editor({ start, act, data, onDone }: { start: { id: string | null; aren
         <div className="staff">
           {([0, 1] as const).map((team) => (
             <div className="stack" key={team} style={{ gap: '.5rem' }}>
-              <strong>Team {team + 1}</strong>
+              <strong>{t('Team {n}', { n: team + 1 })}</strong>
               {[...arena.spawns[team], null].slice(0, 3).map((spot, index) => (
                 <Spot
                   key={index}
@@ -149,16 +150,16 @@ function Editor({ start, act, data, onDone }: { start: { id: string | null; aren
             </div>
           ))}
         </div>
-        {widest > arena.radius * 1.6 && <p className="alarm">The start positions are farther apart than the fighting area. Make it larger or check the positions.</p>}
+        {widest > arena.radius * 1.6 && <p className="alarm">{t('The start positions are farther apart than the fighting area. Make it larger or check the positions.')}</p>}
       </section>
       <div className="row">
         <Action
           disabled={arena.name.trim().length < 2 || arena.modes.length === 0}
-          onClick={() => void act('saveArena', { id: start.id, arena }, 'Map saved').then((ok) => ok && onDone())}
+          onClick={() => void act('saveArena', { id: start.id, arena }, t('Map saved')).then((ok) => ok && onDone())}
         >
-          Save map
+          {t('Save map')}
         </Action>
-        <Quiet onClick={onDone}>Cancel</Quiet>
+        <Quiet onClick={onDone}>{t('Cancel')}</Quiet>
       </div>
     </div>
   );
@@ -168,7 +169,7 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
   if (!value) {
     return (
       <Quiet onClick={onCapture}>
-        <MapPin size="1.1rem" /> Save where they stand
+        <MapPin size="1.1rem" /> {t('Save where they stand')}
       </Quiet>
     );
   }
@@ -177,25 +178,27 @@ function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null;
   return (
     <div className="slot" style={{ flexWrap: 'wrap' }}>
       <span className="grow num">
-        {Math.round(point.x)}, {Math.round(point.z)}
-        <span className="faint">{high ? ` at height ${value.y}` : ' on the ground'}</span>
+        <bdi>
+          {Math.round(point.x)}, {Math.round(point.z)}
+        </bdi>{' '}
+        <span className="faint">{high ? t('at height {height}', { height: value.y }) : t('on the ground')}</span>
       </span>
       {high ? (
-        <NumberBox style={{ width: '9rem' }} name="Height" value={value.y} onChange={(y) => onChange({ ...value, y })} />
+        <NumberBox style={{ width: '9rem' }} name={t('Height')} value={value.y} onChange={(y) => onChange({ ...value, y })} />
       ) : (
         <Quiet bare onClick={() => onChange({ kind: 'world', x: Math.round(point.x * 10) / 10, y: 10, z: Math.round(point.z * 10) / 10 })}>
-          Set height
+          {t('Set height')}
         </Quiet>
       )}
       {high && (
         <Quiet bare onClick={() => onChange({ kind: 'map', x: point.x / mapSize + 0.5, y: point.z / mapSize + 0.5 })}>
-          On the ground
+          {t('On the ground')}
         </Quiet>
       )}
-      <Quiet bare aria-label="Take the position again" onClick={onCapture}>
+      <Quiet bare aria-label={t('Take the position again')} onClick={onCapture}>
         <MapPin size="1.1rem" />
       </Quiet>
-      <Quiet bare aria-label="Remove this position" onClick={() => onChange(null)}>
+      <Quiet bare aria-label={t('Remove this position')} onClick={() => onChange(null)}>
         <Trash2 size="1.1rem" />
       </Quiet>
     </div>

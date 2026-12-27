@@ -1,10 +1,11 @@
+import { Avatar, clockText, playerNumber } from '@hardpvp/ui';
 import { Mark } from '@hardpvp/brand/logo';
 import { Mic, MicOff, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
-import { Avatar, clockText, playerNumber, useNow } from '../ui/bits.tsx';
 import { useVoice } from '../voice/voice.ts';
+import { useNow } from '../ui/clock.ts';
 
 /** What is always on screen in the Hub: the server, your number, voice and the key for the menu. */
 export function HubBar() {

@@ -1,0 +1,37 @@
+import type { AdminOverview, Role } from '@hardpvp/shared';
+import { createContext, useContext } from 'react';
+import { useLoad, type Loaded } from '../useLoad.ts';
+
+/** What the panel needs from the place it is shown in. The app asks the backend itself, the dashboard goes through the bot. */
+export interface StaffHost {
+  role: Role;
+  /** The Roblox account of whoever is looking, for "where I am standing". */
+  robloxId: string | null;
+  see: <T>(view: string, query?: Record<string, string>) => Promise<T>;
+  run: <T>(action: string, input: unknown) => Promise<T>;
+  notify: (tone: 'good' | 'bad', title: string) => void;
+  /** Opens the page everyone can see about a player. Only the app has one. */
+  openProfile?: (playerId: string) => void;
+}
+
+export interface Staff {
+  host: StaffHost;
+  data: AdminOverview;
+  can: (role: Role) => boolean;
+  /** Runs a staff action, says how it went and refreshes the screen. */
+  act: (action: string, input: unknown, done?: string) => Promise<boolean>;
+  openFile: (playerId: string) => void;
+}
+
+export const StaffContext = createContext<Staff | null>(null);
+export function useStaff(): Staff {
+  const staff = useContext(StaffContext);
+  if (!staff) throw new Error('This belongs inside the staff panel');
+  return staff;
+}
+
+/** One of the backend's staff views, kept up to date while it is on screen. */
+export function useView<T>(view: string, query?: Record<string, string>, everyMs?: number): Loaded<T> {
+  const { host } = useStaff();
+  return useLoad(`${view} ${JSON.stringify(query ?? {})}`, () => host.see<T>(view, query), everyMs);
+}

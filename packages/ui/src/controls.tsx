@@ -14,6 +14,7 @@ import {
   TextField,
 } from '@heroui/react';
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
+import { t } from './texts.ts';
 
 /** What every control of the app takes: a label above it, or a name for screen readers when the label is elsewhere. */
 interface Named {
@@ -85,7 +86,7 @@ export function Choice<T extends string>({
   value,
   onChange,
   options,
-  placeholder = 'Pick one',
+  placeholder = t('Pick one'),
 }: Named & { value: T | null; onChange: (value: T) => void; options: readonly { value: T; label: string }[]; placeholder?: string }) {
   return (
     <Select
@@ -134,7 +135,7 @@ export function CheckList<T extends string>({ label, value, onChange, options }:
   return (
     <CheckboxGroup className="field" value={[...value]} onChange={(next) => onChange(next as T[])}>
       <Label>{label}</Label>
-      <div className="row" style={{ gap: '1.4rem', minHeight: '2.35rem' }}>
+      <div className="row wrap" style={{ gap: '1.4rem', minHeight: '2.35rem' }}>
         {options.map((option) => (
           <Checkbox key={option} value={option}>
             <Checkbox.Content>
@@ -176,7 +177,7 @@ export function Slide({
 
 export function Dialog({ open = true, title, onClose, children }: { open?: boolean; title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <Modal.Backdrop isOpen={open} onOpenChange={(next) => !next && onClose()} isDismissable>
+    <Modal.Backdrop isOpen={open} onOpenChange={(next) => !next && onClose()} isDismissable className="hp">
       <Modal.Container placement="center">
         <Modal.Dialog>
           <Modal.CloseTrigger />

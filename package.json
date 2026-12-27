@@ -10,7 +10,7 @@
     "dev:desktop": "npm run dev -w @hardpvp/desktop",
     "build:server": "npm run build -w @hardpvp/server",
     "build:desktop": "npm run build -w @hardpvp/desktop",
-    "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/desktop && npm run test -w @hardpvp/server",
+    "test": "npm run test -w @hardpvp/shared && npm run test -w @hardpvp/ui && npm run test -w @hardpvp/desktop && npm run test -w @hardpvp/server",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": { "node": ">=22" }

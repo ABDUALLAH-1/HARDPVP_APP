@@ -10,12 +10,11 @@ import {
   type LeaderboardRow,
   type Tier,
 } from '@hardpvp/shared';
+import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, ratio, useLoad } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { openProfile, useApp } from '../state.ts';
-import { Avatar, Body, Empty, PlayerName, Quiet, Tabs, ratio } from '../ui/bits.tsx';
 import { RankIcon } from '../ui/ranks.tsx';
-import { useLoad } from '../ui/useLoad.ts';
 
 const BOARDS: readonly (readonly [Board, string])[] = [
   ['solo', '1v1 rank'],

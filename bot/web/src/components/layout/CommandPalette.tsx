@@ -4,6 +4,7 @@ import { Input, Modal, toast } from '@heroui/react';
 import { BookOpen, Command, Settings, Sparkles } from 'lucide-react';
 import { PLUGINS_REGISTRY } from '@rockhard/shared';
 import { useAuth } from '../../lib/authContext.js';
+import { navigationFor } from './navigation.js';
 import { parsePaletteQuery } from './paletteParser.js';
 import { useTranslation } from 'react-i18next';
 import { tx, txListed } from '../../i18n/tx.js';
@@ -18,7 +19,7 @@ interface PaletteItem {
 }
 
 export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const { activeGuildId, setLanguage, lang } = useAuth();
+  const { activeGuildId, guildSummary, hasPagePerm, setLanguage, lang } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [raw, setRaw] = useState('');
@@ -41,6 +42,17 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const allItems = useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = [];
     const base = activeGuildId ? `/dashboard/${activeGuildId}` : '/dashboard';
+
+    const staff = navigationFor(guildSummary, hasPagePerm).find((group) => group.key === 'staff');
+    for (const page of staff?.pages ?? []) {
+      items.push({
+        id: page.slug,
+        group: 'plugins',
+        title: page.name,
+        subtitle: tx('Staff page of the game'),
+        path: `${base}/${page.slug}`,
+      });
+    }
 
     for (const p of PLUGINS_REGISTRY) {
       const name = txListed(p.defaultName);
@@ -102,7 +114,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
     );
 
     return items;
-  }, [activeGuildId, lang, onClose, setLanguage, t]);
+  }, [activeGuildId, guildSummary, hasPagePerm, lang, onClose, setLanguage, t]);
 
   const filtered = useMemo(() => {
     const q = parsed.query.toLowerCase();

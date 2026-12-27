@@ -1,6 +1,7 @@
 import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/saira/wdth-italic.css';
 import './ui/heroui.css';
+import '@hardpvp/ui/shapes.css';
 import './ui/styles.css';
 import { createRoot } from 'react-dom/client';
 import { Launcher } from './launcher/Launcher.tsx';

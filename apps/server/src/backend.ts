@@ -27,7 +27,7 @@ import { Auth } from './services/auth.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
 import { Clans } from './services/clans.ts';
-import { UserError } from './services/errors.ts';
+import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
 import { Files } from './services/files.ts';
 import { Friends } from './services/friends.ts';
@@ -683,14 +683,14 @@ export class Backend {
   /** Somebody who can be put in a Match right now. `askerId` is who reads the message if not. */
   #ready(id: string, askerId: string | null): PlayerDoc {
     const doc = this.people.cached(id);
-    const who = id === askerId ? 'You' : (doc && this.people.card(doc).name) || 'Someone';
-    const is = id === askerId ? 'are' : 'is';
+    const you = id === askerId;
+    const who = (doc && this.people.card(doc).name) || 'Someone';
     // Someone whose app is closed is not in memory, which is not the same as not having linked.
-    if (doc && !doc.roblox) throw new UserError('no_roblox', `${who} still need${is === 'is' ? 's' : ''} to link Roblox.`);
-    if (doc && this.people.isBanned(doc)) throw new UserError('banned', `${who} ${is} banned.`);
-    if (this.director.busyWith(id) || this.director.awaits(id)) throw new UserError('in_match', `${who} ${is} still in a match.`);
+    if (doc && !doc.roblox) throw new UserError('no_roblox', you ? 'You still need to link Roblox.' : `${who} still needs to link Roblox.`);
+    if (doc && this.people.isBanned(doc)) throw new UserError('banned', you ? 'You are banned.' : `${who} is banned.`);
+    if (this.director.busyWith(id) || this.director.awaits(id)) throw new UserError('in_match', you ? 'You are still in a match.' : `${who} is still in a match.`);
     if (!doc || !this.sockets.hasOverlay(id) || !this.inGame(doc)) {
-      throw new UserError('not_in_server', `${who} ${is} not in the HARDPVP server.`);
+      throw new UserError('not_in_server', you ? 'You are not in the HARDPVP server.' : `${who} is not in the HARDPVP server.`);
     }
     return doc;
   }
@@ -709,8 +709,7 @@ export class Backend {
           const doc = this.people.cached(id);
           return doc ? [this.people.card(doc).name] : [];
         });
-        const body = names.length > 0 ? `${names.join(' and ')} did not accept.` : 'There was no free map, or someone was busy or left.';
-        for (const id of teams.flat()) this.notify(id, { tone: 'info', title: 'The match did not start', body });
+        for (const id of teams.flat()) this.notify(id, { tone: 'info', title: 'The match did not start', body: whyDropped(names) });
       },
     });
   }
@@ -728,9 +727,14 @@ export class Backend {
     const docs = ids.map((id) => {
       const doc = this.#ready(id, playerId);
       if (doc.penalty.until > this.now()) {
-        const who = id === playerId ? 'You' : this.people.card(doc).name;
         const minutes = Math.ceil((doc.penalty.until - this.now()) / 60_000);
-        throw new UserError('cooldown', `${who} can search again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+        const who = this.people.card(doc).name;
+        throw new UserError(
+          'cooldown',
+          id === playerId
+            ? `You can search again in ${minutes} minute${minutes === 1 ? '' : 's'}.`
+            : `${who} can search again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+        );
       }
       return doc;
     });

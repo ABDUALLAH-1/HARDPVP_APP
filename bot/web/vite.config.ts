@@ -10,10 +10,14 @@ export default defineConfig({
       '@rockhard/shared': path.resolve(__dirname, '../shared/src/index.ts'),
       '@hardpvp/brand/logo': path.resolve(__dirname, '../../packages/brand/src/logo.tsx'),
       '@hardpvp/brand/theme.css': path.resolve(__dirname, '../../packages/brand/src/theme.css'),
+      '@hardpvp/ui/staff': path.resolve(__dirname, '../../packages/ui/src/staff/index.ts'),
+      '@hardpvp/ui/shapes.css': path.resolve(__dirname, '../../packages/ui/src/shapes.css'),
+      '@hardpvp/ui': path.resolve(__dirname, '../../packages/ui/src/index.ts'),
+      '@hardpvp/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
       '@': path.resolve(__dirname, './src'),
     },
-    // The brand package lies outside this workspace and must use the React of the dashboard.
-    dedupe: ['react', 'react-dom'],
+    // The packages of the app lie outside this workspace and must use what is installed for the dashboard.
+    dedupe: ['react', 'react-dom', '@heroui/react', 'lucide-react', 'zod'],
   },
   build: {
     outDir: 'dist',

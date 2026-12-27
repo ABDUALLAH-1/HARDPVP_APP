@@ -1,7 +1,6 @@
 import type { EventsPage } from '@hardpvp/shared';
+import { Empty, Quiet, useLoad } from '@hardpvp/ui';
 import { api } from '../net/api.ts';
-import { Empty, Quiet } from '../ui/bits.tsx';
-import { useLoad } from '../ui/useLoad.ts';
 
 const when = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 

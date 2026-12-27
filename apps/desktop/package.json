@@ -14,6 +14,7 @@
     "@fontsource-variable/saira": "^5.3.1",
     "@hardpvp/brand": "0.1.0",
     "@hardpvp/shared": "0.1.0",
+    "@hardpvp/ui": "0.1.0",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
     "@tauri-apps/api": "^2.13.0",

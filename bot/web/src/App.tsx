@@ -17,6 +17,7 @@ const CustomCommandsPage = lazy(() =>
 const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((m) => ({ default: m.SecurityPage })));
 const PlayersPage = lazy(() => import('./pages/plugins/PlayersPage.js').then((m) => ({ default: m.PlayersPage })));
 const RanksPage = lazy(() => import('./pages/plugins/RanksPage.js').then((m) => ({ default: m.RanksPage })));
+const StaffPage = lazy(() => import('./pages/StaffPage.js').then((m) => ({ default: m.StaffPage })));
 const MessageBuilderPage = lazy(() =>
   import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
 );
@@ -39,6 +40,7 @@ export function App() {
           <Route path="/docs" element={<DocsPage />} />
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
+          <Route path="/dashboard/:guildId/staff/:tab" element={<StaffPage />} />
           <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
           <Route path="/dashboard/:guildId/commands" element={<CommandsPage />} />
           <Route path="/dashboard/:guildId/usage-logs" element={<UsageLogsPage />} />

@@ -1,11 +1,11 @@
 import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
+import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText } from '@hardpvp/ui';
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Action, Avatar, Body, Empty, Person, PlayerName, Presence, Quiet, clockText, useNow } from '../ui/bits.tsx';
-import { Dialog } from '../ui/controls.tsx';
 import { RankIcon } from '../ui/ranks.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const KEY = 'search';
 interface Choice {

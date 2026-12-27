@@ -293,12 +293,14 @@ export class Admin {
       return { detail: command };
     },
     settings: async (patch) => {
+      const before: Record<string, unknown> = this.#b.settings;
       const result = await this.#b.changeSettings(patch);
-      return { detail: Object.entries(patch).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', '), result };
+      const changed = Object.entries(patch).filter(([key, value]) => JSON.stringify(before[key]) !== JSON.stringify(value));
+      return { detail: changed.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', '), result };
     },
     setHub: async ({ robloxId: id }) => {
       const hub = this.#capture(id);
-      return { detail: JSON.stringify(hub), result: await this.#b.changeSettings({ hub }) };
+      return { detail: '', result: await this.#b.changeSettings({ hub }) };
     },
     saveArena: async ({ id, arena }) => {
       const _id = id ?? randomUUID();

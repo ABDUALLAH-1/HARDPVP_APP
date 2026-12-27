@@ -1,9 +1,10 @@
 import { PermissionsBitField, type Client, type Guild, type GuildMember } from 'discord.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { DashboardPageKey, RbacAction } from '@rockhard/shared';
+import type { DashboardPageKey, GameRole, RbacAction } from '@rockhard/shared';
 import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { gameStanding } from '../../services/game.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
 import { decryptToken } from '../../services/tokenCrypto.js';
 
@@ -26,6 +27,9 @@ export interface GuildActor {
   isAdminOrManageGuild: boolean;
   memberRoleIds: string[];
   highestRolePosition: number;
+  /** Their staff role in the ER:LC server, and the Roblox account it belongs to. */
+  gameRole: GameRole;
+  robloxId: string | null;
 }
 
 declare module 'fastify' {
@@ -83,6 +87,8 @@ export async function requireAuth(req: FastifyRequest, reply: FastifyReply) {
 
 export async function resolveGuildActor(guild: Guild, userId: string): Promise<GuildActor> {
   const member = await guild.members.fetch(userId).catch(() => null);
+  // Someone who left the Discord server has no way in, whatever they are in the game.
+  const game = member ? await gameStanding(userId) : null;
   const isOwner = guild.ownerId === userId;
   const isAdminOrManageGuild = Boolean(
     isOwner ||
@@ -96,6 +102,8 @@ export async function resolveGuildActor(guild: Guild, userId: string): Promise<G
     isAdminOrManageGuild,
     memberRoleIds: member ? [...member.roles.cache.keys()] : [],
     highestRolePosition: member?.roles.highest.position ?? 0,
+    gameRole: game?.role ?? 'player',
+    robloxId: game?.robloxId ?? null,
   };
 }
 
@@ -112,6 +120,7 @@ export function actorCan(
     isOwner: actor.isOwner,
     isAdminOrManageGuild: actor.isAdminOrManageGuild,
     memberRoleIds: actor.memberRoleIds,
+    gameRole: actor.gameRole,
     pageKey,
     action,
   });

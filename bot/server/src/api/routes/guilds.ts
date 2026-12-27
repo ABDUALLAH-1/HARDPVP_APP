@@ -1,10 +1,15 @@
 import { ChannelType, PermissionsBitField, type Client } from 'discord.js';
 import type { FastifyInstance } from 'fastify';
-import { DASHBOARD_PAGE_KEYS, PLUGINS_REGISTRY, type PluginId } from '@rockhard/shared';
-import { checkDashboardPermission } from '../../services/permissionService.js';
+import {
+  DASHBOARD_PAGE_KEYS,
+  PLUGINS_REGISTRY,
+  type DashboardPageKey,
+  type PluginId,
+  type RbacAction,
+} from '@rockhard/shared';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { getUsageLogs, recordUsageLog, type UsageLogKind } from '../../services/usageLogService.js';
-import { requireGuildRbac } from '../middleware/auth.js';
+import { actorCan, requireGuildRbac } from '../middleware/auth.js';
 
 export async function registerGuildRoutes(app: FastifyInstance, discordClient: Client) {
   app.get(
@@ -16,58 +21,25 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
       const cfg = req.guildConfig!;
       const user = req.authUser!;
 
-      const member = await guild.members.fetch(user.userId).catch(() => null);
-      const isOwner = guild.ownerId === user.userId;
-      const isAdminOrManageGuild = Boolean(
-        isOwner ||
-        member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
-        member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
+      const actor = req.guildActor!;
+      const { isOwner } = actor;
+      const can = (page: DashboardPageKey, action: RbacAction) => actorCan(cfg, actor, user.userId, page, action);
+      const permissionsByPage = Object.fromEntries(
+        DASHBOARD_PAGE_KEYS.map((page) => [
+          page,
+          {
+            view: can(page, 'view'),
+            create: can(page, 'create'),
+            edit: can(page, 'edit'),
+            delete: can(page, 'delete'),
+          },
+        ])
       );
-      const memberRoleIds = member ? [...member.roles.cache.keys()] : [];
 
-      const permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }> = {};
-      for (const pageKey of DASHBOARD_PAGE_KEYS) {
-        permissionsByPage[pageKey] = {
-          view: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'view',
-          }),
-          create: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'create',
-          }),
-          edit: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'edit',
-          }),
-          delete: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'delete',
-          }),
-        };
-      }
+      // Game staff who open no Plugin page have no use for the channels and roles, some of which they may not see on Discord.
+      const lists = DASHBOARD_PAGE_KEYS.some((page) => page !== 'overview' && can(page, 'view'));
 
-      const channels = [...guild.channels.cache.values()]
+      const channels = [...(lists ? guild.channels.cache.values() : [])]
         .map((c) => ({
           id: c.id,
           name: c.name,
@@ -81,7 +53,7 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         .sort((a, b) => a.position - b.position);
 
       const botTop = guild.members.me?.roles.highest.position ?? 0;
-      const roles = [...guild.roles.cache.values()]
+      const roles = [...(lists ? guild.roles.cache.values() : [])]
         .filter((r) => r.id !== guild.id)
         .map((r) => ({
           id: r.id,
@@ -97,14 +69,14 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         }))
         .sort((a, b) => b.position - a.position);
 
-      const emojis = [...guild.emojis.cache.values()].map((e) => ({
+      const emojis = [...(lists ? guild.emojis.cache.values() : [])].map((e) => ({
         id: e.id,
         name: e.name || 'emoji',
         animated: Boolean(e.animated),
         url: e.imageURL(),
       }));
 
-      const stickers = [...guild.stickers.cache.values()].map((s) => ({
+      const stickers = [...(lists ? guild.stickers.cache.values() : [])].map((s) => ({
         id: s.id,
         name: s.name,
         url: s.url,
@@ -128,6 +100,7 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         enabledPlugins: cfg.enabledPlugins,
         core: cfg.core,
         permissionsByPage,
+        game: { role: actor.gameRole, robloxId: actor.robloxId },
         channels,
         roles,
         emojis,

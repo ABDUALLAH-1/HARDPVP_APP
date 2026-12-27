@@ -1,67 +1,20 @@
-import { roleAtLeast, type AdminOverview, type Role } from '@hardpvp/shared';
-import { useState } from 'react';
+import { Quiet, t } from '@hardpvp/ui';
+import { StaffPanel, type StaffHost } from '@hardpvp/ui/staff';
 import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
-import { attempt, useApp } from '../state.ts';
-import { Empty, Quiet, Tabs } from '../ui/bits.tsx';
-import { useLoad } from '../ui/useLoad.ts';
-import { Live } from './Live.tsx';
-import { Maps } from './Maps.tsx';
-import { Players } from './Players.tsx';
-import { EventsEditor, Log, Rules, SetupCheck } from './Rules.tsx';
+import { attempt, notify, openProfile, useApp } from '../state.ts';
 
-type Tab = 'live' | 'players' | 'maps' | 'rules' | 'check' | 'events' | 'log';
-const TABS: [Tab, string, Role][] = [
-  ['live', 'Live', 'helper'],
-  ['players', 'Players', 'helper'],
-  ['maps', 'Maps', 'admin'],
-  ['rules', 'Rules', 'admin'],
-  ['check', 'Setup check', 'admin'],
-  ['events', 'Events', 'admin'],
-  ['log', 'Log', 'admin'],
-];
-
-export interface StaffProps {
-  data: AdminOverview;
-  can: (role: Role) => boolean;
-  /** Runs a staff action and refreshes the screen. */
-  act: (action: string, body: unknown, done?: string) => Promise<boolean>;
-}
-
+/** The staff panel, asking the backend as the player who is signed in here. */
 export default function Staff() {
-  const role = useApp((s) => s.me?.role) ?? 'player';
+  const me = useApp((s) => s.me)!;
   const dashboard = useApp((s) => s.links?.dashboard);
-  const [tab, setTab] = useState<Tab>('live');
-  const { data, error, reload } = useLoad('overview', () => api.get<AdminOverview>('/v1/admin/see/overview'), 1_500);
-  const can = (needed: Role) => roleAtLeast(role, needed);
-  const act: StaffProps['act'] = async (action, body, done) => {
-    const ok = await attempt(api.staff(action, body), done);
-    reload();
-    return ok;
+  const host: StaffHost = {
+    role: me.role,
+    robloxId: me.roblox?.id ?? null,
+    see: (view, query) => api.get(`/v1/admin/see/${view}?${new URLSearchParams(query)}`),
+    run: (action, input) => api.staff(action, input),
+    notify: (tone, title) => notify({ tone, title }),
+    openProfile,
   };
-  const props = data && { data, can, act };
-  return (
-    <div className="page">
-      <div className="row between">
-        <h1>Staff</h1>
-        <Tabs label="Staff pages" value={tab} options={TABS.filter(([, , needed]) => can(needed)).map(([key, label]) => [key, label] as const)} onChange={setTab} />
-        {dashboard && <Quiet onClick={() => void attempt(platform.openUrl(dashboard))}>Dashboard</Quiet>}
-      </div>
-      <div className="scroll">
-        {!props && (
-          <Empty title={error ? 'The staff page did not load' : 'Loading'}>
-            {error && <span>{error}</span>}
-            {error && <Quiet onClick={reload}>Try again</Quiet>}
-          </Empty>
-        )}
-        {props && tab === 'live' && <Live {...props} />}
-        {props && tab === 'players' && <Players {...props} />}
-        {props && tab === 'maps' && <Maps {...props} />}
-        {props && tab === 'rules' && <Rules {...props} />}
-        {props && tab === 'check' && <SetupCheck {...props} />}
-        {props && tab === 'events' && <EventsEditor {...props} />}
-        {props && tab === 'log' && <Log />}
-      </div>
-    </div>
-  );
+  return <StaffPanel host={host} end={dashboard && <Quiet onClick={() => void attempt(platform.openUrl(dashboard))}>{t('Dashboard')}</Quiet>} />;
 }

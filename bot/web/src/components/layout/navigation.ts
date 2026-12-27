@@ -1,3 +1,5 @@
+import { roleAtLeast } from '@hardpvp/shared';
+import { STAFF_TABS, t } from '@hardpvp/ui';
 import { PLUGINS_REGISTRY, type DashboardPageKey, type PluginId } from '@rockhard/shared';
 import type { GuildSummary } from '../../lib/authContext.js';
 import { tx, txListed } from '../../i18n/tx.js';
@@ -26,13 +28,17 @@ export const PLUGIN_GROUPS: Array<{ key: string; name: () => string; plugins: Pl
   },
 ];
 
+/** The group a page belongs to, by what follows `/dashboard/<server>/` in the address. */
+export const groupOf = (groups: NavGroup[], slug: string): NavGroup | undefined =>
+  groups.find((group) => group.pages.some((page) => slug === page.slug || slug.startsWith(`${page.slug}/`)));
+
 /** The title bar: every group this person can open, and the pages in it. */
 export function navigationFor(
   summary: GuildSummary | null,
   hasPagePerm: (page: DashboardPageKey, action: 'view') => boolean
 ): NavGroup[] {
   if (!summary) return [];
-  const groups: NavGroup[] = PLUGIN_GROUPS.map((group) => ({
+  const plugins: NavGroup[] = PLUGIN_GROUPS.map((group) => ({
     key: group.key,
     name: group.name(),
     pages: group.plugins.flatMap((id) => {
@@ -41,7 +47,15 @@ export function navigationFor(
       return [{ slug: plugin.slug, name: txListed(plugin.defaultName), enabled: Boolean(summary.enabledPlugins[id]) }];
     }),
   }));
-  groups.push({
+  const staff: NavGroup = {
+    key: 'staff',
+    name: tx('Staff'),
+    pages: STAFF_TABS.filter((tab) => roleAtLeast(summary.game.role, tab.role)).map((tab) => ({
+      slug: `staff/${tab.id}`,
+      name: t(tab.label),
+    })),
+  };
+  const server: NavGroup = {
     key: 'server',
     name: tx('Server'),
     pages: [
@@ -49,6 +63,6 @@ export function navigationFor(
       ...(hasPagePerm('commands', 'view') ? [{ slug: 'commands', name: tx('Commands') }] : []),
       ...(hasPagePerm('usage-logs', 'view') ? [{ slug: 'usage-logs', name: tx('Activity') }] : []),
     ],
-  });
-  return groups.filter((group) => group.pages.length > 0);
+  };
+  return [staff, ...plugins, server].filter((group) => group.pages.length > 0);
 }

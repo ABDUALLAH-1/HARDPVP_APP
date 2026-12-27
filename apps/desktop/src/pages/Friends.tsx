@@ -1,13 +1,10 @@
 import type { PlayerCard } from '@hardpvp/shared';
+import { Empty, Person, Presence, Quiet, TextBox, useLoad, useSettled } from '@hardpvp/ui';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
-import { Empty, Person, Presence, Quiet } from '../ui/bits.tsx';
-import { TextBox } from '../ui/controls.tsx';
-import { useLoad } from '../ui/useLoad.ts';
-import { useSettled } from '../ui/useSettled.ts';
 
 export function Friends() {
   const { friends, invites, me } = useApp();

@@ -9,6 +9,7 @@ import { Admin } from '../services/admin.ts';
 import { ERLC_WEBHOOK_KEY, isFromErlc } from '../services/chat.ts';
 import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
+import { arabic, inArabic, languageOf, type Language } from '../texts/arabic.ts';
 import { dashboardForward, isDashboard } from './dashboard.ts';
 import { Limiter } from './limiter.ts';
 import { SITE_FILES, siteFile } from './website/files.ts';
@@ -17,6 +18,10 @@ import { deleteDataPage, legalPage, privacyPage, termsPage } from './website/leg
 import { downloadUrl, resultPage, wordmark } from './website/pages.ts';
 
 const HEARTBEAT_MS = 25_000;
+/** The live messages that carry texts of the backend. The others come too often to look through. */
+const SPEAKING = new Set<ServerMessage['t']>(['notice', 'me']);
+const said = <T>(language: Language, answer: T): T => (language === 'ar' ? inArabic(answer) : answer);
+
 const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
 const claimInput = z.object({ attemptId: z.string().max(64), code: z.string().max(64), verifier: z.string().min(43).max(128) });
 const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.string().max(64).optional() });
@@ -29,7 +34,11 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   /** Everyone together, for a flood that keeps changing its address or token. */
   const totalLimit = new Limiter(1_000, 12_000);
 
-  const fail = (error: unknown): { status: number; code: string; message: string } => {
+  const fail = (error: unknown, language: Language): { status: number; code: string; message: string } => {
+    const { message, ...rest } = failure(error);
+    return { ...rest, message: (language === 'ar' && arabic(message)) || message };
+  };
+  const failure = (error: unknown): { status: number; code: string; message: string } => {
     if (error instanceof UserError) return { status: error.status, code: error.code, message: error.message };
     if (error instanceof ZodError) return { status: 400, code: 'bad_input', message: z.prettifyError(error) };
     const status = (error as { statusCode?: number }).statusCode;
@@ -37,8 +46,9 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     backend.log('Request failed', error);
     return { status: 500, code: 'server_error', message: 'Something broke on our side. Try again in a moment.' };
   };
-  app.setErrorHandler((error, _request, reply) => {
-    const { status, code, message } = fail(error);
+  const spoken = (request: FastifyRequest): Language => languageOf(request.headers['accept-language']);
+  app.setErrorHandler((error, request, reply) => {
+    const { status, code, message } = fail(error, spoken(request));
     return reply.status(status).send({ code, message });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found' }));
@@ -121,7 +131,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       try {
         return await reply.redirect(await backend.auth.answer(provider, oauthQuery.parse(request.query)));
       } catch (error) {
-        const { status, message } = fail(error);
+        const { status, message } = failure(error);
         return reply.status(status).header('content-type', 'text/html; charset=utf-8').send(resultPage(message));
       }
     });
@@ -288,14 +298,18 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       ask: z.enum(['role', 'see', 'do']),
       name: z.string().max(40).default(''),
       input: z.unknown().optional(),
+      language: z.enum(['en', 'ar']).default('en'),
     });
     app.post('/bot/staff', async (request) => {
       onlyBot(request);
-      const { discordId, ask, name, input } = staffInput.parse(request.body);
+      const { discordId, ask, name, input, language } = staffInput.parse(request.body);
       const doc = await backend.people.byDiscord(discordId);
-      if (ask === 'role') return { role: doc ? backend.people.role(doc) : 'player' };
+      if (ask === 'role') return { role: doc ? backend.people.role(doc) : 'player', robloxId: doc?.roblox?.id ?? null };
       if (!doc) throw new UserError('no_account', 'Sign in to the HARDPVP app with this Discord account once first.', 403);
-      return { result: ask === 'see' ? await admin.see(doc, name, input) : await admin.run(doc, name, input) };
+      // What goes wrong is told by the same language, which the bot only knows from its own request.
+      request.headers['accept-language'] = language;
+      const result = ask === 'see' ? await admin.see(doc, name, input) : await admin.run(doc, name, input);
+      return { result: said(language, result) };
     });
   }
 
@@ -318,10 +332,10 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   // ------------------------------------------------------------ staff
 
   app.get<{ Params: { view: string } }>('/v1/admin/see/:view', async (request) =>
-    admin.see(await signedIn(request), request.params.view, request.query),
+    said(spoken(request), await admin.see(await signedIn(request), request.params.view, request.query)),
   );
   app.post<{ Params: { action: string } }>('/v1/admin/do/:action', async (request) =>
-    admin.run(await signedIn(request), request.params.action, request.body),
+    said(spoken(request), await admin.run(await signedIn(request), request.params.action, request.body)),
   );
 
   // ------------------------------------------------------------ live connection
@@ -335,10 +349,11 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const live = (ws: WebSocket): void => {
     let connection: Connection | null = null;
     let greeting = false;
+    let language: Language = 'en';
     let alive = true;
     const limit = new Limiter(30, 600);
     const send = (message: ServerMessage) => {
-      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(SPEAKING.has(message.t) ? said(language, message) : message));
     };
     // Not 4001, which signs the player out: a slow connection says nothing about who they are.
     const deadline = setTimeout(() => connection ?? ws.close(4000, 'too_slow'), 15_000);
@@ -369,6 +384,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       if (message.t === 'auth') {
         if (greeting) return;
         greeting = true;
+        language = message.language;
         try {
           const doc = await backend.auth.session(message.token);
           if (!doc) return ws.close(4001, 'signed_out');
@@ -376,7 +392,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
           connection = { playerId: doc._id, surface: message.surface, send };
           await backend.connect(connection, doc);
         } catch (error) {
-          fail(error);
+          fail(error, language);
           ws.close(1011, 'server_error');
         }
         return;
@@ -387,7 +403,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
         await backend.handle(connection.playerId, message);
         send({ t: 'ok', id: message.id });
       } catch (error) {
-        const { code, message: text } = fail(error);
+        const { code, message: text } = fail(error, language);
         send({ t: 'fail', id: message.id, code, message: text });
       }
     });

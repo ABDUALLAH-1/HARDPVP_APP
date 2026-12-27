@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { setLanguage } from '@hardpvp/ui';
 import en from './en.json';
 import ar from './ar.json';
 
@@ -26,6 +27,10 @@ export function getInitialLanguage(): DashboardLang {
 }
 
 const initialLang = getInitialLanguage();
+
+// The staff pages come from the app, with their own Arabic. This runs before React hears about a new language.
+setLanguage(initialLang);
+i18n.on('languageChanged', (lang) => setLanguage(lang === 'ar' ? 'ar' : 'en'));
 
 void i18n.use(initReactI18next).init({
   resources: {

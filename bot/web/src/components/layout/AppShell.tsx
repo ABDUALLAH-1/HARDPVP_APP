@@ -3,7 +3,7 @@ import { NavLink, useLocation, useParams } from 'react-router-dom';
 import { Drawer } from '@heroui/react';
 import { useAuth } from '../../lib/authContext.js';
 import { CommandPalette } from './CommandPalette.js';
-import { navigationFor } from './navigation.js';
+import { groupOf, navigationFor } from './navigation.js';
 import { TitleBar } from './TitleBar.js';
 import { tx } from '../../i18n/tx.js';
 
@@ -26,8 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const base = guildId ? `/dashboard/${guildId}` : '/dashboard';
   const groups = guildId ? navigationFor(guildSummary, hasPagePerm) : [];
-  const slug = pathname.slice(base.length + 1).split('/')[0];
-  const current = groups.find((group) => group.pages.some((page) => page.slug === slug));
+  const current = groupOf(groups, pathname.slice(base.length + 1));
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">

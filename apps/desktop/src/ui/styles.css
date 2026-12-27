@@ -1,9 +1,6 @@
 /* The shapes and screens of the app. Colours, buttons and form controls come from packages/brand and HeroUI. */
 
 /* ---------------------------------------------------------------- foundations */
-:root {
-  --paper: #fff;
-}
 html {
   /* Everything is in rem, so the whole interface follows the size of the game. */
   font-size: calc(clamp(12px, 1.3vh, 30px) * var(--hud-scale, 1));
@@ -52,70 +49,6 @@ html[data-surface='launcher'] body {
     outline-offset: 2px;
   }
 }
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1 {
-  font-size: 1.9rem;
-  line-height: 1.15;
-  font-weight: 720;
-  font-stretch: 112%;
-}
-h2 {
-  font-size: 1.12rem;
-  line-height: 1.3;
-  font-weight: 680;
-}
-.soft {
-  color: var(--soft);
-}
-.faint {
-  color: var(--faint);
-}
-.alarm {
-  color: var(--alarm);
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.score {
-  font-style: italic;
-  font-weight: 800;
-  font-stretch: 125%;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.brand-text {
-  background: var(--brand);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.between {
-  justify-content: space-between;
-}
-.stack {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-.cut {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ---------------------------------------------------------------- shapes */
 /* A parallelogram with the slope of the logo. Give it --h, its own height. */
@@ -123,80 +56,6 @@ h2 {
   --lean: calc(var(--h) * var(--slope));
   height: var(--h);
   clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
-}
-/* On top of the white action and the grey button that the dashboard has too. */
-.button {
-  width: auto;
-  font-size: 0.95rem;
-}
-.button:disabled {
-  opacity: 0.45;
-}
-.quiet {
-  gap: 0.45rem;
-  padding: 0 0.9rem;
-  background: var(--wash);
-}
-.quiet:hover:not(:disabled) {
-  background: var(--wash-more);
-}
-.quiet.button--ghost {
-  padding: 0 0.5rem;
-  background: none;
-}
-.quiet.button--ghost:hover:not(:disabled) {
-  background: var(--wash);
-}
-.action {
-  --h: 3.25rem;
-  gap: 0.6rem;
-  padding: 0 calc(var(--lean) + 1rem);
-  font-size: 1.05rem;
-}
-.action:disabled {
-  background: rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.6);
-  opacity: 1;
-}
-.action.big {
-  --h: 4.25rem;
-  font-size: 1.35rem;
-}
-.action.small {
-  --h: 2.35rem;
-  font-size: 0.92rem;
-  padding: 0 calc(var(--lean) + 0.4rem);
-}
-.action.brand {
-  background: var(--brand);
-  color: #fff;
-}
-.link {
-  color: var(--ice);
-  font-weight: 600;
-}
-.link:hover:not(:disabled) {
-  text-decoration: underline;
-}
-.link:disabled {
-  opacity: 0.45;
-}
-
-.avatar {
-  flex: none;
-  width: var(--size, 2.4rem);
-  height: var(--size, 2.4rem);
-  background: #1c1c1c;
-  object-fit: cover;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  color: var(--soft);
-  overflow: hidden;
-}
-.avatar.leaning {
-  width: calc(var(--size) * 1.35);
-  clip-path: polygon(calc(var(--size) * var(--slope)) 0, 100% 0, calc(100% - var(--size) * var(--slope)) 100%, 0 100%);
 }
 /* Roblox draws the avatar into a square with room around it. Two thirds of the height are the figure. */
 .body {
@@ -223,42 +82,6 @@ h2 {
   height: 100%;
   fill: rgba(0, 0, 0, 0.45);
 }
-.who {
-  display: grid;
-  min-width: 0;
-  line-height: 1.25;
-  text-align: left;
-}
-.who > * {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4em;
-  min-width: 0;
-}
-.who strong {
-  align-items: center;
-  font-size: 1.08em;
-  font-weight: 720;
-}
-.who > span {
-  color: var(--soft);
-  font-size: 0.9em;
-}
-.who b {
-  color: var(--ice);
-  font-weight: 700;
-}
-.who.center {
-  justify-items: center;
-}
-.who.big strong {
-  font-size: 1.95rem;
-  font-stretch: 112%;
-  line-height: 1.15;
-}
-.who.big > span {
-  font-size: 1.12rem;
-}
 /* Ice on the brand's own colours is hard to read. */
 .us .who b,
 .mine .who b,
@@ -268,67 +91,6 @@ h2 {
 .us .who > span,
 .mine .who > span {
   color: rgba(255, 255, 255, 0.88);
-}
-.copies {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.copy {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0 1.1rem;
-  padding: 0.35rem 0.8rem;
-  background: var(--wash);
-  font-weight: 600;
-  transition: background var(--quick);
-}
-.copy:hover {
-  background: var(--wash-more);
-}
-.copy > :first-child {
-  grid-column: 1 / -1;
-  font-size: 0.85rem;
-  font-weight: 500;
-  line-height: 1.3;
-}
-.dot {
-  flex: none;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--faint);
-}
-.dot.on {
-  background: var(--ice);
-}
-.dot.busy {
-  background: var(--paper);
-}
-.key {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.7rem;
-  height: 1.55rem;
-  padding: 0 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-bottom-width: 3px;
-  border-radius: 4px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1;
-}
-.meter {
-  height: 0.4rem;
-  background: var(--wash-more);
-  overflow: hidden;
-}
-.meter > i {
-  display: block;
-  height: 100%;
-  background: var(--brand);
-  transform-origin: left;
 }
 
 /* ---------------------------------------------------------------- ranks */
@@ -466,62 +228,7 @@ h2 {
     filter: brightness(1.8);
   }
 }
-
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-}
-.tabs button {
-  padding: 0.35rem 0.85rem;
-  color: var(--soft);
-  font-weight: 600;
-  border-bottom: 2px solid transparent;
-  transition: color var(--quick);
-}
-.tabs button:hover {
-  color: var(--paper);
-}
-.tabs button[aria-selected='true'] {
-  color: var(--paper);
-  border-image: var(--brand) 1;
-}
-
-.empty {
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  align-content: center;
-  padding: 2rem 0;
-  max-width: 34rem;
-  color: var(--soft);
-}
-.empty strong {
-  color: var(--paper);
-  font-size: 1.12rem;
-}
-
 /* ---------------------------------------------------------------- forms */
-.field {
-  min-width: 11rem;
-  gap: 0.3rem;
-}
-.field [data-slot='label'] {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-.field [data-slot='description'],
-.switch [data-slot='description'] {
-  color: var(--faint);
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-.field :is(.input, .textarea, .select__trigger, .select__value, .number-field__input) {
-  font-size: 1rem;
-}
-.field :is(.input, .select__trigger, .number-field__group) {
-  min-height: 2.5rem;
-}
 .switch__content {
   font-size: 1rem;
 }
@@ -529,101 +236,6 @@ h2 {
   color: inherit;
   font-size: 1rem;
 }
-.field.setting {
-  width: 13rem;
-}
-.with-icon {
-  position: relative;
-  display: grid;
-}
-.with-icon svg {
-  position: absolute;
-  left: 0.75rem;
-  align-self: center;
-  color: var(--faint);
-  pointer-events: none;
-}
-.with-icon .input {
-  padding-left: 2.4rem;
-}
-.slide {
-  display: grid;
-  grid-template-columns: 4rem 13rem;
-  align-items: center;
-  gap: 0.8rem;
-}
-.slide .num {
-  text-align: right;
-}
-
-/* A list of people or records. Rules between rows, nothing around them. */
-.list {
-  display: grid;
-  align-content: start;
-}
-.list > * {
-  border-bottom: 1px solid var(--line);
-}
-.list > *:last-child {
-  border-bottom: 0;
-}
-.person {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.55rem 0.4rem;
-  width: 100%;
-}
-button.person:hover {
-  background: var(--wash);
-}
-
-table.data {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-table.data th {
-  text-align: left;
-  font-weight: 500;
-  font-size: 0.88rem;
-  color: var(--faint);
-  padding: 0.3rem 0.6rem;
-  position: sticky;
-  top: 0;
-  background: #000;
-  z-index: 1;
-}
-table.data td {
-  padding: 0.42rem 0.6rem;
-  border-top: 1px solid var(--line);
-}
-table.data tr.you td {
-  background: rgba(93, 224, 230, 0.1);
-}
-table.data tbody tr[data-open]:hover td {
-  background: var(--wash);
-}
-table.data .right {
-  text-align: right;
-}
-
-/* ---------------------------------------------------------------- page frame */
-.page {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 1.1rem;
-}
-.scroll {
-  overflow-y: auto;
-  min-height: 0;
-  padding-right: 0.35rem;
-  /* Room for the frame of a focused field at the edge, which scrolling would cut off. */
-  margin-left: -4px;
-  padding-left: 4px;
-}
-
 /* ---------------------------------------------------------------- play */
 /* Everything on the lanes is in em, so it shrinks together on narrow or short screens. */
 .play {
@@ -719,17 +331,6 @@ table.data .right {
   top: 0.8em;
   right: calc(var(--lean) * -1 + 1.6em);
 }
-/* The small white label: what you are about to play, and the best player of a match. */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.2em 0.9em;
-  background: var(--paper);
-  color: #000;
-  font-weight: 750;
-  white-space: nowrap;
-}
 .controls {
   display: flex;
   align-items: center;
@@ -771,35 +372,6 @@ table.data .right {
 .action.stop:hover:not(:disabled) {
   background: #3c3c3c;
 }
-.slot {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.4rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--wash);
-}
-.choice {
-  display: inline-flex;
-}
-.choice button {
-  --h: 2.6rem;
-  padding: 0 calc(var(--lean) + 0.7rem);
-  background: #1a1a1a;
-  color: var(--soft);
-  font-weight: 650;
-  margin-right: calc(var(--lean) * -1 + 0.2rem);
-}
-.choice button:last-child {
-  margin-right: 0;
-}
-.choice button[aria-pressed='true'] {
-  background: var(--paper);
-  color: #000;
-}
-.choice button:hover:not([aria-pressed='true']) {
-  color: var(--paper);
-}
 
 /* ---------------------------------------------------------------- profile */
 .identity {
@@ -818,24 +390,6 @@ table.data .right {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.8rem;
   align-items: center;
-}
-.figures {
-  display: grid;
-  grid-template-columns: repeat(6, auto);
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 0;
-  border-block: 1px solid var(--line);
-}
-.figures dt {
-  color: var(--soft);
-  font-size: 0.92rem;
-}
-.figures dd {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
 }
 
 /* The avatar stands on its own colour. On the overlay it is taller than the page and breaks out of the top. */
@@ -1558,20 +1112,6 @@ html[data-surface='launcher'] .notices {
   padding: 1rem 2.5rem 2rem;
   min-height: 0;
 }
-
-/* ---------------------------------------------------------------- staff */
-.staff {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  align-items: start;
-}
-.fields {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem 1.4rem;
-}
-
 /* ---------------------------------------------------------------- motion */
 @keyframes appear {
   from {

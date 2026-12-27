@@ -201,15 +201,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
       return { status: response.status, body: (await response.json()) as any };
     };
     expect((await ask({ discordId: '12345', ask: 'role' }, owner.token)).status).toBe(401);
-    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'player' });
+    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'player', robloxId: null });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'overview' })).body.code).toBe('no_account');
     await stage.backend.people.update(mod.id, { $set: { 'discord.id': '12345' } });
-    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'moderator' });
+    expect((await ask({ discordId: '12345', ask: 'role' })).body).toEqual({ role: 'moderator', robloxId: '2' });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'overview', input: {} })).body.result.status).toBeDefined();
     expect((await ask({ discordId: '12345', ask: 'see', name: 'audit' })).status).toBe(403);
     expect((await ask({ discordId: '12345', ask: 'do', name: 'settings', input: { roundsToWin: 5 } })).status).toBe(403);
     expect((await ask({ discordId: '12345', ask: 'do', name: 'addNote', input: { playerId: a.id, text: 'From the browser' } })).status).toBe(200);
     expect((await see(owner, 'audit')).rows[0]).toMatchObject({ actor: 'Moddy', action: 'addNote', detail: 'Alpha' });
     expect((await ask({ discordId: '12345', ask: 'see', name: 'constructor' })).status).toBe(404);
+    expect((await ask({ discordId: '12345', ask: 'see', name: 'audit', language: 'ar' })).body.message).toBe('رتبتك في الطاقم لا تسمح بذلك.');
+  });
+
+  it('speaks Arabic to an app that is in Arabic', async () => {
+    const c = new TestPlayer(stage.base, 'Charlie', '103');
+    c.language = 'ar';
+    await c.signIn();
+    await c.open();
+    await expect(c.get('/v1/admin/see/audit')).rejects.toThrow('رتبتك في الطاقم لا تسمح بذلك.');
+    expect(await c.ask({ t: 'match.rematch' })).toMatchObject({ ok: false, message: expect.stringMatching(/[\u0600-\u06ff]/) });
+    await mod.do('warn', { playerId: c.id, reason: 'Spam' });
+    await told(c, 'وصلك تحذير');
   });
 });

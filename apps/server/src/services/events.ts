@@ -12,7 +12,7 @@ import {
 } from '@hardpvp/shared';
 import type { EventPlayDoc, Store } from '../db/store.ts';
 import type { Arranged } from '../engine/director.ts';
-import { UserError } from './errors.ts';
+import { UserError, whyDropped } from './errors.ts';
 import type { People } from './people.ts';
 
 export interface EventsDeps {
@@ -176,10 +176,7 @@ export class Events {
         },
         onDropped: (declined) => {
           const names = teams.flatMap((t) => t.players).filter((p) => declined.includes(p.id)).map((p) => p.name);
-          this.#d.alert(
-            `${event.title}: ${teams[0].name} against ${teams[1].name} did not start. ` +
-              (names.length > 0 ? `${names.join(' and ')} did not accept.` : 'There was no free map, or someone was busy or left.'),
-          );
+          this.#d.alert(`${event.title}: ${teams[0].name} against ${teams[1].name} did not start. ${whyDropped(names)}`);
           this.#clear(id, at);
         },
       });

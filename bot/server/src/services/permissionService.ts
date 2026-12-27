@@ -2,6 +2,7 @@ import type {
   CommandOverrideConfig,
   DashboardPageKey,
   DashboardPermissionsConfig,
+  GameRole,
   GuildCoreSettings,
   RbacAction,
   RbacEntry,
@@ -123,6 +124,8 @@ export interface DashboardPermissionInput {
   isOwner: boolean;
   isAdminOrManageGuild: boolean;
   memberRoleIds: string[];
+  /** Their staff role in the ER:LC server. */
+  gameRole: GameRole;
   pageKey: DashboardPageKey;
   action: RbacAction;
 }
@@ -140,10 +143,16 @@ function resolveSyncedEntry(entry: RbacEntry, allEntries: RbacEntry[]): RbacEntr
   return current ?? entry;
 }
 
+/** Pages that decide who else has a say, so an Admin of the game server does not get them. */
+const OWNER_PAGES: ReadonlySet<DashboardPageKey> = new Set(['settings', 'security']);
+
 export function checkDashboardPermission(input: DashboardPermissionInput): boolean {
   if (input.isOwner) return true;
+  // The way in for everyone who is staff in the game. The game's own pages ask the backend, not this list.
+  if (input.gameRole !== 'player' && input.pageKey === 'overview' && input.action === 'view') return true;
   if (input.config.lockToOwnerOnly) return false;
-  if (input.isAdminOrManageGuild) return true;
+  if (input.isAdminOrManageGuild || input.gameRole === 'owner') return true;
+  if (input.gameRole === 'admin' && !OWNER_PAGES.has(input.pageKey)) return true;
   if (hasAnyRole(input.memberRoleIds, input.config.managerRoles)) return true;
 
   const matchingEntries = input.config.entries.filter(

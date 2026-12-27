@@ -1,13 +1,14 @@
 import { ladderOf, promotion, type MatchPlayerView, type MatchView, type Rank, type TeamIndex } from '@hardpvp/shared';
+import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText } from '@hardpvp/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
 import { attempt, useApp } from '../state.ts';
-import { Action, Avatar, Body, PlayerName, Quiet, barsText, clockText, useNow } from '../ui/bits.tsx';
 import { RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
 import { LEVEL_SHADES } from '@hardpvp/brand/ranks';
 import { MicrophoneState } from './Hud.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const theirsOf = (m: MatchView): TeamIndex => (m.yourTeam === 0 ? 1 : 0);
 /** Of three, the one that matters most stands between the others. */

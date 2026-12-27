@@ -1,13 +1,11 @@
 import type { Ladder, MatchSummary, PlayerProfile } from '@hardpvp/shared';
+import { Avatar, Body, Copy, Empty, PlayerName, Presence, Quiet, TextBox, ago, barsText, clockText, ratio, useLoad } from '@hardpvp/ui';
 import { ArrowLeft, Check, Pencil, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
-import { Avatar, Body, Copy, Empty, PlayerName, Presence, Quiet, ago, clockText, ratio, barsText } from '../ui/bits.tsx';
-import { TextBox } from '../ui/controls.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
-import { useLoad } from '../ui/useLoad.ts';
 
 const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: '2v2 and 3v3' };
 const ROLE: Partial<Record<PlayerProfile['role'], string>> = {

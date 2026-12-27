@@ -1,11 +1,9 @@
 import type { Me } from '@hardpvp/shared';
+import { Action, Quiet, TextBox, useLoad } from '@hardpvp/ui';
 import { useRef, useState } from 'react';
 import { api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, session, useApp } from '../state.ts';
-import { Action, Quiet } from '../ui/bits.tsx';
-import { TextBox } from '../ui/controls.tsx';
-import { useLoad } from '../ui/useLoad.ts';
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

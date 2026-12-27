@@ -1,5 +1,6 @@
 import { Mark, Wordmark } from '@hardpvp/brand/logo';
 import { roleAtLeast } from '@hardpvp/shared';
+import { Action, Avatar, Dialog, Person, PlayerName, Presence, Quiet, clockText, playerNumber } from '@hardpvp/ui';
 import { Maximize, Minimize, Minus, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
@@ -11,10 +12,9 @@ import { Settings } from '../pages/Settings.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
-import { Action, Avatar, Person, PlayerName, Presence, Quiet, clockText, playerNumber, useNow } from '../ui/bits.tsx';
-import { Dialog } from '../ui/controls.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
+import { useNow } from '../ui/clock.ts';
 
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 

@@ -277,7 +277,7 @@ export interface PartyInvite {
 
 const id = z.string().min(1).max(64);
 export const clientMessageSchema = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('auth'), token: z.string().min(20).max(200), surface: z.enum(['launcher', 'overlay']) }),
+  z.object({ t: z.literal('auth'), token: z.string().min(20).max(200), surface: z.enum(['launcher', 'overlay']), language: z.enum(['en', 'ar']).default('en') }),
   z.object({ t: z.literal('ping'), id: z.number() }),
   z.object({ t: z.literal('queue.join'), id: z.number(), modes: z.array(z.enum(MODES)).min(1).max(3), ranked: z.boolean() }),
   z.object({ t: z.literal('queue.leave'), id: z.number() }),
