@@ -173,9 +173,9 @@ STAFF                                      [ Search any player...      ]
 ### Where the map comes from
 
 - The tiles, places and roads come from the map of ER:LC Tools. Its formula for positions is the one the app already uses ([ADR 0014](../../adr/0014-positions-start-at-the-top-left.md)).
-- The backend fetches the files and keeps a copy, so the app keeps working when their site is down.
+- The backend fetches a tile the first time somebody looks at it and keeps it, so what staff have seen stays when their site is down. It never downloads the whole map at once: their terms forbid bulk downloads.
 - The app shows no credit line, as decided. It also never says HARDPVP made the map: they ask for that, and the map belongs to Police Roleplay Community.
-- **Open:** their terms could not be read from here. If they forbid copies or demand credit, this part comes back for a decision before it is built.
+- [Their terms](https://erlc-tools.com/legal/terms), read on 27 December 2026, allow using the tiles, places and roads in other projects. Credit is appreciated, not required. They may stop the service at any time.
 
 ---
 
@@ -220,9 +220,9 @@ STAFF                                      [ Search any player...      ]
 
 **The live map**
 
-- **Our own copy of the tiles (picked).** Works without their site.
+- **Keep each tile once it was looked at (picked).** Fast, gentle on their site, and mostly works without it.
 - **Load tiles from their site.** Less to store, but the map disappears when they do.
-- **ER:LC's official picture.** No question of terms, but one flat picture without layers, and blurry when zoomed. It is the way back if the terms forbid a copy.
+- **ER:LC's official picture.** No question of terms, but one flat picture without layers, and blurry when zoomed. It is the way back if their service stops.
 
 **The order**
 
