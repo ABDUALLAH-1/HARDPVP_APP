@@ -1,4 +1,4 @@
-/** PROTOTYPE, throwaway. Hard Stars: three ways the star of the logo can show how many a Player has. */
+/** PROTOTYPE, throwaway. Hard Stars: the star of the logo evolves, then the Player collects more and more of them. */
 type P = readonly [number, number];
 /** A facet and how much light it returns, 0 to 1. */
 type Facet = readonly [points: readonly P[], light: number, shades?: readonly string[]];
@@ -84,24 +84,16 @@ const metal = (points: P[], light: number): Facet => [points, light, STEEL];
 const both = (points: P[], left: number, right: number): Facet[] => [metal(points, left), metal(points.map(([x, y]) => [-x, y] as const), right)];
 
 /** A small star with a dark rim, so that stars in a heap stay apart. */
-const small = (x: number, y: number, size = 0.4, degrees = 0): Facet[] =>
-  moved(turned([[STAR.map((p) => by(p, 1.16)), 0, ['#020817', '#020817']], ...rough()], degrees, size, 1), x, y);
+const small = (x: number, y: number, size = 0.4, degrees = 0, cut: Facet[] = rough()): Facet[] =>
+  moved(turned([[STAR.map((p) => by(p, 1.16)), 0, ['#020817', '#020817']], ...cut], degrees, size, 1), x, y);
 const heap = (list: readonly (readonly [x: number, y: number, size?: number, degrees?: number])[]): Facet[] => list.flatMap((s) => small(...s));
 
-const front = (): Facet[] => [
-  ...both([[0, 8], [0, 74], [-52, 74], [-60, 8]], 0.52, 0.28),
-  ...both([[-60, 8], [-52, 74], [-38, 74], [-43, 8]], 0.7, 0.16),
-  ...both([[0, -6], [0, 12], [-66, 12], [-68, -6]], 0.86, 0.5),
-  ...small(0, 43, 0.3),
-];
-const inside = (): Facet[] => [metal([[-64, -4], [-52, -22], [52, -22], [64, -4]], 0.04)];
-const box = (stars: Facet[]): Facet[] => [...inside(), ...stars, ...front()];
-/** Light that leaves an open box. */
-const rays = (): Facet[] =>
-  ([[-62, -60, -40, -78], [-24, -84, 2, -86], [30, -84, 50, -74], [70, -58, 80, -40]] as const).map(([a, b, c, d]): Facet => [[[0, 0], [a, b], [c, d]], 0.2, ['#003a8c', '#0a5dbb']]);
+/** Two stars in one, for the star that leads a bag or a chest. */
+const double = (): Facet[] => [...turned(rough(), 36, 0.86, 0.4), ...brilliant()];
 
 const bag = (): Facet[] => [
-  ...heap([[-26, -40, 0.42, -20], [28, -42, 0.42, 16], [0, -54, 0.46]]),
+  ...heap([[-26, -40, 0.42, -20], [28, -42, 0.42, 16]]),
+  ...small(0, -50, 0.5, 0, double()),
   ...both([[0, -28], [0, -14], [-26, -14], [-40, -34], [-20, -26]], 0.62, 0.36),
   ...both([[0, -14], [0, 74], [-42, 74], [-64, 48], [-56, 14], [-26, -14]], 0.5, 0.26),
   ...both([[-26, -14], [-56, 14], [-64, 48], [-42, 74], [-40, 30]], 0.7, 0.12),
@@ -111,7 +103,9 @@ const bag = (): Facet[] => [
 const chest = (): Facet[] => [
   ...both([[0, -80], [0, -66], [-50, -62], [-58, -20], [-70, -20], [-64, -68], [-44, -80]], 0.8, 0.42),
   metal([[-50, -62], [0, -66], [50, -62], [58, -20], [-58, -20]], 0.06),
-  ...heap([[-38, -24, 0.34, -14], [-13, -34, 0.38, 8], [15, -34, 0.38, -10], [40, -24, 0.34, 18], [-26, -10, 0.36, 20], [2, -14, 0.42], [29, -10, 0.36, -16]]),
+  ...heap([[-38, -24, 0.34, -14], [-13, -34, 0.38, 8], [15, -34, 0.38, -10]]),
+  ...small(0, -42, 0.56, 0, double()),
+  ...heap([[40, -24, 0.34, 18], [-26, -10, 0.36, 20], [2, -14, 0.42], [29, -10, 0.36, -16]]),
   ...both([[0, 4], [0, 74], [-62, 74], [-66, 4]], 0.5, 0.26),
   ...both([[0, 0], [0, 14], [-72, 14], [-72, 0]], 0.88, 0.5),
   ...both([[-50, 14], [-50, 74], [-36, 74], [-36, 14]], 0.76, 0.4),
@@ -131,48 +125,24 @@ const vault = (): Facet[] => [
   ...small(51, 0, 0.27),
 ];
 
-export type Variant = 'A' | 'B' | 'C';
 interface Icon {
   name: string;
+  /** Smallest balance that shows it. Placeholders: how much a win pays is not decided. */
+  from: number;
   facets: Facet[];
   size?: number;
   glint?: P;
 }
-export const SETS: Record<Variant, { title: string; icons: readonly Icon[] }> = {
-  A: {
-    title: 'one star that evolves',
-    icons: [
-      { name: 'Spark', size: 0.66, facets: rough() },
-      { name: 'Star', size: 0.86, facets: stepped() },
-      { name: 'Bright Star', size: 1.02, facets: brilliant(), glint: [-26, -20] },
-      { name: 'Double Star', facets: [...turned(rough(), 36, 0.86, 0.4), ...brilliant()], glint: [-26, -20] },
-      { name: 'Nova', facets: [...splinters(), ...turned(rough(), 36, 0.6, 0.3), ...brilliant()], glint: [-26, -20] },
-      { name: 'Shooting Star', facets: [...tail(), ...moved([...turned(rough(), 36, 0.74, 0.45), ...turned(brilliant(), 0, 0.88, 1)], 16, -16)], glint: [-8, -46] },
-    ],
-  },
-  B: {
-    title: 'from one star to a vault',
-    icons: [
-      { name: 'One', size: 0.7, facets: brilliant() },
-      { name: 'Handful', facets: heap([[-38, 22, 0.52, -12], [40, 24, 0.52, 14], [0, -22, 0.62]]) },
-      { name: 'Pile', facets: heap([[0, -46, 0.42], [-25, -14, 0.42, 14], [25, -14, 0.42, -10], [-48, 22, 0.42, -12], [48, 22, 0.42, 16], [0, 18, 0.46], [-27, 46, 0.42, 20], [27, 46, 0.42, -18]]) },
-      { name: 'Bag', facets: bag() },
-      { name: 'Chest', facets: chest() },
-      { name: 'Vault', facets: vault() },
-    ],
-  },
-  C: {
-    title: 'one box that fills up',
-    icons: [
-      { name: 'First star', facets: box(small(0, -12, 0.34)) },
-      { name: 'A few', facets: box(heap([[-30, -10, 0.36, -14], [30, -10, 0.36, 14], [0, -16, 0.4]])) },
-      { name: 'Half full', facets: box(heap([[-18, -36, 0.36, 12], [18, -36, 0.36, -12], [-42, -12, 0.38, -14], [42, -12, 0.38, 14], [0, -14, 0.42]])) },
-      { name: 'Full', facets: box(heap([[0, -62, 0.36], [-24, -42, 0.38, 14], [24, -42, 0.38, -12], [-46, -14, 0.4, -14], [46, -14, 0.4, 14], [0, -20, 0.46]])) },
-      { name: 'Overflowing', facets: [...box(heap([[0, -62, 0.4], [-28, -42, 0.42, 14], [28, -42, 0.42, -12], [-50, -14, 0.42, -14], [50, -14, 0.42, 14], [0, -20, 0.5]])), ...heap([[-62, 60, 0.34, -20], [62, 62, 0.34, 18], [-60, 20, 0.28, 30]])] },
-      { name: 'Bursting', facets: [...rays(), ...box(heap([[-30, -36, 0.4, 14], [30, -36, 0.4, -12], [-50, -12, 0.4, -14], [50, -12, 0.4, 14]])), ...turned(moved(brilliant(), 0, -52), 0, 0.72, 1), ...heap([[-66, -58, 0.24, 20], [68, -54, 0.24, -20], [-64, 60, 0.34, -20], [64, 62, 0.34, 18]])], glint: [-18, -56] },
-    ],
-  },
-};
+export const ICONS: readonly Icon[] = [
+  { name: 'Spark', from: 0, size: 0.66, facets: rough() },
+  { name: 'Bright Star', from: 100, size: 1.02, facets: brilliant(), glint: [-26, -20] },
+  { name: 'Handful', from: 500, facets: [...heap([[-40, 26, 0.54, -12], [42, 28, 0.54, 14]]), ...small(0, -18, 0.72, 0, brilliant())] },
+  { name: 'Pile', from: 1_500, facets: [...heap([[-25, -12, 0.42, 14], [25, -12, 0.42, -10], [-48, 24, 0.42, -12], [48, 24, 0.42, 16], [0, 20, 0.46], [-27, 48, 0.42, 20], [27, 48, 0.42, -18]]), ...small(0, -40, 0.54, 0, brilliant())] },
+  { name: 'Bag', from: 5_000, facets: bag() },
+  { name: 'Chest', from: 15_000, facets: chest() },
+  { name: 'Vault', from: 50_000, facets: vault() },
+  { name: 'Shooting Star', from: 100_000, facets: [...tail(), ...splinters().map(([ps, light, c]): Facet => [ps.map(([x, y]) => [x * 0.86 + 16, y * 0.86 - 16] as const), light, c]), ...moved(turned(double(), 0, 0.88, 1), 16, -16)], glint: [-8, -46] },
+];
 
 const mix = (shades: readonly string[], light: number): string => {
   const place = Math.min(0.9999, Math.max(0, light)) * (shades.length - 1);
@@ -181,12 +151,11 @@ const mix = (shades: readonly string[], light: number): string => {
   return `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(from.slice(i, i + 2), 16) * (1 - part) + parseInt(to.slice(i, i + 2), 16) * part)).join(' ')})`;
 };
 
-const drawn = new Map<string, string>();
-export function starUrl(set: Variant, step: number): string {
-  const key = `${set}${step}`;
-  let url = drawn.get(key);
+const drawn = new Map<number, string>();
+export function starUrl(step: number): string {
+  let url = drawn.get(step);
   if (!url) {
-    const { facets, size = 1, glint } = SETS[set].icons[step]!;
+    const { facets, size = 1, glint } = ICONS[step]!;
     const body = facets
       .map(([points, light, shades = BLUE]) => {
         const colour = mix(shades, light);
@@ -199,7 +168,7 @@ export function starUrl(set: Variant, step: number): string {
     url = `data:image/svg+xml,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-94 -94 188 188" width="188" height="188"><g transform="scale(${size})" stroke-linejoin="round" stroke-width=".8">${body}</g>${glint ? shine(glint, 17) : ''}</svg>`,
     )}`;
-    drawn.set(key, url);
+    drawn.set(step, url);
   }
   return url;
 }
