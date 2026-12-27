@@ -111,6 +111,62 @@ A kill of an opponent during a live Round of the same Match.
 Any other kill in the Game Server. It is recorded separately and never affects rank.
 _Avoid_: Random kill, RDM
 
+**Challenge**:
+One Player asking another for a friendly 1v1, without a Queue. It never changes a Rank.
+_Avoid_: Duel, request
+
+**Rematch**:
+The same Teams playing again right after a Match, once everyone in it asks for it. It never changes a Rank.
+_Avoid_: Replay (staff repeating one Round)
+
+### Community
+
+**Clan**:
+A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players.
+_Avoid_: Team, Party, guild (Discord's word for a server)
+
+**Event**:
+A date staff announce in the app. When it takes sign-ups, Teams enter and play a Bracket.
+_Avoid_: Tournament, season
+
+**Bracket**:
+The knockout plan of an Event. A Team that loses once is out.
+_Avoid_: Ladder
+
+**Mission**:
+A goal for one week, counted from Matches. Everyone has the same three.
+_Avoid_: Quest, achievement
+
+**Badge**:
+A mark on a profile for something a Player has done for good. Nobody hands it out.
+_Avoid_: Achievement, role
+
+### Staff
+
+**Staff Role**:
+Owner, admin, moderator or helper, taken from the ER:LC server. The app and the dashboard both go by it.
+_Avoid_: Discord role, permission
+
+**Warning**:
+A note of a broken rule that carries points and that the Player can see. Enough points lead to a Game Ban by themselves.
+_Avoid_: Strike
+
+**Staff Note**:
+Something staff write down about a Player for each other. The Player never sees it.
+_Avoid_: Warning, comment
+
+**Report**:
+A case about a Player for staff to look at, from another Player or from HARDPVP itself when something looks odd.
+_Avoid_: Ticket, flag
+
+**Appeal**:
+A banned Player asking staff to lift their Game Ban. There is one per ban.
+_Avoid_: Ticket
+
+**Mod Call**:
+Someone in the Game Server asking for a moderator with the game's own button.
+_Avoid_: Report
+
 ### Voice
 
 **Proximity Voice**:

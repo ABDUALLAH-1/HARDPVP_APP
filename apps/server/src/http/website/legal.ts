@@ -2,7 +2,7 @@ import type { Links } from '@hardpvp/shared';
 import { documentOf, escape, footer, wordmark } from './pages.ts';
 
 /** Changes with every change of what the texts mean, never on its own. */
-const UPDATED = '26 December 2026';
+const UPDATED = '27 December 2026';
 
 /** Where people reach whoever runs HARDPVP. The email is optional, because the host may not have one set. */
 export interface Contact {
@@ -153,7 +153,7 @@ export const privacyPage = (contact: Contact): string =>
         id: 'app',
         title: 'What the app and game server collect',
         body: `<h3>When you sign in with Discord</h3><p>We ask Discord only for the <strong>identify</strong> permission. From it we keep your Discord user ID, username, display name and avatar. We do not get your email address, your messages or your list of servers.</p>
-<h3>When you link Roblox</h3><p>If you sign in with Roblox, we ask only for the <strong>openid</strong> and <strong>profile</strong> permissions. You can also link with a code sent to you inside the game. Either way we keep your Roblox user ID, username, display name, a link to the picture of your avatar, and when you linked it. We cannot buy, trade, post or change anything on your Roblox account.</p>
+<h3>When you link Roblox</h3><p>If you sign in with Roblox, we ask only for the <strong>openid</strong> and <strong>profile</strong> permissions. You can also link with a code: we send you one inside the game, or you type one there. Either way we keep your Roblox user ID, username, display name, a link to the picture of your avatar, and when you linked it. We cannot buy, trade, post or change anything on your Roblox account.</p>
 <p>The access keys that Discord and Roblox give us for signing in to the app are used once and are not stored.</p>
 <h3>When you play</h3>${table(
           ['Data', 'What it is for'],
@@ -163,11 +163,15 @@ export const privacyPage = (contact: Contact): string =>
             ['Ranks and statistics', 'Bars, ranks, wins, losses, kills and streaks. Used for matchmaking and leaderboards.'],
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
             ['Profile text and friends', 'What you write on your profile, and your friends and friend requests.'],
-            ['Fair play', 'Queue delays, bans with their reason, length and the staff member who gave them, and a log of what staff did.'],
+            ['Clans, events, missions and badges', 'The clan you are in or were invited to and its points, the events you signed up for, and your progress in the missions of the week.'],
+            ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
+            ['Reports and appeals', 'Who sent it, who it is about, what was written, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
+            ['Game server log', 'Who joined and left the game server, who asked for a moderator, and which commands staff used there. ER:LC reports this for everyone on it, so it includes the Roblox name and user ID of people who do not have the app.'],
           ],
         )}
 <h3>Used live and not stored in our database</h3>${list(
           '<strong>Your position and team in the game server.</strong> ER:LC reports them for everyone on it. We use them to run matches, to decide who is close enough to hear you, and to help staff.',
+          '<strong>What you type in the game after a semicolon</strong>, such as ;rank or ;report. We read it to answer you. Only a report you send that way is kept.',
           '<strong>Your voice</strong>, described <a href="#voice">below</a>.',
           '<strong>Whether you are online, searching or in a match</strong>, so your friends can see it.',
           '<strong>Your IP address.</strong> Every internet service receives it. We use it for a short time in memory to stop floods of requests.',
@@ -220,18 +224,18 @@ export const privacyPage = (contact: Contact): string =>
         title: 'Why we may use your data',
         body: `<p>Where the law asks for a legal reason, such as in the European Union and the United Kingdom, these are ours:</p>${list(
           '<strong>To give you what you asked for:</strong> your account, matches, ranks, friends, voice and the commands you use.',
-          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, bans, staff logs and protection against floods.',
+          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, warnings, bans, reports, the game server log, staff notes and logs, and protection against floods.',
           '<strong>Your permission</strong> for your microphone. You take it back by turning voice off.',
           '<strong>The law,</strong> when it requires us to keep or hand over something.',
         )}
 <p>We use data from Discord and Roblox only for the features described here. We do not use it to build advertising profiles.</p>
-<p>Matchmaking, ranks and queue delays are worked out automatically from your matches. They only affect play inside HARDPVP, and you can ask staff to look at them.</p>`,
+<p>Matchmaking, ranks and queue delays are worked out automatically from your matches. Warnings are given by staff, and enough of them lead to a ban for a set time automatically. All of this only affects play inside HARDPVP, and you can ask staff to look at it.</p>`,
       },
       {
         id: 'who-sees',
         title: 'Who can see your data',
-        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, ranks, statistics, match history, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server.</p>
-<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, and your bans.</p>
+        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, clan, badges, ranks, statistics, match history, the events you signed up for, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. You can see your own warnings. The person you report is not told who reported them.</p>
+<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
           [
@@ -255,9 +259,11 @@ export const privacyPage = (contact: Contact): string =>
         body: `${table(
           ['Data', 'Kept'],
           [
-            ['Account, ranks, matches, friends', 'Until you ask us to delete your account.'],
+            ['Account, ranks, matches, friends, clan, events', 'Until you ask us to delete your account.'],
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
+            ['Game server log', '30 days.'],
             ['Staff log of the app', '90 days.'],
+            ['Warnings, staff notes, reports and appeals', 'Until your account is deleted. A warning stops counting long before that, normally after 30 days.'],
             ['Sign-in to the app', 'Until you sign out, or 60 days without using it.'],
             ['Sign-in to the dashboard', 'Until you sign out, or about 7 days.'],
             ['Bot command and dashboard logs', 'Until staff remove them or you ask us to delete yours.'],
@@ -367,12 +373,13 @@ export const termsPage = (contact: Contact): string =>
         id: 'bans',
         title: 'Warnings, bans and appeals',
         body: `<p>If you break these terms, staff may warn you, make you wait, change your rank, or ban you for a time or for good. A ban from the game and a ban from the Discord server are separate, and one does not always mean the other.</p>
-<p>If you think a decision is wrong, ${reach(contact)}. Say who you are and what happened, and we look at it again.</p>`,
+<p>Warnings carry points. Enough points within a set time lead to a ban from the game automatically. You can see your warnings in the app.</p>
+<p>If you are banned from the game, you can appeal once per ban in the app. If you think any other decision is wrong, ${reach(contact)}. Say who you are and what happened, and we look at it again.</p>`,
       },
       {
         id: 'no-money',
         title: 'Free, with no cash value',
-        body: `<p>HARDPVP and RockHard Bot are free. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be sold or exchanged. Betting on matches, with money, Robux or items, is not allowed. If we ever offer something paid or an event with a prize, its own terms will be shown first.</p>`,
+        body: `<p>HARDPVP and RockHard Bot are free. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be sold or exchanged. Betting on matches, with money, Robux or items, is not allowed. If we ever offer something paid or an event with a prize worth money, its own terms will be shown first.</p>`,
       },
       {
         id: 'others',
@@ -443,7 +450,8 @@ export const deleteDataPage = (contact: Contact): string =>
         title: 'What we delete',
         body: list(
           'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics.',
-          'Your friends list, friend requests and sign-ins.',
+          'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
+          'Warnings and notes about you, and your reports and appeals.',
           'Your name, picture and account ID in saved matches. The result stays in the history of the others who played.',
           'What RockHard Bot keeps about you: the record of your roles and highest level, your command log, dashboard sign-in and language.',
         ),
@@ -453,7 +461,7 @@ export const deleteDataPage = (contact: Contact): string =>
         title: 'What may stay for a while',
         body: list(
           'If you are banned, your Discord and Roblox user IDs, the reason and the length of the ban, for as long as it lasts. Otherwise deleting an account would undo a ban.',
-          'Kill records, which delete themselves after 30 days, and the staff log of the app, after 90 days.',
+          'Kill records, which delete themselves after 30 days, and the game server log, also after 30 days, and the staff log of the app, after 90 days.',
           'What the law requires us to keep.',
         ),
       },

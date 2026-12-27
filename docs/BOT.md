@@ -37,14 +37,14 @@ New ones. Players and Ranks are built and on from the start:
 - **Bans** are separate. Whoever bans may choose both, if they are allowed to give a Game Ban.
 - **Staff** come from ER:LC, and the bot keeps their Discord roles in step. It takes away only roles it gave itself, so staff who have not linked yet lose nothing. It never gives a role with Administrator.
 
-| ER:LC | Discord | Dashboard |
-|---|---|---|
-| Owner, co-owner | Owner role | Everything |
-| Admin | Ban, kick, timeout | The game and the Plugins, not Security |
-| Moderator | Kick, timeout | Matches and players |
-| Helper | None | Read only |
+| ER:LC | Discord (planned) |
+|---|---|
+| Owner, co-owner | Owner role |
+| Admin | Ban, kick, timeout |
+| Moderator | Kick, timeout |
+| Helper | None |
 
-- The owner of the Discord server and its Administrators can always reach the Plugin pages. The game pages need an ER:LC role, or a place in `OWNER_DISCORD_IDS`.
+- **The dashboard** opens for anyone with a Staff Role in ER:LC or a place in `OWNER_DISCORD_IDS`, and the game pages show what that role may do in the app. The Plugin pages open for ER:LC admins too, except Security and who may use the dashboard, which are for owners. The owner of the Discord server and its Administrators reach every Plugin page whatever they are in ER:LC.
 - **Arenas** are recorded in the app, since staff have to stand in them. Everything else staff do in the app is on the dashboard too.
 
 ## Channels and roles
@@ -75,4 +75,4 @@ Each stage is tried on a private Discord server before the real one.
 1. The bot with the HARDPVP brand, its Plugins (built)
 2. Players and Ranks (built), Game Staff
 3. Matches, Leaderboards, Queue Alerts, Events, App Updates
-4. Running the game from the dashboard
+4. Running the game from the dashboard (built)
