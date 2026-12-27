@@ -9,7 +9,7 @@ import { STAFF_TABS } from './tabs.ts';
 
 const RIGHT_NAME: Record<Right, string> = {
   live: mark('Open this page'),
-  heal: mark('Heal players'),
+  heal: mark('Refresh players'),
   teleport: mark('Teleport players'),
   kick: mark('Kick players'),
   replayRound: mark('Replay a round'),

@@ -4,7 +4,7 @@ import type { Bracket } from './brackets.ts';
 /**
  * A place players are teleported to.
  * `map` uses 0 to 1 coordinates on the map image and lands on the ground.
- * `world` is an exact in-game position, needed for anything above ground level.
+ * `world` is an exact in-game position in studs (y is the height), needed for anything above ground level.
  */
 export const positionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('map'), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),

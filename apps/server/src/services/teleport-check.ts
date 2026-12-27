@@ -16,8 +16,8 @@ const GIVE_UP_MS = 45_000;
 /** A teleport that does not show up in this time did not happen. */
 const LONGEST_LAG_MS = 20_000;
 const CLOSE = 60;
-/** Well off the middle on both sides, so a wrong map size cannot hide. */
-const TEST_SPOT: Position = { kind: 'map', x: 0.38, y: 0.36 };
+/** On land, and far from the corner at 0,0, so a wrong map size cannot hide. */
+const TEST_SPOT = { kind: 'map', x: 0.38, y: 0.36 } as const;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -35,6 +35,7 @@ export async function runTeleportCheck(
   const start = find(first.id);
   if (!start) throw new UserError('check_players', `${first.name} is not in the server or has no position yet.`);
   const home = toMapPosition(start, deps.settings().mapSize);
+  if (!home) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map on the Rules page.');
   const notes: string[] = [];
 
   const send = async (names: string[], to: Position, label: string): Promise<number> => {
@@ -87,7 +88,7 @@ export async function runTeleportCheck(
     if (offBy <= CLOSE) coordinates = 'works';
     else {
       // If both directions agree on another map size, the size was wrong and not the command.
-      const sizes = [landed.x / (0.38 - 0.5), landed.z / (0.36 - 0.5)];
+      const sizes = [landed.x / TEST_SPOT.x, landed.z / TEST_SPOT.y];
       const [a, b] = sizes as [number, number];
       if (a > 500 && b > 500 && Math.abs(a - b) / a < 0.05) {
         mapSize = Math.round((a + b) / 2);
@@ -100,7 +101,7 @@ export async function runTeleportCheck(
   }
 
   let multiTarget: TeleportCheckResult['multiTarget'] = 'skipped';
-  const back = mapSize ? toMapPosition(start, mapSize) : home;
+  const back = (mapSize && toMapPosition(start, mapSize)) || home;
   if (coordinates === 'works' && second) {
     const before = find(second.id);
     const target = toPoint(back, mapSize ?? deps.settings().mapSize);

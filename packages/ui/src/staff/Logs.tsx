@@ -88,7 +88,7 @@ export function LogRow({ row }: { row: ServerLogRow }) {
 
 /** How the panel says what staff did: `{actor}` did it to `{detail}`. */
 const ACTIONS: Record<string, string> = {
-  heal: mark('Healed'),
+  heal: mark('Refreshed'),
   teleport: mark('Moved'),
   kick: mark('Kicked'),
   clearPenalty: mark('Cleared the search delay of'),

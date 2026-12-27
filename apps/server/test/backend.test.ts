@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { toPoint } from '@hardpvp/shared';
 import type { Backend } from '../src/backend.ts';
 import { TestPlayer } from './player.ts';
 import { Stage } from './stage.ts';
@@ -133,6 +134,8 @@ describe.skipIf(!uri)('the whole backend', () => {
     const capture = await owner.get('/v1/admin/see/capture?robloxId=1');
     expect(capture.position).toMatchObject({ kind: 'map' });
     await owner.do('setHub', { robloxId: '1' });
+    // Where they stood, and not the edge of the map.
+    expect(toPoint(backend.settings.hub!, backend.settings.mapSize)).toMatchObject({ z: expect.closeTo(3847, 0) });
     for (const [i, x] of [0.2, 0.5, 0.8].entries()) {
       await owner.do('saveArena', {
         id: null,
@@ -165,7 +168,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     const owner = people.get('HardOwner')!;
     world.join('60', 'Helper60');
     world.move('60', 900, 900);
-    await owner.until(() => backend.poller!.latest!.players.some((p) => p.id === '60' && (p.location?.x ?? 0) > 800));
+    await owner.until(() => backend.poller!.latest!.players.some((p) => p.id === '60' && p.location?.x === 900));
     const result = await owner.do('teleportCheck', { robloxIds: ['1', '60'] });
     expect(result).toMatchObject({ coordinates: 'works', multiTarget: 'works', offBy: 0 });
     expect(result.lagMs).toBeLessThan(2_000);

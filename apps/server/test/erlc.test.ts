@@ -1,7 +1,8 @@
+import { toMapPosition, toWorldPosition } from '@hardpvp/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ErlcClient, ErlcError, parsePlayer, type KillLog } from '../src/erlc/client.ts';
 import { CommandQueue, PRIORITY } from '../src/erlc/command-queue.ts';
-import { heal, healPlan, kick, teleportPlan } from '../src/erlc/commands.ts';
+import { refresh, refreshPlan, kick, teleportPlan } from '../src/erlc/commands.ts';
 import { Poller } from '../src/erlc/poller.ts';
 import { SimWorld, type SimOptions } from '../src/sim/world.ts';
 import { Clock } from './clock.ts';
@@ -48,14 +49,14 @@ describe('command queue', () => {
   it('never breaks the five second limit and keeps match commands first', async () => {
     const { clock, world, queue } = setup();
     world.join('1', 'Alpha');
-    queue.add(cmd(':kick Zed no app', PRIORITY.kick), cmd(':heal Alpha'), cmd(':h later', PRIORITY.notice));
+    queue.add(cmd(':kick Zed no app', PRIORITY.kick), cmd(':refresh Alpha'), cmd(':h later', PRIORITY.notice));
     await clock.run(1_000, () => queue.tick());
-    queue.add(cmd(':heal Alpha,Beta'));
+    queue.add(cmd(':refresh Alpha,Beta'));
     await clock.run(30_000, () => queue.tick());
     expect(world.commands.every((c) => c.ok)).toBe(true);
     expect(world.commands.map((c) => c.command)).toEqual([
-      ':heal Alpha',
-      ':heal Alpha,Beta',
+      ':refresh Alpha',
+      ':refresh Alpha,Beta',
       ':kick Zed no app',
       ':h later',
     ]);
@@ -66,31 +67,31 @@ describe('command queue', () => {
   it('knows when a command will go out', async () => {
     const { clock, world, queue } = setup();
     world.join('1', 'Alpha');
-    const [, last] = queue.add(cmd(':heal A1x'), cmd(':heal B1x'), cmd(':heal C1x')).slice(1);
+    const [, last] = queue.add(cmd(':refresh A1x'), cmd(':refresh B1x'), cmd(':refresh C1x')).slice(1);
     const promised = queue.expectedAt(last!);
     await clock.run(20_000, () => queue.tick());
     expect(Math.abs(last!.sentAt! - promised)).toBeLessThanOrEqual(300);
   });
 
-  it('joins heals of different matches into one command', async () => {
+  it('joins refreshes of different matches into one command', async () => {
     const { clock, world, queue } = setup();
     for (const [i, name] of ['Alpha', 'Beta', 'Gamma'].entries()) world.join(String(i), name);
-    const heals = (names: string[], owner: string) => ({
-      ...cmd(healPlan(names, true)[0]!, PRIORITY.round, owner),
-      group: { kind: 'heal', names, build: heal },
+    const refreshes = (names: string[], owner: string) => ({
+      ...cmd(refreshPlan(names, true)[0]!, PRIORITY.round, owner),
+      group: { kind: 'refresh', names, build: refresh },
     });
     const [, move, second] = queue.add(
-      heals(['Alpha'], 'm1'),
+      refreshes(['Alpha'], 'm1'),
       cmd(':tpc Alpha 0.1,0.1', PRIORITY.round, 'm1'),
-      heals(['Beta', 'Gamma'], 'm2'),
+      refreshes(['Beta', 'Gamma'], 'm2'),
     );
     expect(queue.expectedAt(second!)).toBeLessThan(queue.expectedAt(move!));
     await clock.run(20_000, () => queue.tick());
-    expect(world.commands.map((c) => c.command)).toEqual([':heal Alpha,Beta,Gamma', ':tpc Alpha 0.1,0.1']);
+    expect(world.commands.map((c) => c.command)).toEqual([':refresh Alpha,Beta,Gamma', ':tpc Alpha 0.1,0.1']);
     expect([move!.state, second!.state]).toEqual(['sent', 'sent']);
   });
 
-  it('sends joined heals one by one when the joined one is refused', async () => {
+  it('sends joined refreshes one by one when the joined one is refused', async () => {
     const clock = new Clock();
     const sent: string[] = [];
     const queue = new CommandQueue({
@@ -101,10 +102,10 @@ describe('command queue', () => {
         return 'Success';
       },
     });
-    const group = (names: string[]) => ({ ...cmd(heal(names)), group: { kind: 'heal', names, build: heal } });
+    const group = (names: string[]) => ({ ...cmd(refresh(names)), group: { kind: 'refresh', names, build: refresh } });
     const [good, bad] = queue.add(group(['Alpha']), group(['Gone']));
     await clock.run(20_000, () => queue.tick());
-    expect(sent).toEqual([':heal Alpha,Gone', ':heal Alpha', ':heal Gone']);
+    expect(sent).toEqual([':refresh Alpha,Gone', ':refresh Alpha', ':refresh Gone']);
     expect([good!.state, bad!.state]).toEqual(['sent', 'failed']);
   });
 
@@ -112,7 +113,7 @@ describe('command queue', () => {
     const { clock, world, client, queue } = setup();
     world.join('1', 'Alpha');
     await client.command(':h someone else used the slot');
-    const [job] = queue.add(cmd(':heal Alpha'));
+    const [job] = queue.add(cmd(':refresh Alpha'));
     await clock.run(12_000, () => queue.tick());
     expect(job!.state).toBe('sent');
     expect(world.commands.filter((c) => !c.ok)).toHaveLength(1);
@@ -125,7 +126,7 @@ describe('command queue', () => {
       .mockRejectedValueOnce(new Error('socket closed'))
       .mockResolvedValue('Success');
     const queue = new CommandQueue({ send, now: clock.now });
-    const [ok] = queue.add(cmd(':heal Alpha'));
+    const [ok] = queue.add(cmd(':refresh Alpha'));
     await clock.run(11_000, () => queue.tick());
     expect(ok!.state).toBe('sent');
     expect(send).toHaveBeenCalledTimes(2);
@@ -138,19 +139,29 @@ describe('command queue', () => {
   it('drops what a cancelled match still had waiting', async () => {
     const { clock, world, queue } = setup();
     world.join('1', 'Alpha');
-    queue.add(cmd(':heal A1x', 0, 'm1'), cmd(':heal B1x', 0, 'm2'), cmd(':heal C1x', 0, 'm1'));
+    queue.add(cmd(':refresh A1x', 0, 'm1'), cmd(':refresh B1x', 0, 'm2'), cmd(':refresh C1x', 0, 'm1'));
     queue.cancel('m1');
     await clock.run(12_000, () => queue.tick());
-    expect(world.commands.map((c) => c.command)).toEqual([':heal B1x']);
+    expect(world.commands.map((c) => c.command)).toEqual([':refresh B1x']);
   });
 });
 
 describe('command text', () => {
   const ground = { kind: 'map', x: 0.25, y: 0.75 } as const;
+  it('lands on the reported spot with either form of :tpc', () => {
+    const spot = { x: 1695.2, z: 3500 };
+    for (const to of [toMapPosition(spot, 5355)!, toWorldPosition(spot, 56)]) {
+      const world = new SimWorld({ commandEveryMs: 0 });
+      const player = world.join('1', 'Alpha');
+      world.handle('POST', '/v2/server/command', JSON.stringify({ command: teleportPlan([{ name: 'Alpha', to }], true)[0] }));
+      expect(Math.hypot(player.x - spot.x, player.z - spot.z)).toBeLessThan(0.2);
+    }
+  });
+
   it('uses one command when several players can be named', () => {
-    expect(healPlan(['Alpha', 'Beta_1'], true)).toEqual([':heal Alpha,Beta_1']);
-    expect(healPlan(['Alpha', 'Beta_1'], false)).toHaveLength(2);
-    expect(healPlan([], true)).toEqual([]);
+    expect(refreshPlan(['Alpha', 'Beta_1'], true)).toEqual([':refresh Alpha,Beta_1']);
+    expect(refreshPlan(['Alpha', 'Beta_1'], false)).toHaveLength(2);
+    expect(refreshPlan([], true)).toEqual([]);
     const travellers = [
       { name: 'Alpha', to: ground },
       { name: 'Beta_1', to: { kind: 'world', x: 1, y: 60, z: -5 } as const },

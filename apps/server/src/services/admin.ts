@@ -230,7 +230,7 @@ export class Admin {
   readonly #handlers: { [A in AdminAction]: (input: Input<A>, actor: PlayerDoc) => Promise<Outcome> } = {
     heal: async ({ robloxId: id }) => {
       const player = this.#inGame(id);
-      this.#send(commands.heal([player.name]), `Heal ${player.name}`);
+      this.#send(commands.refresh([player.name]), `Refresh ${player.name}`);
       return { detail: player.name };
     },
     teleport: async ({ robloxId: id, to }) => {
@@ -574,7 +574,9 @@ export class Admin {
   #capture(id: string): Position {
     const player = this.#inGame(id);
     if (!player.location) throw new UserError('no_location', 'ER:LC has not reported a position for that player yet.');
-    return toMapPosition(player.location, this.#b.settings.mapSize);
+    const position = toMapPosition(player.location, this.#b.settings.mapSize);
+    if (!position) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map on the Rules page.');
+    return position;
   }
   #destination(to: Input<'teleport'>['to']): { name: string; position: Position } {
     if (to.kind === 'player') return { name: this.#inGame(to.robloxId).name, position: this.#capture(to.robloxId) };

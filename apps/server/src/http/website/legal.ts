@@ -245,7 +245,7 @@ export const privacyPage = (contact: Contact): string =>
             ['LiveKit', 'Passes on live voice. It receives your voice, IP address, account ID and shown name.'],
             ['Discord', 'Sign-in, and everything RockHard Bot does.'],
             ['Roblox', 'Sign-in, names and avatars.'],
-            ['ER:LC (Police Roleplay Community)', 'Runs the game. We send it commands with Roblox names, for example to heal, move or remove a player.'],
+            ['ER:LC (Police Roleplay Community)', 'Runs the game. We send it commands with Roblox names, for example to refresh, move or remove a player.'],
             ['GitHub', 'Holds the downloads and updates of the app.'],
             ['Google Fonts', 'Provides the typeface of the website.'],
             ['Microsoft', 'Provides the Windows component that shows the app, and the Microsoft Store if you install the app from there.'],

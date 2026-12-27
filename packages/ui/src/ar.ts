@@ -121,8 +121,8 @@ export const ar: Texts = {
   'No app, kick in {time}': 'بلا تطبيق، Kick بعد {time}',
   'No app': 'بلا تطبيق',
   Link: 'ربط',
-  'Heal is waiting in line': 'العلاج في قائمة الانتظار',
-  Heal: 'علاج',
+  'Refresh is waiting in line': 'أمر refresh في قائمة الانتظار',
+  Refresh: 'عمل refresh',
   'To the hub': 'إلى الساحة',
   Kick: 'Kick',
   Warn: 'تحذير',
@@ -321,7 +321,7 @@ export const ar: Texts = {
   'left the server': 'خرج من السيرفر',
   'called for a moderator, {name} answered': 'طلب Mod، واستجاب {name}',
   'called for a moderator': 'طلب Mod',
-  Healed: 'عالج',
+  Refreshed: 'عمل refresh لـ',
   Moved: 'نقل',
   Kicked: 'أعطى Kick لـ',
   'Cleared the search delay of': 'أزال تأخير البحث عن',
@@ -545,7 +545,7 @@ export const ar: Texts = {
 
   // Staff Access and corrections
   'Open this page': 'فتح هذه الصفحة',
-  'Heal players': 'علاج اللاعبين',
+  'Refresh players': 'عمل refresh للاعبين',
   'Teleport players': 'نقل اللاعبين',
   'Kick players': 'طرد اللاعبين',
   'Replay a round': 'إعادة جولة',

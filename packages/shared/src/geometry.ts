@@ -1,24 +1,36 @@
 import type { Position } from './settings.ts';
 
-/** A point in the units ER:LC reports: 0,0 is the middle of the map, x grows right, z grows down. */
+/**
+ * A point in the units ER:LC reports: 0,0 is the top left corner of the map image, x grows right, z grows down.
+ * ER:LC's docs say 0,0 is the middle, which stopped being true. See ADR 0014.
+ */
 export interface Point {
   x: number;
   z: number;
 }
 
+/** The in-game position of the point 0,0, and the studs in one reported unit. The game's x runs up the map and its z to the right. */
+const WORLD = { x: 4641.842, z: -5426.232 };
+const STUDS = 2;
+/** Just above the ground in the towns, which is at about 52. ER:LC reports no height. */
+export const TOWN_HEIGHT = 56;
+
 export function toPoint(position: Position, mapSize: number): Point {
-  if (position.kind === 'world') return { x: position.x, z: position.z };
-  return { x: (position.x - 0.5) * mapSize, z: (position.y - 0.5) * mapSize };
+  if (position.kind === 'world') return { x: (position.z - WORLD.z) / STUDS, z: (WORLD.x - position.x) / STUDS };
+  return { x: position.x * mapSize, z: position.y * mapSize };
 }
 
-export function toMapPosition(point: Point, mapSize: number): Position {
-  const clamp = (n: number) => Math.min(1, Math.max(0, n));
+/** null outside the map image. Moving such a point to the edge would send players to the wrong place. */
+export function toMapPosition(point: Point, mapSize: number): Position | null {
   const round = (n: number) => Math.round(n * 1e5) / 1e5;
-  return {
-    kind: 'map',
-    x: round(clamp(point.x / mapSize + 0.5)),
-    y: round(clamp(point.z / mapSize + 0.5)),
-  };
+  const [x, y] = [point.x / mapSize, point.z / mapSize];
+  if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+  return { kind: 'map', x: round(x), y: round(y) };
+}
+
+export function toWorldPosition(point: Point, height: number): Position {
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return { kind: 'world', x: round(WORLD.x - STUDS * point.z), y: height, z: round(WORLD.z + STUDS * point.x) };
 }
 
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);

@@ -82,7 +82,7 @@ export function InServer({ player: p, onKick, onLink }: { player: AdminPlayerRow
   return (
     <span className="deeds-row">
       {onLink && can('linkRoblox') && !p.playerId && <Quiet onClick={onLink}>{t('Link')}</Quiet>}
-      {can('heal') && <Quiet onClick={() => void act('heal', { robloxId }, t('Heal is waiting in line'))}>{t('Heal')}</Quiet>}
+      {can('heal') && <Quiet onClick={() => void act('heal', { robloxId }, t('Refresh is waiting in line'))}>{t('Refresh')}</Quiet>}
       {can('teleport') && data.settings.hub && !p.inMatch && <Quiet onClick={() => move(robloxId, { kind: 'hub' })}>{t('To the hub')}</Quiet>}
       {goTo && <Quiet onClick={() => move(host.robloxId, { kind: 'player', robloxId })}>{t('Go to them')}</Quiet>}
       {can('kick') && (
