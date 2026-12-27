@@ -1,5 +1,7 @@
 # One staff panel for the app and the dashboard
 
+> Where access comes from is replaced by [ADR 0012](0012-staff-access-from-discord-roles.md). The single panel stays.
+
 Staff work from the app and from a browser with the same tools. The staff pages exist once, in `packages/ui`, and take from their surroundings only how to ask the backend. The dashboard reads that package by path, as it reads `packages/brand`, although the bot is installed on its own.
 
 The backend alone decides what a Staff Role may do. The bot passes on each question with the Discord account of whoever is signed in and never judges it. Staff Roles come from the ER:LC server, so making someone a moderator there opens the dashboard for them within half a minute, and taking it away closes it.

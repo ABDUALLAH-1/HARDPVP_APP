@@ -9,14 +9,14 @@ import { ROLE_NAME } from './Players.tsx';
 export function Logs() {
   const { can } = useStaff();
   const [tab, setTab] = useState<'game' | 'staff' | 'activity'>('game');
-  const options = [
+  const options: (readonly [typeof tab, string])[] = [
     ['game', t('In the game')],
-    ['staff', t('Staff actions')],
-    ['activity', t('Staff activity')],
-  ] as const;
+    ...(can('audit') ? ([['staff', t('Staff actions')]] as const) : []),
+    ...(can('activity') ? ([['activity', t('Staff activity')]] as const) : []),
+  ];
   return (
     <div className="stack">
-      {can('admin') && <Tabs label={t('Logs')} value={tab} options={options} onChange={setTab} />}
+      {options.length > 1 && <Tabs label={t('Logs')} value={tab} options={options} onChange={setTab} />}
       {tab === 'game' && <GameLog />}
       {tab === 'staff' && <StaffLog />}
       {tab === 'activity' && <Activity />}

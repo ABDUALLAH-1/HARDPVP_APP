@@ -1,4 +1,4 @@
-import { BARS_PER_TIER, HARDINET_BARS, type GameServerStatus, type Links } from '@hardpvp/shared';
+import { barsPerTier, hardinetBars, type GameServerStatus, type Links } from '@hardpvp/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Backend } from '../src/backend.ts';
@@ -83,8 +83,8 @@ it('gives the climb the real ranks', () => {
     rungs: { label: string; floor: number; size: number }[];
   };
   expect(rungs).toHaveLength(19);
-  expect(rungs[0]).toMatchObject({ label: 'Bronze I', floor: 0, size: BARS_PER_TIER.bronze });
-  expect(rungs.at(-1)).toMatchObject({ label: 'HARDINET', floor: HARDINET_BARS });
+  expect(rungs[0]).toMatchObject({ label: 'Bronze I', floor: 0, size: barsPerTier().bronze });
+  expect(rungs.at(-1)).toMatchObject({ label: 'HARDINET', floor: hardinetBars() });
   rungs.slice(1).forEach((rung, i) => expect(rung.floor, rung.label).toBe(rungs[i]!.floor + rungs[i]!.size));
 });
 

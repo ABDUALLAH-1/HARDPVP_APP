@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, clanInputSchema, clientMessageSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, buyNumberSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -230,6 +230,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.get<{ Params: { id: string } }>('/v1/clans/:id', async (request) => ({
     clan: await backend.clans.view(request.params.id, (await signedIn(request))._id),
   }));
+  app.get('/v1/stars', async (request) => backend.stars.page(await signedIn(request)));
+  app.post('/v1/stars/number', async (request) => {
+    const doc = await playing(request);
+    const { number, price } = buyNumberSchema.parse(request.body);
+    await backend.stars.buyNumber(doc._id, number, price);
+    return { ok: true };
+  });
   app.post('/v1/clans', async (request) => {
     const doc = await playing(request);
     return { clan: await backend.clans.create(doc._id, clanInputSchema.parse(request.body)) };
@@ -292,10 +299,15 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       const { since } = z.object({ since: z.string().max(64).optional() }).parse(request.query);
       return backend.roster.read(since ?? null);
     });
+    // Staff Access comes from the Discord roles, which only the bot sees.
+    app.post('/bot/roles', { bodyLimit: 2 * 1024 * 1024 }, async (request) => {
+      onlyBot(request);
+      return backend.access.hear(discordRolesSchema.parse(request.body));
+    });
     // The bot says who is signed in to the dashboard. What they may do is decided here, as for the app.
     const staffInput = z.object({
       discordId: z.string().regex(/^\d{5,25}$/),
-      ask: z.enum(['role', 'see', 'do']),
+      ask: z.enum(['access', 'see', 'do']),
       name: z.string().max(40).default(''),
       input: z.unknown().optional(),
       language: z.enum(['en', 'ar']).default('en'),
@@ -304,7 +316,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       onlyBot(request);
       const { discordId, ask, name, input, language } = staffInput.parse(request.body);
       const doc = await backend.people.byDiscord(discordId);
-      if (ask === 'role') return { role: doc ? backend.people.role(doc) : 'player', robloxId: doc?.roblox?.id ?? null };
+      if (ask === 'access') return { access: backend.access.of(discordId), robloxId: doc?.roblox?.id ?? null };
       if (!doc) throw new UserError('no_account', 'Sign in to the HARDPVP app with this Discord account once first.', 403);
       // What goes wrong is told by the same language, which the bot only knows from its own request.
       request.headers['accept-language'] = language;

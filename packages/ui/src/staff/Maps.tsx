@@ -9,7 +9,7 @@ import { useStaff, useView } from './host.ts';
 const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200 };
 
 export function Maps() {
-  const { act } = useStaff();
+  const { act, can } = useStaff();
   const list = useView<{ arenas: Arena[] }>('arenas');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
@@ -32,7 +32,7 @@ export function Maps() {
       <section className="stack">
         <div className="row between wrap">
           <h2>{t('Maps')}</h2>
-          <Quiet onClick={() => setEditing({ id: null, arena: blank })}>{t('Add a map')}</Quiet>
+          {can('saveArena') && <Quiet onClick={() => setEditing({ id: null, arena: blank })}>{t('Add a map')}</Quiet>}
         </div>
         {list.data && arenas.length === 0 && (
           <Empty title={t('No maps yet')}>
@@ -52,10 +52,10 @@ export function Maps() {
                   {missing({ id, ...arena }) && <span className="alarm">{t('start positions missing')}</span>}
                 </span>
               </span>
-              <Quiet onClick={() => setEditing({ id, arena })}>{t('Edit')}</Quiet>
-              <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(list.reload)}>
+              {can('saveArena') && <Quiet onClick={() => setEditing({ id, arena })}>{t('Edit')}</Quiet>}
+              {can('deleteArena') && <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(list.reload)}>
                 <Trash2 size="1.15rem" />
-              </Quiet>
+              </Quiet>}
             </div>
           ))}
         </div>
@@ -65,7 +65,7 @@ export function Maps() {
 }
 
 function HubSpot() {
-  const { data, act, host } = useStaff();
+  const { data, act, can, host } = useStaff();
   const hub = data.settings.hub;
   return (
     <section className="row between wrap">
@@ -73,9 +73,11 @@ function HubSpot() {
         <h2>{t('Hub')}</h2>
         <p className="soft">{hub ? t('Players return here after a match.') : t('Not set. Players stay where they are after a match.')}</p>
       </div>
-      <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved'))}>
-        <MapPin size="1.1rem" /> {t('Use where I am standing')}
-      </Quiet>
+      {can('saveArena') && (
+        <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved'))}>
+          <MapPin size="1.1rem" /> {t('Use where I am standing')}
+        </Quiet>
+      )}
     </section>
   );
 }

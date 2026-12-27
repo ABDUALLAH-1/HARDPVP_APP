@@ -1,10 +1,11 @@
-import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, Warning } from '@hardpvp/shared';
+import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
 import { LongText } from '../controls.tsx';
+import { StarRow, bigNumber } from '../stars.tsx';
 import { dateText, facts, listText, mark, t } from '../texts.ts';
-import { Reason, SetRank, Warn } from './dialogs.tsx';
+import { ChangeNumber, CorrectStats, GiveStars, Reason, SetRank, Warn } from './dialogs.tsx';
 import { useStaff, useView } from './host.ts';
 import { modeText } from './Live.tsx';
 import { LogRow } from './Logs.tsx';
@@ -29,7 +30,7 @@ export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack:
 function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
   const { data, can, act, host, openFile } = useStaff();
   const { profile: p, ban, points, limit } = file;
-  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | null>(null);
+  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | null>(null);
   const close = () => {
     setAsking(null);
     reload();
@@ -69,18 +70,21 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
         {file.cooldownUntil && <p className="soft">{t('Cannot search for {time} because they left a match.', { time: clockText(file.cooldownUntil - Date.now()) })}</p>}
         <p className={points > 0 ? '' : 'soft'}>{t('{points} of {limit} warning points', { points, limit })}</p>
         <span className="deeds-row">
-          {can('moderator') && <Quiet onClick={() => setAsking('warn')}>{t('Warn')}</Quiet>}
-          {can('admin') && !ban && (
+          {can('warn') && <Quiet onClick={() => setAsking('warn')}>{t('Warn')}</Quiet>}
+          {can('ban') && !ban && (
             <Quiet danger onClick={() => setAsking('ban')}>
               {t('Ban')}
             </Quiet>
           )}
-          {can('admin') && ban && <Quiet onClick={run('unban', { playerId }, t('Ban lifted'))}>{t('Lift ban')}</Quiet>}
-          {can('moderator') && file.cooldownUntil && (
+          {can('unban') && ban && <Quiet onClick={run('unban', { playerId }, t('Ban lifted'))}>{t('Lift ban')}</Quiet>}
+          {can('clearPenalty') && file.cooldownUntil && (
             <Quiet onClick={run('clearPenalty', { playerId }, t('Search delay removed'))}>{t('Clear search delay')}</Quiet>
           )}
-          {can('owner') && <Quiet onClick={() => setAsking('rank')}>{t('Set rank')}</Quiet>}
-          {can('owner') && file.robloxId && <Quiet onClick={run('unlinkRoblox', { playerId }, t('Roblox unlinked'))}>{t('Unlink Roblox')}</Quiet>}
+          {can('setRank') && <Quiet onClick={() => setAsking('rank')}>{t('Set rank')}</Quiet>}
+          {can('adjustStats') && <Quiet onClick={() => setAsking('stats')}>{t('Correct kills and deaths')}</Quiet>}
+          {can('changeNumber') && <Quiet onClick={() => setAsking('number')}>{t('Change ID')}</Quiet>}
+          {can('giveStars') && <Quiet onClick={() => setAsking('stars')}>{t('Hard Stars')}</Quiet>}
+          {can('unlinkRoblox') && file.robloxId && <Quiet onClick={run('unlinkRoblox', { playerId }, t('Roblox unlinked'))}>{t('Unlink Roblox')}</Quiet>}
           {host.openProfile && <Quiet onClick={() => host.openProfile!(playerId)}>{t('Open profile')}</Quiet>}
           {here && <InServer player={here} onKick={() => setAsking('kick')} />}
         </span>
@@ -94,6 +98,9 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
             [t('Wins'), p.stats.wins],
             [t('Losses'), p.stats.losses],
             [t('K/D'), ratio(p.stats.kills, p.stats.deaths)],
+            [t('Kills and deaths'), `${p.stats.kills} / ${p.stats.deaths}`],
+            [t('Street kills and deaths'), `${p.stats.streetKills} / ${p.stats.streetDeaths}`],
+            [t('Hard Stars'), bigNumber(file.stars.balance)],
           ] as const
         ).map(([name, value]) => (
           <div key={name}>
@@ -112,7 +119,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
                 {t('Points: {points}', { points: w.points })}
                 {w.state !== 'counts' && `. ${t(WARNING_STATE[w.state])}`}
               </p>
-              {w.state === 'counts' && can('moderator') && (
+              {w.state === 'counts' && can('removeWarning') && (
                 <button type="button" className="link" onClick={run('removeWarning', { id: w.id }, t('Warning taken back'))}>
                   {t('Take back')}
                 </button>
@@ -149,15 +156,18 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
             </div>
           )}
         </Section>
+        <Section title={t('Hard Stars')} empty={t('Nothing yet.')} rows={file.stars.history}>
+          {(entry: StarEntry) => <StarRow key={entry.id} entry={entry} />}
+        </Section>
         <Section title={t('Reports')} empty={t('No reports.')} rows={file.reports}>
           {(r: PlayerFile['reports'][number]) => <ReportRow key={r.id} report={r} reload={reload} onOpen={openFile} />}
         </Section>
-        {can('moderator') && (
+        {can('appeals') && (
           <Section title={t('Appeals')} empty={t('No appeals.')} rows={file.appeals}>
             {(a: PlayerFile['appeals'][number]) => <AppealRow key={a.id} appeal={a} reload={reload} onOpen={openFile} />}
           </Section>
         )}
-        {can('moderator') && (
+        {can('log') && (
           <Section title={t('In the game')} empty={t('Nothing in the log.')} rows={file.log.slice(0, 40)}>
             {(row: ServerLogRow) => <LogRow key={row.id} row={row} />}
           </Section>
@@ -167,6 +177,9 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
       {asking === 'warn' && <Warn playerId={playerId} name={p.name} points={points} onClose={close} />}
       {asking === 'ban' && <Reason kind="ban" id={playerId} name={p.name} onClose={close} />}
       {asking === 'kick' && here && <Reason kind="kick" id={here.robloxId} name={p.name} onClose={close} />}
+      {asking === 'stats' && <CorrectStats profile={p} onClose={close} />}
+      {asking === 'number' && <ChangeNumber profile={p} onClose={close} />}
+      {asking === 'stars' && <GiveStars playerId={playerId} name={p.name} balance={file.stars.balance} onClose={close} />}
       {asking === 'rank' && <SetRank playerId={playerId} name={p.name} onClose={close} />}
     </>
   );
@@ -205,9 +218,9 @@ function Entry({ at, by, faded, children }: { at: number; by: string; faded?: bo
 }
 
 function Notes({ file, reload }: { file: PlayerFile; reload: () => void }) {
-  const { act } = useStaff();
+  const { act, can } = useStaff();
   const [text, setText] = useState('');
-  const form = (
+  const form = can('addNote') && (
     <form
       className="stack"
       style={{ justifyItems: 'start' }}

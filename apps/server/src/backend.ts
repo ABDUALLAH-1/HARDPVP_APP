@@ -2,16 +2,17 @@ import { randomUUID } from 'node:crypto';
 import {
   LADDERS,
   MODES,
-  roleAtLeast,
   settingsSchema,
   type Arena,
   type ClientMessage,
   type GameServerStatus,
+  publicRules,
+  setRules,
   type Links,
   type Mode,
   type Notice,
   type PresenceState,
-  type Role,
+  type Right,
   type Settings,
   type VoicePlan,
 } from '@hardpvp/shared';
@@ -23,6 +24,7 @@ import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapsho
 import { CommandQueue, PRIORITY } from './erlc/command-queue.ts';
 import { privateMessage } from './erlc/commands.ts';
 import { Poller } from './erlc/poller.ts';
+import { StaffAccess } from './services/access.ts';
 import { Auth } from './services/auth.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
@@ -36,6 +38,7 @@ import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { Results } from './services/results.ts';
+import { StarBook, checkStarSettings } from './services/stars.ts';
 import { Roster } from './services/roster.ts';
 import { ServerLog } from './services/server-log.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
@@ -63,10 +66,12 @@ export class Backend {
   readonly config: Config;
   readonly store: Store;
   readonly people: People;
+  readonly access: StaffAccess;
   readonly auth: Auth;
   readonly friends: Friends;
   readonly parties: Parties;
   readonly results: Results;
+  readonly stars: StarBook;
   readonly roster: Roster;
   readonly sockets = new Sockets();
   readonly commands: CommandQueue;
@@ -108,11 +113,20 @@ export class Backend {
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.access = new StaffAccess({
+      now,
+      store: this.store,
+      ownerDiscordIds: config.OWNER_DISCORD_IDS,
+      // The app shows and hides the staff pages by it.
+      onChange: () => this.sockets.players.forEach((id) => this.sendMe(id)),
+    });
+    this.people.accessOf = (discordId) => this.access.of(discordId);
     this.people.clanOf = (playerId) => this.clans.of(playerId);
     this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
-    this.results = new Results(this.people, this.store, now);
+    this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
+    this.results = new Results(this.people, this.store, this.stars, now);
     this.roster = new Roster(this.store, this.people);
     this.parties = new Parties({ now, newId, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
     this.#voice =
@@ -181,13 +195,14 @@ export class Backend {
       presence: (id) => this.presence(id),
       onWaiting: (text, matchId) => {
         this.alert(text, matchId);
-        this.#tellStaff('moderator', text);
+        this.#tellStaff('closeReport', text);
       },
     });
     this.clans = new Clans({
       now,
       store: this.store,
       people: this.people,
+      stars: this.stars,
       presence: (id) => this.presence(id),
       onChange: (ids) => ids.forEach((id) => this.sendMe(id)),
     });
@@ -195,6 +210,7 @@ export class Backend {
       now,
       store: this.store,
       people: this.people,
+      stars: this.stars,
       check: (ids) => ids.forEach((id) => this.#ready(id, null)),
       arrange: (match) => this.director.arrange(match),
       notify: (ids, title, body) => {
@@ -210,6 +226,7 @@ export class Backend {
       },
       check: (ids, askerId) => {
         if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+        if (!this.settings.challengesOpen) throw new UserError('challenges_closed', 'Challenges are closed right now.');
         this.#playable(['1v1']);
         for (const id of ids) this.#ready(id, askerId);
       },
@@ -220,7 +237,7 @@ export class Backend {
       now,
       store: this.store,
       playerId: (robloxId) => this.people.cachedByRoblox(robloxId)?._id ?? null,
-      onCall: (call) => this.#tellStaff('helper', `${call.caller.name} asks for a moderator`),
+      onCall: (call) => this.#tellStaff('live', `${call.caller.name} asks for a moderator`),
       onChat: (player, text) => this.#later(this.chat.hear(player, text)),
     });
     this.watch = new Watch({
@@ -297,6 +314,9 @@ export class Backend {
   async open(): Promise<void> {
     await this.store.open();
     this.settings = await this.store.loadSettings();
+    setRules(this.settings);
+    await this.access.open();
+    if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
     await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.events.open()]);
     this.#timer = setInterval(() => this.tick(), 100);
@@ -423,7 +443,7 @@ export class Backend {
   get links(): Links {
     const { PUBLIC_URL, DISCORD_INVITE_URL, BOT_PORT } = this.config;
     const website = PUBLIC_URL.replace(/\/$/, '');
-    return { website, discord: DISCORD_INVITE_URL ?? null, dashboard: BOT_PORT ? `${website}/dashboard` : null, chat: this.#chatHeard };
+    return { website, discord: this.settings.discordUrl || DISCORD_INVITE_URL || null, dashboard: BOT_PORT ? `${website}/dashboard` : null, chat: this.#chatHeard };
   }
 
   #sendStatus(): void {
@@ -444,10 +464,10 @@ export class Backend {
   }
 
   /** Tells members of staff who have the app open. */
-  #tellStaff(from: Role, title: string): void {
+  #tellStaff(right: Right, title: string): void {
     for (const id of this.sockets.players) {
       const doc = this.people.cached(id);
-      if (doc && roleAtLeast(this.people.role(doc), from)) this.notify(id, { tone: 'info', title });
+      if (doc && this.people.can(doc, right)) this.notify(id, { tone: 'info', title });
     }
   }
 
@@ -523,7 +543,7 @@ export class Backend {
     this.parties.setAway(playerId, false);
     if (connection.surface === 'overlay') this.director.matchOf(playerId)?.setConnected(playerId, true);
     const current = this.people.cached(playerId) ?? doc;
-    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links });
+    connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links, rules: publicRules(this.settings) });
     connection.send({ t: 'server', status: this.status() });
     this.#sendQueue(playerId);
     this.#sendParty(playerId);
@@ -722,6 +742,7 @@ export class Backend {
     const ids = party ? party.members : [playerId];
     if (party && party.leaderId !== playerId) throw new UserError('party_leader', 'Only the party leader can start a search.');
     if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+    if (ranked && !this.settings.rankedOpen) throw new UserError('ranked_closed', 'Ranked matches are closed right now.');
     const fitting = modes.filter((mode) => Number(mode[0]) >= ids.length);
     if (fitting.length === 0) throw new UserError('party_big', `Your party of ${ids.length} does not fit in ${modes.join(' or ')}.`);
     const docs = ids.map((id) => {
@@ -841,7 +862,7 @@ export class Backend {
   }
 
   #matchGone(match: Match): void {
-    this.#later(this.events.gone(match.id));
+    this.events.gone(match.id);
     for (const { playerId } of match.fighters) {
       this.#pinned.delete(playerId);
       if (!this.director.matchOf(playerId)) this.sockets.send(playerId, { t: 'match', match: null });
@@ -924,8 +945,13 @@ export class Backend {
     if (next.voiceLeaveDistance < next.voiceEnterDistance) {
       throw new UserError('voice_distance', 'Voice has to end farther away than it starts.');
     }
+    checkStarSettings(next);
     await this.store.saveSettings(next);
     this.settings = next;
+    setRules(next);
+    await this.people.rulesChanged();
+    this.sockets.broadcast({ t: 'rules', links: this.links, rules: publicRules(next) });
+    this.sockets.players.forEach((id) => this.sendMe(id));
     if (!next.queueOpen) {
       for (const entry of [...this.director.queue.entries]) this.#leaveQueue(entry.playerIds[0]!);
     }

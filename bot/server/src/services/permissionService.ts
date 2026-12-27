@@ -2,7 +2,6 @@ import type {
   CommandOverrideConfig,
   DashboardPageKey,
   DashboardPermissionsConfig,
-  GameRole,
   GuildCoreSettings,
   RbacAction,
   RbacEntry,
@@ -121,11 +120,11 @@ export function checkCommandPermission(input: CommandPermissionInput): CommandPe
 export interface DashboardPermissionInput {
   config: DashboardPermissionsConfig;
   userId: string;
+  /** An owner of HARDPVP, which the owner of the Discord server need not be. */
   isOwner: boolean;
-  isAdminOrManageGuild: boolean;
+  /** They can open at least one of the game's staff pages. */
+  isGameStaff: boolean;
   memberRoleIds: string[];
-  /** Their staff role in the ER:LC server. */
-  gameRole: GameRole;
   pageKey: DashboardPageKey;
   action: RbacAction;
 }
@@ -143,16 +142,12 @@ function resolveSyncedEntry(entry: RbacEntry, allEntries: RbacEntry[]): RbacEntr
   return current ?? entry;
 }
 
-/** Pages that decide who else has a say, so an Admin of the game server does not get them. */
-const OWNER_PAGES: ReadonlySet<DashboardPageKey> = new Set(['settings', 'security']);
-
+/** Power on Discord opens nothing here: owners hand out every page (ADR 0012). */
 export function checkDashboardPermission(input: DashboardPermissionInput): boolean {
   if (input.isOwner) return true;
   // The way in for everyone who is staff in the game. The game's own pages ask the backend, not this list.
-  if (input.gameRole !== 'player' && input.pageKey === 'overview' && input.action === 'view') return true;
+  if (input.isGameStaff && input.pageKey === 'overview' && input.action === 'view') return true;
   if (input.config.lockToOwnerOnly) return false;
-  if (input.isAdminOrManageGuild || input.gameRole === 'owner') return true;
-  if (input.gameRole === 'admin' && !OWNER_PAGES.has(input.pageKey)) return true;
   if (hasAnyRole(input.memberRoleIds, input.config.managerRoles)) return true;
 
   const matchingEntries = input.config.entries.filter(

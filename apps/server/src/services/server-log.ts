@@ -1,4 +1,4 @@
-import type { LogKind, ModCall } from '@hardpvp/shared';
+import { rules, type LogKind, type ModCall } from '@hardpvp/shared';
 import type { ServerLogDoc, Store } from '../db/store.ts';
 import type { PlayerRef, Snapshot } from '../erlc/client.ts';
 
@@ -11,7 +11,6 @@ export interface ServerLogDeps {
   onChat: (player: PlayerRef, text: string) => void;
 }
 
-const CALL_SHOWN_MS = 30 * 60_000;
 /** What the API itself sends is written down as coming from nobody, and the command line shows it already. */
 const NOBODY = '0';
 
@@ -28,7 +27,7 @@ export class ServerLog {
 
   /** Calls of the last half hour, newest first. */
   get calls(): ModCall[] {
-    const since = this.#d.now() - CALL_SHOWN_MS;
+    const since = this.#d.now() - rules.callMinutes * 60_000;
     for (const [id, call] of this.#calls) if (call.at < since) this.#calls.delete(id);
     return [...this.#calls.values()].sort((a, b) => b.at - a.at);
   }

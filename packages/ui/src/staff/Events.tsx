@@ -6,12 +6,14 @@ import { BracketView } from '../bracket.tsx';
 import { Choice, LongText, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { count, dateText, facts, listText, t } from '../texts.ts';
 import { Ask } from '../ask.tsx';
+import { bigNumber } from '../stars.tsx';
 import { useStaff, useView } from './host.ts';
+import { inputTime } from './time.ts';
 
 const DAY = 86_400_000;
-const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + DAY, published: false, signUp: true, maxTeams: 16, prize: '' });
+const blank = (): EventInput => ({ title: '', description: '', mode: '1v1', startsAt: Date.now() + DAY, published: false, signUp: true, maxTeams: 16, prize: '', prizeStars: 0 });
 /** Only what staff write. The backend keeps the teams and the bracket apart. */
-const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTeams, prize }: CommunityEvent): EventInput => ({
+const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTeams, prize, prizeStars }: CommunityEvent): EventInput => ({
   title,
   description,
   mode,
@@ -20,6 +22,7 @@ const inputOf = ({ title, description, mode, startsAt, published, signUp, maxTea
   signUp,
   maxTeams,
   prize,
+  prizeStars,
 });
 
 export function Events() {
@@ -42,7 +45,7 @@ export function Events() {
   if (event) return <Running event={event} reload={list.reload} onBack={() => setOpen(null)} onEdit={() => setEditing({ id: event.id, event: inputOf(event) })} />;
   return (
     <div className="stack">
-      {can('admin') && (
+      {can('saveEvent') && (
         <div>
           <Quiet onClick={() => setEditing({ id: null, event: blank() })}>{t('Add an event')}</Quiet>
         </div>
@@ -84,17 +87,19 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
         <Quiet onClick={onBack}>
           <ArrowLeft size="1.05rem" className="turns" /> {t('Back')}
         </Quiet>
-        {can('admin') && (
+        {(can('startEvent') || can('saveEvent') || can('deleteEvent')) && (
           <span className="deeds-row">
-            {event.signUp && !event.bracket && (
+            {can('startEvent') && event.signUp && !event.bracket && (
               <Quiet disabled={event.teams.length < 2} onClick={() => setAsking('start')}>
                 {t('Close sign-up and start')}
               </Quiet>
             )}
-            <Quiet onClick={onEdit}>{t('Edit')}</Quiet>
-            <Quiet danger onClick={() => setAsking('delete')}>
-              {t('Delete')}
-            </Quiet>
+            {can('saveEvent') && <Quiet onClick={onEdit}>{t('Edit')}</Quiet>}
+            {can('deleteEvent') && (
+              <Quiet danger onClick={() => setAsking('delete')}>
+                {t('Delete')}
+              </Quiet>
+            )}
           </span>
         )}
       </div>
@@ -103,6 +108,7 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
         <p className="soft">
           {facts(event.mode, dateText(event.startsAt))}
           {event.prize && `. ${t('Prize: {prize}', { prize: event.prize })}`}
+          {event.prizeStars > 0 && `. ${t('Hard Stars for each winner: {n}', { n: bigNumber(event.prizeStars) })}`}
         </p>
         {winner && <p className="brand-text">{t('{name} won', { name: names.get(winner) ?? '' })}</p>}
       </div>
@@ -115,8 +121,8 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
             if (playing || !teams[0] || !teams[1]) return null;
             return (
               <span className="deeds-row" style={{ background: 'none', padding: '.3rem 0' }}>
-                {!decided && can('moderator') && <Quiet onClick={run('playEventMatch', { round, index }, t('Both teams have been called'))}>{t('Play')}</Quiet>}
-                {can('admin') &&
+                {!decided && can('playEventMatch') && <Quiet onClick={run('playEventMatch', { round, index }, t('Both teams have been called'))}>{t('Play')}</Quiet>}
+                {can('decideEventMatch') &&
                   teams
                     .filter((team): team is string => team !== null && team !== decided)
                     .map((teamId) => (
@@ -137,7 +143,7 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
             {event.teams.map((team) => (
               <div className="row between" key={team.id} style={{ padding: '.45rem 0' }}>
                 <span>{listText(team.players.map((p) => p.name))}</span>
-                {!event.bracket && can('moderator') && (
+                {!event.bracket && can('removeTeam') && (
                   <Quiet danger onClick={run('removeTeam', { teamId: team.id }, t('Team removed'))}>
                     {t('Remove')}
                   </Quiet>
@@ -180,10 +186,8 @@ function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; rel
   );
 }
 
-const inputTime = (at: number): string => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-
 function Editor({ start, onDone }: { start: { id: string | null; event: EventInput }; onDone: () => void }) {
-  const { act } = useStaff();
+  const { act, can } = useStaff();
   const { id } = start;
   const [event, setEvent] = useState(start.event);
   const change = (part: Partial<EventInput>) => setEvent((old) => ({ ...old, ...part }));
@@ -195,6 +199,16 @@ function Editor({ start, onDone }: { start: { id: string | null; event: EventInp
         <Choice label={t('Mode')} options={MODES.map((mode) => ({ value: mode, label: mode }))} value={event.mode} onChange={(mode) => change({ mode })} />
         <TextBox type="datetime-local" label={t('Starts')} value={inputTime(event.startsAt)} onChange={(time) => change({ startsAt: new Date(time).getTime() || event.startsAt })} />
         <TextBox label={t('Prize')} hint={t('Players see this. HARDPVP does not hand it out by itself.')} value={event.prize} maxLength={120} onChange={(prize) => change({ prize })} />
+        {can('giveStars') && (
+          <NumberBox
+            label={t('Hard Stars for each winner')}
+            hint={t('HARDPVP gives them out by itself.')}
+            min={0}
+            max={100_000}
+            value={event.prizeStars}
+            onChange={(prizeStars) => change({ prizeStars })}
+          />
+        )}
       </div>
       <Toggle
         label={t('Teams can sign up in the app')}

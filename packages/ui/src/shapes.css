@@ -562,6 +562,14 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: 1rem 1.4rem;
   }
+  /* Stays in reach on a long page. */
+  .savebar {
+    position: sticky;
+    bottom: 0;
+    padding: 0.8rem 0;
+    background: var(--background);
+    z-index: 2;
+  }
 
   .wrap {
     flex-wrap: wrap;

@@ -1,35 +1,50 @@
 import {
-  START_BARS,
   barsAfter,
+  earnStars,
+  levelsReached,
   ladderOf,
   missionsOf,
+  rules,
   newWeek,
   weekOf,
   type MatchResultView,
+  type StarEarning,
+  type Stars,
   type TeamIndex,
 } from '@hardpvp/shared';
 import type { Fighter, FinishReason, Match } from '../engine/match.ts';
 import type { MatchDoc, PlayerDoc, Store } from '../db/store.ts';
 import type { People } from './people.ts';
+import { starsOf, type StarBook } from './stars.ts';
 
 const HOUR = 3_600_000;
 /** Queue bans for leaving, in minutes. Starts over after a day without leaving. */
-const PENALTY_MINUTES = [5, 15, 60];
-const DECLINE_SECONDS = 30;
 
 export function nextPenalty(current: PlayerDoc['penalty'], now: number): PlayerDoc['penalty'] {
-  const level = now - current.lastAt > 24 * HOUR ? 1 : Math.min(PENALTY_MINUTES.length, current.level + 1);
-  return { level, lastAt: now, until: now + PENALTY_MINUTES[level - 1]! * 60_000 };
+  const minutes = [rules.leaveMinutes1, rules.leaveMinutes2, rules.leaveMinutes3];
+  const level = now - current.lastAt > rules.leaveForgetHours * HOUR ? 1 : Math.min(minutes.length, current.level + 1);
+  return { level, lastAt: now, until: now + minutes[level - 1]! * 60_000 };
+}
+
+/** What a Match does to somebody's week and their Hard Stars. */
+interface Progress {
+  week: Pick<PlayerDoc, 'weekly' | 'weeksDone'>;
+  stars: Stars | null;
+  earned: StarEarning[];
 }
 
 export class Results {
   readonly #people: People;
   readonly #store: Store;
+  readonly #book: StarBook;
   readonly #now: () => number;
+  /** Worked out for the result screen and saved exactly like that. */
+  readonly #progress = new WeakMap<MatchResultView, Map<string, Progress>>();
 
-  constructor(people: People, store: Store, now: () => number) {
+  constructor(people: People, store: Store, book: StarBook, now: () => number) {
     this.#people = people;
     this.#store = store;
+    this.#book = book;
     this.#now = now;
   }
 
@@ -41,7 +56,7 @@ export class Results {
     if (counted) {
       const docs = new Map(match.fighters.map((f) => [f.playerId, this.#people.cached(f.playerId)]));
       const average = (team: TeamIndex) => {
-        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? START_BARS);
+        const list = match.team(team).map((f) => docs.get(f.playerId)?.ladders[ladder].bars ?? rules.startBars);
         return list.reduce((sum, bars) => sum + bars, 0) / list.length;
       };
       const teams = [average(0), average(1)] as const;
@@ -66,7 +81,19 @@ export class Results {
         };
       }
     }
-    return { winner, reason, mvpId: mostValuable(match, winner)?.playerId ?? null, moves };
+    const result: MatchResultView = { winner, reason, mvpId: mostValuable(match, winner)?.playerId ?? null, moves, stars: {} };
+    if (winner !== null && !match.friendly && match.arena) {
+      const progress = new Map<string, Progress>();
+      for (const fighter of match.fighters) {
+        const doc = this.#people.cached(fighter.playerId);
+        if (!doc) continue;
+        const own = this.#progressOf(doc, match, fighter, winner, moves[fighter.playerId]?.bars ?? null);
+        progress.set(fighter.playerId, own);
+        if (own.earned.length > 0) result.stars[fighter.playerId] = own.earned;
+      }
+      this.#progress.set(result, progress);
+    }
+    return result;
   }
 
   /** Returns what was stored, or null for a Match that never reached an Arena. */
@@ -113,10 +140,13 @@ export class Results {
         const own = match.score[fighter.team];
         const theirs = match.score[fighter.team === 0 ? 1 : 0];
         const move = result.moves[fighter.playerId];
-        const week = this.#week(await this.#people.must(fighter.playerId), match, fighter, won);
+        const { week, stars, earned } =
+          this.#progress.get(result)?.get(fighter.playerId) ??
+          this.#progressOf(await this.#people.must(fighter.playerId), match, fighter, winner, move?.bars ?? null);
+        const sum = earned.reduce((all, { amount }) => all + amount, 0);
         const streak = won ? { $add: ['$stats.streak', 1] } : 0;
         const add = (path: string, amount: number) => ({ [path]: { $add: [`$${path}`, amount] } });
-        return this.#people.update(fighter.playerId, [
+        const saved = await this.#people.update(fighter.playerId, [
           {
             $set: {
               ...add('stats.kills', fighter.kills),
@@ -127,6 +157,18 @@ export class Results {
               ...add('stats.roundsLost', theirs),
               'stats.streak': streak,
               ...week,
+              ...(stars
+                ? {
+                    // Staff or the shop can change the balance at the same moment, so it is added to.
+                    'stars.balance': { $add: [{ $ifNull: ['$stars.balance', 0] }, sum] },
+                    'stars.total': { $add: [{ $ifNull: ['$stars.total', 0] }, sum] },
+                    'stars.day': stars.day,
+                    'stars.days': stars.days,
+                    'stars.today': stars.today,
+                    'stars.level': stars.level,
+                    'stars.first': stars.first,
+                  }
+                : {}),
               ...(move
                 ? {
                     ...add(`ladders.${ladder}.bars`, move.bars),
@@ -145,16 +187,18 @@ export class Results {
             },
           },
         ] as never);
+        await this.#book.earned(saved, earned);
       }),
     );
     if (Object.keys(result.moves).length > 0) await this.#people.refreshBest();
     return doc;
   }
 
-  /** Counts the Match towards this week's missions. */
-  #week(doc: PlayerDoc, match: Match, fighter: Fighter, won: boolean): Partial<PlayerDoc> {
+  /** Counts the Match towards this week's Missions and works out the Hard Stars. Whoever left gets none. */
+  #progressOf(doc: PlayerDoc, match: Match, fighter: Fighter, winner: TeamIndex, bars: number | null): Progress {
+    const won = fighter.team === winner && !fighter.forfeited;
     const week = weekOf(this.#now());
-    const current = doc.weekly?.week === week ? doc.weekly : { week, counts: newWeek(), finished: false };
+    const current = doc.weekly?.week === week ? doc.weekly : { week, counts: newWeek(), finished: false, paid: [] };
     const counts = { ...current.counts };
     if (!fighter.forfeited) {
       counts.matches += 1;
@@ -166,11 +210,27 @@ export class Results {
         if (match.ranked) counts.rankedWins += 1;
       }
     }
-    const finished = missionsOf(week).every((m) => counts[m.counts] >= m.goal);
-    return {
-      weekly: { week, counts, finished },
-      weeksDone: (doc.weeksDone ?? 0) + (finished && !current.finished ? 1 : 0),
-    };
+    // Done stays done, or changing the Missions would let a week count twice.
+    const missions = missionsOf(week);
+    const finished = current.finished || missions.every((m) => counts[m.counts] >= m.goal);
+    const paid = current.paid ?? [];
+    const due = fighter.forfeited ? [] : missions.flatMap((m, i) => (counts[m.counts] >= m.goal && !paid.includes(i) ? [i] : []));
+    const weekly = { week, counts, finished, paid: [...paid, ...due] };
+    const weeksDone = (doc.weeksDone ?? 0) + (finished && !current.finished ? 1 : 0);
+    if (fighter.forfeited) return { week: { weekly, weeksDone }, stars: null, earned: [] };
+    const ladder = ladderOf(match.mode);
+    const before = doc.ladders[ladder];
+    const after = bars === null ? before : { peak: Math.max(before.peak, before.bars + bars), played: before.played + 1 };
+    const { stars, earned } = earnStars(starsOf(doc), {
+      now: this.#now(),
+      ranked: match.ranked,
+      won,
+      missions: due.length,
+      week: finished && !current.finished,
+      levelsBefore: levelsReached(doc.ladders),
+      levelsAfter: levelsReached({ ...doc.ladders, [ladder]: after }),
+    });
+    return { week: { weekly, weeksDone }, stars, earned };
   }
 
   async punishLeaver(playerId: string): Promise<void> {
@@ -180,7 +240,7 @@ export class Results {
 
   /** Not accepting is a shorter wait and does not count towards the longer ones. */
   async delayDecliner(playerId: string): Promise<void> {
-    const until = this.#now() + DECLINE_SECONDS * 1000;
+    const until = this.#now() + rules.declineSeconds * 1000;
     await this.#people.update(playerId, { $max: { 'penalty.until': until } });
   }
 

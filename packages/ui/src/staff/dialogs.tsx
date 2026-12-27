@@ -1,8 +1,9 @@
-import { LEVELS, LEVEL_LABEL } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, type PlayerProfile, type StarChange } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
 import { Choice, Dialog, LongText, NumberBox, TextBox } from '../controls.tsx';
+import { bigNumber } from '../stars.tsx';
 import { count, t } from '../texts.ts';
 import { useStaff } from './host.ts';
 
@@ -50,6 +51,117 @@ export function SetRank({ playerId, name, onClose }: { playerId: string; name: s
     >
       <Choice label={t('Ladder')} value={ladder} onChange={setLadder} options={[{ value: 'solo', label: '1v1' }, { value: 'team', label: t('2v2 and 3v3') }]} />
       <Choice label={t('New rank')} hint={t('They start it with no bars filled.')} placeholder={t('Pick a rank')} value={rank} onChange={setRank} options={RANKS} />
+    </Ask>
+  );
+}
+
+type Stat = 'kills' | 'deaths' | 'streetKills' | 'streetDeaths';
+/** To put counts right. The K/D follows from them. */
+export function CorrectStats({ profile: p, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+  const { act } = useStaff();
+  const [stat, setStat] = useState<Stat>('kills');
+  const [amount, setAmount] = useState(0);
+  const [reason, setReason] = useState('');
+  return (
+    <Ask
+      title={t('Correct the counts of {name}', { name: p.name })}
+      button={t('Save counts')}
+      ready={amount !== 0 && reason.trim().length >= 2}
+      onSend={() => act('adjustStats', { playerId: p.id, stat, amount, reason }, t('Counts corrected'))}
+      onClose={onClose}
+    >
+      <Choice
+        label={t('What to correct')}
+        value={stat}
+        onChange={setStat}
+        options={[
+          { value: 'kills', label: t('Kills in matches') },
+          { value: 'deaths', label: t('Deaths in matches') },
+          { value: 'streetKills', label: t('Street kills') },
+          { value: 'streetDeaths', label: t('Street deaths') },
+        ]}
+      />
+      <NumberBox
+        label={t('How many to add')}
+        hint={t('Use a number below zero to take away.')}
+        min={-1_000_000}
+        max={1_000_000}
+        value={amount}
+        onChange={setAmount}
+      />
+      <p className="soft num">{t('From {before} to {after}.', { before: p.stats[stat], after: Math.max(0, p.stats[stat] + amount) })}</p>
+      <TextBox label={t('Reason')} hint={t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
+    </Ask>
+  );
+}
+
+export function ChangeNumber({ profile: p, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+  const { act } = useStaff();
+  const [number, setNumber] = useState(p.number);
+  const [reason, setReason] = useState('');
+  return (
+    <Ask
+      title={t('Change the ID of {name}', { name: p.name })}
+      button={t('Change ID')}
+      ready={number !== p.number && reason.trim().length >= 2}
+      onSend={() => act('changeNumber', { playerId: p.id, number, reason }, t('ID changed'))}
+      onClose={onClose}
+    >
+      <NumberBox
+        label={t('New ID')}
+        hint={t('Nobody else can ever get the ID they have now, and searching for it still finds them.')}
+        min={1}
+        max={999_999_999}
+        value={number}
+        onChange={setNumber}
+      />
+      <TextBox label={t('Reason')} hint={t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
+    </Ask>
+  );
+}
+
+export function GiveStars({ playerId, name, balance, onClose }: { playerId: string; name: string; balance: number; onClose: () => void }) {
+  const { act } = useStaff();
+  const [kind, setKind] = useState<StarChange>('bought');
+  const [amount, setAmount] = useState(0);
+  const [reason, setReason] = useState('');
+  const takes = kind === 'refund';
+  const change = takes ? -Math.abs(amount) : amount;
+  return (
+    <Ask
+      title={t('Hard Stars of {name}', { name })}
+      button={change < 0 ? t('Take Hard Stars') : t('Add Hard Stars')}
+      ready={change !== 0 && (kind !== 'bought' || change > 0) && reason.trim().length >= 2}
+      onSend={() => act('giveStars', { playerId, amount: change, kind, reason }, t('Balance changed'))}
+      onClose={onClose}
+    >
+      <Choice
+        label={t('Why')}
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'bought', label: t('They paid for them') },
+          { value: 'refund', label: t('They got their money back') },
+          { value: 'gift', label: t('A gift') },
+          { value: 'fix', label: t('A correction') },
+        ]}
+      />
+      <NumberBox
+        label={takes ? t('How many to take back') : t('How many to add')}
+        hint={kind === 'fix' || kind === 'gift' ? t('Use a number below zero to take away.') : undefined}
+        min={kind === 'fix' || kind === 'gift' ? -10_000_000 : 0}
+        max={10_000_000}
+        value={amount}
+        onChange={setAmount}
+      />
+      <p className="soft num">{t('From {before} to {after}.', { before: bigNumber(balance), after: bigNumber(balance + change) })}</p>
+      <TextBox
+        label={kind === 'bought' || takes ? t('Order number') : t('Reason')}
+        hint={t('The player and staff can read this.')}
+        value={reason}
+        maxLength={120}
+        onChange={setReason}
+      />
     </Ask>
   );
 }

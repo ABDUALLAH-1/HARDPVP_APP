@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { toast } from '@heroui/react';
-import { roleAtLeast } from '@hardpvp/shared';
 import { STAFF_TABS } from '@hardpvp/ui';
 import { StaffPanel, type StaffHost } from '@hardpvp/ui/staff';
 import { AppShell } from '../components/layout/AppShell.js';
@@ -20,7 +19,7 @@ export function StaffPage() {
     const url = `/api/v1/guilds/${guildId}/game`;
     const options = { silent: true, headers: { 'X-Language': lang } };
     return {
-      role: game.role,
+      access: game.access,
       robloxId: game.robloxId,
       see: (view, query) => apiFetch(`${url}/see/${view}?${new URLSearchParams(query)}`, options),
       run: (action, input) =>
@@ -30,7 +29,7 @@ export function StaffPage() {
   }, [game, guildId, lang]);
 
   const tab = STAFF_TABS.find((entry) => entry.id === slug);
-  if (!tab || (game && !roleAtLeast(game.role, tab.role))) return <Navigate to={`/dashboard/${guildId}`} replace />;
+  if (!tab || (game && !game.access.includes(tab.right))) return <Navigate to={`/dashboard/${guildId}`} replace />;
   return (
     <AppShell>
       {host ? (

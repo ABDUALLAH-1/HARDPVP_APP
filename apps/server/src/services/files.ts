@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { roleAtLeast } from '@hardpvp/shared';
+import { rules } from '@hardpvp/shared';
 import type {
   Appeal,
   BanRecord,
@@ -24,7 +24,6 @@ import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 
 const DAY = 86_400_000;
-const REPORTS_PER_DAY = 10;
 
 export interface FilesDeps {
   now: () => number;
@@ -104,7 +103,7 @@ export class Files {
   async deleteNote(id: string, mayDelete: (writtenBy: string) => boolean): Promise<string> {
     const doc = await this.#d.store.notes.findOne({ _id: id });
     if (!doc) throw new UserError('gone', 'That note is not there any more.', 404);
-    if (!mayDelete(doc.by.id)) throw new UserError('not_allowed', 'Only an admin can delete a note somebody else wrote.', 403);
+    if (!mayDelete(doc.by.id)) throw new UserError('not_allowed', 'You can only delete notes you wrote yourself.', 403);
     await this.#d.store.notes.deleteOne({ _id: id });
     return doc.playerId;
   }
@@ -134,7 +133,7 @@ export class Files {
       store.reports.findOne({ ...mine, 'about.id': about._id, closed: null, 'match.id': input.matchId ?? { $exists: false } }),
     ]);
     if (open) throw new UserError('report_open', 'You already reported them. Staff will look at it.', 409);
-    if (today >= REPORTS_PER_DAY) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
+    if (today >= rules.reportsPerDay) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
     let match: ReportMatch | null = null;
     if (input.matchId) {
       const doc = await store.matches.findOne({ _id: input.matchId, 'players.id': { $all: [from._id, about._id] } });
@@ -224,7 +223,7 @@ export class Files {
     };
   }
 
-  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<PlayerFile> {
+  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars'>> {
     const { store, people, now, settings } = this.#d;
     const { _id } = doc;
     const [profile, warnings, notes, bans, reports, appeals, matches, log] = await Promise.all([
@@ -235,7 +234,7 @@ export class Files {
       store.reports.find({ $or: [{ 'about.id': _id }, { 'from.id': _id }] }).sort({ at: -1 }).limit(50).toArray(),
       store.appeals.find({ 'player.id': _id }).sort({ at: -1 }).limit(20).toArray(),
       people.history(_id, null),
-      doc.roblox && roleAtLeast(people.role(viewer), 'moderator') ? this.log({ robloxId: doc.roblox.id }) : [],
+      doc.roblox && people.can(viewer, 'log') ? this.log({ robloxId: doc.roblox.id }) : [],
     ]);
     return {
       profile,
@@ -279,11 +278,11 @@ export class Files {
   }
 
   /** What each member of staff did in the last 30 days. */
-  async activity(staffRobloxIds: string[], ownerDiscordIds: readonly string[]): Promise<StaffActivityRow[]> {
+  async activity(staffRobloxIds: string[], staffDiscordIds: readonly string[]): Promise<StaffActivityRow[]> {
     const { store, people, now } = this.#d;
     const since = now() - 30 * DAY;
     const docs = await store.players
-      .find({ $or: [{ 'roblox.id': { $in: staffRobloxIds } }, { 'discord.id': { $in: [...ownerDiscordIds] } }] })
+      .find({ $or: [{ 'roblox.id': { $in: staffRobloxIds } }, { 'discord.id': { $in: [...staffDiscordIds] } }] })
       .toArray();
     type Count = { _id: string; n: number };
     const tally = (rows: Count[]) => new Map(rows.map((r) => [r._id, r.n]));

@@ -57,6 +57,7 @@ export function SettingsPage() {
     setRbac(res.dashboardPermissions);
   };
 
+  const isOwner = Boolean(guildSummary?.guild.isOwner);
   const dirty =
     JSON.stringify(core) !== JSON.stringify(savedCore) || JSON.stringify(rbac) !== JSON.stringify(savedRbac);
 
@@ -124,10 +125,12 @@ export function SettingsPage() {
                 {tx('Bot Server Profile')}
                 <Tabs.Indicator />
               </Tabs.Tab>
-              <Tabs.Tab id="permissions">
-                {tx('Dashboard Permissions ({count}/50)', { count: rbac.entries.length })}
-                <Tabs.Indicator />
-              </Tabs.Tab>
+              {isOwner && (
+                <Tabs.Tab id="permissions">
+                  {tx('Dashboard Permissions ({count}/50)', { count: rbac.entries.length })}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              )}
             </Tabs.List>
           </Tabs.ListContainer>
 
@@ -265,19 +268,20 @@ export function SettingsPage() {
                   <Shield className="h-5 w-5 text-accent" />
                   <Card.Title>{tx('Role-Based Dashboard Access')}</Card.Title>
                 </div>
-                {guildSummary?.guild.isOwner && (
-                  <Switch isSelected={rbac.lockToOwnerOnly} onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}>
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      {tx('Lock Dashboard to Server Owner Only')}
-                    </Switch.Content>
-                  </Switch>
-                )}
+                <Switch isSelected={rbac.lockToOwnerOnly} onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    {tx('Only owners open these pages')}
+                  </Switch.Content>
+                </Switch>
               </Card.Header>
 
               <Card.Content className="space-y-5">
+                <p className="text-sm text-muted">
+                  {tx('For the pages of the bot. What staff may do in the game is set under Staff, Access.')}
+                </p>
                 <div className="space-y-1.5">
                   <Label>{tx('Manager Roles (Full Dashboard Access)')}</Label>
                   <MultiRolePicker

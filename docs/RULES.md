@@ -1,31 +1,63 @@
 # The rules, and what ER:LC forces on them
 
-What was decided about how HARDPVP plays, and what the code cannot say about ER:LC. Numbers are in the code, because they change: the ones staff can set in `packages/shared/src/settings.ts`, Bars and Placement Matches in `ranks.ts` next to it, Missions, Badges and Clan points in `missions.ts` and `clans.ts`.
+What was decided about how HARDPVP plays, and what the code cannot say about ER:LC. Numbers are not written here, because owners change them on the Rules page. What each one is without a change stands in `packages/shared/src/settings.ts`.
+
+**Every number, switch and text an owner may want to change is a setting, not a constant.** Constants are only what would break something: the pace of ER:LC's command line, how sign-in and Roblox codes are kept safe, that a win is one Bar and a loss is one Bar ([ADR 0004](adr/0004-bars-instead-of-rating.md)), and that Hard Stars never buy results ([ADR 0013](adr/0013-hard-stars-never-buy-results.md)).
 
 ## Playing
 
 - **Arena vote:** each Team picks one of the offered Arenas, and one of the two picks is drawn at random, so neither side can force its favourite.
 - **Round:** if both Teams die in the same second the Round is replayed. A Match has no time limit.
 - **Leaving:** leaving the Game Server costs the current Round, and staying away forfeits the Match and bans from the Queue for a while, longer each time. In 2v2 and 3v3 the rest of the Team plays on.
-- **Search:** the closest Rank first, wider while waiting. After a minute anyone will do, because a small community has to find somebody.
+- **Search:** the closest Rank first, wider while waiting. After a while anyone will do, because a small community has to find somebody.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Clans. Otherwise two friends could farm all of them.
 
 ## Ranks
 
 - There are no seasons.
-- Bars go up faster on a winning streak and for beating a side a whole Level above. Losing to such a side costs nothing, and nothing is lost in Bronze. The reasons are in [ADR 0004](adr/0004-bars-instead-of-rating.md).
+- Bars go up faster on a winning streak and for beating a side a whole Level above. Losing to such a side costs nothing. In Bronze nothing is lost unless owners change that. The reasons are in [ADR 0004](adr/0004-bars-instead-of-rating.md).
 
 ## Community
 
 - **Clans** get more for beating another Clan than for any other Ranked win.
-- **Missions** are the same for everyone and change on Monday at midnight UTC.
+- **Missions** are the same for everyone and change on Monday at midnight UTC. A week that is finished stays finished when owners change the Missions.
 - **Events:** the leader signs up a full Party. The strongest Teams are kept apart until late in the Bracket. Staff call each Match, and a Match without a winner is played again.
+
+## Hard Stars
+
+What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-results.md).
+
+- **The goal** is that somebody who plays most days without paying reaches a Clan in three to five weeks. Shorter, and nobody buys; longer, and they stop trying. The Shop page for staff works the time out from the numbers while they are changed. Check it before saving.
+- **Coming back** pays more than playing long: Ranked wins and losses have a limit for each day, the first Ranked Match of a day and the Missions do not count toward it. A missed day takes one day off the row, because losing all of it is when people quit.
+- **Friendly Matches** give nothing, apart from Missions and the first Match. Friends would farm them.
+- **The icon** follows everything ever collected, so buying something never feels like losing.
+- **Short IDs** are for sale, so new Players get longer ones. Whoever had a short one before keeps it.
+- **Selling for money** happens in an outside store. Staff check the order and add the Hard Stars by hand.
+- **Refunds** take them back even below zero, and nothing can be bought until the balance is above zero. What was spent on a Clan does not come back when it closes. Clans from before the price stay without paying.
 
 ## Staff
 
+- **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+- **Changing a balance** of Hard Stars needs its own right, a reason or order number, and stays under a daily limit for each staff member. Only owners have no limit and can change their own.
+- **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
+- **Other staff** can be punished or changed only by owners.
+- **Kills and deaths** are corrected by an amount with a reason, in Matches and outside them. K/D is always worked out from them.
+- **IDs** can be changed. The old one stays reserved and still finds the Player.
 - **Warnings** stop counting after a while, and a Game Ban that comes from them uses them up.
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
 - **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
+
+## Agreed on 27 December 2026, not built yet
+
+Take a line out once the code does it.
+
+- **Nobody but owners** can give Cosmetics to themselves.
+- **The Shop** gets moving Profile Banners, name fonts, name colors and profile frames next to the IDs and Clans it has. What is bought stays forever; some items are sold only for a while.
+- **Fonts and colors** show on profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English.
+- **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right and a line in the log.
+- **Events** get an importance (Low, Normal, High, or Featured, which is pinned), a picture, a color, and a lowest and highest Rank.
+- **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
+- **Weak computers** get a low-performance mode for the overlay in the settings of the app.
 
 ## Linking Roblox
 

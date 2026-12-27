@@ -2,6 +2,7 @@ import {
   centre,
   distance,
   otherTeam,
+  rules,
   toPoint,
   type Arena,
   type ArenaCard,
@@ -66,12 +67,9 @@ export interface MatchDeps {
 
 /** ER:LC's clock and ours may differ by a moment. */
 const CLOCK_SLACK_MS = 2_000;
-const OUTSIDE_LIMIT_MS = 4_000;
 /** On top of the known delay of positions, before a teleport counts as failed. */
 const RESCUE_AFTER_MS = 4_000;
 const MAX_RESCUES = 2;
-const STALL_MS = 8 * 60_000;
-const RESULT_MS = 30_000;
 
 export class Match {
   readonly id: string;
@@ -149,7 +147,7 @@ export class Match {
     if (this.phase === 'cancelled') return true;
     if (this.phase !== 'finished' || this.finishedAt === null) return false;
     const everyoneClosed = this.fighters.every((f) => this.closedBy.has(f.playerId) || !f.connected);
-    return everyoneClosed || this.#deps.now() - this.finishedAt > RESULT_MS;
+    return everyoneClosed || this.#deps.now() - this.finishedAt > rules.resultSeconds * 1000;
   }
   /** Arenas nobody else may be given yet. */
   get heldArenas(): string[] {
@@ -304,9 +302,9 @@ export class Match {
     if (this.phase === 'transition') this.#runTransition(now);
     if (this.phase === 'live') {
       this.#settleRound();
-      if (!this.#stallReported && now - this.#lastEventAt > STALL_MS) {
+      if (!this.#stallReported && now - this.#lastEventAt > rules.stallMinutes * 60_000) {
         this.#stallReported = true;
-        this.#deps.onAlert('No one has died for 8 minutes. The round may be stuck.', this);
+        this.#deps.onAlert(`No one has died for ${rules.stallMinutes} minutes. The round may be stuck.`, this);
       }
     }
   }
@@ -398,7 +396,7 @@ export class Match {
       return true;
     }
     // ER:LC logs no kill for a fall. Someone who was here and is now far away has respawned.
-    if (requestedAt - fighter.outsideSince >= OUTSIDE_LIMIT_MS) this.#presumeDead(fighter);
+    if (requestedAt - fighter.outsideSince >= rules.outsideSeconds * 1000) this.#presumeDead(fighter);
     return true;
   }
 

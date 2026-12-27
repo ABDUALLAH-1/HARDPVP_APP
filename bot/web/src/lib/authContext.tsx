@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DashboardPageKey, GameRole, GuildCoreSettings, PluginId, RbacAction } from '@rockhard/shared';
+import type { Access } from '@hardpvp/shared';
+import type { DashboardPageKey, GuildCoreSettings, PluginId, RbacAction } from '@rockhard/shared';
 import { applyDocumentLanguage, getInitialLanguage, type DashboardLang } from '../i18n/index.js';
 import { apiFetch } from './api.js';
 
@@ -72,8 +73,8 @@ export interface GuildSummary {
   enabledPlugins: Record<PluginId, boolean>;
   core: GuildCoreSettings;
   permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }>;
-  /** This person's staff role in the ER:LC server, and their Roblox account. */
-  game: { role: GameRole; robloxId: string | null };
+  /** What this person may do on the staff pages of the game, and their Roblox account. */
+  game: { access: Access; robloxId: string | null };
   channels: GuildChannelItem[];
   roles: GuildRoleItem[];
   emojis: GuildEmojiItem[];

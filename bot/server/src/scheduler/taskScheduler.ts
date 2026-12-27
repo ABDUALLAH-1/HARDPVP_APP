@@ -2,6 +2,7 @@ import type { Client } from 'discord.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
 import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
+import { tellRoles } from '../services/staffRoles.js';
 import { syncPlayers } from '../services/playerSync.js';
 
 export class TaskScheduler {
@@ -33,6 +34,7 @@ export class TaskScheduler {
       ['tasks', () => this.processScheduledTasks()],
       // Not waited for: Discord takes about a second for every changed member.
       ['players', () => void syncPlayers(client).catch((err) => console.error('[RockHard Bot] Players failed:', err))],
+      ['staff', () => void tellRoles(client).catch((err) => console.error('[RockHard Bot] Roles failed:', err))],
       ['slash custom commands', () => void syncAllSlashCommands(client)],
     ];
     try {

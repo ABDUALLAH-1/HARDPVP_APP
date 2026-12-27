@@ -1,5 +1,4 @@
-import { roleAtLeast } from '@hardpvp/shared';
-import { STAFF_TABS, t } from '@hardpvp/ui';
+import { staffTabs, t } from '@hardpvp/ui';
 import { PLUGINS_REGISTRY, type DashboardPageKey, type PluginId } from '@rockhard/shared';
 import type { GuildSummary } from '../../lib/authContext.js';
 import { tx, txListed } from '../../i18n/tx.js';
@@ -50,7 +49,7 @@ export function navigationFor(
   const staff: NavGroup = {
     key: 'staff',
     name: tx('Staff'),
-    pages: STAFF_TABS.filter((tab) => roleAtLeast(summary.game.role, tab.role)).map((tab) => ({
+    pages: staffTabs(summary.game.access).map((tab) => ({
       slug: `staff/${tab.id}`,
       name: t(tab.label),
     })),

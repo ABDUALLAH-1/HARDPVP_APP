@@ -99,13 +99,13 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
     { preHandler: [requireGuildRbac(discordClient, 'settings', 'edit')] },
     async (req, reply) => {
       const { guildId } = req.params as { guildId: string };
-      // Dashboard access control can only be changed by Discord admins, so a user who was
-      // delegated "settings: edit" cannot grant themselves (or anyone) more access.
+      // Only owners change who gets in, so somebody who was given "settings: edit" cannot give themselves
+      // (or anyone) more access.
       const actor = req.guildActor!;
-      if (!actor.isAdminOrManageGuild) {
+      if (!actor.isOwner) {
         return reply.code(403).send({
-          error: 'ADMIN_REQUIRED',
-          message: 'Only the server owner and administrators can change dashboard permissions.',
+          error: 'OWNER_REQUIRED',
+          message: 'Only owners can change dashboard permissions.',
         });
       }
 
@@ -137,9 +137,7 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
       }
 
       const nextPerms: DashboardPermissionsConfig = {
-        lockToOwnerOnly: actor.isOwner
-          ? Boolean(body.lockToOwnerOnly)
-          : req.guildConfig!.dashboardPermissions.lockToOwnerOnly,
+        lockToOwnerOnly: Boolean(body.lockToOwnerOnly),
         managerRoles: body.managerRoles ?? [],
         entries,
       };

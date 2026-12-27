@@ -1,17 +1,18 @@
-import type {
-  ChallengeView,
-  FriendsView,
-  GameServerStatus,
-  KillFeedItem,
-  Links,
-  MatchView,
-  Me,
-  Notice,
-  PartyInvite,
-  PartyView,
-  QueueView,
-  ServerMessage,
-  VoicePlan,
+import {
+  setRules,
+  type ChallengeView,
+  type FriendsView,
+  type GameServerStatus,
+  type KillFeedItem,
+  type Links,
+  type MatchView,
+  type Me,
+  type Notice,
+  type PartyInvite,
+  type PartyView,
+  type QueueView,
+  type ServerMessage,
+  type VoicePlan,
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
@@ -19,7 +20,7 @@ import { api, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'stars' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';
@@ -41,7 +42,8 @@ interface State {
   page: Page;
   /** Whose profile is open. null means your own. */
   profileId: string | null;
-  menuOpen: boolean;
+  /** What covers the game. The staff page is apart from the menu, so that the menu never shows there is one. */
+  open: 'menu' | 'staff' | null;
 }
 
 const empty = {
@@ -67,14 +69,18 @@ export const useApp = create<State>(() => ({
   game: { running: false, focused: false },
   page: platform.surface === 'overlay' ? 'play' : 'home',
   profileId: null,
-  menuOpen: false,
+  open: null,
 }));
 const set = useApp.setState;
 
 function receive(message: ServerMessage): void {
   switch (message.t) {
     case 'hello':
+      setRules(message.rules);
       return set({ me: message.me, voiceEnabled: message.voiceEnabled, links: message.links });
+    case 'rules':
+      setRules(message.rules);
+      return set({ links: message.links });
     case 'me':
       return set({ me: message.me });
     case 'server':
@@ -139,7 +145,7 @@ async function signedOut(): Promise<void> {
   live.stop();
   setToken(null);
   await platform.saveSession(null);
-  set({ ...empty, session: 'out', connected: false, page: platform.surface === 'overlay' ? 'play' : 'home', menuOpen: false });
+  set({ ...empty, session: 'out', connected: false, page: platform.surface === 'overlay' ? 'play' : 'home', open: null });
 }
 
 const channel = new BroadcastChannel('session');
@@ -165,6 +171,8 @@ export const session = {
     await signedOut();
   },
 };
+
+export const isStaff = (me: Me | null): boolean => !!me && me.access.length > 0;
 
 export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId });
 export const openProfile = (id: string): void => go('profile', id);

@@ -100,7 +100,7 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
         enabledPlugins: cfg.enabledPlugins,
         core: cfg.core,
         permissionsByPage,
-        game: { role: actor.gameRole, robloxId: actor.robloxId },
+        game: { access: actor.access, robloxId: actor.robloxId },
         channels,
         roles,
         emojis,

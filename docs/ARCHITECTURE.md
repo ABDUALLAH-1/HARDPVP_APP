@@ -62,7 +62,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/v1/...`, `/ws` | Backend: the app |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/erlc/webhook` | Backend: ER:LC's Event Webhook, refused without ER:LC's signature |
-| `/bot/players`, `/bot/staff` | Backend: only for RockHard Bot, with a key made new at each start |
+| `/bot/players`, `/bot/staff`, `/bot/roles` | Backend: only for RockHard Bot, with a key made new at each start |
 | `/dashboard`, `/docs`, `/api/...`, `/assets/...` | Bot, through the backend |
 
 The website leads to the Discord server and the dashboard. The app leads to the website and the Discord server, and to the dashboard for staff. The dashboard leads back to the website.
@@ -78,13 +78,16 @@ The bot takes away only roles it gave. When one side is down, the other keeps wo
 
 ## How staff work from two places
 
-The staff pages exist once, in `packages/ui/src/staff`. In the app they ask the backend directly. On the dashboard they ask the bot, which passes the question to `/bot/staff` with the Discord account of whoever is signed in. The backend decides by their Staff Role in both cases, so nothing about the game is allowed or refused by the bot. See [ADR 0011](adr/0011-one-staff-panel-for-the-app-and-the-dashboard.md).
+The staff pages exist once, in `packages/ui/src/staff`. In the app they ask the backend directly. On the dashboard they ask the bot, which passes the question to `/bot/staff` with the Discord account of whoever is signed in. The backend decides by their Staff Access in both cases, so nothing about the game is allowed or refused by the bot. See [ADR 0011](adr/0011-one-staff-panel-for-the-app-and-the-dashboard.md).
+
+Which Discord role opens what is kept by the backend. Who has those roles is only known to the bot, which tells it through `/bot/roles` every 15 seconds. When the bot falls silent, only owners get in until it is back. See [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
 
 ## Where a change belongs
 
 | Change | Place |
 |---|---|
 | A rule of a Match | `apps/server/src/engine` |
+| A number or switch of the game | `packages/shared/src/settings.ts`, and its label in `packages/ui/src/staff/Rules.tsx`. If the app explains it to Players, also `PUBLIC` in the first |
 | How Bars and Ranks are worked out | `packages/shared/src/ranks.ts` |
 | A message between the app and the backend | `packages/shared/src/protocol.ts` |
 | A page of the app, or the overlay | `apps/desktop/src/pages`, `overlay` |

@@ -97,6 +97,9 @@ export const ar: Readonly<Record<string, string>> = {
   'There is already a clan with that tag.': 'يوجد Clan بهذا الـ tag.',
   'They are already in a clan.': 'هذا اللاعب في Clan بالفعل.',
   'They are already invited.': 'دُعي هذا اللاعب بالفعل.',
+  'New clans are closed right now.': 'إنشاء الـ Clans مغلق الآن.',
+  'Challenges are closed right now.': 'التحديات مغلقة الآن.',
+  'Ranked matches are closed right now.': 'مباريات Ranked مغلقة الآن.',
   'A clan holds {n} players.': 'أقصى عدد للـ Clan هو {n}.',
   'Leave the clan instead.': 'استخدم مغادرة الـ Clan بدلًا من ذلك.',
   'They are not in your clan.': 'هذا اللاعب ليس في الـ Clan.',
@@ -151,7 +154,7 @@ export const ar: Readonly<Record<string, string>> = {
   '{n} ranked 1v1s against each other in 24 hours, and in {m} of them the loser won no round.': 'لعبا {n} من مباريات 1v1 Ranked ضد بعضهما خلال 24 ساعة، وفي {m} منها لم يفز الخاسر بأي جولة.',
   '{n} kills in {seconds} seconds.': 'عدد الـ kills: {n} خلال {seconds} ث.',
   'Lost contact with ER:LC. Running matches were cancelled without rank changes.': 'انقطع الاتصال بـ ER:LC. أُلغيت المباريات الجارية دون تغيير الـ Rank.',
-  'No one has died for 8 minutes. The round may be stuck.': 'لم يمت أحد منذ 8 دقائق. قد تكون الجولة عالقة.',
+  'No one has died for {n} minutes. The round may be stuck.': 'لم يمت أحد منذ {n} دقائق. قد تكون الجولة عالقة.',
   '{name} is not in this match but killed {victim}.': '{name} ليس في هذه المباراة لكنه قتل {victim}.',
   '{name} is not arriving in the arena.': '{name} لا يصل إلى الخريطة.',
   'Match stopped: ER:LC did not accept "{command}" ({why})': 'توقفت المباراة: لم يقبل ER:LC الأمر {command} ({why})',
@@ -159,7 +162,9 @@ export const ar: Readonly<Record<string, string>> = {
   // Staff tools
   'Only for RockHard Bot.': 'هذا الطلب خاص بـ RockHard Bot.',
   'Only for ER:LC.': 'هذا الطلب خاص بـ ER:LC.',
-  'Your staff role does not allow that.': 'رتبتك في الطاقم لا تسمح بذلك.',
+  'Your Staff Access does not allow that.': 'صلاحياتك في الطاقم لا تسمح بذلك.',
+  'Only owners can do that to staff.': 'لا يمكن لغير المالكين فعل ذلك مع أفراد الطاقم.',
+  'ID {id} belongs to somebody already.': 'الرقم {id} يخص شخصًا آخر بالفعل.',
   'There is no such page.': 'هذه الصفحة غير موجودة.',
   'There is no such action.': 'هذا الإجراء غير موجود.',
   'The round is not being played right now.': 'الجولة لا تُلعب الآن.',
@@ -174,7 +179,7 @@ export const ar: Readonly<Record<string, string>> = {
   'That map has no start position yet.': 'لا يوجد موقع بداية لهذه الخريطة بعد.',
   'That warning is not there any more.': 'هذا التحذير لم يعد موجودًا.',
   'That note is not there any more.': 'هذه الملاحظة لم تعد موجودة.',
-  'Only an admin can delete a note somebody else wrote.': 'لا يحذف ملاحظة كتبها غيره إلا Admin.',
+  'You can only delete notes you wrote yourself.': 'يمكنك حذف الملاحظات التي كتبتها أنت فقط.',
   'Someone already closed that report.': 'أُغلق هذا البلاغ بالفعل.',
   'Someone already answered that appeal.': 'رُد على هذا الاستئناف بالفعل.',
 
@@ -191,6 +196,14 @@ export const ar: Readonly<Record<string, string>> = {
   'No longer needed': 'لم يعد مطلوبًا',
   Announcement: 'إعلان',
   'Typed by staff': 'كتبه الطاقم',
+
+  // Hard Stars
+  'You do not have enough Hard Stars.': 'ليس لديك ما يكفي من Hard Stars.',
+  'The price changed. Look again.': 'تغيّر السعر. تحقق منه مرة أخرى.',
+  'The shop is closed right now.': 'المتجر مغلق حاليًا.',
+  'IDs of this length are not for sale.': 'الأرقام بهذا الطول ليست للبيع.',
+  'You can only add or take {left} more Hard Stars today.': 'يمكنك إضافة أو خصم {left} فقط من Hard Stars اليوم.',
+  'Each icon needs more Hard Stars than the one before it.': 'يجب أن تحتاج كل أيقونة إلى Hard Stars أكثر من التي قبلها.',
 
   // The teleport check
   'A check is already running.': 'يوجد فحص جارٍ بالفعل.',

@@ -1,4 +1,4 @@
-//! Watches for the Roblox window, keeps the overlay on top of it, and listens for our two keys.
+//! Watches for the Roblox window, keeps the overlay on top of it, and listens for our keys.
 //! It only looks at window positions and process names, the way any taskbar does.
 
 use crate::Result;
@@ -16,6 +16,8 @@ pub struct GameState {
 #[derive(Clone, Default)]
 struct Wishes {
     menu: Option<u32>,
+    /// Only set for staff.
+    staff: Option<u32>,
     talk: Option<u32>,
     reach: Reach,
 }
@@ -59,9 +61,10 @@ pub fn game_state(watcher: State<'_, Watcher>) -> GameState {
 }
 
 #[tauri::command]
-pub fn set_keys(watcher: State<'_, Watcher>, menu: String, talk: String) {
+pub fn set_keys(watcher: State<'_, Watcher>, menu: String, staff: String, talk: String) {
     let mut wishes = watcher.wishes.lock().unwrap();
     wishes.menu = key_code(&menu);
+    wishes.staff = key_code(&staff);
     wishes.talk = key_code(&talk);
 }
 
@@ -139,7 +142,6 @@ mod platform {
     const SEARCH_EVERY: Duration = Duration::from_millis(1_000);
     /// While the focus moves from one window to the next, Windows says for a moment that no window has it.
     const FOCUS_MOVES: Duration = Duration::from_millis(300);
-    const HOTKEY: i32 = 1;
     /// Off every screen. The overlay is parked instead of hidden, so its voice and timers keep running.
     const PARKED: i32 = -32_000;
 
@@ -165,6 +167,48 @@ mod platform {
         keyboard: bool,
     }
 
+    /// A key that opens something, taken from the game while the game is in front.
+    struct Shortcut {
+        id: i32,
+        event: &'static str,
+        /// The key we last asked Windows for, and whether we got it.
+        wanted: Option<u32>,
+        registered: bool,
+        down: bool,
+    }
+
+    impl Shortcut {
+        const fn new(id: i32, event: &'static str) -> Self {
+            Self {
+                id,
+                event,
+                wanted: None,
+                registered: false,
+                down: false,
+            }
+        }
+
+        /// Asks Windows for the key, or gives it back. Says whether it was pressed without Windows telling us:
+        /// another program may already own the key. Watching it works just as well, only the game sees it too.
+        fn update(&mut self, wanted: Option<u32>) -> bool {
+            if wanted != self.wanted {
+                self.wanted = wanted;
+                // SAFETY: hotkeys without a window belong to this thread, which also reads their messages.
+                unsafe {
+                    if std::mem::take(&mut self.registered) {
+                        let _ = UnregisterHotKey(None, self.id);
+                    }
+                    if let Some(key) = wanted {
+                        self.registered = RegisterHotKey(None, self.id, MOD_NOREPEAT, key).is_ok();
+                    }
+                }
+            }
+            let down = !self.registered && wanted.is_some_and(is_down);
+            let before = std::mem::replace(&mut self.down, down);
+            down && !before
+        }
+    }
+
     struct Loop {
         app: AppHandle,
         window: WebviewWindow,
@@ -175,10 +219,8 @@ mod platform {
         /// The window in front, and when Windows last named one.
         front: HWND,
         front_seen: Instant,
-        /// The menu key we last asked Windows for, and whether we got it.
-        wanted: Option<u32>,
-        registered: bool,
-        menu_down: bool,
+        menu: Shortcut,
+        staff: Shortcut,
         talking: bool,
         /// Whether the panels were opened while the game held the mouse in its middle.
         opened: bool,
@@ -204,9 +246,8 @@ mod platform {
                 game: None,
                 front: HWND::default(),
                 front_seen: Instant::now(),
-                wanted: None,
-                registered: false,
-                menu_down: false,
+                menu: Shortcut::new(1, "menu-key"),
+                staff: Shortcut::new(2, "staff-key"),
                 talking: false,
                 opened: false,
                 mouse_held: false,
@@ -370,31 +411,21 @@ mod platform {
 
         fn listen(&mut self, wishes: &Wishes) {
             let active = self.focused() && self.game.is_some();
-            // The key belongs to us only while the game is in front, so it still works everywhere else.
-            let wanted = wishes.menu.filter(|_| active);
-            if wanted != self.wanted {
-                self.wanted = wanted;
-                // SAFETY: hotkeys without a window belong to this thread, which also reads their messages.
-                unsafe {
-                    if std::mem::take(&mut self.registered) {
-                        let _ = UnregisterHotKey(None, HOTKEY);
-                    }
-                    if let Some(key) = wanted {
-                        self.registered = RegisterHotKey(None, HOTKEY, MOD_NOREPEAT, key).is_ok();
-                    }
-                }
-            }
-            // Another program may already own the key. Watching it works just as well, only the game sees it too.
-            let menu_down = !self.registered && wanted.is_some_and(is_down);
-            if menu_down && !self.menu_down {
-                let _ = self.app.emit("menu-key", ());
-            }
-            self.menu_down = menu_down;
             let mut message = MSG::default();
+            let mut pressed = Vec::new();
             // SAFETY: reads messages of this thread into a local.
             while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
                 if message.message == WM_HOTKEY {
-                    let _ = self.app.emit("menu-key", ());
+                    pressed.push(message.wParam.0 as i32);
+                }
+            }
+            for (shortcut, key) in [
+                (&mut self.menu, wishes.menu),
+                (&mut self.staff, wishes.staff),
+            ] {
+                // The keys belong to us only while the game is in front, so they still work everywhere else.
+                if shortcut.update(key.filter(|_| active)) || pressed.contains(&shortcut.id) {
+                    let _ = self.app.emit(shortcut.event, ());
                 }
             }
             let down = active && wishes.talk.is_some_and(is_down);

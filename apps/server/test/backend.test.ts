@@ -122,7 +122,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(code).toBe(4000);
   });
 
-  it('takes staff roles from the game server and guards staff actions', async () => {
+  it('shows staff roles from the game server and guards staff actions', async () => {
     const owner = await player('HardOwner', '1');
     const guest = await player('Guesty', '50');
     await owner.until(() => owner.last('hello')!.me.role === 'owner' || owner.last('me')?.me.role === 'owner');
@@ -387,7 +387,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(world.commands.some((c) => c.command.startsWith(':kick NoAppGuy'))).toBe(true);
     expect(world.players.has('81')).toBe(true);
     expect(world.players.has('101')).toBe(true);
-    await owner.do('settings', { requireApp: false });
+    await owner.do('settings', { requireApp: false, requireAppSeconds: 120 });
   });
 
   it('bans a player from searching and from the server', async () => {

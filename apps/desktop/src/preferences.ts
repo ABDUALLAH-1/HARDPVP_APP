@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 export interface Preferences {
   language: Language;
   menuKey: string;
+  staffKey: string;
   talkKey: string;
   voiceOn: boolean;
   voiceMode: 'push' | 'open';
@@ -26,6 +27,7 @@ const KEY = 'preferences';
 const defaults: Preferences = {
   language: navigator.language.startsWith('ar') ? 'ar' : 'en',
   menuKey: 'F1',
+  staffKey: 'F6',
   talkKey: 'V',
   voiceOn: true,
   voiceMode: 'push',

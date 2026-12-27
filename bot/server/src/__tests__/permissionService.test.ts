@@ -79,9 +79,8 @@ describe('PermissionService', () => {
         config: permsConfig,
         userId: 'u_admin',
         isOwner: false,
-        isAdminOrManageGuild: true,
         memberRoleIds: ['r_mgr'],
-        gameRole: 'player',
+        isGameStaff: false,
         pageKey: 'custom-commands',
         action: 'edit',
       })
@@ -93,9 +92,8 @@ describe('PermissionService', () => {
         config: unlocked,
         userId: 'u_trial',
         isOwner: false,
-        isAdminOrManageGuild: false,
         memberRoleIds: [],
-        gameRole: 'player',
+        isGameStaff: false,
         pageKey: 'custom-commands',
         action: 'edit',
       })
@@ -105,9 +103,8 @@ describe('PermissionService', () => {
         config: unlocked,
         userId: 'u_trial',
         isOwner: false,
-        isAdminOrManageGuild: false,
         memberRoleIds: [],
-        gameRole: 'player',
+        isGameStaff: false,
         pageKey: 'custom-commands',
         action: 'delete',
       })

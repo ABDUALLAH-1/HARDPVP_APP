@@ -1,4 +1,4 @@
-import type { Settings } from '@hardpvp/shared';
+import { rules, type Settings } from '@hardpvp/shared';
 import type { Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
 import { kick, privateMessage } from '../erlc/commands.ts';
@@ -14,7 +14,7 @@ export interface GateDeps {
   findBanned: (robloxIds: string[]) => Promise<string[]>;
 }
 
-const WARN_AFTER_MS = 10_000;
+const warnAfterMs = () => rules.appWarnSeconds * 1000;
 /** How long to wait for a kick to show before trying again. */
 const REPEAT_MS = 60_000;
 
@@ -73,7 +73,7 @@ export class Gate {
       }
       const entry = this.#withoutApp.get(player.id) ?? { since: at, warned: false };
       this.#withoutApp.set(player.id, entry);
-      if (!entry.warned && at - entry.since >= WARN_AFTER_MS) {
+      if (!entry.warned && at - entry.since >= warnAfterMs()) {
         entry.warned = true;
         this.#add(() =>
           privateMessage(player.name, `HARDPVP needs its app. Get it at ${this.#deps.site} and open it, or you will be removed.`),

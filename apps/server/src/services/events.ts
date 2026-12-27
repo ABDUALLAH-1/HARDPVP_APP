@@ -14,11 +14,13 @@ import type { EventPlayDoc, Store } from '../db/store.ts';
 import type { Arranged } from '../engine/director.ts';
 import { UserError, whyDropped } from './errors.ts';
 import type { People } from './people.ts';
+import type { StarBook } from './stars.ts';
 
 export interface EventsDeps {
   now: () => number;
   store: Store;
   people: People;
+  stars: StarBook;
   /** Throws unless all of them could play right now. */
   check: (playerIds: string[]) => void;
   arrange: (match: Arranged) => void;
@@ -27,7 +29,9 @@ export interface EventsDeps {
 }
 
 /** What Events from before 0.1.10 lack. */
-const BEFORE_SIGN_UPS: Pick<EventInput, 'signUp' | 'maxTeams' | 'prize'> = { signUp: false, maxTeams: 16, prize: '' };
+const BEFORE_SIGN_UPS: Pick<EventInput, 'signUp' | 'maxTeams' | 'prize' | 'prizeStars'> = {
+  signUp: false, maxTeams: 16, prize: '', prizeStars: 0,
+};
 const WAITING = 'waiting';
 const slot = (round: number, index: number) => `${round}:${index}`;
 const nothing = (id: string): EventPlayDoc => ({ _id: id, teams: [], bracket: null, playing: {} });
@@ -211,11 +215,12 @@ export class Events {
     });
   }
   /** A Match that ended without a winner can be played again. */
-  async gone(matchId: string): Promise<void> {
+  gone(matchId: string): void {
     const at = this.#matches.get(matchId);
     if (!at) return;
     this.#matches.delete(matchId);
-    await this.#change(at.id, (_event, play) => void delete play.playing[slot(at.round, at.index)]);
+    // Staff can delete the Event while its last Match is still closing.
+    this.#clear(at.id, slot(at.round, at.index));
   }
 
   async #settle(event: EventInput, play: EventPlayDoc, round: number, index: number, teamId: string, score: [number, number] | null): Promise<void> {
@@ -230,6 +235,14 @@ export class Events {
     if (before) await title(before, -1);
     await title(now, 1);
     const winner = this.#team(play, now);
+    const pay = ({ teamId: id, amount }: NonNullable<EventPlayDoc['paid']>, sign: 1 | -1) =>
+      Promise.all(
+        this.#team(play, id).players.map((p) => this.#d.stars.change(p.id, sign * amount, 'event', event.title).catch(() => null)),
+      );
+    // What was paid is written down, because the prize can be changed after the Event.
+    if (play.paid) await pay(play.paid, -1);
+    play.paid = event.prizeStars > 0 ? { teamId: now, amount: event.prizeStars } : null;
+    if (play.paid) await pay(play.paid, 1);
     this.#d.notify(winner.players.map((p) => p.id), `You won ${event.title}`, event.prize || undefined);
   }
 

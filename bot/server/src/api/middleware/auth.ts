@@ -1,6 +1,6 @@
 import { PermissionsBitField, type Client, type Guild, type GuildMember } from 'discord.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { DashboardPageKey, GameRole, RbacAction } from '@rockhard/shared';
+import type { DashboardPageKey, RbacAction } from '@rockhard/shared';
 import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
@@ -22,13 +22,14 @@ export interface AuthenticatedUser {
 export interface GuildActor {
   guild: Guild;
   member: GuildMember | null;
+  /** An owner of HARDPVP (`OWNER_DISCORD_IDS`), not of the Discord server. */
   isOwner: boolean;
-  /** Discord Administrator or Manage Server (or owner). */
+  /** Discord Administrator or Manage Server (or owner of the server). */
   isAdminOrManageGuild: boolean;
   memberRoleIds: string[];
   highestRolePosition: number;
-  /** Their staff role in the ER:LC server, and the Roblox account it belongs to. */
-  gameRole: GameRole;
+  /** What they may do on the staff pages of the game, and their Roblox account. */
+  access: string[];
   robloxId: string | null;
 }
 
@@ -89,20 +90,19 @@ export async function resolveGuildActor(guild: Guild, userId: string): Promise<G
   const member = await guild.members.fetch(userId).catch(() => null);
   // Someone who left the Discord server has no way in, whatever they are in the game.
   const game = member ? await gameStanding(userId) : null;
-  const isOwner = guild.ownerId === userId;
   const isAdminOrManageGuild = Boolean(
-    isOwner ||
+    guild.ownerId === userId ||
     member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
     member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
   );
   return {
     guild,
     member,
-    isOwner,
+    isOwner: game?.access.includes('owner') ?? false,
     isAdminOrManageGuild,
     memberRoleIds: member ? [...member.roles.cache.keys()] : [],
     highestRolePosition: member?.roles.highest.position ?? 0,
-    gameRole: game?.role ?? 'player',
+    access: game?.access ?? [],
     robloxId: game?.robloxId ?? null,
   };
 }
@@ -118,9 +118,8 @@ export function actorCan(
     config: cfg.dashboardPermissions,
     userId,
     isOwner: actor.isOwner,
-    isAdminOrManageGuild: actor.isAdminOrManageGuild,
+    isGameStaff: actor.access.length > 0,
     memberRoleIds: actor.memberRoleIds,
-    gameRole: actor.gameRole,
     pageKey,
     action,
   });
@@ -150,7 +149,7 @@ export async function runGuildRbacCheck(
   const user = req.authUser!;
   const actor = await resolveGuildActor(guild, user.userId);
 
-  if (!actor.member && !actor.isOwner) {
+  if (!actor.member) {
     return void reply.code(403).send({ error: 'NOT_A_MEMBER', message: 'You are not a member of this server.' });
   }
 

@@ -1,16 +1,15 @@
 import {
   BOARDS,
-  HARDINET_BARS,
-  HARDINET_SLOTS,
   LADDERS,
-  PLACEMENT_MATCHES,
   ladderOf,
   badgesOf,
+  hardinetBars,
   missionsOf,
+  rules,
   rankOf,
-  roleAtLeast,
   weekEnds,
   weekOf,
+  type Access,
   type Board,
   type Ladder,
   type LadderStats,
@@ -34,16 +33,16 @@ const PAGE = 50;
 const BOARD_CACHE_MS = 15_000;
 
 /** Fields each board sorts by, and who qualifies for it. */
-const BOARD_QUERY: Record<Board, { value: Document; filter: Filter<PlayerDoc> }> = {
-  solo: { value: { $toDouble: '$ladders.solo.bars' }, filter: { 'ladders.solo.played': { $gte: PLACEMENT_MATCHES } } },
-  team: { value: { $toDouble: '$ladders.team.bars' }, filter: { 'ladders.team.played': { $gte: PLACEMENT_MATCHES } } },
+const boardQuery = (): Record<Board, { value: Document; filter: Filter<PlayerDoc> }> => ({
+  solo: { value: { $toDouble: '$ladders.solo.bars' }, filter: { 'ladders.solo.played': { $gte: rules.placementMatches } } },
+  team: { value: { $toDouble: '$ladders.team.bars' }, filter: { 'ladders.team.played': { $gte: rules.placementMatches } } },
   wins: { value: { $toDouble: '$stats.wins' }, filter: { 'stats.wins': { $gt: 0 } } },
   kills: { value: { $toDouble: '$stats.kills' }, filter: { 'stats.kills': { $gt: 0 } } },
-  // Twenty kills keep a lucky first match from topping the list.
-  kd: { value: { $divide: ['$stats.kills', { $max: ['$stats.deaths', 1] }] }, filter: { 'stats.kills': { $gte: 20 } } },
+  // The lowest number of kills keeps a lucky first match from topping the list.
+  kd: { value: { $divide: ['$stats.kills', { $max: ['$stats.deaths', 1] }] }, filter: { 'stats.kills': { $gte: rules.boardKills } } },
   streak: { value: { $toDouble: '$stats.bestStreak' }, filter: { 'stats.bestStreak': { $gt: 1 } } },
   street: { value: { $toDouble: '$stats.streetKills' }, filter: { 'stats.streetKills': { $gt: 0 } } },
-};
+});
 
 /** Loads, caches and describes players. */
 export class People {
@@ -59,6 +58,8 @@ export class People {
   revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
+  /** Set by the backend, which knows the Discord roles. */
+  accessOf: (discordId: string) => Access = () => [];
   /** Set by the backend, which knows the Clans. */
   clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
 
@@ -126,11 +127,28 @@ export class People {
     return doc;
   }
 
+  /** Like `update`, but only when the Player still is as `filter` says. Returns null when they are not. */
+  async updateIf(id: string, filter: Filter<PlayerDoc>, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc | null> {
+    const doc = await this.#store.players.findOneAndUpdate({ ...filter, _id: id }, change, { returnDocument: 'after' });
+    if (!doc) return null;
+    if (this.#cache.has(id)) this.#cache.set(id, doc);
+    this.revision++;
+    return doc;
+  }
+
   // ------------------------------------------------------------ describing
 
   role(doc: PlayerDoc): Role {
     if (this.#ownerDiscordIds.has(doc.discord.id)) return 'owner';
     return doc.roblox ? this.roleOfRoblox(doc.roblox.id) : 'player';
+  }
+  /** Whether their Discord roles, or being an owner, let them do this on the staff pages. */
+  can(doc: PlayerDoc, right: Access[number]): boolean {
+    return this.accessOf(doc.discord.id).includes(right);
+  }
+  /** Staff in the Game Server or on the staff pages. */
+  isStaff(doc: PlayerDoc): boolean {
+    return this.role(doc) !== 'player' || this.accessOf(doc.discord.id).length > 0;
   }
   /** Staff roles come from the Game Server itself. */
   roleOfRoblox(robloxId: string): Role {
@@ -145,12 +163,12 @@ export class People {
   rank(doc: PlayerDoc, ladder: Ladder): Rank {
     const { bars, played } = doc.ladders[ladder];
     // Counted from the bars at hand, so a result can already show the slot it wins or loses.
-    const others = this.#best[ladder].filter((b) => b.id !== doc._id && b.bars >= HARDINET_BARS);
+    const others = this.#best[ladder].filter((b) => b.id !== doc._id && b.bars >= hardinetBars());
     return rankOf({
       bars,
       played,
       place: others.filter((b) => b.bars >= bars).length + 1,
-      lastSlotBars: others[HARDINET_SLOTS - 1]?.bars ?? null,
+      lastSlotBars: others[rules.hardinetSlots - 1]?.bars ?? null,
     });
   }
 
@@ -174,6 +192,7 @@ export class People {
       id: doc._id,
       number: doc.number,
       role: this.role(doc),
+      access: this.accessOf(doc.discord.id),
       discord: { username: doc.discord.username, name: doc.discord.name, avatarUrl: doc.discord.avatarUrl },
       roblox: roblox
         ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName }
@@ -181,6 +200,7 @@ export class People {
       bio: doc.bio,
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
       cooldownUntil: penalty.until > now ? penalty.until : null,
+      stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
       card: roblox ? this.card(doc) : null,
       inServer: roblox !== null && this.inServer(roblox.id),
     };
@@ -190,9 +210,9 @@ export class People {
     return doc.ban !== null && (doc.ban.until === null || doc.ban.until > this.#now());
   }
 
-  /** Discord accounts are private: the player and those who can punish see them. */
+  /** Discord accounts are private: the player and staff with this right see them. */
   seesDiscord(viewer: PlayerDoc): boolean {
-    return roleAtLeast(this.role(viewer), 'moderator');
+    return this.can(viewer, 'discord');
   }
 
   async profile(doc: PlayerDoc, viewer: PlayerDoc, presence: PresenceState): Promise<PlayerProfile> {
@@ -292,10 +312,10 @@ export class People {
 
   async #place(doc: PlayerDoc, ladder: Ladder): Promise<number | null> {
     const own = doc.ladders[ladder];
-    if (own.played < PLACEMENT_MATCHES) return null;
+    if (own.played < rules.placementMatches) return null;
     const ahead = await this.#store.players.countDocuments({
       [`ladders.${ladder}.bars`]: { $gt: own.bars },
-      [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES },
+      [`ladders.${ladder}.played`]: { $gte: rules.placementMatches },
       roblox: { $ne: null },
     } as Filter<PlayerDoc>);
     return ahead + 1;
@@ -304,12 +324,18 @@ export class People {
   // ------------------------------------------------------------ boards
 
   /** The best of each ladder decide who holds HARDINET. One more than the slots, so a holder also sees who is behind. */
+  /** Ranks and boards by the new rules, at once. */
+  async rulesChanged(): Promise<void> {
+    this.#boards.clear();
+    await this.refreshBest();
+  }
+
   async refreshBest(): Promise<void> {
     const top = (ladder: Ladder) =>
       this.#store.players
-        .find({ [`ladders.${ladder}.played`]: { $gte: PLACEMENT_MATCHES }, roblox: { $ne: null } } as Filter<PlayerDoc>)
+        .find({ [`ladders.${ladder}.played`]: { $gte: rules.placementMatches }, roblox: { $ne: null } } as Filter<PlayerDoc>)
         .sort({ [`ladders.${ladder}.bars`]: -1, number: 1 })
-        .limit(HARDINET_SLOTS + 1)
+        .limit(rules.hardinetSlots + 1)
         .project<{ _id: string; ladders: PlayerDoc['ladders'] }>({ [`ladders.${ladder}.bars`]: 1 })
         .map((d) => ({ id: d._id, bars: d.ladders[ladder].bars }))
         .toArray();
@@ -321,7 +347,7 @@ export class People {
 
   async leaderboard(board: Board, viewerId: string): Promise<LeaderboardPage> {
     if (!BOARDS.includes(board)) throw new UserError('bad_board', 'That leaderboard does not exist.', 404);
-    const { value, filter } = BOARD_QUERY[board];
+    const { value, filter } = boardQuery()[board];
     let cached = this.#boards.get(board);
     if (!cached || this.#now() - cached.at > BOARD_CACHE_MS) {
       const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
@@ -349,7 +375,7 @@ export class People {
   }
 
   async #ownRow(board: Board, viewerId: string): Promise<LeaderboardRow | null> {
-    const { value, filter } = BOARD_QUERY[board];
+    const { value, filter } = boardQuery()[board];
     const qualified = { ...filter, roblox: { $ne: null } } as Filter<PlayerDoc>;
     const [own] = await this.#store.players
       .aggregate<PlayerDoc & { value: number }>([
@@ -376,18 +402,18 @@ export class People {
     const starts = { $regex: `^${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, $options: 'i' };
     const matches: Filter<PlayerDoc>[] = [{ 'roblox.username': starts }, { 'roblox.displayName': starts }, { 'discord.name': starts }];
     const number = /^\d{1,9}$/.test(query) ? Number(query) : null;
-    if (number !== null) matches.push({ number });
+    if (number !== null) matches.push({ number }, { oldNumbers: number });
     if (this.seesDiscord(viewer)) matches.push({ 'discord.username': starts }, { 'discord.id': query });
     const docs = await this.#store.players
       .find({ roblox: { $ne: null }, $or: matches } as Filter<PlayerDoc>)
       .limit(20)
       .toArray();
-    if (number !== null && !docs.some((doc) => doc.number === number)) {
-      const exact = await this.#store.players.findOne({ number, roblox: { $ne: null } });
-      if (exact) docs.push(exact);
+    if (number !== null && !docs.some((doc) => holds(doc, number))) {
+      const exact = await this.#store.byNumber(number);
+      if (exact?.roblox) docs.push(exact);
     }
     // Whoever types an ID wants that player, not someone whose name starts with the same digits.
-    return docs.sort((a, b) => Number(b.number === number) - Number(a.number === number)).map((doc) => this.card(doc));
+    return docs.sort((a, b) => Number(holds(b, number)) - Number(holds(a, number))).map((doc) => this.card(doc));
   }
 
   async history(playerId: string, before: number | null): Promise<MatchSummary[]> {
@@ -420,3 +446,5 @@ export class People {
     });
   }
 }
+
+const holds = (doc: PlayerDoc, number: number | null): boolean => number !== null && (doc.number === number || !!doc.oldNumbers?.includes(number));

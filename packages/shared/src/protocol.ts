@@ -2,9 +2,11 @@ import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
 import type { Rank } from './ranks.ts';
+import type { Access } from './access.ts';
 import type { BadgeId } from './missions.ts';
-import type { Arena, CommunityEvent, Settings } from './settings.ts';
+import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
+import type { StarEarning, Stars } from './stars.ts';
 
 // ---------------------------------------------------------------- people
 
@@ -18,7 +20,7 @@ export type PresenceState = 'offline' | 'app' | 'ingame' | 'queue' | 'match';
 /** The little that everyone may see about a player next to their name. */
 export interface PlayerCard {
   id: string;
-  /** The ID: permanent, shown as #42. */
+  /** The ID, shown as #42. */
   number: number;
   /** Roblox username. */
   name: string;
@@ -56,7 +58,7 @@ export interface PlayerProfile extends PlayerCard {
   bannedUntil: number | null;
   badges: BadgeId[];
   clanId: string | null;
-  /** Only for the player and for moderators and up. The username is empty until Discord has told us. */
+  /** Only for the player and for staff who may see it. The username is empty until Discord has told us. */
   discord: { id: string; username: string } | null;
 }
 
@@ -77,11 +79,14 @@ export interface Me {
   id: string;
   number: number;
   role: Role;
+  /** What they may do on the staff pages. */
+  access: Access;
   discord: { username: string; name: string; avatarUrl: string };
   roblox: { id: string; username: string; displayName: string } | null;
   bio: string;
   banned: { until: number | null; reason: string } | null;
   cooldownUntil: number | null;
+  stars: Pick<Stars, 'balance' | 'total'>;
   card: PlayerCard | null;
   /** The Game Server's player list has this player in it. */
   inServer: boolean;
@@ -175,6 +180,8 @@ export interface MatchResultView {
   mvpId: string | null;
   /** How a Ranked Match moved each player, by player id. Empty when nothing was at stake. */
   moves: Record<string, { bars: number; from: Rank; to: Rank }>;
+  /** The Hard Stars it gave each player, by player id. */
+  stars: Record<string, StarEarning[]>;
 }
 
 export interface MatchView {
@@ -248,7 +255,9 @@ export interface Links {
 }
 
 export type ServerMessage =
-  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean; links: Links }
+  | { t: 'hello'; now: number; me: Me; voiceEnabled: boolean; links: Links; rules: PublicRules }
+  /** An owner changed them. */
+  | { t: 'rules'; links: Links; rules: PublicRules }
   | { t: 'pong'; id: number; now: number }
   | { t: 'me'; me: Me }
   | { t: 'server'; status: GameServerStatus }

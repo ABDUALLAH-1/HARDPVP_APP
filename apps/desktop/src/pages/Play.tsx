@@ -147,7 +147,7 @@ function MatchControls({ match: m }: { match: MatchView }) {
               <Quiet
                 danger
                 onClick={() => {
-                  useApp.setState({ menuOpen: false });
+                  useApp.setState({ open: null });
                   void attempt(live.ask({ t: 'match.forfeit' }));
                 }}
               >

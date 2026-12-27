@@ -7,6 +7,11 @@ import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { UsageLogModel, UserPreferenceModel, UserSessionModel } from '../db/models/System.js';
 import { clearGuildConfigCache, getGuildConfig, updateGuildConfig } from '../services/guildConfigCache.js';
 
+vi.mock('../services/game.js', async (orig) => ({
+  ...(await orig<object>()),
+  gameStanding: async () => ({ access: ['owner'], robloxId: null }),
+}));
+
 function makeGuildStub(guildId: string, userId: string) {
   const rolesCache = new Map();
   return {

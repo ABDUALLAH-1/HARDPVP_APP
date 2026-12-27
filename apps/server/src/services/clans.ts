@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
-  CLAN_SIZE,
-  CLAN_WIN,
-  CLAN_WIN_OVER_CLAN,
+  clanPrice,
+  rules,
   type ClanCard,
   type ClanView,
   type ClansPage,
@@ -13,11 +12,13 @@ import type { z } from 'zod';
 import type { ClanDoc, MatchDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
+import type { StarBook } from './stars.ts';
 
 export interface ClansDeps {
   now: () => number;
   store: Store;
   people: People;
+  stars: StarBook;
   presence: (playerId: string) => PresenceState;
   /** Their tag changed, or they were invited. */
   onChange: (playerIds: string[]) => void;
@@ -115,18 +116,25 @@ export class Clans {
   create(playerId: string, input: z.output<typeof clanInputSchema>): Promise<ClanView> {
     return this.#next(() => this.#create(playerId, input));
   }
-  async #create(playerId: string, { name, tag }: z.output<typeof clanInputSchema>): Promise<ClanView> {
+  async #create(playerId: string, { name, tag, price: agreed }: z.output<typeof clanInputSchema>): Promise<ClanView> {
+    if (!rules.clansOpen) throw new UserError('clans_closed', 'New clans are closed right now.');
     if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
     const key = name.toLowerCase().replace(/\s+/g, ' ');
     for (const clan of this.#clans.values()) {
       if (clan.key === key) throw new UserError('clan_name', 'There is already a clan with that name.', 409);
       if (clan.tag === tag) throw new UserError('clan_tag', 'There is already a clan with that tag.', 409);
     }
+    const price = clanPrice(this.#d.now());
+    if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
     const doc: ClanDoc = {
       _id: randomUUID().slice(0, 13), name, key, tag, leaderId: playerId, members: [playerId], invited: [],
       createdAt: this.#d.now(), points: 0, wins: 0,
     };
-    await this.#d.store.clans.insertOne(doc);
+    const undo = price > 0 ? await this.#d.stars.spend(playerId, price, 'clan', name) : null;
+    await this.#d.store.clans.insertOne(doc).catch(async (error) => {
+      await undo?.();
+      throw error;
+    });
     this.#keep(doc);
     this.#d.onChange([playerId]);
     return this.view(doc._id, playerId);
@@ -141,7 +149,7 @@ export class Clans {
     if (!target.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
     if (this.#of.has(targetId)) throw new UserError('in_clan', 'They are already in a clan.');
     if (clan.invited.includes(targetId)) throw new UserError('clan_invited', 'They are already invited.');
-    if (clan.members.length + clan.invited.length >= CLAN_SIZE) throw new UserError('clan_full', `A clan holds ${CLAN_SIZE} players.`);
+    if (clan.members.length + clan.invited.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
     await this.#save(clan, { invited: [...clan.invited, targetId] }, [targetId]);
     return clan;
   }
@@ -152,7 +160,7 @@ export class Clans {
     const clan = this.#must(clanId);
     if (!clan.invited.includes(playerId)) throw new UserError('clan_gone', 'That invite is no longer open.');
     if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
-    if (clan.members.length >= CLAN_SIZE) throw new UserError('clan_full', `A clan holds ${CLAN_SIZE} players.`);
+    if (clan.members.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
     await this.#save(clan, { members: [...clan.members, playerId], invited: clan.invited.filter((i) => i !== playerId) }, [playerId]);
   }
   decline(playerId: string, clanId: string): Promise<void> {
@@ -211,7 +219,7 @@ export class Clans {
     for (const player of side(true)) {
       const clan = this.#of.get(player.id);
       if (!clan || player.forfeited) continue;
-      const points = [...beaten].some((id) => id !== clan._id) ? CLAN_WIN_OVER_CLAN : CLAN_WIN;
+      const points = [...beaten].some((id) => id !== clan._id) ? rules.clanWinOverClan : rules.clanWin;
       clan.points += points;
       clan.wins += 1;
       await this.#d.store.clans.updateOne({ _id: clan._id }, { $inc: { points, wins: 1 } });

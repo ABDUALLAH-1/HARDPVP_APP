@@ -1,9 +1,7 @@
-import type { PartyInvite, PlayerCard } from '@hardpvp/shared';
+import { rules, type PartyInvite, type PlayerCard } from '@hardpvp/shared';
 import { UserError } from './errors.ts';
 
 const PARTY_SIZE = 3;
-const INVITE_MS = 120_000;
-const AWAY_MS = 60_000;
 
 export interface Party {
   id: string;
@@ -98,13 +96,13 @@ export class Parties {
   tick(): void {
     const now = this.#deps.now();
     for (const [playerId, since] of this.#away) {
-      if (now - since < AWAY_MS) continue;
+      if (now - since < rules.awaySeconds * 1000) continue;
       this.#away.delete(playerId);
       this.leave(playerId);
     }
     for (const party of [...this.#parties.values()]) {
       for (const [playerId, invite] of party.invites) {
-        if (now - invite.at < INVITE_MS) continue;
+        if (now - invite.at < rules.inviteSeconds * 1000) continue;
         party.invites.delete(playerId);
         this.#deps.onChange([playerId, ...party.members], false);
         this.#dissolveIfAlone(party);

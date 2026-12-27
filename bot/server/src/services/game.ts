@@ -1,4 +1,4 @@
-import { GAME_LEVELS, GAME_ROLES, type GameRole } from '@rockhard/shared';
+import { GAME_LEVELS } from '@rockhard/shared';
 import { z } from 'zod';
 import { loadEnv } from '../config/env.js';
 
@@ -57,16 +57,16 @@ export const gamePlayers = (): ReadonlyMap<string, Player> | null => players;
 /** Changes whenever a Player, a Roblox name or a Rank did. */
 export const gameVersion = (): string => version;
 
-const NOBODY = { role: 'player' as GameRole, robloxId: null as string | null };
-const Standing = z.object({ role: z.enum(GAME_ROLES), robloxId: z.string().nullable() });
+const Standing = z.object({ access: z.array(z.string()), robloxId: z.string().nullable() });
+const NOBODY: GameStanding = { access: [], robloxId: null };
 export type GameStanding = z.infer<typeof Standing>;
-const ROLE_FOR_MS = 20_000;
+const ACCESS_FOR_MS = 20_000;
 const standings = new Map<string, { until: number; standing: Promise<GameStanding> }>();
 
 /** One question about, or order from, the person who is signed in to the dashboard. The backend decides what they may do. */
 export async function askGame(
   discordId: string,
-  question: { ask: 'role' | 'see' | 'do'; name?: string; input?: unknown; language?: string }
+  question: { ask: 'access' | 'see' | 'do'; name?: string; input?: unknown; language?: string }
 ): Promise<{ status: number; body: unknown }> {
   const { gameUrl, gameKey } = loadEnv();
   const silent = {
@@ -88,15 +88,32 @@ export async function askGame(
 }
 
 /**
- * The staff role someone has in the ER:LC server. It is asked again after 20 seconds, so a role that was taken away
- * soon stops opening the dashboard. Without an answer nobody is staff.
+ * What someone may do on the staff pages. It is asked again after 20 seconds, so access that was taken away soon stops
+ * opening the dashboard. Without an answer nobody is staff.
  */
 export function gameStanding(discordId: string): Promise<GameStanding> {
   const now = Date.now();
   const known = standings.get(discordId);
   if (known && known.until > now) return known.standing;
   for (const [id, { until }] of standings) if (until <= now) standings.delete(id);
-  const standing = askGame(discordId, { ask: 'role' }).then(({ body }) => Standing.safeParse(body).data ?? NOBODY);
-  standings.set(discordId, { until: now + ROLE_FOR_MS, standing });
+  const standing = askGame(discordId, { ask: 'access' }).then(({ body }) => Standing.safeParse(body).data ?? NOBODY);
+  standings.set(discordId, { until: now + ACCESS_FOR_MS, standing });
   return standing;
+}
+
+/** Says who has which Discord role. The answer is which roles to name the members of, or null without one. */
+export async function sendRoles(body: {
+  roles: Array<{ id: string; name: string; color: string }>;
+  members: Record<string, string[]>;
+}): Promise<string[] | null> {
+  const { gameUrl, gameKey } = loadEnv();
+  if (!gameUrl || !gameKey) return null;
+  const res = await fetch(`${gameUrl}/bot/roles`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${gameKey}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return z.object({ watched: z.array(z.string()) }).safeParse(await res.json().catch(() => null)).data?.watched ?? null;
 }

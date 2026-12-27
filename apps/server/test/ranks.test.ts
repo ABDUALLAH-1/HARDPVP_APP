@@ -1,4 +1,4 @@
-import { HARDINET_BARS } from '@hardpvp/shared';
+import { hardinetBars } from '@hardpvp/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Store, newPlayer } from '../src/db/store.ts';
 import { People } from '../src/services/people.ts';
@@ -38,7 +38,7 @@ describe.skipIf(!uri)('ranks in the database', () => {
   });
 
   it('hands out ten HARDINET places, and the eleventh sees how far away one is', async () => {
-    const bars = (i: number) => HARDINET_BARS + 20 - i;
+    const bars = (i: number) => hardinetBars() + 20 - i;
     await store.players.insertMany(
       Array.from({ length: 12 }, (_, i) => player(100 + i, { bars: bars(i), peak: bars(i), played: 200 })),
     );
@@ -54,5 +54,10 @@ describe.skipIf(!uri)('ranks in the database', () => {
     const viewer = (await store.players.findOne({ _id: 'p100' }))!;
     const profile = await people.profile((await store.players.findOne({ _id: 'p110' }))!, viewer, 'offline');
     expect(profile.ladders.solo).toMatchObject({ place: 11, best: { label: 'Master III' } });
+  });
+
+  it('keeps the other rules when a saved one no longer fits', async () => {
+    await store.state.updateOne({ _id: 'settings' }, { $set: { value: { roundsToWin: 5, acceptSeconds: 9999 } } }, { upsert: true });
+    expect(await store.loadSettings()).toMatchObject({ roundsToWin: 5, acceptSeconds: 15 });
   });
 });

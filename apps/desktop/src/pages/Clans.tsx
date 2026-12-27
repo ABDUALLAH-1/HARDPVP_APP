@@ -1,8 +1,9 @@
-import { CLAN_SIZE, CLAN_WIN, CLAN_WIN_OVER_CLAN, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
-import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
+import { clanPrice, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
+import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, bigNumber, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
+import { StarAmount } from '../ui/stars.tsx';
 
 type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave';
 /** Does something with a clan and shows the page as it is afterwards. */
@@ -36,7 +37,7 @@ export function Clans() {
         <section>
           <h2>{t('Leaderboard')}</h2>
           <p className="soft">
-            {t('A ranked win gives your clan {win} point, and {more} when somebody from another clan was on the other side.', { win: CLAN_WIN, more: CLAN_WIN_OVER_CLAN })}
+            {t('A ranked win gives your clan {win} point, and {more} when somebody from another clan was on the other side.', { win: rules.clanWin, more: rules.clanWinOverClan })}
           </p>
           {data.clans.length === 0 && (
             <Empty title={t('No clans yet')}>
@@ -179,7 +180,7 @@ function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
           </div>
         </div>
       )}
-      {leads && clan.players.length + clan.invited.length < CLAN_SIZE && <InviteToClan clan={clan} take={take} />}
+      {leads && clan.players.length + clan.invited.length < rules.clanSize && <InviteToClan clan={clan} take={take} />}
       {asking?.step === 'leave' && (
         <Ask
           title={alone ? t('Close {name}?', { name: clan.name }) : t('Leave {name}?', { name: clan.name })}
@@ -251,6 +252,9 @@ function NewClan({ onMade }: { onMade: () => void }) {
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [busy, setBusy] = useState(false);
+  const balance = useApp((s) => s.me?.stars.balance ?? 0);
+  const price = clanPrice(Date.now());
+  const missing = Math.max(0, price - balance);
   return (
     <form
       className="stack"
@@ -258,14 +262,14 @@ function NewClan({ onMade }: { onMade: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        void attempt(api.post('/v1/clans', { name, tag }), t('Your clan is ready')).then((ok) => {
+        void attempt(api.post('/v1/clans', { name, tag, price }), t('Your clan is ready')).then((ok) => {
           setBusy(false);
           if (ok) onMade();
         });
       }}
     >
       <h2>{t('Make a clan')}</h2>
-      <p className="soft">{t('Up to {n} players. The tag shows in front of your name.', { n: CLAN_SIZE })}</p>
+      <p className="soft">{t('Up to {n} players. The tag shows in front of your name.', { n: rules.clanSize })}</p>
       <TextBox label={t('Name')} value={name} maxLength={24} onChange={setName} />
       <TextBox
         label={t('Tag')}
@@ -275,7 +279,15 @@ function NewClan({ onMade }: { onMade: () => void }) {
         dir="ltr"
         onChange={(text) => setTag(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
       />
-      <Action size="small" type="submit" disabled={busy || name.trim().length < 3 || tag.length < 2}>
+      {price > 0 && (
+        <div>
+          <StarAmount amount={price} />
+          <p className="soft">
+            {missing > 0 ? t('You need {n} more Hard Stars.', { n: bigNumber(missing) }) : t('They are not given back when the clan closes.')}
+          </p>
+        </div>
+      )}
+      <Action size="small" type="submit" disabled={busy || missing > 0 || name.trim().length < 3 || tag.length < 2}>
         {t('Make clan')}
       </Action>
     </form>

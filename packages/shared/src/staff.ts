@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Mode, TeamIndex } from './modes.ts';
 import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState, Role } from './protocol.ts';
+import type { StarEntry } from './stars.ts';
 
 /** What staff keep about a Player, and what Players ask of staff. */
 
@@ -99,6 +100,7 @@ export interface PlayerFile {
   appeals: Appeal[];
   matches: MatchSummary[];
   log: ServerLogRow[];
+  stars: { balance: number; total: number; history: StarEntry[] };
 }
 
 export interface StaffActivityRow {
