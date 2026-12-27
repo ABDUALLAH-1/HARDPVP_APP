@@ -35,10 +35,11 @@ npm run format:check   # npm run format fixes it
 
 ## Deploy
 
-A merge to the default branch that changes this folder, or a package the dashboard reads, publishes a GitHub release (`bot-<number>-<code>`) once the checks
-pass. It must never be marked as the latest release: that is where the app, the website and the host find the app and the
-backend. When the HARDPVP host restarts, `deploy/start.mjs` installs it and starts the bot. **So a deploy is: merge, wait for
-the release, restart the server.** `../deploy/index.js` does the first install and starts the bot again if it stops.
+The bot is published together with a new version of the app, as a GitHub release of its own (`bot-<number>-<code>`), when
+this folder or a package the dashboard reads changed. It must never be marked as the latest release: that is where the app,
+the website and the host find the app and the backend. When the HARDPVP host restarts, `deploy/start.mjs` installs it and
+starts the bot. **So a deploy is: merge with a new version, wait for both releases, restart the server.**
+`../deploy/index.js` does the first install and starts the bot again if it stops.
 
 **Going back**
 

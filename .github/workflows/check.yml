@@ -95,9 +95,10 @@ jobs:
             *.log
             *.err
 
-  # A new version number in tauri.conf.json on the default branch publishes the installer and the backend.
+  # A new version number in tauri.conf.json on the default branch publishes the installer and the backend, and then the bot.
+  # A merge without one publishes nothing.
   release:
-    needs: [backend, windows]
+    needs: [backend, bot, windows]
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     runs-on: windows-latest
     timeout-minutes: 45
@@ -139,10 +140,11 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe \
             apps/server/dist/server.mjs apps/server/dist/server.mjs.sha256
 
-  # Publishes RockHard Bot when its folder, or one of the packages its dashboard shares with the app, changed. The server installs it at its next restart.
+  # Publishes RockHard Bot with a new version, when its folder or one of the packages its dashboard shares with the app changed.
+  # The server installs it at its next restart.
   # It is never marked as the latest release: that is where the app and the backend get theirs.
   bot-release:
-    needs: [backend, bot]
+    needs: release
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     concurrency:
@@ -161,7 +163,12 @@ jobs:
           code=$(git rev-parse HEAD:bot HEAD:packages/brand HEAD:packages/ui HEAD:packages/shared | git hash-object --stdin | cut -c1-12)
           newest=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("bot-"))] | sort_by(.publishedAt) | last | .tagName // ""')
           echo "tag=bot-$GITHUB_RUN_NUMBER-$code" >> "$GITHUB_OUTPUT"
-          case "$newest" in *-"$code") echo "new=false" ;; *) echo "new=true" ;; esac >> "$GITHUB_OUTPUT"
+          version=$(node -p "require('../apps/desktop/src-tauri/tauri.conf.json').version")
+          released=$(gh release view "v$version" --json targetCommitish --jq .targetCommitish)
+          case "$newest" in *-"$code") new=false ;; *) new=true ;; esac
+          # The version was published from an earlier commit, so this one waits for the next version.
+          if [ "$released" != "$GITHUB_SHA" ]; then new=false; fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
       - if: steps.version.outputs.new == 'true'
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: bot/package-lock.json }

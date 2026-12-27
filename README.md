@@ -86,8 +86,8 @@ Tests that need a database run when `TEST_MONGODB_URI` is set, or when `MONGOD` 
 
 | What changed | What to do | What happens |
 |---|---|---|
-| The app or the backend | Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch | GitHub publishes the installer and the backend. Installed apps offer the update, and the host takes the backend at its next restart |
-| `bot/`, `packages/brand/`, `packages/ui/` or `packages/shared/` | Merge to the default branch | GitHub publishes the bot. The host takes it at its next restart |
+| The app, the backend, the website, the bot or the dashboard | Raise `version` in `apps/desktop/src-tauri/tauri.conf.json` and merge to the default branch | GitHub publishes the installer and the backend, and the bot when something of it changed. Installed apps offer the update, and the host takes the rest at its next restart |
+| Anything, without a new `version` | Merge to the default branch | Nothing is published. It waits for the next version |
 | `deploy/index.js` | Upload it to the host by hand and restart | It does not update itself |
 
 HARDPVP is a community project. It is not made or endorsed by Roblox or Police Roleplay Community.

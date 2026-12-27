@@ -12,7 +12,7 @@ The backend alone decides what a Staff Role may do. The bot passes on each quest
 
 ## Consequences
 
-- `packages/ui` and `packages/shared` are part of the dashboard, so a change there publishes the bot too.
+- `packages/ui` and `packages/shared` are part of the dashboard, so a change there makes a new version publish the bot too.
 - Texts inside `packages/ui` go through its own `t`, not through the dashboard's. Its Arabic is in `packages/ui/src/ar.ts`.
 - The package may only use libraries that both installs have: React, HeroUI, Lucide and zod.
 - When the backend is down nobody has a Staff Role, and only the owner and Administrators of the Discord server reach the dashboard.
