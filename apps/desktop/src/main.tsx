@@ -21,7 +21,7 @@ root.dataset.surface = platform.surface;
 addArabic(ar);
 
 function applyPreferences(): void {
-  const { language, hudScale, hudTop, menuKey, talkKey } = preferences.get();
+  const { language, hudScale, hudTop } = preferences.get();
   if (root.lang !== language) {
     setLanguage(language);
     root.lang = language;
@@ -31,7 +31,6 @@ function applyPreferences(): void {
   }
   root.style.setProperty('--hud-scale', String(hudScale));
   root.style.setProperty('--hud-top', `${hudTop}px`);
-  if (platform.surface === 'overlay') void platform.setKeys({ menu: menuKey, talk: talkKey });
 }
 preferences.subscribe(applyPreferences);
 applyPreferences();

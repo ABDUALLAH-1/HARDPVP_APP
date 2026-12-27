@@ -2,7 +2,7 @@ import { Choice, Quiet, Slide, Toggle, t, type Language } from '@hardpvp/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
-import { attempt, session, useApp } from '../state.ts';
+import { attempt, isStaff, session, useApp } from '../state.ts';
 import { sound } from '../sound.ts';
 
 /** Each in its own language, so that everybody finds theirs. */
@@ -38,6 +38,11 @@ export function Settings() {
           <Line label={t('Open the menu')} hint={t('Also accepts a match when one is found.')}>
             <KeyPicker value={p.menuKey} onChange={(menuKey) => preferences.set({ menuKey })} />
           </Line>
+          {isStaff(me) && (
+            <Line label={t('Open the staff page')} hint={p.staffKey === p.menuKey ? t('This key already opens the menu. Pick another one.') : t('Only staff see this setting.')}>
+              <KeyPicker value={p.staffKey} onChange={(staffKey) => preferences.set({ staffKey })} />
+            </Line>
+          )}
           <Line label={t('Talk')} hint={p.voiceMode === 'push' ? t('Hold to speak.') : t('Not used while your microphone is always open.')}>
             <KeyPicker value={p.talkKey} onChange={(talkKey) => preferences.set({ talkKey })} />
           </Line>

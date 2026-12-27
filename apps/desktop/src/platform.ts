@@ -10,6 +10,8 @@ export interface GameState {
 }
 export interface Keys {
   menu: string;
+  /** Empty for a player without Staff Access: the key then stays with the game. */
+  staff: string;
   talk: string;
 }
 /** What stands between this computer and the backend. Mirrors `why_offline` in browser.rs. */
@@ -36,6 +38,7 @@ export interface Platform {
   whyOffline(url: string): Promise<Obstacle>;
   onGame(handler: (state: GameState) => void): void;
   onMenuKey(handler: () => void): void;
+  onStaffKey(handler: () => void): void;
   onTalkKey(handler: (down: boolean) => void): void;
   setKeys(keys: Keys): Promise<void>;
   /** Which parts of the overlay the player can use. Everything else stays with the game. */
@@ -76,6 +79,7 @@ function tauriPlatform(): Platform {
       void invoke<GameState>('game_state').then(handler);
     },
     onMenuKey: (handler) => void listen('menu-key', () => handler()),
+    onStaffKey: (handler) => void listen('staff-key', () => handler()),
     onTalkKey: (handler) => void listen<boolean>('talk-key', ({ payload }) => handler(payload)),
     setKeys: (keys) => invoke('set_keys', { ...keys }),
     setReach: (reach) => invoke('set_reach', { reach }),
@@ -93,10 +97,15 @@ function browserPlatform(): Platform {
   const query = new URLSearchParams(location.search);
   const surface = query.get('surface') === 'overlay' ? 'overlay' : 'launcher';
   const key = `session:${query.get('as') ?? ''}`;
-  let menuKey = 'F1';
-  let talkKey = 'V';
+  let keys: Keys = { menu: 'F1', staff: '', talk: 'V' };
   const matches = (event: KeyboardEvent, name: string) =>
     event.key.toUpperCase() === name.toUpperCase() || event.code.toUpperCase() === `KEY${name.toUpperCase()}`;
+  const onPress = (key: 'menu' | 'staff', handler: () => void) =>
+    addEventListener('keydown', (event) => {
+      if (!matches(event, keys[key])) return;
+      event.preventDefault();
+      handler();
+    });
   return {
     native: false,
     surface,
@@ -106,19 +115,14 @@ function browserPlatform(): Platform {
     waitForBrowser: async () => ({ port: 5174, answer: new Promise(() => {}), cancel: () => {} }),
     whyOffline: async () => 'blocked',
     onGame: (handler) => handler({ running: true, focused: true }),
-    onMenuKey: (handler) =>
-      addEventListener('keydown', (event) => {
-        if (!matches(event, menuKey)) return;
-        event.preventDefault();
-        handler();
-      }),
+    onMenuKey: (handler) => onPress('menu', handler),
+    onStaffKey: (handler) => onPress('staff', handler),
     onTalkKey: (handler) => {
-      addEventListener('keydown', (e) => matches(e, talkKey) && !e.repeat && handler(true));
-      addEventListener('keyup', (e) => matches(e, talkKey) && handler(false));
+      addEventListener('keydown', (e) => matches(e, keys.talk) && !e.repeat && handler(true));
+      addEventListener('keyup', (e) => matches(e, keys.talk) && handler(false));
     },
-    setKeys: async (keys) => {
-      menuKey = keys.menu;
-      talkKey = keys.talk;
+    setKeys: async (wanted) => {
+      keys = wanted;
     },
     setReach: async (reach) => {
       document.documentElement.dataset.reach = JSON.stringify(reach);

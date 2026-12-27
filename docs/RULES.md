@@ -26,6 +26,7 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 ## Staff
 
 - **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+- **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
 - **Other staff** can be punished or changed only by owners.
 - **Kills and deaths** are corrected by an amount with a reason, in Matches and outside them. K/D is always worked out from them.
 - **IDs** can be changed. The old one stays reserved and still finds the Player.

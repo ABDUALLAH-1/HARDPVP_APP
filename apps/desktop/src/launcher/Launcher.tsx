@@ -29,7 +29,7 @@ import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
-import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
+import { attempt, go, isStaff, openProfile, useApp, type Page } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
@@ -53,8 +53,9 @@ export function Launcher() {
     ['events', t('Events')],
     ['settings', t('Settings')],
   ];
-  if (me && me.access.length > 0) pages.push(['staff', t('Staff')]);
-  const shown = ready || (page === 'staff' && me) ? page : 'home';
+  const staff = isStaff(me);
+  if (staff) pages.push(['staff', t('Staff')]);
+  const shown = (page === 'staff' ? staff : ready) ? page : 'home';
 
   return (
     <div className="launcher">
