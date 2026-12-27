@@ -1,15 +1,35 @@
-import { MODES, distance, toMapPosition, toPoint, toWorldPosition, TOWN_HEIGHT, type Arena, type ArenaInput, type Position } from '@hardpvp/shared';
-import { MapPin, Trash2 } from 'lucide-react';
+import {
+  MODES,
+  centre,
+  distance,
+  teleportTarget,
+  toMapPosition,
+  toPoint,
+  toWorldPosition,
+  TOWN_HEIGHT,
+  type Arena,
+  type ArenaInput,
+  type MapMark,
+  type MapMarkInput,
+  type Point,
+  type Position,
+} from '@hardpvp/shared';
+import { Crosshair, MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Action, Empty, Quiet } from '../bits.tsx';
+import { Action, Copy, Empty, Quiet } from '../bits.tsx';
+import { CountyMap, Outline, Pin } from '../CountyMap.tsx';
 import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { facts, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
+import { postalAt, useCounty } from './LiveMap.tsx';
 
 const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200 };
 
 export function Maps() {
-  const { act, can } = useStaff();
+  const { act, can, data } = useStaff();
+  const map = useCounty();
+  const [spot, setSpot] = useState<Point | null>(null);
+  const [marking, setMarking] = useState<{ id: string | null; mark: MapMarkInput } | null>(null);
   const list = useView<{ arenas: Arena[] }>('arenas');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
@@ -20,6 +40,18 @@ export function Maps() {
         onDone={() => {
           setEditing(null);
           list.reload();
+          map.reload();
+        }}
+      />
+    );
+  }
+  if (marking) {
+    return (
+      <MarkEditor
+        start={marking}
+        onDone={() => {
+          setMarking(null);
+          map.reload();
         }}
       />
     );
@@ -28,10 +60,60 @@ export function Maps() {
   const missing = (a: Arena) => a.spawns.some((s) => s.length === 0);
   return (
     <div className="stack" style={{ gap: '1.6rem' }}>
-      <HubSpot />
+      <section className="stack">
+        {map.county ? (
+          <CountyMap county={map.county} spots={map.spots} onPick={setSpot}>
+            {spot && <Pin at={spot} label={t('Here')} onMove={setSpot} />}
+          </CountyMap>
+        ) : (
+          map.error && <p className="alarm">{map.error}</p>
+        )}
+        {spot && map.county ? (
+          <Numbers
+            at={spot}
+            postal={postalAt(map.county.places, spot)}
+            mapSize={data.settings.mapSize}
+            onHub={() => void act('setHub', { position: toMapPosition(spot, data.settings.mapSize) }, t('Hub saved')).then(map.reload)}
+            onMark={() => setMarking({ id: null, mark: { ...blankMark, points: [spot] } })}
+          />
+        ) : (
+          <p className="soft">{t('Click anywhere on the map for its numbers.')}</p>
+        )}
+      </section>
+      <HubSpot onSaved={map.reload} />
+      {can('owner') && (
+        <section className="stack">
+          <div className="row between wrap">
+            <div>
+              <h2>{t('Zones')}</h2>
+              <p className="soft">{t('Points and areas you draw for the staff. Players do not see them.')}</p>
+            </div>
+            <Quiet onClick={() => setMarking({ id: null, mark: blankMark })}>{t('Draw a zone')}</Quiet>
+          </div>
+          <div className="list">
+            {map.spots?.marks.map(({ id, ...one }: MapMark) => (
+              <div className="row" key={id} style={{ padding: '.55rem 0' }}>
+                <i style={{ width: '1rem', height: '1rem', background: one.color, flex: 'none' }} />
+                <strong className="grow">
+                  <bdi>{one.name}</bdi>
+                </strong>
+                <Quiet onClick={() => setMarking({ id, mark: one })}>{t('Edit')}</Quiet>
+                <Quiet
+                  danger
+                  bare
+                  aria-label={t('Delete {name}', { name: one.name })}
+                  onClick={() => void act('deleteMark', { id }, t('{name} deleted', { name: one.name })).then(map.reload)}
+                >
+                  <Trash2 size="1.15rem" />
+                </Quiet>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="stack">
         <div className="row between wrap">
-          <h2>{t('Maps')}</h2>
+          <h2>{t('Fighting areas')}</h2>
           {can('saveArena') && <Quiet onClick={() => setEditing({ id: null, arena: blank })}>{t('Add a map')}</Quiet>}
         </div>
         {list.data && arenas.length === 0 && (
@@ -53,7 +135,7 @@ export function Maps() {
                 </span>
               </span>
               {can('saveArena') && <Quiet onClick={() => setEditing({ id, arena })}>{t('Edit')}</Quiet>}
-              {can('deleteArena') && <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(list.reload)}>
+              {can('deleteArena') && <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(() => (list.reload(), map.reload()))}>
                 <Trash2 size="1.15rem" />
               </Quiet>}
             </div>
@@ -64,7 +146,80 @@ export function Maps() {
   );
 }
 
-function HubSpot() {
+const blankMark: MapMarkInput = { name: '', color: '#ffc83d', points: [] };
+const COLORS = ['#ffc83d', '#ff5a5a', '#5de0e6', '#7ddc6f', '#c48cff', '#ffffff'];
+
+/** What a point is called in ER:LC, in the forms staff need. */
+function Numbers({ at, postal, mapSize, onHub, onMark }: { at: Point; postal: string | null; mapSize: number; onHub: () => void; onMark: () => void }) {
+  const { can } = useStaff();
+  const position = toMapPosition(at, mapSize);
+  return (
+    <div className="row wrap">
+      <span className="copies">
+        <Copy label={t('Position')} value={`${Math.round(at.x)}, ${Math.round(at.z)}`} />
+        {position && <Copy label={t('Teleport')} value={`:tpc me ${teleportTarget(position)}`} />}
+        {postal && <Copy label={t('Postal code')} value={postal} />}
+      </span>
+      {position && can('saveArena') && <Quiet onClick={onHub}>{t('Put the hub here')}</Quiet>}
+      {can('owner') && <Quiet onClick={onMark}>{t('Draw a zone from here')}</Quiet>}
+    </div>
+  );
+}
+
+/** One point is a place with a name, three or more are the corners of an area. */
+function MarkEditor({ start, onDone }: { start: { id: string | null; mark: MapMarkInput }; onDone: () => void }) {
+  const { act } = useStaff();
+  const { county, spots } = useCounty();
+  const [mark, setMark] = useState(start.mark);
+  const change = (part: Partial<MapMarkInput>) => setMark((old) => ({ ...old, ...part }));
+  const others = spots && { ...spots, marks: spots.marks.filter(({ id }) => id !== start.id) };
+  return (
+    <div className="stack">
+      <p className="soft">{t('Click the corners of the area one after the other, or click once for a single point. Drag a corner to move it.')}</p>
+      {county && (
+        <CountyMap county={county} spots={others} onPick={(point) => mark.points.length < 40 && change({ points: [...mark.points, point] })}>
+          <Outline points={mark.points} color={mark.color} />
+          {mark.points.map((point, i) => (
+            <Pin key={i} at={point} label={String(i + 1)} color={mark.color} onMove={(to) => change({ points: mark.points.map((old, n) => (n === i ? to : old)) })} />
+          ))}
+        </CountyMap>
+      )}
+      <div className="fields">
+        <TextBox label={t('Name')} value={mark.name} maxLength={40} onChange={(name) => change({ name })} />
+        <div className="stack" style={{ gap: '.4rem' }}>
+          <span>{t('Color')}</span>
+          <span className="deeds-row">
+            {COLORS.map((color) => (
+              <button
+                type="button"
+                key={color}
+                aria-label={color}
+                aria-pressed={mark.color === color}
+                onClick={() => change({ color })}
+                style={{ width: '2rem', height: '2rem', background: color, boxShadow: mark.color === color ? '0 0 0 2px #000, 0 0 0 4px #fff' : undefined }}
+              />
+            ))}
+          </span>
+        </div>
+      </div>
+      <div className="row wrap">
+        <Action
+          disabled={!mark.name.trim() || mark.points.length === 0 || mark.points.length === 2}
+          onClick={() => void act('saveMark', { id: start.id, mark }, t('Zone saved')).then((ok) => ok && onDone())}
+        >
+          {t('Save zone')}
+        </Action>
+        <Quiet disabled={mark.points.length === 0} onClick={() => change({ points: mark.points.slice(0, -1) })}>
+          {t('Remove the last point')}
+        </Quiet>
+        <Quiet onClick={onDone}>{t('Cancel')}</Quiet>
+        {mark.points.length === 2 && <span className="soft">{t('An area needs three corners.')}</span>}
+      </div>
+    </div>
+  );
+}
+
+function HubSpot({ onSaved }: { onSaved: () => void }) {
   const { data, act, can, host } = useStaff();
   const hub = data.settings.hub;
   return (
@@ -74,7 +229,7 @@ function HubSpot() {
         <p className="soft">{hub ? t('Players return here after a match.') : t('Not set. Players stay where they are after a match.')}</p>
       </div>
       {can('saveArena') && (
-        <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved'))}>
+        <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved')).then(onSaved)}>
           <MapPin size="1.1rem" /> {t('Use where I am standing')}
         </Quiet>
       )}
@@ -86,6 +241,9 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
   const { act, data, host } = useStaff();
   const [arena, setArena] = useState(start.arena);
   const [who, setWho] = useState(host.robloxId ?? '');
+  const { county, spots } = useCounty();
+  /** The Spawn Slot the next click on the map is for. */
+  const [placing, setPlacing] = useState<{ team: 0 | 1; index: number } | null>(null);
   const change = (part: Partial<ArenaInput>) => setArena((a) => ({ ...a, ...part }));
   const { mapSize } = data.settings;
   const points = arena.spawns.flat().map((p) => toPoint(p, mapSize));
@@ -97,6 +255,21 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
       else spawns[team].splice(index, 1);
       return { ...a, spawns };
     });
+  /** A picked point has no height. A slot that has one keeps it while it is dragged. */
+  const put = (team: 0 | 1, index: number, point: Point) => {
+    const old = arena.spawns[team][index];
+    const position = old?.kind === 'world' ? toWorldPosition(point, old.y) : toMapPosition(point, mapSize);
+    if (position) setSpawn(team, index, position);
+    else host.notify('bad', t('That is outside the map'));
+  };
+  const nextFree = (): typeof placing => {
+    for (const index of [0, 1, 2]) for (const team of [0, 1] as const) if (arena.spawns[team].length === index) return { team, index };
+    return null;
+  };
+  const target = placing ?? nextFree();
+  const middle = centre(points);
+  /** The map opens where the Arena was, and does not jump while it is moved. */
+  const [toOpen] = useState(middle);
   const capture = async (team: 0 | 1, index: number) => {
     try {
       const { position } = await host.see<{ position: Position }>('capture', { robloxId: who });
@@ -127,7 +300,7 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
         <div className="row between wrap">
           <div>
             <h2>{t('Start positions')}</h2>
-            <p className="soft">{t('Stand on the spot in the game, wait about five seconds, then save it. The first spot of each team matters most.')}</p>
+            <p className="soft">{t('Pick them on the map, or stand on the spot in the game, wait about five seconds and save it. Indoors and on bridges stand there, because the map knows no height.')}</p>
           </div>
           <Choice
             label={t('Take the position of')}
@@ -136,6 +309,38 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
             onChange={setWho}
           />
         </div>
+        {county && (
+          <>
+            <CountyMap
+              county={county}
+              spots={spots && { ...spots, arenas: spots.arenas.filter(({ id }) => id !== start.id) }}
+              start={points.length > 0 ? { ...toOpen, across: start.arena.radius * 3.2 } : undefined}
+              onPick={(point) => {
+                if (!target) return;
+                put(target.team, target.index, point);
+                setPlacing(null);
+              }}
+            >
+              {points.length > 0 && <Outline points={[middle]} radius={arena.radius} />}
+              {([0, 1] as const).map((team) =>
+                arena.spawns[team].map((position, index) => (
+                  <Pin
+                    key={`${team} ${index}`}
+                    at={toPoint(position, mapSize)}
+                    label={t('Team {n}', { n: team + 1 }) + (index > 0 ? ` (${index + 1})` : '')}
+                    color={team === 0 ? 'var(--ice)' : 'var(--alarm)'}
+                    onMove={(point) => put(team, index, point)}
+                  />
+                )),
+              )}
+            </CountyMap>
+            <p className="soft">
+              {target
+                ? t('Click the map to place spot {n} of team {team}. Drag a spot to move it.', { n: target.index + 1, team: target.team + 1 })
+                : t('Drag a spot to move it.')}
+            </p>
+          </>
+        )}
         <div className="staff">
           {([0, 1] as const).map((team) => (
             <div className="stack" key={team} style={{ gap: '.5rem' }}>
@@ -146,6 +351,7 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
                   value={spot}
                   mapSize={mapSize}
                   onCapture={() => void capture(team, index)}
+                  onPlace={() => setPlacing({ team, index })}
                   onChange={(value) => setSpawn(team, index, value)}
                 />
               ))}
@@ -167,12 +373,17 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
   );
 }
 
-function Spot({ value, mapSize, onCapture, onChange }: { value: Position | null; mapSize: number; onCapture: () => void; onChange: (value: Position | null) => void }) {
+function Spot({ value, mapSize, onCapture, onPlace, onChange }: { value: Position | null; mapSize: number; onCapture: () => void; onPlace: () => void; onChange: (value: Position | null) => void }) {
   if (!value) {
     return (
-      <Quiet onClick={onCapture}>
-        <MapPin size="1.1rem" /> {t('Save where they stand')}
-      </Quiet>
+      <span className="deeds-row">
+        <Quiet onClick={onPlace}>
+          <Crosshair size="1.1rem" /> {t('Pick on the map')}
+        </Quiet>
+        <Quiet onClick={onCapture}>
+          <MapPin size="1.1rem" /> {t('Save where they stand')}
+        </Quiet>
+      </span>
     );
   }
   const point = toPoint(value, mapSize);

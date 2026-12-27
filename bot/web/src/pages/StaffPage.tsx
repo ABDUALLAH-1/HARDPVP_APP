@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { toast } from '@heroui/react';
-import { STAFF_TABS } from '@hardpvp/ui';
+import { STAFF_TABS, opens } from '@hardpvp/ui';
 import { StaffPanel, type StaffHost } from '@hardpvp/ui/staff';
 import { AppShell } from '../components/layout/AppShell.js';
 import { apiFetch } from '../lib/api.js';
@@ -30,7 +30,7 @@ export function StaffPage() {
   }, [game, guildId, lang]);
 
   const tab = STAFF_TABS.find((entry) => entry.id === slug);
-  if (!tab || (game && !game.access.includes(tab.right))) return <Navigate to={`/dashboard/${guildId}`} replace />;
+  if (!tab || (game && !opens(game.access, tab.id))) return <Navigate to={`/dashboard/${guildId}`} replace />;
   return (
     <AppShell>
       {host ? (

@@ -5,25 +5,34 @@ import {
   STAR_SETTINGS,
   LEVELS,
   LOG_KINDS,
+  STAFF_FILTERS,
+  arenaOnMap,
+  mapMarkSchema,
+  toPoint,
   rules,
   accessRulesSchema,
   arenaInputSchema,
   barsAt,
   eventInputSchema,
   fightRulesInputSchema,
+  positionSchema,
   settingsSchema,
   toMapPosition,
   type Access,
   type AdminOverview,
   type AdminPlayerRow,
   type AuditRow,
-  type PlayerCard,
+  type CountyMap,
+  type MapSpots,
+  type StaffPlayer,
+  type StaffPlayers,
   type PlayerFile,
   type Position,
   type Settings,
   type StarSetting,
   type TeleportCheckResult,
 } from '@hardpvp/shared';
+import type { Filter } from 'mongodb';
 import { z } from 'zod';
 import type { Backend } from '../backend.ts';
 import type { PlayerDoc } from '../db/store.ts';
@@ -40,6 +49,8 @@ function patchOf<T extends z.ZodObject>(schema: T): z.ZodType<Partial<z.output<T
   return z.object(Object.fromEntries(fields)) as never;
 }
 const STAR_MASK = Object.fromEntries(STAR_SETTINGS.map((key) => [key, true])) as Record<StarSetting, true>;
+/** How many players one page of the list has. */
+const PAGE = 40;
 const robloxId = z.string().regex(/^\d{1,20}$/);
 const reason = z.string().trim().min(2).max(120);
 const answer = z.string().trim().max(300).default('');
@@ -80,8 +91,11 @@ export const adminActions = {
       reason,
     }),
   },
-  setHub: { right: 'saveArena', input: z.object({ robloxId }) },
+  /** Where a player stands, or a place picked on the map. */
+  setHub: { right: 'saveArena', input: z.union([z.object({ robloxId }), z.object({ position: positionSchema })]) },
   saveArena: { right: 'saveArena', input: z.object({ id: z.string().nullable(), arena: arenaInputSchema }) },
+  saveMark: { right: 'owner', input: z.object({ id: z.string().nullable(), mark: mapMarkSchema }) },
+  deleteMark: { right: 'owner', input: z.object({ id: z.string() }) },
   deleteArena: { right: 'deleteArena', input: z.object({ id: z.string() }) },
   saveEvent: { right: 'saveEvent', input: z.object({ id: z.string().nullable(), event: eventInputSchema }) },
   deleteEvent: { right: 'deleteEvent', input: z.object({ id: z.string() }) },
@@ -140,8 +154,14 @@ const isOpen = z.object({ open: z.stringbool().or(z.boolean()).default(true) });
 export const adminViews = {
   overview: { rights: null, input: z.object({}) },
   arenas: { rights: ['maps', 'teleportCheck'], input: z.object({}) },
+  county: { rights: ['live', 'maps'], input: z.object({}) },
+  spots: { rights: ['live', 'maps'], input: z.object({}) },
+  settingChanges: { rights: ['settings', 'shop'], input: z.object({}) },
   events: { rights: ['events'], input: z.object({}) },
-  players: { rights: ['players'], input: z.object({ q: z.string().max(40).default('') }) },
+  players: {
+    rights: ['players'],
+    input: z.object({ q: z.string().max(40).default(''), filter: z.enum(STAFF_FILTERS).default('all'), skip: z.coerce.number().int().min(0).max(1_000_000).default(0) }),
+  },
   file: { rights: ['players'], input: z.object({ playerId: z.string() }) },
   reports: { rights: ['reports'], input: isOpen },
   clans: { rights: ['clans'], input: z.object({}) },
@@ -186,11 +206,26 @@ export class Admin {
     return read(definition.input.parse(query ?? {}), viewer);
   }
 
+  async county(): Promise<CountyMap> {
+    return { tiles: `${this.#b.config.PUBLIC_URL.replace(/\/$/, '')}/map/`, places: await this.#b.county.places() };
+  }
+
   readonly #views: { [V in AdminView]: (input: ViewInput<V>, viewer: PlayerDoc) => unknown } = {
     overview: (_, viewer) => this.#overview(this.#b.people.can(viewer, 'live')),
     arenas: () => ({ arenas: this.#b.arenas, lastCheck: this.#lastCheck }),
     events: async () => ({ events: await this.#b.events.list(true) }),
-    players: async ({ q }, viewer): Promise<{ players: PlayerCard[] }> => ({ players: await this.#b.people.search(q, viewer) }),
+    county: () => this.county(),
+    spots: async (): Promise<MapSpots> => {
+      const { mapSize, hub } = this.#b.settings;
+      const marks = await this.#b.store.mapMarks.find().sort({ name: 1 }).limit(500).toArray();
+      return {
+        arenas: this.#b.arenas.flatMap((arena) => arenaOnMap(arena, mapSize) ?? []),
+        hub: hub && toPoint(hub, mapSize),
+        marks: marks.map(({ _id, ...mark }) => ({ id: _id, ...mark })),
+      };
+    },
+    settingChanges: async () => ({ changes: await this.#b.store.loadSettingChanges() }),
+    players: (input, viewer) => this.#players(input, viewer),
     file: async ({ playerId }, viewer): Promise<PlayerFile> => {
       const doc = await this.#b.people.must(playerId);
       const [file, history] = await Promise.all([this.#b.files.read(doc, viewer), this.#b.stars.history(playerId, 30)]);
@@ -205,9 +240,7 @@ export class Admin {
     log: async (filter) => ({ rows: await this.#b.files.log(filter) }),
     audit: async () => ({ rows: await this.#auditLog() }),
     activity: async () => {
-      const { staff } = this.#b.people;
-      const ids = staff ? [staff.owner, ...staff.coOwners, ...staff.admins, ...staff.mods, ...staff.helpers] : [];
-      return { rows: await this.#b.files.activity(ids, this.#b.access.everyone) };
+      return { rows: await this.#b.files.activity(this.#gameStaff, this.#b.access.everyone) };
     },
     access: () => this.#b.access.page(),
     capture: ({ robloxId: id }) => ({ position: this.#capture(id), label: this.#inGame(id).location?.label ?? '' }),
@@ -351,15 +384,15 @@ export class Admin {
       this.#b.commands.add({ command: command.replace(/\s+/g, ' '), label: 'Typed by staff', priority: PRIORITY.staff, retryable: false });
       return { detail: command };
     },
-    settings: (patch) => this.#changeSettings(patch),
-    saveShop: (patch) => this.#changeSettings(patch),
+    settings: (patch, actor) => this.#changeSettings(patch, actor),
+    saveShop: (patch, actor) => this.#changeSettings(patch, actor),
     giveStars: async ({ playerId, amount, kind, reason: why }, actor) => {
       await this.#target(playerId, actor);
       const doc = await this.#b.stars.staffChange(playerId, amount, kind, why, actor, !this.#b.access.isOwner(actor.discord.id));
       return { detail: `${this.#name(doc)}, ${amount > 0 ? '+' : ''}${amount} Hard Stars (${kind}): ${why}` };
     },
-    setHub: async ({ robloxId: id }) => {
-      const hub = this.#capture(id);
+    setHub: async (where) => {
+      const hub = 'position' in where ? where.position : this.#capture(where.robloxId);
       return { detail: '', result: await this.#b.changeSettings({ hub }) };
     },
     saveArena: async ({ id, arena }) => {
@@ -367,6 +400,15 @@ export class Admin {
       await this.#b.store.arenas.replaceOne({ _id }, arena, { upsert: true });
       await this.#b.reloadArenas();
       return { detail: arena.name, result: { id: _id } };
+    },
+    saveMark: async ({ id, mark }) => {
+      const _id = id ?? randomUUID();
+      await this.#b.store.mapMarks.replaceOne({ _id }, mark, { upsert: true });
+      return { detail: mark.name, result: { id: _id } };
+    },
+    deleteMark: async ({ id }) => {
+      const gone = await this.#b.store.mapMarks.findOneAndDelete({ _id: id });
+      return { detail: gone?.name ?? id };
     },
     deleteArena: async ({ id }) => {
       const name = this.#b.arenas.find((a) => a.id === id)?.name ?? id;
@@ -493,6 +535,7 @@ export class Admin {
       api: {
         healthy: b.poller?.healthy ?? false,
         lastPollAt: b.poller?.latest?.receivedAt ?? 0,
+        ageMs: b.poller?.latest ? Math.max(0, b.now() - b.poller.latest.receivedAt) : null,
         pollMs: Math.round(b.poller?.intervalMs ?? 0),
         remaining: rate?.remaining ?? null,
         limit: rate?.limit ?? null,
@@ -520,10 +563,49 @@ export class Admin {
     };
   }
 
-  async #changeSettings(patch: Partial<Settings>): Promise<Outcome> {
+  /** Everybody with an account, whoever was here last first. A search looks at all of them. */
+  async #players({ q, filter, skip }: ViewInput<'players'>, viewer: PlayerDoc): Promise<StaffPlayers> {
+    const b = this.#b;
+    const inServer = new Set((b.poller?.latest?.players ?? []).map((p) => p.id));
+    const row = (doc: PlayerDoc): StaffPlayer => ({
+      ...b.people.card(doc),
+      presence: b.presence(doc._id),
+      inServer: inServer.has(doc.roblox!.id),
+      lastSeenAt: doc.lastSeenAt,
+      role: b.people.role(doc),
+      banned: b.people.isBanned(doc),
+    });
+    if (q.trim()) return { players: (await b.people.find(q, viewer)).map(row), more: false };
+
+    const online = b.sockets.players;
+    const only: Record<typeof filter, Filter<PlayerDoc>> = {
+      all: {},
+      match: { _id: { $in: online.filter((id) => b.director.busyWith(id)) } },
+      server: { 'roblox.id': { $in: [...inServer] } },
+      app: { _id: { $in: online } },
+      noApp: { 'roblox.id': { $in: [...inServer] }, _id: { $nin: online.filter((id) => b.sockets.hasOverlay(id)) } },
+      staff: { $or: [{ 'discord.id': { $in: b.access.everyone } }, { 'roblox.id': { $in: this.#gameStaff } }] },
+      banned: { ban: { $ne: null }, $or: [{ 'ban.until': null }, { 'ban.until': { $gt: b.now() } }] },
+    };
+    const docs = await b.store.players
+      .find({ $and: [{ roblox: { $ne: null } }, only[filter]] } as Filter<PlayerDoc>)
+      .sort({ lastSeenAt: -1, _id: 1 })
+      .skip(skip)
+      .limit(PAGE + 1)
+      .toArray();
+    return { players: docs.slice(0, PAGE).map(row), more: docs.length > PAGE };
+  }
+  /** The Roblox accounts of everyone with a staff role in the Game Server. */
+  get #gameStaff(): string[] {
+    const { staff } = this.#b.people;
+    return staff ? [staff.owner, ...staff.coOwners, ...staff.admins, ...staff.mods, ...staff.helpers] : [];
+  }
+
+  async #changeSettings(patch: Partial<Settings>, actor: PlayerDoc): Promise<Outcome> {
     const before: Record<string, unknown> = this.#b.settings;
     const result = await this.#b.changeSettings(patch);
     const changed = Object.entries(patch).filter(([key, value]) => JSON.stringify(before[key]) !== JSON.stringify(value));
+    await this.#b.store.saveSettingChanges(changed.map(([key]) => key), { by: this.#name(actor), at: this.#b.now() });
     return { detail: changed.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', '), result };
   }
 
@@ -583,7 +665,7 @@ export class Admin {
     const player = this.#inGame(id);
     if (!player.location) throw new UserError('no_location', 'ER:LC has not reported a position for that player yet.');
     const position = toMapPosition(player.location, this.#b.settings.mapSize);
-    if (!position) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map on the Rules page.');
+    if (!position) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map in the server settings.');
     return position;
   }
   #destination(to: Input<'teleport'>['to']): { name: string; position: Position } {

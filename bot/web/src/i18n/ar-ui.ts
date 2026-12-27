@@ -12,6 +12,7 @@ export const UI_ARABIC = {
   '{name} has no access to this dashboard. It opens for staff of the ER:LC server who linked their Roblox account in the app, and for people the owner added in Settings.':
     'لا يملك {name} صلاحية لدخول هذه اللوحة. تفتح اللوحة لطاقم سيرفر ER:LC ممن ربطوا حساب Roblox في التطبيق، ولمن أضافهم المالك من الإعدادات.',
   Staff: 'الطاقم',
+  'Server settings': 'إعدادات السيرفر',
   'The staff pages of the app, for your browser or phone.': 'صفحات الطاقم في التطبيق، من المتصفح أو الهاتف.',
   'Staff page of the game': 'صفحة من صفحات طاقم اللعبة',
   'The dashboard did not load. Reload the page.': 'لم تُحمَّل اللوحة. أعد تحميل الصفحة.',
@@ -228,8 +229,8 @@ export const UI_ARABIC = {
   'Load Template': 'تحميل الأمر',
   'Loading RockHard Bot...': 'جارٍ تحميل RockHard Bot...',
   'Only owners open these pages': 'هذه الصفحات للمالكين فقط',
-  'For the pages of the bot. What staff may do in the game is set under Staff, Access.':
-    'هذه لصفحات البوت. ما يستطيع الطاقم فعله في اللعبة يُحدَّد من الطاقم، الصلاحيات.',
+  'For the pages of the bot. What staff may do in the game is set under Server settings, Access.':
+    'هذه لصفحات البوت. ما يستطيع الطاقم فعله في اللعبة يُحدَّد من إعدادات السيرفر، الصلاحيات.',
   'Login with Discord required.': 'يجب تسجيل الدخول عبر ديسكورد.',
   'Manager Roles (Full Dashboard Access)': 'رتب المديرين (دخول كامل للوحة التحكم)',
   'managerRoles must be a list of role IDs.': 'يجب أن يكون managerRoles قائمة من آيديات الرتب.',

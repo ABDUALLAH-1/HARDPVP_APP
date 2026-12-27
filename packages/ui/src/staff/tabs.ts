@@ -1,20 +1,31 @@
 import type { Access } from '@hardpvp/shared';
 import { mark } from '../texts.ts';
 
-/** Every page of the panel, the right that opens it, and its address in the dashboard. */
+type Rights = readonly Access[number][];
+/**
+ * Every page of the panel, the rights that open it (one is enough), and its address in the dashboard. The first menu is
+ * for watching over players and matches. What changes the game for everybody is in the second one.
+ */
 export const STAFF_TABS = [
-  { id: 'live', label: mark('Live'), right: 'live' },
-  { id: 'players', label: mark('Players'), right: 'players' },
-  { id: 'reports', label: mark('Reports'), right: 'reports' },
-  { id: 'events', label: mark('Events'), right: 'events' },
-  { id: 'clans', label: mark('Clans'), right: 'clans' },
-  { id: 'shop', label: mark('Shop'), right: 'shop' },
-  { id: 'log', label: mark('Log'), right: 'log' },
-  { id: 'maps', label: mark('Maps'), right: 'maps' },
-  { id: 'rules', label: mark('Rules'), right: 'settings' },
-  { id: 'check', label: mark('Setup check'), right: 'teleportCheck' },
-  { id: 'access', label: mark('Access'), right: 'owner' },
-] as const satisfies readonly { id: string; label: string; right: Access[number] }[];
+  { menu: 'staff', id: 'live', label: mark('Live'), rights: ['live'] },
+  { menu: 'staff', id: 'players', label: mark('Players'), rights: ['players'] },
+  { menu: 'staff', id: 'reports', label: mark('Reports'), rights: ['reports'] },
+  { menu: 'staff', id: 'community', label: mark('Community'), rights: ['events', 'clans'] },
+  { menu: 'staff', id: 'log', label: mark('Log'), rights: ['log'] },
+  { menu: 'settings', id: 'game', label: mark('Game'), rights: ['settings'] },
+  { menu: 'settings', id: 'matchmaking', label: mark('Matchmaking and ranks'), rights: ['settings'] },
+  { menu: 'settings', id: 'fight-rules', label: mark('Fight rules'), rights: ['owner'] },
+  { menu: 'settings', id: 'maps', label: mark('Maps'), rights: ['maps'] },
+  { menu: 'settings', id: 'shop', label: mark('Shop'), rights: ['shop'] },
+  { menu: 'settings', id: 'check', label: mark('Setup check'), rights: ['teleportCheck'] },
+  { menu: 'settings', id: 'access', label: mark('Access'), rights: ['owner'] },
+] as const satisfies readonly { menu: string; id: string; label: string; rights: Rights }[];
 export type StaffTab = (typeof STAFF_TABS)[number]['id'];
+export type StaffMenu = (typeof STAFF_TABS)[number]['menu'];
+/** Whether somebody with this access can open the page. */
+export const opens = (access: Access, tab: StaffTab): boolean => {
+  const rights: Rights = STAFF_TABS.find(({ id }) => id === tab)!.rights;
+  return rights.some((right) => access.includes(right));
+};
 /** The pages somebody with this access can open. */
-export const staffTabs = (access: Access) => STAFF_TABS.filter((tab) => access.includes(tab.right));
+export const staffTabs = (access: Access, menu?: StaffMenu) => STAFF_TABS.filter((tab) => (!menu || tab.menu === menu) && opens(access, tab.id));

@@ -439,6 +439,9 @@ export class People {
 
   /** By ID, Roblox name or Discord name. Those who see Discord accounts can also search by username and Discord ID. */
   async search(text: string, viewer: PlayerDoc): Promise<PlayerCard[]> {
+    return (await this.find(text, viewer)).map((doc) => this.card(doc));
+  }
+  async find(text: string, viewer: PlayerDoc): Promise<PlayerDoc[]> {
     const query = text.trim().replace(/^[#@]/, '');
     if (query.length < 1) return [];
     const starts = { $regex: `^${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, $options: 'i' };
@@ -455,7 +458,7 @@ export class People {
       if (exact?.roblox) docs.push(exact);
     }
     // Whoever types an ID wants that player, not someone whose name starts with the same digits.
-    return docs.sort((a, b) => Number(holds(b, number)) - Number(holds(a, number))).map((doc) => this.card(doc));
+    return docs.sort((a, b) => Number(holds(b, number)) - Number(holds(a, number)));
   }
 
   async match(id: string, arenaImage: (arenaId: string) => string | null): Promise<MatchDetail> {

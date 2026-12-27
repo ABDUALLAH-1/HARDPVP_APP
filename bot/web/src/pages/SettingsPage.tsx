@@ -280,7 +280,7 @@ export function SettingsPage() {
 
               <Card.Content className="space-y-5">
                 <p className="text-sm text-muted">
-                  {tx('For the pages of the bot. What staff may do in the game is set under Staff, Access.')}
+                  {tx('For the pages of the bot. What staff may do in the game is set under Server settings, Access.')}
                 </p>
                 <div className="space-y-1.5">
                   <Label>{tx('Manager Roles (Full Dashboard Access)')}</Label>

@@ -1,11 +1,10 @@
-import { ACCESS_PRESETS, RIGHT_PAGES, withPages, type AccessPage, type AccessPreset, type DiscordRole, type Right } from '@hardpvp/shared';
+import { ACCESS_PRESETS, RIGHT_PAGES, withPages, type AccessPage, type AccessPreset, type DiscordRole, type Right, type RightPage } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Action, Empty, Quiet } from '../bits.tsx';
 import { Choice, Toggle } from '../controls.tsx';
 import { count, facts, mark, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
-import { STAFF_TABS } from './tabs.ts';
 
 const RIGHT_NAME: Record<Right, string> = {
   live: mark('Open this page'),
@@ -55,9 +54,23 @@ const RIGHT_NAME: Record<Right, string> = {
   maps: mark('Open this page'),
   saveArena: mark('Add and edit maps, and move the hub'),
   deleteArena: mark('Delete maps'),
-  settings: mark('Open this page and change the rules'),
+  settings: mark('Open these pages and change the settings'),
   teleportCheck: mark('Open this page and run the check'),
 };
+/** Rights come in these bundles. Some pages of the panel hold two of them. */
+const PAGE_NAME: Record<RightPage, string> = {
+  live: mark('Live'),
+  players: mark('Players'),
+  reports: mark('Reports'),
+  events: mark('Events'),
+  clans: mark('Clans'),
+  shop: mark('Shop'),
+  log: mark('Log'),
+  maps: mark('Maps'),
+  rules: mark('Game and matchmaking settings'),
+  check: mark('Setup check'),
+};
+const PAGES = Object.keys(RIGHT_PAGES) as RightPage[];
 const PRESET_NAME: Record<AccessPreset, string> = { helper: mark('Helper'), moderator: mark('Moderator'), admin: mark('Admin') };
 
 /** Which Discord role may do what. Only owners see this page. */
@@ -110,7 +123,7 @@ export function Access() {
                 <span className="soft" style={{ display: 'block' }}>
                   {facts(
                     count(data.members[role.id] ?? 0, '{n} member', '{n} members'),
-                    ...STAFF_TABS.filter(({ right }) => right !== 'owner' && data.rules[role.id]!.includes(right)).map(({ label }) => t(label)),
+                    ...PAGES.filter((page) => data.rules[role.id]!.includes(RIGHT_PAGES[page][0])).map((page) => t(PAGE_NAME[page])),
                   )}
                 </span>
               </span>
@@ -148,11 +161,11 @@ function Editor({ role, page, onDone }: { role: DiscordRole; page: AccessPage; o
         <Quiet onClick={() => setRights([])}>{t('Nothing')}</Quiet>
       </div>
       <div className="staff">
-        {STAFF_TABS.filter((tab) => tab.id !== 'access').map(({ id, label }) => {
-          const [open, ...rest]: readonly Right[] = RIGHT_PAGES[id as keyof typeof RIGHT_PAGES];
+        {PAGES.map((id) => {
+          const [open, ...rest]: readonly Right[] = RIGHT_PAGES[id];
           return (
             <section className="stack" key={id} style={{ gap: '.6rem', alignContent: 'start' }}>
-              <h2>{t(label)}</h2>
+              <h2>{t(PAGE_NAME[id])}</h2>
               {[open!, ...rest].map((right) => (
                 <Toggle
                   key={right}

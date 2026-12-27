@@ -1,4 +1,4 @@
-import { staffTabs, t } from '@hardpvp/ui';
+import { staffTabs, t, type StaffMenu } from '@hardpvp/ui';
 import { PLUGINS_REGISTRY, type DashboardPageKey, type PluginId } from '@rockhard/shared';
 import type { GuildSummary } from '../../lib/authContext.js';
 import { tx, txListed } from '../../i18n/tx.js';
@@ -46,14 +46,10 @@ export function navigationFor(
       return [{ slug: plugin.slug, name: txListed(plugin.defaultName), enabled: Boolean(summary.enabledPlugins[id]) }];
     }),
   }));
-  const staff: NavGroup = {
-    key: 'staff',
-    name: tx('Staff'),
-    pages: staffTabs(summary.game.access).map((tab) => ({
-      slug: `staff/${tab.id}`,
-      name: t(tab.label),
-    })),
-  };
+  const staffPages = (menu: StaffMenu): NavPage[] =>
+    staffTabs(summary.game.access, menu).map((tab) => ({ slug: `staff/${tab.id}`, name: t(tab.label) }));
+  const staff: NavGroup = { key: 'staff', name: tx('Staff'), pages: staffPages('staff') };
+  const game: NavGroup = { key: 'game-settings', name: tx('Server settings'), pages: staffPages('settings') };
   const server: NavGroup = {
     key: 'server',
     name: tx('Server'),
@@ -63,5 +59,5 @@ export function navigationFor(
       ...(hasPagePerm('usage-logs', 'view') ? [{ slug: 'usage-logs', name: tx('Activity') }] : []),
     ],
   };
-  return [staff, ...plugins, server].filter((group) => group.pages.length > 0);
+  return [staff, game, ...plugins, server].filter((group) => group.pages.length > 0);
 }

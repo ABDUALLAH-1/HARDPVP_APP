@@ -35,7 +35,7 @@ export async function runTeleportCheck(
   const start = find(first.id);
   if (!start) throw new UserError('check_players', `${first.name} is not in the server or has no position yet.`);
   const home = toMapPosition(start, deps.settings().mapSize);
-  if (!home) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map on the Rules page.');
+  if (!home) throw new UserError('off_map', 'ER:LC reports that player outside the map. Check the width of the map in the server settings.');
   const notes: string[] = [];
 
   const send = async (names: string[], to: Position, label: string): Promise<number> => {

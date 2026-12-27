@@ -10,3 +10,4 @@ target/
 coverage/
 apps/desktop/src-tauri/gen/
 .DS_Store
+apps/server/map/

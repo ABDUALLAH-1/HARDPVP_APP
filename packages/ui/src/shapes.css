@@ -607,6 +607,255 @@
     text-align: center;
   }
 
+  /* The map of the county. Names and players lie on top of its pictures. */
+  .county {
+    position: relative;
+    background: #14181a;
+    overflow: hidden;
+  }
+  .county-view {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .county-view:active {
+    cursor: grabbing;
+  }
+  .county-view.picks {
+    cursor: crosshair;
+  }
+  .county-view:focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: -2px;
+  }
+  .county-view > img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+  .county-shapes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .county-shapes circle {
+    fill: rgb(0 0 0 / 0.2);
+    stroke: #fff;
+    stroke-width: 2;
+  }
+  .county-shapes circle.off {
+    stroke-dasharray: 5 5;
+    opacity: 0.6;
+  }
+  .county-shapes circle.live {
+    fill: rgb(93 224 230 / 0.2);
+    stroke: var(--ice);
+    stroke-width: 3;
+  }
+  .county-shapes polygon {
+    fill-opacity: 0.25;
+    stroke-width: 2;
+  }
+  .county-name,
+  .county-arena,
+  .county-mark {
+    position: absolute;
+    translate: -50% -50%;
+    white-space: nowrap;
+    pointer-events: none;
+    line-height: 1.2;
+    text-shadow:
+      0 0 3px #000,
+      0 0 6px #000,
+      0 1px 2px #000;
+  }
+  .county-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .county-name.area {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .county-name.postal,
+  .county-name.number {
+    color: #ffe08a;
+    font-variant-numeric: tabular-nums;
+  }
+  .county-name.number {
+    font-size: 0.75rem;
+  }
+  .county-arena {
+    translate: -50% -100%;
+    display: flex;
+    gap: 0.35rem;
+    padding: 0 0.35rem;
+    background: rgb(0 0 0 / 0.78);
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .county-arena b {
+    color: var(--ice);
+  }
+  .county-mark {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+  .county-mark i {
+    width: 0.75rem;
+    height: 0.75rem;
+    rotate: 45deg;
+    background: var(--mark);
+    box-shadow: 0 0 0 2px #000;
+  }
+  .county-player,
+  .county-pin {
+    position: absolute;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    cursor: pointer;
+  }
+  .county-player .avatar {
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px var(--dot, #cfcfcf),
+      0 0 0 4px #000;
+  }
+  .county-player.first {
+    --dot: var(--ice);
+  }
+  .county-player.second {
+    --dot: var(--alarm);
+  }
+  .county-player.down {
+    opacity: 0.45;
+  }
+  .county-player[aria-pressed='true'] {
+    z-index: 3;
+    scale: 1.2;
+  }
+  .county-player bdi,
+  .county-pin bdi {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    padding: 0 0.3rem;
+    background: rgb(0 0 0 / 0.75);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .county-pin {
+    z-index: 2;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--mark);
+    box-shadow:
+      0 0 0 2px #000,
+      0 0 0 4px #fff;
+    cursor: move;
+    touch-action: none;
+  }
+  .county-tools,
+  .county-layers {
+    position: absolute;
+    top: 0.7rem;
+    display: flex;
+    gap: 2px;
+  }
+  .county-tools {
+    right: 0.7rem;
+    flex-direction: column;
+  }
+  .county-layers {
+    left: 0.7rem;
+    right: 3.6rem;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .county-tools button,
+  .county-layers button {
+    display: grid;
+    place-items: center;
+    min-height: 2.2rem;
+    min-width: 2.2rem;
+    background: rgb(0 0 0 / 0.78);
+    pointer-events: auto;
+  }
+  .county-tools button:hover,
+  .county-layers button:hover {
+    background: #000;
+  }
+  .county-layers button {
+    padding: 0 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .county-layers button[aria-pressed='false'] {
+    color: var(--faint);
+    text-decoration: line-through;
+  }
+  /* What is known about the player or match that was picked on the map. */
+  .county-card {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .match-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 1rem;
+  }
+  .match-card {
+    display: grid;
+    align-content: start;
+    gap: 0.7rem;
+    padding: 0.9rem 1rem;
+    background: var(--wash);
+  }
+  .match-card[data-picked='true'] {
+    box-shadow: inset 0 2px 0 var(--ice);
+  }
+  .match-card .sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .match-card .sides > :last-child {
+    text-align: end;
+  }
+  /* The map with the matches next to it, or below it on a small screen. */
+  .watch {
+    display: grid;
+    gap: 1.8rem 1.4rem;
+  }
+  @media (min-width: 68rem) {
+    .watch {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+    .watch > :last-child {
+      max-height: 50rem;
+      overflow-y: auto;
+    }
+  }
+  .panel-tools {
+    flex: 1 1 24rem;
+    justify-content: end;
+  }
+  .finder {
+    width: min(100%, 23rem);
+  }
+
   /* A knockout, one column for each round. It scrolls sideways when there are more rounds than room. */
   .bracket {
     display: flex;

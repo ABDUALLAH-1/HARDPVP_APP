@@ -1,5 +1,5 @@
-import type { FightRules as Rules } from '@hardpvp/shared';
-import { Action, Quiet, RulesText, t, useLanguage, useLoad } from '@hardpvp/ui';
+import type { CountyMap as County, FightRules as Rules, MapSpots } from '@hardpvp/shared';
+import { Action, CountyMap, Quiet, RulesText, t, useLanguage, useLoad } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt, go, useApp } from '../state.ts';
@@ -26,6 +26,7 @@ export function FightRules() {
       <h1>{t('Fight rules')}</h1>
       <div className="scroll">
         {data ? <RulesText text={data.rules[language]} dir={language === 'ar' ? 'rtl' : 'ltr'} /> : <p className="soft">{error || t('Loading')}</p>}
+        {data && !due && <WhereYouFight />}
       </div>
       {!data && error && <Quiet onClick={reload}>{t('Try again')}</Quiet>}
       {data && due && (
@@ -37,5 +38,17 @@ export function FightRules() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Only the Arenas. Where players are right now is for staff alone, or it would be a wallhack. */
+function WhereYouFight() {
+  const { data } = useLoad('map', () => api.get<{ county: County; spots: MapSpots }>('/v1/map'));
+  if (!data || data.spots.arenas.length === 0) return null;
+  return (
+    <section className="stack" style={{ marginTop: '1.8rem' }}>
+      <h2>{t('Where you fight')}</h2>
+      <CountyMap county={data.county} spots={data.spots} tall="clamp(18rem, 52vh, 36rem)" />
+    </section>
   );
 }

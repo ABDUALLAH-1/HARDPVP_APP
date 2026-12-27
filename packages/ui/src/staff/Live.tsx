@@ -1,9 +1,12 @@
-import type { AdminCommandRow, MatchView } from '@hardpvp/shared';
+import type { AdminCommandRow, AdminPlayerRow, MatchView } from '@hardpvp/shared';
 import { useState } from 'react';
-import { Quiet, ago } from '../bits.tsx';
+import { Avatar, Quiet, ago } from '../bits.tsx';
 import { TextBox } from '../controls.tsx';
 import { facts, listText, mark, t } from '../texts.ts';
+import { LinkByHand, Reason } from './dialogs.tsx';
 import { useStaff } from './host.ts';
+import { LiveMap } from './LiveMap.tsx';
+import { InServer, ROLE_NAME, appState } from './Players.tsx';
 
 const PHASE: Record<MatchView['phase'], string> = {
   accept: mark('Waiting for players to accept'),
@@ -27,8 +30,10 @@ export const modeText = ({ mode, ranked, friendly = false }: { mode: string; ran
   friendly ? t('{mode} between friends', { mode }) : ranked ? t('{mode} ranked', { mode }) : t('{mode} unranked', { mode });
 
 export function Live() {
-  const { data, can, act } = useStaff();
-  const { api, commands, matches, queues, alerts, calls, status, settings } = data;
+  const { data, can, act, openFile } = useStaff();
+  const { api, commands, matches, queues, alerts, calls, status, settings, players } = data;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [asking, setAsking] = useState<{ kind: 'kick' | 'link'; player: AdminPlayerRow } | null>(null);
   const seconds = (api.pollMs / 1000).toFixed(1);
   return (
     <div className="stack" style={{ gap: '1.8rem' }}>
@@ -76,18 +81,42 @@ export function Live() {
         </section>
       )}
 
-      <section>
+      <div className="watch">
+      <LiveMap picked={picked} onPick={setPicked} onKick={(player) => setAsking({ kind: 'kick', player })} />
+
+      <section className="stack">
         <h2>{t('Matches')}</h2>
-        {matches.length === 0 && (
+        {queues.length > 0 && (
           <p className="soft">
-            {t('No match is running.')}
-            {queues.length > 0 &&
-              ` ${t('Searching: {list}.', { list: listText(queues.map((q) => t('{players} in {mode}', { players: q.players, mode: modeText(q) }))) })}`}
+            {t('Searching: {list}.', { list: listText(queues.map((q) => t('{players} in {mode}', { players: q.players, mode: modeText(q) }))) })}
           </p>
         )}
-        <div className="list">
+        {matches.length === 0 && <p className="soft">{t('No match is running.')}</p>}
+        <div className="match-cards">
           {matches.map((m) => (
-            <MatchRow key={m.id} match={m} />
+            <MatchCard key={m.id} match={m} picked={picked} onPick={setPicked} />
+          ))}
+        </div>
+      </section>
+      </div>
+
+      <section>
+        <h2>{t('In the server')}</h2>
+        {players.length === 0 && <p className="soft">{t('Nobody is in the server.')}</p>}
+        <div className="list">
+          {players.map((p) => (
+            <div className="entry" key={p.robloxId} style={{ alignItems: 'center' }}>
+              <button type="button" className="row grow" disabled={!p.playerId || !can('players')} onClick={() => openFile(p.playerId!)}>
+                <Avatar src={p.avatarUrl} name={p.robloxName} size="2rem" />
+                <span style={{ textAlign: 'start' }}>
+                  <strong>{p.robloxName}</strong> {p.role !== 'player' && <span className="faint">{t(ROLE_NAME[p.role])}</span>}
+                  <span className="soft" style={{ display: 'block', fontSize: '.92rem' }}>
+                    <span className={p.hasApp ? '' : 'alarm'}>{appState(p)}</span> {facts(p.location?.label)}
+                  </span>
+                </span>
+              </button>
+              <InServer player={p} onKick={() => setAsking({ kind: 'kick', player: p })} onLink={() => setAsking({ kind: 'link', player: p })} />
+            </div>
           ))}
         </div>
       </section>
@@ -127,6 +156,8 @@ export function Live() {
           </section>
         )}
       </div>
+      {asking?.kind === 'link' && <LinkByHand robloxId={asking.player.robloxId} name={asking.player.robloxName} onClose={() => setAsking(null)} />}
+      {asking?.kind === 'kick' && <Reason kind="kick" id={asking.player.robloxId} name={asking.player.robloxName} onClose={() => setAsking(null)} />}
     </div>
   );
 }
@@ -174,39 +205,57 @@ export function PlayerButton({ id, name, onOpen }: { id: string | null; name: st
   );
 }
 
-function MatchRow({ match: m }: { match: MatchView }) {
-  const { can, act } = useStaff();
-  const names = (team: 0 | 1) => listText(m.players.filter((p) => p.team === team).map((p) => p.name));
+function MatchCard({ match: m, picked, onPick }: { match: MatchView; picked: string | null; onPick: (robloxId: string | null) => void }) {
+  const { data, can, act, openFile } = useStaff();
+  const team = (side: 0 | 1) => m.players.filter((p) => p.team === side);
+  const names = (side: 0 | 1) => listText(team(side).map((p) => p.name));
   const matchId = m.id;
-  const point = (team: 0 | 1) => () => void act('awardRound', { matchId, team }, t('Point given'));
-  return (
-    <div className="entry">
-      <bdi className="score" style={{ fontSize: '1.4rem' }}>
-        {m.score[0]}:{m.score[1]}
-      </bdi>
-      <span className="grow">
-        <strong>{t('{one} against {two}', { one: names(0), two: names(1) })}</strong>
-        <span className="soft" style={{ display: 'block' }}>
-          {facts(modeText(m), m.arena?.name, t('round {n}', { n: m.round }), t(PHASE[m.phase]))}
-        </span>
-      </span>
-      {(can('replayRound') || can('awardRound') || can('voidMatch')) && (
-        <span className="deeds-row">
-          {m.phase === 'live' && can('replayRound') && <Quiet onClick={() => void act('replayRound', { matchId }, t('Round restarted'))}>{t('Replay round')}</Quiet>}
-          {m.phase === 'live' && can('awardRound') && (
-            <>
-              <Quiet onClick={point(0)}>{t('Point for {names}', { names: names(0) })}</Quiet>
-              <Quiet onClick={point(1)}>{t('Point for {names}', { names: names(1) })}</Quiet>
-            </>
-          )}
-          {can('voidMatch') && (
-            <Quiet danger onClick={() => void act('voidMatch', { matchId }, t('Match cancelled'))}>
-              {t('Cancel match')}
-            </Quiet>
-          )}
-        </span>
+  const point = (side: 0 | 1) => () => void act('awardRound', { matchId, team: side }, t('Point given'));
+  /** Only who is in the server has a place on the map. */
+  const onMap = m.players.flatMap((p) => data.players.find((row) => row.playerId === p.id && row.location)?.robloxId ?? []);
+  const side = (which: 0 | 1) => (
+    <span className="stack" style={{ gap: '.2rem' }}>
+      {team(which).map((p) =>
+        can('players') ? (
+          <PlayerButton key={p.id} id={p.id} name={p.name} onOpen={openFile} />
+        ) : (
+          <strong key={p.id}>
+            <bdi>{p.name}</bdi>
+          </strong>
+        ),
       )}
-    </div>
+    </span>
+  );
+  return (
+    <article className="match-card" data-picked={onMap.includes(picked ?? '')}>
+      <span className="row between soft">
+        <span>{facts(modeText(m), m.arena?.name)}</span>
+        <span>{t('round {n}', { n: m.round })}</span>
+      </span>
+      <span className="sides">
+        {side(0)}
+        <bdi className="score num" style={{ fontSize: '1.8rem' }}>
+          {m.score[0]}:{m.score[1]}
+        </bdi>
+        {side(1)}
+      </span>
+      <span className={m.phase === 'waiting' ? 'alarm' : 'soft'}>{t(PHASE[m.phase])}</span>
+      <span className="deeds-row">
+        {onMap[0] && <Quiet onClick={() => onPick(onMap[0]!)}>{t('Show on the map')}</Quiet>}
+        {m.phase === 'live' && can('replayRound') && <Quiet onClick={() => void act('replayRound', { matchId }, t('Round restarted'))}>{t('Replay round')}</Quiet>}
+        {m.phase === 'live' && can('awardRound') && (
+          <>
+            <Quiet onClick={point(0)}>{t('Point for {names}', { names: names(0) })}</Quiet>
+            <Quiet onClick={point(1)}>{t('Point for {names}', { names: names(1) })}</Quiet>
+          </>
+        )}
+        {can('voidMatch') && (
+          <Quiet danger onClick={() => void act('voidMatch', { matchId }, t('Match cancelled'))}>
+            {t('Cancel match')}
+          </Quiet>
+        )}
+      </span>
+    </article>
   );
 }
 

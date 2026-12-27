@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, buyNumberSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyNumberSchema, clanInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -26,6 +26,8 @@ const beginInput = z.object({ challenge: z.string().length(43), port: z.number()
 const claimInput = z.object({ attemptId: z.string().max(64), code: z.string().max(64), verifier: z.string().min(43).max(128) });
 const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.string().max(64).optional() });
 
+/** The address of the map's pictures. */
+export const MAP_TILES = '/map/';
 export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const app = Fastify({ trustProxy: true, bodyLimit: 64 * 1024, logger: false, forceCloseConnections: true });
   const admin = new Admin(backend);
@@ -77,7 +79,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     reply.header('x-content-type-options', 'nosniff');
     if (request.method === 'OPTIONS') return reply.status(204).send();
     // One visit asks for some twenty of these, straight from memory. Counting them would lock out players at the same address.
-    if (request.url.startsWith(SITE_FILES)) return;
+    if (request.url.startsWith(SITE_FILES) || request.url.startsWith(MAP_TILES)) return;
     // The dashboard counts its own visitors.
     if (request.url.startsWith('/bot/') && isBot(request)) return;
     // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
@@ -109,6 +111,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     if (!file) return reply.callNotFound();
     // The address changes with the content, so a browser never has to ask again.
     return reply.header('content-type', file.type).header('cache-control', 'public, max-age=31536000, immutable').send(file.body);
+  });
+  // Pictures of a public map, without anybody on it. A browser cannot send a token with a picture.
+  app.get<{ Params: { level: string; name: string } }>(`${MAP_TILES}:level/:name`, async (request, reply) => {
+    const at = /^(\d{1,2})_(\d{1,2})\.webp$/.exec(request.params.name);
+    const tile = at && /^\d$/.test(request.params.level) ? await backend.county.tile(Number(request.params.level), Number(at[1]), Number(at[2])) : null;
+    if (!tile) return reply.status(404).header('cache-control', 'public, max-age=60').send();
+    return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=2592000, immutable').send(tile);
   });
   app.get('/download', async (_request, reply) => reply.redirect(await downloadUrl(backend.config.GITHUB_REPO)));
   app.get('/health', async () => ({ ok: true, erlc: backend.status().state }));
@@ -288,6 +297,12 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
         .filter((a) => a.enabled)
         .map(({ id, name, imageUrl, modes }) => ({ id, name, imageUrl, modes })),
     };
+  });
+  /** What a Player sees of the map: no zones of the staff, and nobody's position. */
+  app.get('/v1/map', async (request) => {
+    await signedIn(request);
+    const arenas = backend.arenas.flatMap((a) => (a.enabled && arenaOnMap(a, backend.settings.mapSize)) || []);
+    return { county: await admin.county(), spots: { arenas, hub: null, marks: [] } };
   });
   app.get('/v1/events', async (request) => {
     await signedIn(request);

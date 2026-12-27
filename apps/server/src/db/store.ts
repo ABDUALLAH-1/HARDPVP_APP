@@ -17,11 +17,13 @@ import {
   type FightRules,
   type Ladder,
   type LogKind,
+  type MapMarkInput,
   type MatchResultView,
   type Mode,
   type PlayerStats,
   type Report,
   type RoundView,
+  type SettingChanges,
   type Settings,
   type StaffName,
   type StaffNote,
@@ -264,6 +266,7 @@ export class Store {
   readonly friends: Collection<FriendDoc>;
   readonly kills: Collection<KillDoc>;
   readonly arenas: Collection<Omit<Arena, 'id'> & { _id: string }>;
+  readonly mapMarks: Collection<MapMarkInput & { _id: string }>;
   readonly events: Collection<EventInput & { _id: string }>;
   readonly eventPlay: Collection<EventPlayDoc>;
   readonly liveMatches: Collection<LiveMatchDoc>;
@@ -295,6 +298,7 @@ export class Store {
     this.friends = this.db.collection('friends');
     this.kills = this.db.collection('kills');
     this.arenas = this.db.collection('arenas');
+    this.mapMarks = this.db.collection('mapMarks');
     this.events = this.db.collection('events');
     this.eventPlay = this.db.collection('eventPlay');
     this.liveMatches = this.db.collection('liveMatches');
@@ -326,6 +330,7 @@ export class Store {
           unique: true,
           partialFilterExpression: { 'roblox.id': { $type: 'string' } },
         },
+        { key: { lastSeenAt: -1 } },
         { key: { 'ladders.solo.bars': -1 } },
         { key: { 'ladders.team.bars': -1 } },
       ]),
@@ -430,6 +435,14 @@ export class Store {
   }
   async saveSettings(value: Settings): Promise<void> {
     await this.state.updateOne({ _id: 'settings' }, { $set: { value } }, { upsert: true });
+  }
+  /** Who changed each setting last. The staff log forgets after 90 days, and this does not. */
+  async loadSettingChanges(): Promise<SettingChanges> {
+    return ((await this.state.findOne({ _id: 'settingChanges' }))?.value ?? {}) as SettingChanges;
+  }
+  async saveSettingChanges(keys: string[], change: { by: string; at: number }): Promise<void> {
+    if (keys.length === 0) return;
+    await this.state.updateOne({ _id: 'settingChanges' }, { $set: Object.fromEntries(keys.map((key) => [`value.${key}`, change])) }, { upsert: true });
   }
   /** Whether ER:LC has ever passed on what players type after a semicolon. */
   async loadChatSeen(): Promise<boolean> {

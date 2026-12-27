@@ -229,7 +229,7 @@ export const ar: Readonly<Record<string, string>> = {
   'Teleport check: bring the player back': 'فحص النقل: إعادة اللاعب',
   '{name} left during the check.': 'غادر {name} أثناء الفحص.',
   'A player left during the check.': 'غادر أحد اللاعبين أثناء الفحص.',
-  'ER:LC reports that player outside the map. Check the width of the map on the Rules page.': 'تقول ER:LC إن هذا اللاعب خارج الخريطة. راجع عرض الخريطة في صفحة القواعد.',
+  'ER:LC reports that player outside the map. Check the width of the map in the server settings.': 'تقول ER:LC إن هذا اللاعب خارج الخريطة. راجع عرض الخريطة في إعدادات السيرفر.',
   'The map is {n} units wide, not {old}. This has been corrected. Capture your maps again.': 'عرض الخريطة {n} وحدة وليس {old}. تم التصحيح. احفظ مواقع خرائطك من جديد.',
   'The player did not move. The API key may not be allowed to use :tpc.': 'لم يتحرك اللاعب. قد لا يُسمح لمفتاح الـ API باستخدام أمر ‎:tpc.',
   'The player landed {n} units away from the target.': 'وصل اللاعب على بُعد {n} وحدة من الهدف.',

@@ -31,6 +31,7 @@ import { Auth } from './services/auth.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
 import { Clans } from './services/clans.ts';
+import { County } from './services/county.ts';
 import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
 import { Devices } from './services/devices.ts';
@@ -96,6 +97,7 @@ export class Backend {
   readonly log: (message: string, detail?: unknown) => void;
   settings!: Settings;
   readonly fightRules: FightRulesBook;
+  readonly county: County;
   readonly #devices: Devices;
   arenas: Arena[] = [];
   readonly #client: ErlcClient | null;
@@ -122,6 +124,7 @@ export class Backend {
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
     this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
     this.fightRules = new FightRulesBook(this.store);
+    this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
     this.people.rulesDue = (doc) => this.fightRules.due(doc);
     this.#devices = new Devices(this.store, now);
     this.access = new StaffAccess({

@@ -33,6 +33,12 @@ export function toWorldPosition(point: Point, height: number): Position {
   return { kind: 'world', x: round(WORLD.x - STUDS * point.z), y: height, z: round(WORLD.z + STUDS * point.x) };
 }
 
+/** The square the pictures of the county cover, in reported units. They are drawn the same way round as the in-game map. */
+export const COUNTY = { x: -22.884, z: -23.079, size: 5400 } as const;
+/** Pixels of the source's map, which its tiles and lists use, for one reported unit. */
+const COUNTY_PX = 5.5;
+export const fromCountyPixels = (x: number, y: number): Point => ({ x: COUNTY.x + x / COUNTY_PX, z: COUNTY.z + y / COUNTY_PX });
+
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function centre(points: Point[]): Point {

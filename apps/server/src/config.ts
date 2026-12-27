@@ -42,6 +42,8 @@ const schema = z.object({
     .default('')
     .transform((value) => value.split(',').map((id) => id.trim()).filter(Boolean)),
   GITHUB_REPO: z.string().default('ABDUALLAH-1/HARDPVP_APP'),
+  /** Where the pictures of the map are kept once somebody has looked at them. */
+  MAP_FOLDER: z.string().default('map'),
   /** Where RockHard Bot listens on this machine. Without it, the dashboard's addresses do not exist. */
   BOT_PORT: z.coerce.number().int().optional(),
   /** What RockHard Bot shows to read the players. Without it, that address does not exist. */

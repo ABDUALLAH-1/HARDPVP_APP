@@ -1,19 +1,13 @@
-import {
-  MISSION_COUNTS,
-  type MissionRule,
-  type Settings,
-  type TeleportCheckResult,
-} from '@hardpvp/shared';
+import { MISSION_COUNTS, type MissionRule, type SettingChanges, type Settings } from '@hardpvp/shared';
 import { X } from 'lucide-react';
-import { useState } from 'react';
-import { Action, Quiet } from '../bits.tsx';
+import { useState, type ReactNode } from 'react';
+import { Quiet } from '../bits.tsx';
 import { Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
-import { count, mark, t } from '../texts.ts';
-import { FightRulesEditor } from './FightRules.tsx';
+import { mark, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
-import { NumberGroup, SaveBar, type Group } from './numbers.tsx';
+import { NumberGroup, SaveBar, changesIn, type Group } from './numbers.tsx';
 
-const GROUPS: Group[] = [
+const GAME: Group[] = [
   [
     mark('Matches'),
     [
@@ -28,47 +22,6 @@ const GROUPS: Group[] = [
       ['stallMinutes', mark('Minutes without a kill before staff are told'), ''],
       ['arrangedSeconds', mark('Seconds a match between friends waits for a free map'), ''],
     ],
-  ],
-  [
-    mark('Finding a match'),
-    [
-      ['skillGap', mark('Skill two sides can be apart'), mark('At the start of a search. New players have 1500, and 200 more wins about 3 of 4 matches.')],
-      ['skillGrowth', mark('Skill added every second'), mark('The longer they wait, the wider the search.')],
-      ['searchAnyoneSeconds', mark('Seconds until anyone will do'), ''],
-      ['repeatCost', mark('Skill a repeat costs'), mark('For somebody met in the last three matches. 0 turns it off.')],
-      ['repeatCostOlder', mark('Skill an older repeat costs'), mark('For somebody met in the five matches before those.')],
-      ['partyCost', mark('Skill a party counts extra'), mark('Against players who search alone, because friends play better together.')],
-      ['declineSeconds', mark('Seconds to wait after not accepting'), ''],
-      ['leaveMinutes1', mark('Minutes to wait after leaving once'), ''],
-      ['leaveMinutes2', mark('Minutes to wait after leaving twice'), ''],
-      ['leaveMinutes3', mark('Minutes to wait after leaving more often'), ''],
-      ['leaveForgetHours', mark('Hours until leaving is forgotten'), ''],
-    ],
-  ],
-  [
-    mark('Ranks'),
-    [
-      ['placementMatches', mark('Placement matches'), mark('Raising it takes the rank of players who have played fewer.')],
-      ['rankMiddle', mark('Bars an average player belongs at'), ''],
-      ['rankSpread', mark('Bars for 200 more skill'), mark('Higher spreads players over more ranks.')],
-      ['climbFrom', mark('Bars below their skill before a win gives 2'), ''],
-      ['shieldFrom', mark('Bars below their skill before a loss is free'), ''],
-      ['dropFrom', mark('Bars above their skill before a loss costs 2'), ''],
-      ['hardinetSlots', mark('Places in HARDINET'), ''],
-      ['boardKills', mark('Kills needed for the K/D leaderboard'), ''],
-    ],
-  ],
-  [
-    mark('Bars in each tier'),
-    [
-      ['barsBronze', 'Bronze', ''],
-      ['barsSilver', 'Silver', ''],
-      ['barsGold', 'Gold', ''],
-      ['barsPlatinum', 'Platinum', ''],
-      ['barsDiamond', 'Diamond', ''],
-      ['barsMaster', 'Master', ''],
-    ],
-    mark('Changing these moves players to another rank at once, because their bars stay the same.'),
   ],
   [
     mark('Badges'),
@@ -135,6 +88,49 @@ const GROUPS: Group[] = [
     ],
   ],
 ];
+const MATCHMAKING: Group[] = [
+  [
+    mark('Finding a match'),
+    [
+      ['skillGap', mark('Skill two sides can be apart'), mark('At the start of a search. New players have 1500, and 200 more wins about 3 of 4 matches.')],
+      ['skillGrowth', mark('Skill added every second'), mark('The longer they wait, the wider the search.')],
+      ['searchAnyoneSeconds', mark('Seconds until anyone will do'), ''],
+      ['repeatCost', mark('Skill a repeat costs'), mark('For somebody met in the last three matches. 0 turns it off.')],
+      ['repeatCostOlder', mark('Skill an older repeat costs'), mark('For somebody met in the five matches before those.')],
+      ['partyCost', mark('Skill a party counts extra'), mark('Against players who search alone, because friends play better together.')],
+      ['declineSeconds', mark('Seconds to wait after not accepting'), ''],
+      ['leaveMinutes1', mark('Minutes to wait after leaving once'), ''],
+      ['leaveMinutes2', mark('Minutes to wait after leaving twice'), ''],
+      ['leaveMinutes3', mark('Minutes to wait after leaving more often'), ''],
+      ['leaveForgetHours', mark('Hours until leaving is forgotten'), ''],
+    ],
+  ],
+  [
+    mark('Ranks'),
+    [
+      ['placementMatches', mark('Placement matches'), mark('Raising it takes the rank of players who have played fewer.')],
+      ['rankMiddle', mark('Bars an average player belongs at'), ''],
+      ['rankSpread', mark('Bars for 200 more skill'), mark('Higher spreads players over more ranks.')],
+      ['climbFrom', mark('Bars below their skill before a win gives 2'), ''],
+      ['shieldFrom', mark('Bars below their skill before a loss is free'), ''],
+      ['dropFrom', mark('Bars above their skill before a loss costs 2'), ''],
+      ['hardinetSlots', mark('Places in HARDINET'), ''],
+      ['boardKills', mark('Kills needed for the K/D leaderboard'), ''],
+    ],
+  ],
+  [
+    mark('Bars in each tier'),
+    [
+      ['barsBronze', 'Bronze', ''],
+      ['barsSilver', 'Silver', ''],
+      ['barsGold', 'Gold', ''],
+      ['barsPlatinum', 'Platinum', ''],
+      ['barsDiamond', 'Diamond', ''],
+      ['barsMaster', 'Master', ''],
+    ],
+    mark('Changing these moves players to another rank at once, because their bars stay the same.'),
+  ],
+];
 const MISSION: Record<MissionRule['counts'], string> = {
   matches: mark('Matches played'),
   rounds: mark('Rounds won'),
@@ -144,70 +140,104 @@ const MISSION: Record<MissionRule['counts'], string> = {
   teamWins: mark('Matches won with a team'),
 };
 
-export function Rules() {
-  const { data, act, can } = useStaff();
+type Rest = (rules: { value: Settings; change: (part: Partial<Settings>) => void; fits: (...texts: string[]) => boolean }) => ReactNode;
+
+/** Numbers that wait for the button. Switches work at once, so matchmaking can be closed without looking for one. */
+function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
+  const { data, act } = useStaff();
+  const last = useView<{ changes: SettingChanges }>('settingChanges');
   const [draft, setDraft] = useState<Partial<Settings>>({});
   const [find, setFind] = useState('');
   const value = { ...data.settings, ...draft };
-  const change = (part: Partial<Settings>) => setDraft((d) => ({ ...d, ...part }));
+  /** A value put back to what it was is no change. */
+  const change = (part: Partial<Settings>) =>
+    setDraft((old) => Object.fromEntries(Object.entries({ ...old, ...part }).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(data.settings[key as keyof Settings]))));
   const wanted = find.trim().toLowerCase();
   const fits = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted));
-  /** Switches work at once, so matchmaking can be closed without looking for a button. */
-  const now = (part: Partial<Settings>) => void act('settings', part);
+  const now = (part: Partial<Settings>) => void act('settings', part).then(last.reload);
   return (
     <div className="stack" style={{ gap: '1.8rem' }}>
-      <div className="fields">
-        <Toggle label={t('Players can search for matches')} on={value.queueOpen} onChange={(queueOpen) => now({ queueOpen })} />
-        <Toggle label={t('Ranked matches')} on={value.rankedOpen} onChange={(rankedOpen) => now({ rankedOpen })} />
-        <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
-        <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
-        <Toggle label={t('A loss in Bronze costs nothing')} on={value.bronzeSafe} onChange={(bronzeSafe) => now({ bronzeSafe })} />
-        <Toggle
-          label={t('Kick players without the app')}
-          hint={t('Turn this on once your players have the app. Staff are never kicked.')}
-          on={value.requireApp}
-          onChange={(requireApp) => now({ requireApp })}
-        />
-      </div>
-      <TextBox label={t('Find a rule')} value={find} onChange={setFind} />
-      {GROUPS.map((group) => (
-        <NumberGroup key={group[0]} group={group} value={value} onChange={change} fits={fits} />
+      <div className="fields">{switches(value, now)}</div>
+      <TextBox label={t('Find a setting')} value={find} onChange={setFind} style={{ maxWidth: '24rem' }} />
+      {groups.map((group) => (
+        <NumberGroup key={group[0]} group={group} value={value} onChange={change} fits={fits} changes={last.data?.changes} />
       ))}
-      {can('owner') && fits(t('Fight rules')) && <FightRulesEditor />}
-      {fits(t('Weekly missions')) && <MissionRules value={value.missions} onChange={(missions) => change({ missions })} />}
-      {fits(t('Links'), t('Join link'), t('Discord invite')) && (
-        <section className="stack">
-          <h2>{t('Links')}</h2>
-          <div className="fields">
-            <TextBox
-              label={t('Join link')}
-              hint={t('Leave empty to use the join code of the server.')}
-              dir="ltr"
-              placeholder="https://"
-              value={value.joinUrl}
-              onChange={(joinUrl) => change({ joinUrl })}
-            />
-            <TextBox
-              label={t('Discord invite')}
-              hint={t('Leave empty to use the one the server was set up with.')}
-              dir="ltr"
-              placeholder="https://"
-              value={value.discordUrl}
-              onChange={(discordUrl) => change({ discordUrl })}
-            />
-          </div>
-        </section>
-      )}
+      {rest?.({ value, change, fits })}
       {Object.keys(draft).length > 0 && (
         <SaveBar
-          label={t('Save rules')}
-          onSave={() => void act('settings', draft, t('Rules saved')).then((ok) => ok && setDraft({}))}
+          label={t('Save settings')}
+          changes={changesIn(groups, data.settings, draft)}
+          onSave={() =>
+            void act('settings', draft, t('Settings saved')).then((ok) => {
+              if (ok) setDraft({});
+              last.reload();
+            })
+          }
           onUndo={() => setDraft({})}
         />
       )}
     </div>
   );
 }
+
+export const MatchRules = () => (
+  <Rules
+    groups={MATCHMAKING}
+    switches={(value, now) => (
+      <>
+        <Toggle label={t('Players can search for matches')} on={value.queueOpen} onChange={(queueOpen) => now({ queueOpen })} />
+        <Toggle label={t('Ranked matches')} on={value.rankedOpen} onChange={(rankedOpen) => now({ rankedOpen })} />
+        <Toggle label={t('A loss in Bronze costs nothing')} on={value.bronzeSafe} onChange={(bronzeSafe) => now({ bronzeSafe })} />
+      </>
+    )}
+  />
+);
+
+export const GameRules = () => (
+  <Rules
+    groups={GAME}
+    switches={(value, now) => (
+      <>
+        <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
+        <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
+        <Toggle
+          label={t('Kick players without the app')}
+          hint={t('Turn this on once your players have the app. Staff are never kicked.')}
+          on={value.requireApp}
+          onChange={(requireApp) => now({ requireApp })}
+        />
+      </>
+    )}
+    rest={({ value, change, fits }) => (
+      <>
+        {fits(t('Weekly missions')) && <MissionRules value={value.missions} onChange={(missions) => change({ missions })} />}
+        {fits(t('Links'), t('Join link'), t('Discord invite')) && (
+          <section className="stack">
+            <h2>{t('Links')}</h2>
+            <div className="fields">
+              <TextBox
+                label={t('Join link')}
+                hint={t('Leave empty to use the join code of the server.')}
+                dir="ltr"
+                placeholder="https://"
+                value={value.joinUrl}
+                onChange={(joinUrl) => change({ joinUrl })}
+              />
+              <TextBox
+                label={t('Discord invite')}
+                hint={t('Leave empty to use the one the server was set up with.')}
+                dir="ltr"
+                placeholder="https://"
+                value={value.discordUrl}
+                onChange={(discordUrl) => change({ discordUrl })}
+              />
+            </div>
+          </section>
+        )}
+      </>
+    )}
+  />
+);
 
 function MissionRules({ value, onChange }: { value: Settings['missions']; onChange: (value: Settings['missions']) => void }) {
   const lists = [t('Easy missions'), t('Medium missions'), t('Hard missions')];
@@ -240,84 +270,5 @@ function MissionRules({ value, onChange }: { value: Settings['missions']; onChan
         ))}
       </div>
     </section>
-  );
-}
-
-export function SetupCheck() {
-  const { data, host } = useStaff();
-  const [first, setFirst] = useState<string | null>(host.robloxId);
-  const [second, setSecond] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const last = useView<{ lastCheck: TeleportCheckResult | null }>('arenas');
-  const [result, setResult] = useState<TeleportCheckResult | null>(null);
-  const shown = result ?? last.data?.lastCheck ?? null;
-  const people = data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }));
-  const { settings, status } = data;
-  const online = status.state === 'online';
-  const steps: [boolean, string][] = [
-    [online, online ? t('The game server is connected') : t('The game server is not connected, or nobody is in it')],
-    [shown?.coordinates === 'works', t('Teleporting to a position works')],
-    [
-      settings.multiTarget !== null,
-      settings.multiTarget === null
-        ? t('Not known yet if one command can move two players')
-        : settings.multiTarget
-          ? t('One command can move several players')
-          : t('Players are moved one at a time, so 2v2 and 3v3 rounds start more slowly'),
-    ],
-    [settings.hub !== null, t('The hub has a position')],
-  ];
-  const run = async () => {
-    setBusy(true);
-    try {
-      setResult(await host.run<TeleportCheckResult>('teleportCheck', { robloxIds: [first, second].filter(Boolean) }));
-    } catch (failure) {
-      host.notify('bad', (failure as Error).message);
-    }
-    setBusy(false);
-  };
-  return (
-    <div className="stack" style={{ gap: '1.6rem', maxWidth: '46rem' }}>
-      <div className="list">
-        {steps.map(([done, text], i) => (
-          <div className="row" key={i} style={{ padding: '.5rem 0' }}>
-            <i className={`dot ${done ? 'on' : ''}`} />
-            <span className={done ? '' : 'soft'}>{text}</span>
-          </div>
-        ))}
-      </div>
-      <section className="stack">
-        <h2>{t('Teleport check')}</h2>
-        <p className="soft">
-          {t('Moves two players around for about half a minute to learn how your server handles teleports. Do it once, with both players standing far apart and no match running.')}
-        </p>
-        <div className="row wrap" style={{ alignItems: 'end' }}>
-          <Choice label={t('First player')} options={people} value={first} onChange={setFirst} />
-          <Choice label={t('Second player')} options={people.filter((p) => p.value !== first)} value={second} onChange={setSecond} />
-          <Action disabled={busy || !first || !second} onClick={() => void run()}>
-            {busy ? t('Checking') : t('Run the check')}
-          </Action>
-        </div>
-        {shown && <CheckResult result={shown} />}
-      </section>
-    </div>
-  );
-}
-
-function CheckResult({ result: { coordinates, offBy, lagMs, multiTarget, notes } }: { result: TeleportCheckResult }) {
-  const seconds = Math.round((lagMs ?? 0) / 1000);
-  return (
-    <div>
-      <p>{coordinates === 'works' ? t('Teleports land where they should.') : t('Teleports did not work.')}</p>
-      {offBy !== null && <p>{t('Off by {distance} units.', { distance: offBy })}</p>}
-      {lagMs !== null && <p>{count(seconds, 'ER:LC shows a new position after about {n} second.', 'ER:LC shows a new position after about {n} seconds.')}</p>}
-      {multiTarget === 'works' && <p>{t('Group teleports work.')}</p>}
-      {multiTarget === 'failed' && <p>{t('Group teleports do not work, so players are moved one by one.')}</p>}
-      {notes.map((note) => (
-        <p className="soft" key={note}>
-          {note}
-        </p>
-      ))}
-    </div>
   );
 }

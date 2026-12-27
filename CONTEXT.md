@@ -70,6 +70,10 @@ _Avoid_: Map (ER:LC itself has one map), layout, zone
 The exact position in an Arena where one Player of one Team starts each Round.
 _Avoid_: Spawn, coordinates
 
+**Zone**:
+A named place or area that owners draw on the map for staff. Players never see it, and it changes nothing about a Match.
+_Avoid_: Mark, region
+
 **Hub**:
 The place in the Game Server where Players are when they are not in a Match, and where they return after one.
 _Avoid_: Lobby, spawn

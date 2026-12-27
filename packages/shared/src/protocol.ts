@@ -409,6 +409,8 @@ export interface AdminOverview {
   api: {
     healthy: boolean;
     lastPollAt: number;
+    /** How old the positions of the players are. */
+    ageMs: number | null;
     pollMs: number;
     remaining: number | null;
     limit: number | null;
@@ -423,6 +425,26 @@ export interface AdminOverview {
   /** Waiting for staff. */
   open: { reports: number; appeals: number };
   settings: Settings;
+}
+
+/** Who changed each setting last, by its name. */
+export type SettingChanges = Record<string, { by: string; at: number } | undefined>;
+
+export const STAFF_FILTERS = ['all', 'match', 'server', 'app', 'noApp', 'staff', 'banned'] as const;
+export type StaffFilter = (typeof STAFF_FILTERS)[number];
+/** A player in the staff panel, with where they are. */
+export interface StaffPlayer extends PlayerCard {
+  presence: PresenceState;
+  /** They are in the Game Server, with or without the app. */
+  inServer: boolean;
+  lastSeenAt: number;
+  role: Role;
+  banned: boolean;
+}
+export interface StaffPlayers {
+  players: StaffPlayer[];
+  /** There are more after these. */
+  more: boolean;
 }
 
 export interface AuditRow {

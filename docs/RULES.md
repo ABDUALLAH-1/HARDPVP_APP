@@ -1,6 +1,6 @@
 # The rules, and what ER:LC forces on them
 
-What was decided about how HARDPVP plays, and what the code cannot say about ER:LC. Numbers are not written here, because owners change them on the Rules page. What each one is without a change stands in `packages/shared/src/settings.ts`.
+What was decided about how HARDPVP plays, and what the code cannot say about ER:LC. Numbers are not written here, because owners change them in the server settings. What each one is without a change stands in `packages/shared/src/settings.ts`.
 
 **Every number, switch and text an owner may want to change is a setting, not a constant.** Constants are only what would break something: the pace of ER:LC's command line, how sign-in and Roblox codes are kept safe, that a win is one Bar and a loss is one Bar ([ADR 0004](adr/0004-bars-instead-of-rating.md)), and that Hard Stars never buy results ([ADR 0013](adr/0013-hard-stars-never-buy-results.md)).
 
@@ -44,6 +44,9 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
 - **Changing a balance** of Hard Stars needs its own right, a reason or order number, and stays under a daily limit for each staff member. Only owners have no limit and can change their own.
 - **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
+- **Two menus:** the daily work, and the server settings that change the game for everybody. Nobody should pass a dangerous switch on the way to a Report.
+- **The live map** is only for staff, because in a fight it would be a wallhack. Players get the Arenas on the page of the Fight Rules, with nobody on them and without the zones of the staff.
+- **A click on the map has no height.** On the ground that is enough. A Spawn Slot on a roof or a bridge has to be recorded by standing on it.
 - **Other staff** can be punished or changed only by owners.
 - **Kills and deaths** are corrected by an amount with a reason, in Matches and outside them. K/D is always worked out from them.
 - **IDs** can be changed. The old one stays reserved and still finds the Player.

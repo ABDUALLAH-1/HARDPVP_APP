@@ -1,4 +1,7 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ACCESS_PRESETS } from '@hardpvp/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TestPlayer } from './player.ts';
@@ -7,8 +10,20 @@ import { Stage } from './stage.ts';
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () => {
+  const asked: string[] = [];
+  const mapFolder = mkdtempSync(join(tmpdir(), 'county-'));
   const stage = new Stage({
-    config: { ERLC_WEBHOOK_KEY: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') },
+    config: { ERLC_WEBHOOK_KEY: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'), MAP_FOLDER: mapFolder },
+    // The source of the map, with one picture at level 1.
+    outside: async (input, init) => {
+      const url = String(input);
+      if (new URL(url).hostname === '127.0.0.1') return fetch(input, init);
+      asked.push(url);
+      if (url.endsWith('meta.json')) return Response.json({ present: { 1: '0100' } });
+      if (url.endsWith('mapdata-summer.json')) return Response.json({ postal: [{ p: [100, 100], t: '101' }], atms: [{ p: [5500, 5500] }] });
+      const tile = /z\d\/\d_\d\.webp$/.exec(url);
+      return tile ? new Response(tile[0]) : new Response('', { status: 404 });
+    },
   });
   const { world } = stage;
   let owner: TestPlayer;
@@ -27,7 +42,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     ]) as [TestPlayer, TestPlayer, TestPlayer, TestPlayer];
     await Promise.all([a, b].map(stage.inServer));
   });
-  afterAll(() => stage.close());
+  afterAll(async () => {
+    await stage.close();
+    rmSync(mapFolder, { recursive: true, force: true });
+  });
 
   const notices = (p: TestPlayer) => p.log.flatMap((m) => (m.t === 'notice' ? [m.notice.title] : []));
   const told = (p: TestPlayer, title: string | RegExp) =>
@@ -58,6 +76,64 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await expect(mod.do('closeReport', { id: report.id, outcome: 'acted' })).rejects.toMatchObject({ status: 409 });
     expect((await see(helper, 'reports')).reports).toEqual([]);
     expect((await see(helper, 'reports?open=false')).reports).toHaveLength(1);
+  });
+
+  it('shows the map, and only owners draw on it', async () => {
+    const county = await see(helper, 'county');
+    expect(county.tiles).toMatch(/\/map\/$/);
+    // The postal code 100 px into the source's map lies 100 / 5.5 units from its corner.
+    expect(county.places).toEqual([
+      { kind: 'postal', name: '101', x: -4.7, z: -4.9 },
+      { kind: 'atm', name: 'ATM', x: 977.1, z: 976.9 },
+    ]);
+    const tile = (path: string) => fetch(`${stage.base}/map/${path}`);
+    const picture = await tile('1/1_0.webp');
+    expect([picture.status, picture.headers.get('content-type'), await picture.text()]).toEqual([200, 'image/webp', 'z1/1_0.webp']);
+    await tile('1/1_0.webp');
+    for (const none of ['1/0_0.webp', '1/2_0.webp', '9/0_0.webp', '1/..%2f..%2fmeta.json']) expect((await tile(none)).status).toBe(404);
+    expect(asked.filter((url) => url.includes('/z'))).toEqual(['https://erlc-tools.com/map-tiles/summer/z1/1_0.webp']);
+
+    const zone = { name: 'Bank', color: '#ff0000', points: [{ x: 1, z: 1 }, { x: 5, z: 1 }, { x: 5, z: 5 }] };
+    await expect(mod.do('saveMark', { id: null, mark: zone })).rejects.toMatchObject({ status: 403 });
+    await expect(owner.do('saveMark', { id: null, mark: { ...zone, points: zone.points.slice(1) } })).rejects.toMatchObject({ status: 400 });
+    const { id } = await owner.do('saveMark', { id: null, mark: zone });
+    const spots = await see(helper, 'spots');
+    expect(spots.marks).toEqual([{ id, ...zone }]);
+    expect(spots.arenas[0]).toMatchObject({ name: expect.any(String), x: expect.any(Number), z: expect.any(Number) });
+    // A Player gets the Arenas and nothing of the staff.
+    const mine = await a.get('/v1/map');
+    expect(mine.spots).toMatchObject({ hub: null, marks: [] });
+    expect(mine.spots.arenas.length).toBeGreaterThan(0);
+    await owner.do('deleteMark', { id });
+    expect((await see(helper, 'spots')).marks).toEqual([]);
+    await expect(see(a, 'spots')).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('finds any player by where they are', async () => {
+    const names = async (query: string) => (await see(mod, `players?${query}`)).players.map((p: { name: string }) => p.name).sort();
+    expect(await names('filter=staff')).toEqual(expect.arrayContaining(['Helpy', 'Moddy']));
+    expect(await names('filter=staff')).not.toContain('Alpha');
+    expect(await names('filter=server')).toEqual(expect.arrayContaining(['Alpha', 'Bravo']));
+    await stage.player('Zulu', '150', false);
+    expect(await names('filter=server')).not.toContain('Zulu');
+    expect(await names('filter=app')).toContain('Zulu');
+    expect(await names('filter=match')).toEqual([]);
+    expect(await names('q=alph')).toEqual(['Alpha']);
+    const { players, more } = await see(mod, 'players?skip=1');
+    expect(more).toBe(false);
+    expect(players).toHaveLength((await see(mod, 'players')).players.length - 1);
+    const [alpha] = (await see(mod, 'players?q=alph')).players;
+    expect(alpha).toMatchObject({ inServer: true, role: 'player', banned: false });
+  });
+
+  it('remembers who changed a setting', async () => {
+    const { settings } = await see(owner, 'overview');
+    await owner.do('settings', { maxMatches: settings.maxMatches + 1, queueOpen: settings.queueOpen });
+    const { changes } = await see(owner, 'settingChanges');
+    expect(changes.maxMatches).toMatchObject({ by: expect.any(String), at: expect.any(Number) });
+    expect(changes.queueOpen).toBeUndefined();
+    await expect(see(helper, 'settingChanges')).rejects.toMatchObject({ status: 403 });
+    await owner.do('settings', { maxMatches: settings.maxMatches });
   });
 
   it('bans for a day at three warnings, and an appeal can end it', async () => {
