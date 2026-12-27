@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prototype:currency": "vite --open \"/?variant=A\"",
+    "prototype:currency": "vite --open \"/?variant=B\"",
     "build": "tsc --noEmit -p . && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",

@@ -2,16 +2,15 @@
 import { rankOf, type FriendView, type PlayerCard } from '@hardpvp/shared';
 import { create } from 'zustand';
 import { useApp } from '../../state.ts';
+import type { Variant } from './icons.ts';
 
 const wanted = new URLSearchParams(location.search).get('variant');
 /** Never in a production build, only in `vite` with ?variant= or a build with `--mode prototype`. */
 export const PROTOTYPE = import.meta.env.MODE === 'prototype' || (import.meta.env.DEV && wanted !== null);
 
-export type Variant = 'A' | 'B' | 'C';
-export const useProto = create<{ variant: Variant; balance: number; name: number }>(() => ({
-  variant: wanted === 'B' || wanted === 'C' ? wanted : 'A',
-  balance: 6_240,
-  name: 0,
+export const useProto = create<{ variant: Variant; balance: number }>(() => ({
+  variant: wanted === 'A' || wanted === 'C' ? wanted : 'B',
+  balance: 11_200,
 }));
 
 export function startPrototype(): void {
