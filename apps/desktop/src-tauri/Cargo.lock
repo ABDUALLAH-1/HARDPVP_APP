@@ -1461,7 +1461,7 @@ dependencies = [
 
 [[package]]
 name = "hardpvp"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "semver",
  "serde",
