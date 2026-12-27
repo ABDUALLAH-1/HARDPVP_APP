@@ -72,7 +72,7 @@ export const ar: Texts = {
   'Keep it open': 'إبقاؤه مفتوحًا',
   'Version {version} is ready.': 'الإصدار {version} جاهز.',
   'Update and restart': 'تحديث وإعادة تشغيل',
-  Downloading: 'جارٍ التنزيل',
+  'Updating. The app opens again by itself.': 'جارٍ التحديث. سيُفتح التطبيق من جديد وحده.',
   'Join server': 'دخول السيرفر',
   '{players} of {max} players in the server': '{players} من {max} لاعبين في السيرفر',
   '{n} matches running': ['مباراة واحدة جارية', 'مباراتان جاريتان', '{n} مباريات جارية', '{n} مباراة جارية'],

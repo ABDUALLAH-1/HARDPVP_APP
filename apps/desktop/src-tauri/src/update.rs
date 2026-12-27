@@ -94,9 +94,9 @@ pub fn update_install(app: AppHandle) -> Result<()> {
     }
     let path = std::env::temp_dir().join(format!("HARDPVP-{}-setup.exe", installer.version));
     std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-    // Shows only a progress bar, replaces this version and starts the new one.
+    // Shows nothing, replaces this version, starts the new one and leaves the shortcuts alone.
     std::process::Command::new(&path)
-        .args(["/P", "/R"])
+        .args(["/S", "/R", "/UPDATE"])
         .spawn()
         .map_err(|e| e.to_string())?;
     app.exit(0);

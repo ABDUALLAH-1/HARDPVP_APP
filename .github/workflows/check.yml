@@ -65,7 +65,7 @@ jobs:
           mkdir -Force ../dist | Out-Null
           cargo test --release --locked --features check
       - name: Build the app for the check
-        run: npm run tauri -w @hardpvp/desktop -- build --no-bundle --features check --config src-tauri/tauri.check.json
+        run: npm run tauri -w @hardpvp/desktop -- build --features check --config src-tauri/tauri.check.json
         env:
           VITE_API_URL: http://localhost:20049
       - name: Check the app on a real desktop
@@ -88,6 +88,8 @@ jobs:
           Get-Content server.log, server.err
           $env:HARDPVP_CHECK_SESSION = node tools/seed.mjs
           ./tools/check-windows.ps1 -Exe (Resolve-Path apps/desktop/src-tauri/target/release/hardpvp.exe) -Out shots
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/check-setup.ps1 -Setup (Resolve-Path apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe) -Out shots
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -327,7 +327,7 @@ function Updates() {
           void attempt(platform.installUpdate()).then(() => setBusy(false));
         }}
       >
-        {busy ? t('Downloading') : t('Update and restart')}
+        {busy ? t('Updating. The app opens again by itself.') : t('Update and restart')}
       </Quiet>
     </div>
   );
