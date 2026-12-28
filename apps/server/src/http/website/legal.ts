@@ -162,6 +162,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Matches', 'Players, map, rounds, kills, deaths, result and times. Used for your match history, statistics and ranks.'],
             ['Ranks and statistics', 'Bars, ranks, wins, losses, kills and streaks, and a skill number worked out from your ranked matches that is not shown to players. Used for matchmaking and leaderboards.'],
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
+            ['Your look', 'The banners, fonts, colors and frames you have and use, and a banner picture if you upload one. Shown to other players.'],
             ['Profile text, friends and blocks', 'What you write on your profile, your friends and friend requests, and the players you blocked. They are not told.'],
             ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
@@ -238,7 +239,7 @@ export const privacyPage = (contact: Contact): string =>
       {
         id: 'who-sees',
         title: 'Who can see your data',
-        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. You can see your own warnings. The person you report is not told who reported them.</p>
+        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
 <h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
@@ -265,6 +266,7 @@ export const privacyPage = (contact: Contact): string =>
           [
             ['Account, ranks, matches, friends, clan, events', 'Until you ask us to delete your account.'],
             ['Hard Stars', 'Your balance and what you bought, spent or were given: until your account is deleted. Single amounts earned by playing: 180 days.'],
+            ['Banner picture you upload', 'Until you delete or replace it, or staff remove it. One that was reported stays until staff have looked at the report.'],
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
             ['Game server log', '30 days.'],
             ['The code for your computer', 'One year after you last opened the app there.'],
@@ -373,7 +375,7 @@ export const termsPage = (contact: Contact): string =>
       {
         id: 'your-content',
         title: 'What you write and say',
-        body: `<p>What you write in your profile or say in voice stays yours. You allow us to show and pass it on to others as far as HARDPVP needs that to work. You are responsible for it, and we may remove anything that breaks these terms. How we handle your data is in the <a href="/privacy">Privacy Policy</a>.</p>`,
+        body: `<p>What you write in your profile, say in voice or upload as a picture stays yours. Only upload pictures you are allowed to use, and nothing sexual, hateful or violent. You allow us to show and pass it on to others as far as HARDPVP needs that to work. You are responsible for it, and we may remove anything that breaks these terms. How we handle your data is in the <a href="/privacy">Privacy Policy</a>.</p>`,
       },
       {
         id: 'bans',
@@ -386,7 +388,7 @@ export const termsPage = (contact: Contact): string =>
         id: 'no-money',
         title: 'Free to play, Hard Stars and money',
         body: `<p>HARDPVP and RockHard Bot are free to use. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be bought, sold or exchanged. Betting on matches, with money, Robux, Hard Stars or items, is not allowed. If an event has a prize worth money, its own terms will be shown first.</p>
-<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan or choosing your ID, and never for ranks, wins or kills.</p>
+<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan, choosing your ID or changing how your profile looks, and never for ranks, wins or kills.</p>
 ${list(
   'Hard Stars are not money. They cannot be paid out, sold or passed to another player.',
   'You pay in a separate store with its own terms and its own refunds. If you are under 18, ask a parent or guardian before you pay.',
@@ -465,6 +467,7 @@ export const deleteDataPage = (contact: Contact): string =>
         title: 'What we delete',
         body: list(
           'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics, the players you blocked and the codes for your computers.',
+          'What you have from the shop and the banner picture you uploaded.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
           'Warnings and notes about you, and your reports and appeals.',

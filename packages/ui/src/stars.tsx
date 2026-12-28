@@ -14,6 +14,7 @@ export const STAR_KIND: Record<StarKind, string> = {
   event: mark('Event prize'),
   clan: mark('New clan'),
   number: mark('New ID'),
+  cosmetic: mark('From the shop'),
   bought: mark('Bought'),
   gift: mark('Gift from staff'),
   refund: mark('Payment returned'),

@@ -1,11 +1,13 @@
+import { COSMETICS, OWN_BANNER } from '@hardpvp/shared';
 import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
 import { LongText } from '../controls.tsx';
+import { COSMETIC_PART } from '../cosmetics.ts';
 import { StarRow, bigNumber } from '../stars.tsx';
 import { dateText, facts, listText, mark, t } from '../texts.ts';
-import { ChangeNumber, CorrectStats, GiveStars, Reason, SetRank, Warn } from './dialogs.tsx';
+import { BannerPicture, ChangeNumber, CorrectStats, GiveCosmetic, GiveStars, Reason, SetRank, Warn } from './dialogs.tsx';
 import { useStaff, useView } from './host.ts';
 import { modeText } from './Live.tsx';
 import { LogRow } from './Logs.tsx';
@@ -30,7 +32,7 @@ export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack:
 function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
   const { data, can, act, host, openFile } = useStaff();
   const { profile: p, ban, points, limit } = file;
-  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | null>(null);
+  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | 'cosmetics' | 'banner' | null>(null);
   const close = () => {
     setAsking(null);
     reload();
@@ -84,6 +86,8 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           {can('adjustStats') && <Quiet onClick={() => setAsking('stats')}>{t('Correct kills and deaths')}</Quiet>}
           {can('changeNumber') && <Quiet onClick={() => setAsking('number')}>{t('Change ID')}</Quiet>}
           {can('giveStars') && <Quiet onClick={() => setAsking('stars')}>{t('Hard Stars')}</Quiet>}
+          {can('giveCosmetics') && <Quiet onClick={() => setAsking('cosmetics')}>{t('Shop items')}</Quiet>}
+          {can('removeBanner') && <Quiet onClick={() => setAsking('banner')}>{t('Profile banner picture')}</Quiet>}
           {can('unlinkRoblox') && file.robloxId && <Quiet onClick={run('unlinkRoblox', { playerId }, t('Roblox unlinked'))}>{t('Unlink Roblox')}</Quiet>}
           {host.openProfile && <Quiet onClick={() => host.openProfile!(playerId)}>{t('Open profile')}</Quiet>}
           {here && <InServer player={here} onKick={() => setAsking('kick')} />}
@@ -161,6 +165,30 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
         <Section title={t('Hard Stars')} empty={t('Nothing yet.')} rows={file.stars.history}>
           {(entry: StarEntry) => <StarRow key={entry.id} entry={entry} />}
         </Section>
+        <Section
+          title={t('Shop items')}
+          empty={t('Nothing yet.')}
+          rows={COSMETICS.filter((c) => file.cosmetics.owned.includes(c.id))}
+          end={
+            <>
+              {file.cosmetics.stopped && <p className="alarm">{t('Staff stopped their uploads.')}</p>}
+              {file.cosmetics.picture && (
+                <img
+                  src={file.cosmetics.picture.url}
+                  alt={t('Their profile banner picture')}
+                  style={{ maxWidth: '100%', maxHeight: '9rem', justifySelf: 'start', opacity: file.cosmetics.wearing.banner === OWN_BANNER ? 1 : 0.5 }}
+                />
+              )}
+            </>
+          }
+        >
+          {(c: (typeof COSMETICS)[number]) => (
+            <div className="row between" key={c.id} style={{ padding: '.35rem 0' }}>
+              <strong>{c.name}</strong>
+              <span className="soft">{facts(t(COSMETIC_PART[c.part]), Object.values(file.cosmetics.wearing).includes(c.id) && t('Wearing it'))}</span>
+            </div>
+          )}
+        </Section>
         <Section title={t('Reports')} empty={t('No reports.')} rows={file.reports}>
           {(r: PlayerFile['reports'][number]) => <ReportRow key={r.id} report={r} reload={reload} onOpen={openFile} />}
         </Section>
@@ -182,6 +210,8 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
       {asking === 'stats' && <CorrectStats profile={p} onClose={close} />}
       {asking === 'number' && <ChangeNumber profile={p} onClose={close} />}
       {asking === 'stars' && <GiveStars playerId={playerId} name={p.name} balance={file.stars.balance} onClose={close} />}
+      {asking === 'cosmetics' && <GiveCosmetic playerId={playerId} name={p.name} owned={file.cosmetics.owned} onClose={close} />}
+      {asking === 'banner' && <BannerPicture playerId={playerId} name={p.name} cosmetics={file.cosmetics} onClose={close} />}
       {asking === 'rank' && <SetRank playerId={playerId} name={p.name} onClose={close} />}
     </>
   );

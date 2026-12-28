@@ -16,6 +16,7 @@ import { useState, type ReactNode } from 'react';
 import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, go, useApp } from '../state.ts';
+import { Looks } from './Looks.tsx';
 import { StarAmount, StarIcon, StepIcon } from '../ui/stars.tsx';
 
 /** Names of their own, the same in every language. */
@@ -51,6 +52,7 @@ export function Stars() {
         </div>
       </header>
       <div className="scroll stack" style={{ gap: '1.9rem', alignContent: 'start' }}>
+        <Looks />
         <section>
           <h2>{t('Icons')}</h2>
           <p className="soft">

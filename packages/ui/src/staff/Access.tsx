@@ -33,6 +33,8 @@ const RIGHT_NAME: Record<Right, string> = {
   linkByName: mark('Link any Roblox account by its name'),
   unlinkRoblox: mark('Unlink Roblox accounts'),
   giveStars: mark('Add and take Hard Stars, and set them as event prizes'),
+  giveCosmetics: mark('Give and take back shop items without Hard Stars'),
+  removeBanner: mark('Remove profile banner pictures and stop uploads'),
   reports: mark('Open this page'),
   closeReport: mark('Close reports'),
   appeals: mark('See appeals'),

@@ -3,6 +3,7 @@ import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from '
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { PlayerRecordModel, type PlayerRecordDoc } from '../db/models/Players.js';
 import { tr } from '../i18n/index.js';
+import { allMembers } from './allMembers.js';
 import { roleBlockReason } from './roleSafety.js';
 import { gamePlayers, gameVersion, refreshGame, type Player } from './game.js';
 import { getGuildConfig } from './guildConfigCache.js';
@@ -118,7 +119,7 @@ async function syncGuild(guild: Guild): Promise<void> {
   const version = gameVersion();
   let round = rounds.get(guild.id);
   const recheck = !round || round.settings !== settings || Date.now() - round.startedAt > RECHECK_MS;
-  if (recheck && guild.members.cache.size < guild.memberCount) await guild.members.fetch();
+  if (recheck) await allMembers(guild);
   if (!round || recheck || round.version !== version) {
     const recorded = await PlayerRecordModel.find({ guildId: guild.id }).select('userId').lean<PlayerRecordDoc[]>();
     round = {

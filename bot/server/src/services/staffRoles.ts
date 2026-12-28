@@ -1,4 +1,5 @@
 import { Status, type Client } from 'discord.js';
+import { allMembers } from './allMembers.js';
 import { sendRoles } from './game.js';
 
 /** Members can go missing from what discord.js remembers, so everyone is read again this often. */
@@ -35,9 +36,7 @@ export async function tellRoles(client: Client): Promise<void> {
   running = true;
   try {
     if (Date.now() - readAt > REREAD_MS) {
-      for (const guild of client.guilds.cache.values()) {
-        if (guild.members.cache.size < guild.memberCount) await guild.members.fetch();
-      }
+      for (const guild of client.guilds.cache.values()) await allMembers(guild);
       readAt = Date.now();
     }
     const before = watched.join();

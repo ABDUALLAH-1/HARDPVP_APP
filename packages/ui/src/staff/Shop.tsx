@@ -1,8 +1,9 @@
-import { STAR_PLAYERS, weeklyStars, type Settings, type ShopPage, type StarPack, type StarPlayer } from '@hardpvp/shared';
+import { COSMETICS, STAR_PLAYERS, weeklyStars, type Cosmetic, type Settings, type ShopPage, type StarPack, type StarPlayer } from '@hardpvp/shared';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { Quiet } from '../bits.tsx';
 import { NumberBox, TextBox, Toggle } from '../controls.tsx';
+import { COSMETIC_PART } from '../cosmetics.ts';
 import { StarRow, bigNumber } from '../stars.tsx';
 import { count, facts, mark, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
@@ -47,6 +48,14 @@ const ICONS: Group = [
     ['starStep6', 'Shooting Star', ''],
   ],
   mark('How many Hard Stars a player has to have collected for each icon. Spending never takes one away.'),
+];
+const UPLOADS: Group = [
+  mark('Uploaded profile banners'),
+  [
+    ['bannerMb', mark('Largest still picture, in MB'), mark('0 stops new ones.')],
+    ['movingBannerMb', mark('Largest moving picture, in MB'), mark('0 stops new ones.')],
+    ['bannersMb', mark('Room for all pictures together, in MB'), mark('They are kept on the disk of the HARDPVP server.')],
+  ],
 ];
 const STAFF: Group = [
   mark('Staff'),
@@ -102,7 +111,7 @@ export function Shop() {
             <h2>{t('Shop')}</h2>
             <div className="fields">
               <Toggle label={t('The shop is open')} hint={t('Clans can be created either way.')} on={value.shopOpen} onChange={(shopOpen) => void act('saveShop', { shopOpen })} />
-              <NumberBox label={t('Percent off')} hint={t('For clans and IDs. 0 ends the sale.')} min={0} max={90} value={value.salePercent} onChange={(salePercent) => change({ salePercent })} />
+              <NumberBox label={t('Percent off')} hint={t('For everything bought with Hard Stars. 0 ends the sale.')} min={0} max={90} value={value.salePercent} onChange={(salePercent) => change({ salePercent })} />
               <TextBox
                 type="datetime-local"
                 label={t('The sale ends')}
@@ -113,6 +122,8 @@ export function Shop() {
             </div>
           </section>
           <NumberGroup group={PRICES} value={value} onChange={change} />
+          <CosmeticPrices value={value} onChange={change} />
+          <NumberGroup group={UPLOADS} value={value} onChange={change} />
           <section className="stack">
             <h2>{t('Hard Stars for money')}</h2>
             <p className="soft">{t('Players pay in your own store. Check the order there, then add the Hard Stars on the page of the player.')}</p>
@@ -159,6 +170,45 @@ export function Shop() {
       </section>
       {Object.keys(draft).length > 0 && <SaveBar label={t('Save shop')} onSave={save} onUndo={() => setDraft({})} />}
     </div>
+  );
+}
+
+/** The price and the last day of sale of every Cosmetic. */
+function CosmeticPrices({ value, onChange }: { value: Settings; onChange: (part: Partial<Settings>) => void }) {
+  const parts = [...new Set(COSMETICS.map((c) => c.part))];
+  const row = ({ id, name, price: own }: Cosmetic) => {
+    const { price, until } = value.cosmetics[id] ?? { price: own, until: null };
+    const set = (part: { price?: number; until?: number | null }) => {
+      const { [id]: _, ...others } = value.cosmetics;
+      const next = { price, until, ...part };
+      // Only what differs from the price of its own is kept.
+      onChange({ cosmetics: next.price === own && next.until === null ? others : { ...others, [id]: next } });
+    };
+    return (
+      <div className="row wrap" key={id} style={{ alignItems: 'end' }}>
+        <NumberBox label={name} min={0} max={10_000_000} value={price} onChange={(n) => set({ price: n })} style={{ width: '12rem' }} />
+        <TextBox
+          type="datetime-local"
+          label={t('Sold until')}
+          value={until === null ? '' : inputTime(until)}
+          onChange={(time) => set({ until: new Date(time).getTime() || null })}
+        />
+      </div>
+    );
+  };
+  return (
+    <section className="stack">
+      <h2>{t('Banners, fonts, colors and frames')}</h2>
+      <p className="soft">{t('Prices in Hard Stars. 0 takes one off sale, and an empty date sells it without an end. Whoever has it keeps it.')}</p>
+      {parts.map((part) => (
+        <details key={part}>
+          <summary>
+            <strong>{t(COSMETIC_PART[part])}</strong>
+          </summary>
+          <div className="stack" style={{ padding: '.6rem 0' }}>{COSMETICS.filter((c) => c.part === part).map(row)}</div>
+        </details>
+      ))}
+    </section>
   );
 }
 

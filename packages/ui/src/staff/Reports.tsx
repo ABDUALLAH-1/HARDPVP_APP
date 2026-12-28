@@ -57,6 +57,7 @@ export function ReportRow({ report: r, reload, onOpen }: { report: Report; reloa
           <strong>{t(REPORT_NAME[r.kind])}</strong>
         </span>
         {r.text && <p style={{ whiteSpace: 'pre-wrap', userSelect: 'text' }}><bdi>{r.text}</bdi></p>}
+        {r.banner && <img src={r.banner} alt={t('Their profile banner picture')} style={{ maxWidth: '100%', maxHeight: '11rem', justifySelf: 'start' }} />}
         {r.match && <ReportedMatch match={r.match} />}
         {r.video && (
           <Quiet style={{ justifySelf: 'start' }} onClick={() => host.openLink(r.video!)}>

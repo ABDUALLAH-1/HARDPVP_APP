@@ -61,6 +61,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/`, `/legal`, `/privacy`, `/terms`, `/delete-data`, `/download`, `/site/...` | Backend: the website and its files |
 | `/v1/...`, `/ws` | Backend: the app |
 | `/map/...` | Backend: the pictures of the county, fetched once and kept ([ADR 0017](adr/0017-the-map-is-fetched-once-and-kept.md)) |
+| `/banner/...` | Backend: Profile Banners that Players uploaded ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)) |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/erlc/webhook` | Backend: ER:LC's Event Webhook, refused without ER:LC's signature |
 | `/bot/players`, `/bot/staff`, `/bot/roles` | Backend: only for RockHard Bot, with a key made new at each start |

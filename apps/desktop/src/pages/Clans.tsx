@@ -138,7 +138,7 @@ function Members({ id }: { id: string }) {
   return (
     <div className="list" style={{ paddingInlineStart: '3rem' }}>
       {data.players.map((p) => (
-        <Person key={p.id} player={p} detail={p.id === data.leaderId ? t('Leader') : undefined} onOpen={() => openProfile(p.id)} />
+        <Person dressed key={p.id} player={p} detail={p.id === data.leaderId ? t('Leader') : undefined} onOpen={() => openProfile(p.id)} />
       ))}
     </div>
   );
@@ -166,6 +166,7 @@ function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
       <div className="list">
         {clan.players.map((p) => (
           <Person
+            dressed
             key={p.id}
             player={p}
             onOpen={() => openProfile(p.id)}

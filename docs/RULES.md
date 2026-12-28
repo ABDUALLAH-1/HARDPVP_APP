@@ -40,6 +40,9 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Friendly Matches** give nothing, apart from Missions and the first Match. Friends would farm them.
 - **The icon** follows everything ever collected, so buying something never feels like losing.
 - **Short IDs** are for sale, so new Players get longer ones. Whoever had a short one before keeps it.
+- **Cosmetics** are bought once and stay forever. An owner can change every price and set a last day of sale; whoever has one keeps it. A Player tries one on their own profile before buying it.
+- **Where they show:** profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English and has a free license.
+- **Profile Banners:** every Player may upload a still picture, and a moving one after buying that once. It shows at once and can be reported. Staff can remove it and stop that Player from uploading ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)).
 - **Selling for money** happens in an outside store. Staff check the order and add the Hard Stars by hand.
 - **Refunds** take them back even below zero, and nothing can be bought until the balance is above zero. What was spent on a Clan does not come back when it closes. Clans from before the price stay without paying.
 
@@ -47,6 +50,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 
 - **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
 - **Changing a balance** of Hard Stars needs its own right, a reason or order number, and stays under a daily limit for each staff member. Only owners have no limit and can change their own.
+- **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right, a reason and a line in the log. Only owners can give one to themselves.
 - **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
 - **Two menus:** the daily work, and the server settings that change the game for everybody. Nobody should pass a dangerous switch on the way to a Report.
 - **The live map** is only for staff, because in a fight it would be a wallhack. Players get the Arenas on the page of the Fight Rules, with nobody on them and without the zones of the staff.
@@ -58,16 +62,6 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
 - **Second accounts:** the app sends a code for the computer it runs on, never the Windows ID behind it. A Player on the computer of a banned one opens a Report and nothing more, because brothers share computers. IP addresses are not used: a whole school can have one.
 - **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
-
-## Agreed on 27 December 2026, not built yet
-
-Take a line out once the code does it.
-
-- **Nobody but owners** can give Cosmetics to themselves.
-- **The Shop** gets moving Profile Banners, name fonts, name colors and profile frames next to the IDs and Clans it has. What is bought stays forever; some items are sold only for a while.
-- **Fonts and colors** show on profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English.
-- **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right and a line in the log.
-- **Profile Banners:** every Player may upload a still picture, and a moving one is paid. It shows at once; Players can report it, and staff can remove it and stop that Player from uploading.
 
 ## Linking Roblox
 

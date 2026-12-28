@@ -74,8 +74,8 @@ export function Ranks() {
       </td>
       <td>
         <button type="button" className="row" onClick={() => openProfile(row.player.id)}>
-          <Avatar src={row.player.avatarUrl} name={row.player.name} />
-          <PlayerName player={row.player} />
+          <Avatar src={row.player.avatarUrl} name={row.player.name} frame={row.player.look?.frame} />
+          <PlayerName player={row.player} dressed />
         </button>
       </td>
       <td>
@@ -109,7 +109,7 @@ export function Ranks() {
               <Crown size="1.5rem" color="var(--ice)" aria-hidden />
               {best.last ? (
                 <button type="button" className="row grow" onClick={() => openProfile(best.last!.player.id)}>
-                  <Avatar src={best.last.player.avatarUrl} name={best.last.player.name} />
+                  <Avatar src={best.last.player.avatarUrl} name={best.last.player.name} frame={best.last.player.look?.frame} />
                   <span>
                     <span className="soft" style={{ display: 'block' }}>
                       {t('Player of the Week')}
@@ -177,7 +177,7 @@ function Podium({ rows, board, ladder }: { rows: LeaderboardRow[]; board: Board;
               <span className="score">{i + 1}</span>
               {row ? (
                 <>
-                  <PlayerName player={row.player} center />
+                  <PlayerName player={row.player} center dressed />
                   <span className="row" style={{ gap: '.4rem' }}>
                     <RankIcon rank={row.player.ranks[ladder]} size="3em" named />
                     <strong className="num">
@@ -226,6 +226,7 @@ function Week({ page, onBack }: { page: BestWeekPage; onBack: () => void }) {
               </span>
               <span className="grow">
                 <Person
+                  dressed
                   player={row.player}
                   onOpen={() => openProfile(row.player.id)}
                   detail={facts(count(row.matches, '{n} match', '{n} matches'), count(row.wins, '{n} win', '{n} wins'))}

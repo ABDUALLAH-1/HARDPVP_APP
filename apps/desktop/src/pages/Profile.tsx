@@ -28,6 +28,7 @@ import { live } from '../net/live.ts';
 import { attempt, go, openMatch, openProfile, useApp } from '../state.ts';
 import { ChallengeButton } from '../ui/Challenges.tsx';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
+import { Cover } from '../ui/look.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { MatchPage } from './Match.tsx';
 import { Badges, Missions } from './Missions.tsx';
@@ -87,18 +88,20 @@ function PlayerPage() {
             <ArrowLeft className="turns" size="1.1rem" /> {t('Back')}
           </Quiet>
         )}
-        <header className="identity">
-          <Avatar src={p.avatarUrl} name={p.name} size="5rem" />
-          <div className="grow">
-            <PlayerName player={p} size="big" />
-            <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
-              <Presence state={p.presence} />
-              {ROLE[p.role] && <strong className="brand-text">{t(ROLE[p.role]!)}</strong>}
-              <span className="faint">{t('Joined {when}', { when: ago(p.joinedAt) })}</span>
+        <Cover banner={p.banner ?? null}>
+          <header className="identity">
+            <Avatar src={p.avatarUrl} name={p.name} size="5rem" frame={p.look?.frame} />
+            <div className="grow">
+              <PlayerName player={p} size="big" dressed />
+              <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
+                <Presence state={p.presence} />
+                {ROLE[p.role] && <strong className="brand-text">{t(ROLE[p.role]!)}</strong>}
+                <span className="faint">{t('Joined {when}', { when: ago(p.joinedAt) })}</span>
+              </div>
             </div>
-          </div>
-          {!mine && <Actions profile={p} onChange={profile.reload} />}
-        </header>
+            {mine ? me?.wardrobe && <Quiet onClick={() => go('stars')}>{t('Change your look')}</Quiet> : <Actions profile={p} onChange={profile.reload} />}
+          </header>
+        </Cover>
         <Bio text={p.bio} editable={mine} onSaved={profile.reload} />
 
         {p.bannedUntil !== null && <p className="alarm">{t('This player is banned from HARDPVP.')}</p>}
@@ -298,7 +301,7 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
           <p className="soft">{t('You will not see their challenges, party invites or friend requests, and you will not hear them. They are not told. You can still meet them in a match.')}</p>
         </Ask>
       )}
-      {reporting && <ReportPlayer players={[p]} matchId={null} onClose={() => setReporting(false)} />}
+      {reporting && <ReportPlayer players={[p]} matchId={null} picture={!!p.banner && 'url' in p.banner} onClose={() => setReporting(false)} />}
     </div>
   );
 }

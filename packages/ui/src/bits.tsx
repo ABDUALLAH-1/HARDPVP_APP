@@ -13,7 +13,24 @@ export function Quiet({ danger, bare, className = '', ...rest }: ButtonProps & {
   return <button type="button" className={`button quiet ${danger ? 'button--danger' : ''} ${bare ? 'button--ghost' : ''} ${className}`} {...rest} />;
 }
 
-export function Avatar({ src, name, size = '2.4rem', leaning }: { src: string; name: string; size?: string; leaning?: boolean }) {
+interface AvatarProps {
+  src: string;
+  name: string;
+  size?: string;
+  leaning?: boolean;
+  /** The Profile Frame they wear, only given where Cosmetics may show. */
+  frame?: string | undefined;
+}
+export function Avatar({ frame, ...picture }: AvatarProps) {
+  if (!frame) return <Picture {...picture} />;
+  const { size = '2.4rem', leaning } = picture;
+  return (
+    <span className={`avatar framed look-${frame} ${leaning ? 'leaning' : ''}`} style={{ '--size': size } as CSSProperties}>
+      <Picture {...picture} size={`calc(${size} * .86)`} />
+    </span>
+  );
+}
+function Picture({ src, name, size = '2.4rem', leaning }: Omit<AvatarProps, 'frame'>) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [src]);
   const className = `avatar ${leaning ? 'leaning' : ''}`;
@@ -45,14 +62,15 @@ export function Body({ src, height, hidden, className = '' }: { src: string; hei
   );
 }
 
-/** Who a player is, always in this order: Discord name, Roblox username, ID. */
-export function PlayerName({ player: p, size, center, mark }: { player: PlayerCard; size?: 'big'; center?: boolean; mark?: ReactNode }) {
+/** Who a player is, always in this order: Discord name, Roblox username, ID. `dressed` shows the Cosmetics on the name: never in a fight. */
+export function PlayerName({ player: p, size, center, mark, dressed }: { player: PlayerCard; size?: 'big'; center?: boolean; mark?: ReactNode; dressed?: boolean }) {
+  const look = dressed ? [p.look?.font, p.look?.color].filter(Boolean).map((id) => `look-${id}`) : [];
   return (
     <span className={`who ${size ?? ''} ${center ? 'center' : ''}`}>
       <strong>
         {p.clan && <bdi className="clan">[{p.clan}]</bdi>}
         {/* A backend from before the names were split does not send this one. */}
-        <bdi className="cut">{p.discordName || p.name}</bdi>
+        <bdi className={['cut', ...look].join(' ')}>{p.discordName || p.name}</bdi>
         {mark}
       </strong>
       <span>
@@ -110,12 +128,12 @@ export function Presence({ state }: { state: PresenceState }) {
   );
 }
 
-export function Person({ player, detail, end, onOpen }: { player: PlayerCard; detail?: ReactNode; end?: ReactNode; onOpen?: () => void }) {
+export function Person({ player, detail, end, onOpen, dressed }: { player: PlayerCard; detail?: ReactNode; end?: ReactNode; onOpen?: () => void; dressed?: boolean }) {
   const who = (
     <>
-      <Avatar src={player.avatarUrl} name={player.name} />
+      <Avatar src={player.avatarUrl} name={player.name} frame={dressed ? player.look?.frame : undefined} />
       <span className="grow">
-        <PlayerName player={player} />
+        <PlayerName player={player} dressed={!!dressed} />
         {detail}
       </span>
     </>

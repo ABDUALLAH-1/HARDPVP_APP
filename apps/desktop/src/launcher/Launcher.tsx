@@ -258,9 +258,9 @@ function Side() {
   return (
     <aside className="stack" style={{ gap: '1.8rem', alignContent: 'end', minHeight: 0 }}>
       <button type="button" className="row" onClick={() => go('profile')} style={{ gap: '1rem' }}>
-        <Avatar src={card.avatarUrl} name={card.name} size="4.2rem" leaning />
+        <Avatar src={card.avatarUrl} name={card.name} size="4.2rem" leaning frame={card.look?.frame} />
         <span className="grow">
-          <PlayerName player={card} />
+          <PlayerName player={card} dressed />
         </span>
       </button>
       <div className="stack" style={{ gap: '.8rem' }}>

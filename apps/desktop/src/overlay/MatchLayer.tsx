@@ -267,9 +267,9 @@ function Corner({ players, match }: { players: MatchPlayerView[]; match: MatchVi
     <div className="corner">
       {players.map((p) => (
         <div className="row" key={p.id} style={{ opacity: p.forfeited ? 0.35 : 1 }}>
-          <Avatar src={p.avatarUrl} name={p.name} size="4.4rem" leaning />
+          <Avatar src={p.avatarUrl} name={p.name} size="4.4rem" leaning frame={p.look?.frame} />
           <span>
-            <PlayerName player={p} />
+            <PlayerName player={p} dressed />
             <span className="soft">{p.forfeited ? t('Left the match') : rankText(p.ranks[ladderOf(match.mode)])}</span>
           </span>
           <RankIcon rank={p.ranks[ladderOf(match.mode)]} size="4.4rem" />

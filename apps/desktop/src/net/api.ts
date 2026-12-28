@@ -21,16 +21,17 @@ export const whenSignedOut = (handler: () => void): void => void (onSignedOut = 
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
+  const file = body instanceof Blob;
   try {
     response = await fetch(API_URL + path, {
       method,
       headers: {
         'accept-language': language(),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(body === undefined ? {} : { 'content-type': file ? body.type : 'application/json' }),
       },
-      body: body === undefined ? null : JSON.stringify(body),
-      signal: AbortSignal.timeout(path.includes('teleportCheck') ? 180_000 : 15_000),
+      body: body === undefined ? null : file ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(file || path.includes('teleportCheck') ? 180_000 : 15_000),
     });
   } catch (error) {
     if ((error as Error).name === 'TimeoutError') throw new ApiError(0, 'slow', t('HARDPVP took too long to answer. Try again.'));
@@ -45,6 +46,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  /** A picture, sent as it is. */
+  upload: <T>(path: string, file: Blob) => request<T>('POST', path, file),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   /** A staff action. */
   staff: <T = unknown>(action: string, body: unknown) => request<T>('POST', `/v1/admin/do/${action}`, body),

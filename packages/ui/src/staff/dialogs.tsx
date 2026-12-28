@@ -1,8 +1,9 @@
-import { LEVELS, LEVEL_LABEL, type PlayerProfile, type StarChange } from '@hardpvp/shared';
+import { COSMETICS, LEVELS, LEVEL_LABEL, type PlayerProfile, type StarChange, type Wardrobe } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
-import { Choice, Dialog, LongText, NumberBox, TextBox } from '../controls.tsx';
+import { Choice, Dialog, LongText, NumberBox, TextBox, Toggle } from '../controls.tsx';
+import { COSMETIC_PART } from '../cosmetics.ts';
 import { bigNumber } from '../stars.tsx';
 import { count, t } from '../texts.ts';
 import { useStaff } from './host.ts';
@@ -162,6 +163,65 @@ export function GiveStars({ playerId, name, balance, onClose }: { playerId: stri
         maxLength={120}
         onChange={setReason}
       />
+    </Ask>
+  );
+}
+
+/** Gives a Cosmetic without Hard Stars, or takes one back. */
+export function GiveCosmetic({ playerId, name, owned, onClose }: { playerId: string; name: string; owned: string[]; onClose: () => void }) {
+  const { act } = useStaff();
+  const [take, setTake] = useState(false);
+  const [id, setId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const options = COSMETICS.filter((c) => owned.includes(c.id) === take).map((c) => ({ value: c.id, label: `${t(COSMETIC_PART[c.part])}: ${c.name}` }));
+  return (
+    <Ask
+      title={t('Shop items of {name}', { name })}
+      button={take ? t('Take back') : t('Give')}
+      danger={take}
+      ready={id !== null && reason.trim().length >= 2}
+      onSend={() => act(take ? 'takeCosmetic' : 'giveCosmetic', { playerId, id, reason }, take ? t('Taken back') : t('Given'))}
+      onClose={onClose}
+    >
+      <Choice
+        label={t('What to do')}
+        value={take ? 'take' : 'give'}
+        onChange={(value) => {
+          setTake(value === 'take');
+          setId(null);
+        }}
+        options={[
+          { value: 'give', label: t('Give one without Hard Stars') },
+          { value: 'take', label: t('Take one back') },
+        ]}
+      />
+      {options.length > 0 ? (
+        <Choice key={String(take)} label={t('Which one')} placeholder={t('Pick one')} value={id} onChange={setId} options={options} />
+      ) : (
+        <p className="soft">{take ? t('They have none.') : t('They have all of them.')}</p>
+      )}
+      <TextBox label={t('Reason')} hint={take ? t('The player sees this.') : t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
+    </Ask>
+  );
+}
+
+/** Takes an uploaded Profile Banner down, and decides whether the Player may upload another. */
+export function BannerPicture({ playerId, name, cosmetics: { picture, stopped }, onClose }: { playerId: string; name: string; cosmetics: Wardrobe; onClose: () => void }) {
+  const { act } = useStaff();
+  const [stop, setStop] = useState(false);
+  const [reason, setReason] = useState('');
+  return (
+    <Ask
+      title={t('Profile banner picture of {name}', { name })}
+      button={stopped ? t('Allow uploads again') : picture ? t('Remove picture') : t('Stop uploads')}
+      danger={!stopped}
+      ready={reason.trim().length >= 2}
+      onSend={() => act('removeBanner', { playerId, stop: !stopped && (stop || !picture), reason }, t('Done'))}
+      onClose={onClose}
+    >
+      {picture && <img src={picture.url} alt={t('Their profile banner picture')} style={{ width: '100%', maxHeight: '14rem', objectFit: 'contain' }} />}
+      {picture && !stopped && <Toggle label={t('Also stop them from uploading')} on={stop} onChange={setStop} />}
+      <TextBox label={t('Reason')} hint={picture ? t('The player sees this.') : t('Only staff see this, in the log.')} value={reason} maxLength={120} onChange={setReason} />
     </Ask>
   );
 }
