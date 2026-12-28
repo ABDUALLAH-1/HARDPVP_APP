@@ -27,7 +27,6 @@ function allowedCost(waitedMs: number): number {
 }
 
 const sum = (list: number[]): number => list.reduce((all, n) => all + n, 0);
-const count = (team: QueueEntry[]): number => sum(team.map((e) => e.playerIds.length));
 
 /** A Party plays closer to its best Player than its average says. */
 function strength(entry: QueueEntry, ladder: Ladder): number {
@@ -42,22 +41,46 @@ function repeatCost(a: QueueEntry, b: QueueEntry): number {
   return met('before') ? rules.repeatCostOlder : 0;
 }
 
+/** What the cost of a Match needs to know about one Team. Kept up to date while Teams are put together. */
+interface Side {
+  players: number;
+  /** Strength times Players, added up. */
+  power: number;
+  biggest: number;
+  lowest: number;
+  highest: number;
+}
+const NOBODY: Side = { players: 0, power: 0, biggest: 0, lowest: Number.POSITIVE_INFINITY, highest: Number.NEGATIVE_INFINITY };
+
+function sideOf(entry: QueueEntry, ladder: Ladder): Side {
+  const ratings = entry.ratings[ladder];
+  const players = entry.playerIds.length;
+  return { players, power: strength(entry, ladder) * players, biggest: players, lowest: Math.min(...ratings), highest: Math.max(...ratings) };
+}
+
+const join = (a: Side, b: Side): Side => ({
+  players: a.players + b.players,
+  power: a.power + b.power,
+  biggest: Math.max(a.biggest, b.biggest),
+  lowest: Math.min(a.lowest, b.lowest),
+  highest: Math.max(a.highest, b.highest),
+});
+
+/** The part of the cost that only grows when somebody joins: a Party chose its own gap, but strangers with a wide gap have a worse Match. */
+const fixedCost = (first: Side, second: Side, repeat: number): number =>
+  repeat + (Math.max(0, first.highest - first.lowest) + Math.max(0, second.highest - second.lowest)) / 20;
+
+function sidesCost(first: Side, second: Side, repeat: number): number {
+  const power = (team: Side, other: Side) => team.power / team.players + (team.biggest > other.biggest ? rules.partyCost : 0);
+  return Math.abs(power(first, second) - power(second, first)) + fixedCost(first, second, repeat);
+}
+
 /** How uneven or stale a Match between these Teams would be, in Skill. 0 is perfect. */
-export function matchCost(teams: Pairing['teams'], ladder: Ladder): number {
-  const power = (team: QueueEntry[], other: QueueEntry[]) => {
-    const biggest = (list: QueueEntry[]) => Math.max(...list.map((e) => e.playerIds.length));
-    const together = biggest(team) > biggest(other) ? rules.partyCost : 0;
-    return sum(team.map((e) => strength(e, ladder) * e.playerIds.length)) / count(team) + together;
-  };
-  const spread = (team: QueueEntry[]) => {
-    const ratings = team.flatMap((e) => e.ratings[ladder]);
-    return Math.max(...ratings) - Math.min(...ratings);
-  };
-  const [first, second] = teams;
+export function matchCost([first, second]: Pairing['teams'], ladder: Ladder): number {
   // Counted once however many have met, so a few Players who are alone online still find each other.
   const repeat = Math.max(...first.flatMap((a) => second.map((b) => repeatCost(a, b))));
-  // A Party chose its own gap, but strangers with a wide gap between them have a worse Match.
-  return Math.abs(power(first, second) - power(second, first)) + repeat + (spread(first) + spread(second)) / 20;
+  const side = (team: QueueEntry[]) => team.map((e) => sideOf(e, ladder)).reduce(join, NOBODY);
+  return sidesCost(side(first), side(second), repeat);
 }
 
 /** The closest Players are enough to find a good match without checking every combination in a full server. */
@@ -98,12 +121,19 @@ export class Matchmaker {
    */
   next(now: number, canHost: (mode: Mode) => boolean): Pairing | null {
     for (const entry of this.entries) entry.holding = false;
+    const known = new Map<Mode, boolean>();
+    const hosts = (mode: Mode): boolean => {
+      if (!known.has(mode)) known.set(mode, canHost(mode));
+      return known.get(mode)!;
+    };
     const oldestFirst = [...this.entries].sort((a, b) => a.since - b.since);
     for (const anchor of oldestFirst) {
       for (const mode of anchor.modes) {
+        // With every Arena taken, whoever is known to be holding needs no search of their own.
+        if (anchor.holding && !hosts(mode)) continue;
         const teams = this.#pair(anchor, mode, now, oldestFirst);
         if (!teams) continue;
-        if (!canHost(mode)) {
+        if (!hosts(mode)) {
           for (const entry of teams.flat()) entry.holding = true;
           continue;
         }
@@ -119,29 +149,42 @@ export class Matchmaker {
     const ladder = ladderOf(mode);
     if (anchor.playerIds.length > size) return null;
     const own = strength(anchor, ladder);
-    const apart = new Map(pool.map((e) => [e, Math.abs(strength(e, ladder) - own) + repeatCost(anchor, e)]));
     const others = pool
       .filter((e) => e !== anchor && e.ranked === anchor.ranked && e.modes.includes(mode) && e.playerIds.length <= size)
-      .sort((a, b) => apart.get(a)! - apart.get(b)!)
-      .slice(0, CANDIDATES);
+      .map((entry) => ({ entry, apart: Math.abs(strength(entry, ladder) - own) + repeatCost(anchor, entry) }))
+      .sort((a, b) => a.apart - b.apart)
+      .slice(0, CANDIDATES)
+      .map(({ entry }) => entry);
+    // This runs for everybody who waits, many times a second, so nothing is worked out twice.
+    const all = [anchor, ...others];
+    const sides = all.map((e) => sideOf(e, ladder));
+    const repeats = all.map((a) => all.map((b) => (a === b ? 0 : repeatCost(a, b))));
 
     // The one who waits longest is asked first, so nobody else's waiting could allow more.
     const allowed = allowedCost(now - anchor.since);
-    let best: { teams: Pairing['teams']; cost: number } | null = null;
+    let bestCost = Number.POSITIVE_INFINITY;
+    let best: [number[], number[]] | null = null;
 
-    const place = (index: number, first: QueueEntry[], second: QueueEntry[]): void => {
-      if (count(first) === size && count(second) === size) {
-        const cost = matchCost([first, second], ladder);
-        if (cost <= allowed && (!best || cost < best.cost)) best = { teams: [[...first], [...second]], cost };
+    const place = (index: number, first: number[], second: number[], a: Side, b: Side, repeat: number): void => {
+      const least = fixedCost(a, b, repeat);
+      if (least > allowed || (best && least >= bestCost)) return;
+      if (a.players === size && b.players === size) {
+        const cost = sidesCost(a, b, repeat);
+        if (cost <= allowed && (!best || cost < bestCost)) {
+          best = [first, second];
+          bestCost = cost;
+        }
         return;
       }
-      if (index >= others.length) return;
-      const entry = others[index]!;
-      if (count(first) + entry.playerIds.length <= size) place(index + 1, [...first, entry], second);
-      if (count(second) + entry.playerIds.length <= size) place(index + 1, first, [...second, entry]);
-      place(index + 1, first, second);
+      if (index >= all.length) return;
+      const side = sides[index]!;
+      const met = (team: number[]) => team.reduce((most, other) => Math.max(most, repeats[index]![other]!), repeat);
+      if (a.players + side.players <= size) place(index + 1, [...first, index], second, join(a, side), b, met(second));
+      if (b.players + side.players <= size) place(index + 1, first, [...second, index], a, join(b, side), met(first));
+      place(index + 1, first, second, a, b, repeat);
     };
-    place(0, [anchor], []);
-    return (best as { teams: Pairing['teams'] } | null)?.teams ?? null;
+    place(1, [0], [], sides[0]!, NOBODY, 0);
+    const found = best as [number[], number[]] | null;
+    return found && [found[0].map((i) => all[i]!), found[1].map((i) => all[i]!)];
   }
 }

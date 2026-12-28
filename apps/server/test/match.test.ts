@@ -3,7 +3,7 @@ import { rankOf } from '@hardpvp/shared';
 import { describe, expect, it } from 'vitest';
 import { Director } from '../src/engine/director.ts';
 import type { Match } from '../src/engine/match.ts';
-import { matchCost } from '../src/engine/matchmaker.ts';
+import { matchCost, Matchmaker } from '../src/engine/matchmaker.ts';
 import { ErlcClient } from '../src/erlc/client.ts';
 import { CommandQueue } from '../src/erlc/command-queue.ts';
 import { Poller } from '../src/erlc/poller.ts';
@@ -649,6 +649,25 @@ describe('matchmaking', () => {
     expect(matchCost([[entry(['1', '2'], [1500, 1500])], solos], 'team')).toBe(40);
     // The better of two friends carries: 1500 on average, a quarter of the way to 1700 more, and what a wide gap costs.
     expect(matchCost([[entry(['1', '2'], [1300, 1700])], solos], 'team')).toBe(40 + 50 + 20);
+  });
+});
+
+describe('a full server', () => {
+  it('searches quickly while everybody waits for an Arena, and says so to all of them', () => {
+    const queue = new Matchmaker();
+    for (let i = 0; i < 60; i++) {
+      const ratings = [1200 + ((i * 37) % 600)];
+      queue.join({
+        id: String(i), playerIds: [String(i)], ratings: { solo: ratings, team: ratings },
+        met: { lately: new Set(), before: new Set() }, modes: ['3v3'], ranked: true, since: 0, holding: false,
+      });
+    }
+    const started = performance.now();
+    for (let i = 0; i < 10; i++) expect(queue.next(70_000, () => false)).toBeNull();
+    // It runs ten times a second. Checking every combination from the start took over a second each.
+    expect((performance.now() - started) / 10).toBeLessThan(60);
+    expect(queue.entries.every((e) => e.holding)).toBe(true);
+    expect(queue.next(70_000, () => true)?.teams.flat()).toHaveLength(6);
   });
 });
 
