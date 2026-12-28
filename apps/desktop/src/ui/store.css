@@ -1,0 +1,520 @@
+/* The Store: cards that show the thing itself on its own colours. Sizes follow the width of the page, not of the screen. */
+.store {
+  container-type: inline-size;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+}
+.store-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.store-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0;
+  min-width: 0;
+}
+.store-tabs button {
+  --h: 2.7rem;
+  padding: 0 calc(var(--lean) + 0.3rem);
+  margin-inline-end: calc(var(--h) * var(--slope) * -1 + 0.3rem);
+  background: var(--wash-more);
+  color: var(--soft);
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background var(--quick);
+}
+.store-tabs button:hover {
+  background: rgb(255 255 255 / 0.25);
+  color: var(--paper);
+}
+.store-tabs button[aria-selected='true'] {
+  background: var(--paper);
+  color: #000;
+}
+.store-tabs button:focus-visible {
+  outline: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.store-balance {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.8rem;
+}
+.store-page {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0.2rem 0.6rem 1.2rem 0.2rem;
+}
+.section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.2rem;
+  margin-top: 0.35rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgb(93 224 230 / 0.28);
+}
+.section h2 {
+  font-size: 1.55rem;
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.3;
+}
+.section > .soft {
+  margin-inline-start: auto;
+}
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ice);
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  gap: 0.8rem;
+}
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cards.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* HeroUI has a card of its own, so this one takes its box back. */
+.store .card,
+.dressing .card {
+  --ring: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+  position: relative;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0a0f1a;
+  color: var(--paper);
+  text-align: start;
+  box-shadow: none;
+}
+.store .card::after,
+.dressing .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  box-shadow: var(--ring);
+  pointer-events: none;
+}
+button.card:hover,
+button.card:focus-visible {
+  --ring: inset 0 0 0 3px #fff !important;
+  outline: none;
+}
+.dressing .card[aria-pressed='true'] {
+  --ring: inset 0 0 0 3px var(--ice);
+}
+.tone,
+.art {
+  position: absolute;
+  inset: 0;
+}
+.tone {
+  z-index: -2;
+  background: var(--tone);
+}
+.tone.dim {
+  background: linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)), var(--tone);
+}
+.art {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.art > svg,
+.art > .fills,
+.panel-art > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art.side {
+  inset-inline-start: 35%;
+  opacity: 0.55;
+  mask: linear-gradient(to right, transparent, #000 45%);
+}
+.art.side:dir(rtl) {
+  mask: linear-gradient(to left, transparent, #000 45%);
+}
+.panel-art {
+  position: absolute;
+  inset: 0;
+}
+.panel-art > svg {
+  opacity: 0.75;
+}
+.strip {
+  position: relative;
+  width: 118%;
+  height: 46%;
+  transform: rotate(-8deg);
+  overflow: hidden;
+  box-shadow: 0 0.6rem 2rem rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.hollow {
+  --size: var(--ring-size, 5.9rem);
+}
+.hollow > .avatar {
+  --size: calc(var(--ring-size, 5.9rem) * 0.86);
+  background: #05080e;
+}
+.hollow svg {
+  width: 58%;
+  fill: #fff;
+  opacity: 0.85;
+}
+.letters {
+  font-size: calc(var(--ring-size, 5.9rem) * 0.8);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.combo {
+  position: absolute;
+  inset: 0;
+}
+.combo .strip {
+  position: absolute;
+  left: -4%;
+  bottom: 12%;
+  width: 108%;
+  height: 34%;
+}
+.combo .hollow,
+.combo .letters {
+  position: absolute;
+  left: 14%;
+  top: 13%;
+}
+
+.price,
+.price-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.price {
+  position: absolute;
+  z-index: 3;
+  bottom: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.15rem 0.7rem;
+  background: rgb(0 0 0 / 0.82);
+  font-weight: 700;
+}
+.price s,
+.price-line s {
+  color: #b9c4d2;
+  font-size: 0.88em;
+}
+.price-line {
+  font-size: 1.4rem;
+}
+.price .star-amount img {
+  margin: -0.4em -0.1em -0.4em -0.35em;
+}
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+}
+
+.card.small {
+  height: 14.5rem;
+}
+.card.small .words {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  padding: 0.45rem 0.5rem;
+  background: linear-gradient(rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.4));
+  text-align: center;
+  line-height: 1.35;
+}
+.card.small .words > * {
+  display: block;
+}
+.card.small .words b {
+  font-size: 1.05rem;
+}
+.card.small .words span {
+  color: #dbe6f2;
+  font-size: 0.88rem;
+}
+.card.small .art {
+  inset: 3.3rem 0 1.8rem;
+}
+.card.small .art > svg,
+.card.small .art > .fills {
+  height: calc(100% + 1.8rem);
+}
+
+.card.big {
+  height: 14.5rem;
+}
+.card.big .art {
+  right: 53%;
+}
+.card.big .words {
+  position: absolute;
+  inset: 0 0 0 46%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 1rem 1.2rem;
+  text-align: end;
+}
+.card.big .words b {
+  font-size: 2.1rem;
+  font-weight: 760;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+.card.big .price {
+  left: auto;
+  right: 1.1rem;
+  bottom: 1rem;
+  transform: none;
+}
+.three > .card.big {
+  height: 23rem;
+}
+.three > .card.big .art {
+  right: 0;
+  bottom: 6rem;
+}
+.three > .card.big .words {
+  inset: auto 0 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  height: 9rem;
+  padding-bottom: 1rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.85) 45%);
+  text-align: start;
+}
+.three > .card.big .words b {
+  font-size: 1.6rem;
+}
+
+.card.hero {
+  height: 18rem;
+  width: 100%;
+  --ring-size: 9rem;
+}
+.card.hero .art {
+  left: 40%;
+}
+.card.hero .words {
+  position: absolute;
+  inset: 0 45% 0 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: 0.4rem;
+  padding: 1.6rem 2.2rem 3.4rem;
+}
+.card.hero .words b {
+  font-size: 3.1rem;
+  font-weight: 780;
+  font-stretch: 115%;
+  line-height: 1.05;
+}
+.card.hero .price {
+  left: 2.2rem;
+  bottom: 1.6rem;
+  transform: none;
+  font-size: 1.3rem;
+}
+.card.hero .left {
+  color: #fff;
+}
+
+.ware-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+.card.stage-card {
+  height: min(38rem, 62vh);
+  min-height: 24rem;
+  --ring-size: 13rem;
+}
+.card.stage-card .art {
+  bottom: 7rem;
+}
+.card.stage-card .art > svg,
+.card.stage-card .art > .fills {
+  height: calc(100% + 7rem);
+}
+.card.stage-card .words {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: grid;
+  gap: 0.7rem;
+  padding: 4rem 1.8rem 1.4rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.88) 45%);
+}
+.card.stage-card h1,
+.card.member h1 {
+  font-size: 2.7rem;
+  font-weight: 780;
+  font-stretch: 115%;
+  line-height: 1.1;
+}
+.ware-page aside {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.card.member {
+  min-height: 24rem;
+}
+.card.member .words,
+.card.draw .words {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: inherit;
+  padding: 1.8rem 2rem;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.6), transparent);
+}
+.card.member:dir(rtl) .words {
+  background: linear-gradient(-90deg, rgb(0 0 0 / 0.6), transparent);
+}
+.card.member ul {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+}
+.card.member .buy,
+.card.draw .buy {
+  margin-top: auto;
+}
+.card.draw {
+  min-height: 18rem;
+}
+.card.draw .words {
+  align-items: center;
+  background: none;
+  text-align: center;
+}
+.card.draw .buy {
+  justify-content: center;
+}
+.digits {
+  margin-top: 1.6rem;
+  font-size: 4rem;
+  line-height: 1.2;
+}
+
+/* In the game the Store takes the whole screen above the dock. */
+.shade:has(> .storefront) {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding-bottom: 1rem;
+  background: linear-gradient(170deg, #003a96, #001a47 26%, #00060f 62%, #000);
+}
+.shade > .storefront {
+  width: 100%;
+  min-height: 0;
+  padding: 1.3rem 4rem 0;
+}
+
+/* ---------------------------------------------------------------- customizing the profile */
+.dressing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.1rem;
+}
+.dressing .card.small {
+  height: 12rem;
+  --ring-size: 4.4rem;
+}
+.dressing .card:disabled {
+  opacity: 0.6;
+}
+.only-preview {
+  padding: 0.6rem 1.1rem;
+  background: var(--paper);
+  color: #000;
+  font-weight: 700;
+}
+@container (max-width: 52rem) {
+  .cards.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ware-page { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------------------------------------------------------- the first page in the game */
+.shade > .welcome {
+  grid-row: 1 / -1;
+  height: 100%;
+}
+.welcome-page {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 5rem;
+  align-items: center;
+  max-width: 100rem;
+  margin: 0 auto;
+}
+.welcome-page > section {
+  display: grid;
+  justify-items: start;
+  gap: 1.3rem;
+}
+.welcome-page .wordmark {
+  width: min(100%, 30rem);
+}
+.welcome-page h1 {
+  font-size: 2.7rem;
+  line-height: 1.15;
+}
+.welcome-page section p {
+  max-width: 34ch;
+  font-size: 1.25rem;
+}
+.welcome-page article {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+  max-height: 78vh;
+  padding: 2rem 2.4rem;
+  background: rgb(0 0 0 / 0.6);
+  border-top: 3px solid var(--ice);
+}
+.welcome-page article h2 {
+  font-size: 1.8rem;
+}

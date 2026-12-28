@@ -1,4 +1,4 @@
-import type { Ladder, MatchSummary, PlayerProfile } from '@hardpvp/shared';
+import { cosmetic, rules, type Ladder, type MatchSummary, type PlayerProfile } from '@hardpvp/shared';
 import {
   Ask,
   Avatar,
@@ -25,12 +25,14 @@ import { ArrowLeft, Ban, Check, Flag, Pencil, UserPlus, UsersRound } from 'lucid
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
-import { attempt, go, openMatch, openProfile, useApp } from '../state.ts';
+import { attempt, dress, go, openMatch, openProfile, useApp } from '../state.ts';
 import { ChallengeButton } from '../ui/Challenges.tsx';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
+import { PanelPicture } from '../ui/art.tsx';
 import { Cover } from '../ui/look.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { MatchPage } from './Match.tsx';
+import { Dressing, dressed } from './Looks.tsx';
 import { Badges, Missions } from './Missions.tsx';
 import { OwnWarnings } from './Record.tsx';
 import { Trends } from './Trends.tsx';
@@ -49,7 +51,7 @@ export function Profile() {
 }
 
 function PlayerPage() {
-  const { me, profileId } = useApp();
+  const { me, profileId, dressing } = useApp();
   const id = profileId ?? me?.id ?? '';
   const mine = id === me?.id;
   const profile = useLoad(id, () => api.get<{ profile: PlayerProfile }>(`/v1/players/${id}`), 15_000);
@@ -67,6 +69,23 @@ function PlayerPage() {
     );
   }
   const { stats } = p;
+  const wardrobe = mine && me?.card ? me.wardrobe : undefined;
+  if (dressing && wardrobe) {
+    const items = dressing.trying ? (rules.bundles.find((b) => b.id === dressing.trying)?.items ?? [dressing.trying]).flatMap((one) => cosmetic(one) ?? []) : [];
+    return (
+      <div className="profile">
+        <div className="figure">
+          <span className="pane">
+            <PanelPicture id={dressed(me!.card!, wardrobe, items).panel} />
+          </span>
+          <Body src={p.bodyUrl} height="var(--figure)" />
+        </div>
+        <div className="scroll">
+          <Dressing me={me!} card={me!.card!} wardrobe={wardrobe} trying={dressing.trying} />
+        </div>
+      </div>
+    );
+  }
   const figures: [string, string | number][] = [
     [t('Wins'), stats.wins],
     [t('Losses'), stats.losses],
@@ -79,7 +98,9 @@ function PlayerPage() {
   return (
     <div className="profile">
       <div className="figure">
-        <span className="pane" />
+        <span className="pane">
+          <PanelPicture id={p.panel ?? null} />
+        </span>
         <Body src={p.bodyUrl} height="var(--figure)" />
       </div>
       <div className="scroll stack" style={{ gap: '1.5rem' }}>
@@ -99,7 +120,7 @@ function PlayerPage() {
                 <span className="faint">{t('Joined {when}', { when: ago(p.joinedAt) })}</span>
               </div>
             </div>
-            {mine ? me?.wardrobe && <Quiet onClick={() => go('stars')}>{t('Change your look')}</Quiet> : <Actions profile={p} onChange={profile.reload} />}
+            {mine ? wardrobe && <Quiet onClick={() => dress()}>{t('Customize')}</Quiet> : <Actions profile={p} onChange={profile.reload} />}
           </header>
         </Cover>
         <Bio text={p.bio} editable={mine} onSaved={profile.reload} />

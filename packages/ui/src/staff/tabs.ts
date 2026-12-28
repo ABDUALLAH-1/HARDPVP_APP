@@ -16,7 +16,7 @@ export const STAFF_TABS = [
   { menu: 'settings', id: 'matchmaking', label: mark('Matchmaking and ranks'), rights: ['settings'] },
   { menu: 'settings', id: 'fight-rules', label: mark('Fight rules'), rights: ['owner'] },
   { menu: 'settings', id: 'maps', label: mark('Maps'), rights: ['maps'] },
-  { menu: 'settings', id: 'shop', label: mark('Shop'), rights: ['shop'] },
+  { menu: 'settings', id: 'shop', label: mark('Store settings'), rights: ['shop'] },
   { menu: 'settings', id: 'check', label: mark('Setup check'), rights: ['teleportCheck'] },
   { menu: 'settings', id: 'access', label: mark('Access'), rights: ['owner'] },
 ] as const satisfies readonly { menu: string; id: string; label: string; rights: Rights }[];

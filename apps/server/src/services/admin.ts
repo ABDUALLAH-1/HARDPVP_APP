@@ -82,6 +82,10 @@ export const adminActions = {
   command: { right: 'command', input: z.object({ command: z.string().trim().min(2).max(200).startsWith(':') }) },
   settings: { right: 'settings', input: patchOf(settingsSchema.omit(STAR_MASK)) },
   saveShop: { right: 'saveShop', input: patchOf(settingsSchema.pick(STAR_MASK)) },
+  /** Once, from the Hard Stars of before 0.2.0 to the ones that are worth more. */
+  startStars: { right: 'owner', input: z.object({}) },
+  /** For the Store, or for an Arena with the right to change those. */
+  uploadPicture: { right: null, input: z.object({ shape: z.enum(['panel', 'banner', 'arena']), data: z.string().max(1_000_000) }) },
   giveStars: {
     right: 'giveStars',
     input: z.object({
@@ -98,6 +102,8 @@ export const adminActions = {
   /** Where a player stands, or a place picked on the map. */
   setHub: { right: 'saveArena', input: z.union([z.object({ robloxId }), z.object({ position: positionSchema })]) },
   saveArena: { right: 'saveArena', input: z.object({ id: z.string().nullable(), arena: arenaInputSchema }) },
+  /** Brings a player to a spot that may not be saved yet, to see where it really is. */
+  testSpot: { right: 'saveArena', input: z.object({ robloxId, position: positionSchema }) },
   saveMark: { right: 'owner', input: z.object({ id: z.string().nullable(), mark: mapMarkSchema }) },
   deleteMark: { right: 'owner', input: z.object({ id: z.string() }) },
   deleteArena: { right: 'deleteArena', input: z.object({ id: z.string() }) },
@@ -149,7 +155,7 @@ export const adminActions = {
   },
   saveFightRules: { right: 'owner', input: fightRulesInputSchema },
   saveAccess: { right: 'owner', input: z.object({ rules: accessRulesSchema }) },
-} as const satisfies Record<string, { right: Access[number]; input: z.ZodType }>;
+} as const satisfies Record<string, { right: Access[number] | null; input: z.ZodType }>;
 
 export type AdminAction = keyof typeof adminActions;
 
@@ -158,6 +164,8 @@ const isOpen = z.object({ open: z.stringbool().or(z.boolean()).default(true) });
 export const adminViews = {
   overview: { rights: null, input: z.object({}) },
   arenas: { rights: ['maps', 'teleportCheck'], input: z.object({}) },
+  /** How often each side of each Arena won. */
+  arenaSides: { rights: ['maps'], input: z.object({}) },
   county: { rights: ['live', 'maps'], input: z.object({}) },
   spots: { rights: ['live', 'maps'], input: z.object({}) },
   settingChanges: { rights: ['settings', 'shop'], input: z.object({}) },
@@ -218,6 +226,7 @@ export class Admin {
     overview: (_, viewer) => this.#overview(this.#b.people.can(viewer, 'live')),
     arenas: () => ({ arenas: this.#b.arenas, lastCheck: this.#lastCheck }),
     events: async () => ({ events: await this.#b.events.list(true) }),
+    arenaSides: async () => ({ sides: await this.#b.store.arenaSides() }),
     county: () => this.county(),
     spots: async (): Promise<MapSpots> => {
       const { mapSize, hub } = this.#b.settings;
@@ -253,7 +262,7 @@ export class Admin {
   async run(actor: PlayerDoc, action: string, body: unknown): Promise<unknown> {
     const definition = Object.hasOwn(adminActions, action) ? adminActions[action as AdminAction] : null;
     if (!definition) throw new UserError('not_found', 'There is no such action.', 404);
-    this.#require(actor, [definition.right]);
+    this.#require(actor, definition.right && [definition.right]);
     const input = definition.input.parse(body);
     const handler = this.#handlers[action as AdminAction] as (input: unknown, actor: PlayerDoc) => Promise<Outcome>;
     const { detail, result } = await handler(input, actor);
@@ -390,7 +399,24 @@ export class Admin {
       return { detail: command };
     },
     settings: (patch, actor) => this.#changeSettings(patch, actor),
-    saveShop: (patch, actor) => this.#changeSettings(patch, actor),
+    saveShop: async (patch, actor) => {
+      const { madeItems } = patch;
+      const gone = madeItems && this.#b.settings.madeItems.filter(({ id }) => !madeItems.some((made) => made.id === id));
+      for (const { id, name } of gone ?? []) {
+        if (await this.#b.store.players.countDocuments({ 'cosmetics.owned': id }, { limit: 1 })) {
+          throw new UserError('owned', `Players have ${name}. Take it off sale instead.`, 409);
+        }
+      }
+      return this.#changeSettings(patch, actor);
+    },
+    startStars: async () => {
+      const players = await this.#b.startNewStars();
+      return { detail: `${players} players` };
+    },
+    uploadPicture: async ({ shape, data }, actor) => {
+      this.#require(actor, [shape === 'arena' ? 'saveArena' : 'saveShop']);
+      return { detail: shape, result: { url: await this.#b.pictures.save(data) } };
+    },
     giveStars: async ({ playerId, amount, kind, reason: why }, actor) => {
       await this.#target(playerId, actor);
       const doc = await this.#b.stars.staffChange(playerId, amount, kind, why, actor, !this.#b.access.isOwner(actor.discord.id));
@@ -399,7 +425,7 @@ export class Admin {
     giveCosmetic: async ({ playerId, id, reason: why }, actor) => {
       const target = await this.#target(playerId, actor);
       const { name } = await this.#b.cosmetics.give(playerId, id);
-      this.#b.notify(playerId, { tone: 'good', title: `Staff gave you ${name}`, body: 'Find it in the shop.' });
+      this.#b.notify(playerId, { tone: 'good', title: `Staff gave you ${name}`, body: 'Find it on your profile.' });
       return { detail: `${this.#name(target)}, ${name}: ${why}` };
     },
     takeCosmetic: async ({ playerId, id, reason: why }, actor) => {
@@ -423,6 +449,14 @@ export class Admin {
       await this.#b.store.arenas.replaceOne({ _id }, arena, { upsert: true });
       await this.#b.reloadArenas();
       return { detail: arena.name, result: { id: _id } };
+    },
+    testSpot: async ({ robloxId: id, position }) => {
+      const player = this.#inGame(id);
+      if ([...this.#b.director.matches.values()].some((match) => !match.over && match.fighters.some((f) => f.robloxId === id))) {
+        throw new UserError('in_match', 'That player is in a match right now.', 409);
+      }
+      this.#send(commands.teleport([player.name], position), `Move ${player.name} to a spot`);
+      return { detail: player.name };
     },
     saveMark: async ({ id, mark }) => {
       const _id = id ?? randomUUID();

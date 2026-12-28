@@ -1,22 +1,8 @@
-import {
-  ID_LENGTHS,
-  STAR_STEPS,
-  clanPrice,
-  dailyStars,
-  idPrice,
-  rules,
-  saleNow,
-  starStep,
-  starSteps,
-  type StarStep,
-  type StarsPage,
-} from '@hardpvp/shared';
-import { Action, Ask, Quiet, StarRow, TextBox, bigNumber, count, dateText, facts, playerNumber, t, useLoad } from '@hardpvp/ui';
-import { useState, type ReactNode } from 'react';
+import { STAR_STEPS, dailyStars, rules, starStep, starSteps, type StarStep, type StarsPage } from '@hardpvp/shared';
+import { Quiet, StarRow, bigNumber, count, facts, t, useLoad } from '@hardpvp/ui';
+import type { ReactNode } from 'react';
 import { api } from '../net/api.ts';
-import { platform } from '../platform.ts';
-import { attempt, go, useApp } from '../state.ts';
-import { Looks } from './Looks.tsx';
+import { openStore, useApp } from '../state.ts';
 import { StarAmount, StarIcon, StepIcon } from '../ui/stars.tsx';
 
 /** Names of their own, the same in every language. */
@@ -29,7 +15,7 @@ const STEP_NAME: Record<StarStep, string> = {
   shooting: 'Shooting Star',
 };
 
-/** Your Hard Stars: the balance, the icons, how to earn them and what they buy. */
+/** Your Hard Stars: the balance, the icons, how to earn them and what came of them. The Store is a page of its own. */
 export function Stars() {
   const me = useApp((s) => s.me);
   // The balance in the key: whatever changes it also changes what this page shows.
@@ -50,9 +36,10 @@ export function Stars() {
           </p>
           {balance < 0 && <p className="alarm">{t('A payment was returned. You can buy again once you are above 0.')}</p>}
         </div>
+        <span className="grow" />
+        {rules.shopOpen && <Quiet onClick={() => openStore()}>{t('Open the store')}</Quiet>}
       </header>
       <div className="scroll stack" style={{ gap: '1.9rem', alignContent: 'start' }}>
-        <Looks />
         <section>
           <h2>{t('Icons')}</h2>
           <p className="soft">
@@ -72,8 +59,8 @@ export function Stars() {
         </section>
 
         <Earn page={data} />
-        {rules.shopOpen && <Shop balance={balance} />}
 
+        <p className="faint">{t('Hard Stars never buy ranks, wins or kills.')}</p>
         <section>
           <h2>{t('History')}</h2>
           {error && !data && <p className="alarm">{error}</p>}
@@ -146,139 +133,5 @@ function Earn({ page }: { page: StarsPage | null }) {
         )}
       </div>
     </section>
-  );
-}
-
-function Shop({ balance }: { balance: number }) {
-  const now = Date.now();
-  const sale = saleNow(now);
-  const { storeUrl } = rules;
-  const packs = rules.packs.filter((pack) => pack.url || storeUrl);
-  const clan = clanPrice(now);
-  return (
-    <section className="stack">
-      <div className="row between wrap">
-        <h2>{t('Shop')}</h2>
-        {sale > 0 && (
-          <strong className="ice">
-            {rules.saleUntil ? t('{n}% off until {date}', { n: sale, date: dateText(rules.saleUntil) }) : t('{n}% off', { n: sale })}
-          </strong>
-        )}
-      </div>
-      <div className="list">
-        {rules.clansOpen && clan > 0 && (
-          <Line
-            title={t('A clan of your own')}
-            note={t('Up to {n} players. The tag shows in front of your name.', { n: rules.clanSize })}
-            amount={
-              <span className="row">
-                <StarAmount amount={clan} />
-                <Quiet onClick={() => go('clans')}>{t('Clans')}</Quiet>
-              </span>
-            }
-          />
-        )}
-        <BuyId balance={balance} />
-      </div>
-      {(packs.length > 0 || storeUrl) && (
-        <div className="stack">
-          <h2>{t('Get more Hard Stars')}</h2>
-          <p className="soft">
-            {t('You pay in our store in your browser. Staff add the Hard Stars after they check your order, so write your player number {id} in it.', {
-              id: playerNumber(useApp.getState().me!.number),
-            })}
-          </p>
-          <div className="packs">
-            {packs.map((pack) => (
-              <button type="button" key={`${pack.stars} ${pack.url}`} onClick={() => void attempt(platform.openUrl(pack.url || storeUrl))}>
-                <StarIcon total={pack.stars} size="3.6rem" />
-                <strong className="num">
-                  <bdi>{bigNumber(pack.stars)}</bdi>
-                </strong>
-                <span className="ice">
-                  <bdi>{pack.price}</bdi>
-                </span>
-              </button>
-            ))}
-          </div>
-          {storeUrl && (
-            <div>
-              <Quiet onClick={() => void attempt(platform.openUrl(storeUrl))}>{t('Open the store')}</Quiet>
-            </div>
-          )}
-        </div>
-      )}
-      <p className="faint">{t('Hard Stars never buy ranks, wins or kills.')}</p>
-    </section>
-  );
-}
-
-/** A shorter ID, or any free one somebody likes. */
-function BuyId({ balance }: { balance: number }) {
-  const mine = useApp((s) => s.me?.number);
-  const [text, setText] = useState('');
-  const [asking, setAsking] = useState(false);
-  const now = Date.now();
-  const lengths = ID_LENGTHS.flatMap((length) => {
-    const price = idPrice(10 ** (length - 1), now);
-    return price === null ? [] : [{ length, price }];
-  });
-  if (lengths.length === 0 || mine === undefined) return null;
-  const number = Number(text);
-  const price = text ? idPrice(number, now) : null;
-  const problem = !text
-    ? null
-    : price === null
-      ? t('IDs of this length are not for sale.')
-      : number === mine
-        ? t('This is already your ID.')
-        : price > balance
-          ? t('You need {n} more Hard Stars.', { n: bigNumber(price - balance) })
-          : null;
-  return (
-    <div className="stack" style={{ padding: '.7rem 0' }}>
-      <div>
-        <strong>{t('Choose your ID')}</strong>
-        <p className="soft">{t('Yours is {id}. Your old ID stays yours and still finds you.', { id: playerNumber(mine) })}</p>
-      </div>
-      <ul className="id-prices">
-        {lengths.map(({ length, price: cost }) => (
-          <li key={length}>
-            <span className="soft">{count(length, '{n} digit', '{n} digits')}</span>
-            <StarAmount amount={cost} />
-          </li>
-        ))}
-      </ul>
-      <form
-        className="row wrap"
-        style={{ alignItems: 'end' }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (price !== null && !problem) setAsking(true);
-        }}
-      >
-        <TextBox label={t('New ID')} dir="ltr" value={text} maxLength={6} onChange={(value) => setText(value.replace(/\D/g, '').replace(/^0+/, ''))} />
-        <Action size="small" type="submit" disabled={price === null || !!problem}>
-          {t('Buy')}
-        </Action>
-        {price !== null && <StarAmount amount={price} />}
-      </form>
-      {problem && <p className="soft">{problem}</p>}
-      {asking && price !== null && (
-        <Ask
-          title={t('Buy the ID {id}?', { id: playerNumber(number) })}
-          button={t('Buy for {n}', { n: bigNumber(price) })}
-          ready
-          onSend={async () => {
-            const ok = await attempt(api.post('/v1/stars/number', { number, price }), t('Your ID is now {id}', { id: playerNumber(number) }));
-            if (ok) setText('');
-            return ok;
-          }}
-          onClose={() => setAsking(false)}
-        >
-          <p className="soft num">{t('From {before} to {after}.', { before: bigNumber(balance), after: bigNumber(balance - price) })}</p>
-        </Ask>
-      )}
-    </div>
   );
 }

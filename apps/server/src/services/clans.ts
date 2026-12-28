@@ -10,7 +10,7 @@ import {
   type clanInputSchema,
 } from '@hardpvp/shared';
 import type { z } from 'zod';
-import type { ClanDoc, MatchDoc, Store } from '../db/store.ts';
+import type { ClanDoc, MatchDoc, PlayerDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 import type { StarBook } from './stars.ts';
@@ -20,6 +20,8 @@ export interface ClansDeps {
   store: Store;
   people: People;
   stars: StarBook;
+  /** What their Membership takes off, in percent. */
+  off: (doc: PlayerDoc) => number;
   presence: (playerId: string) => PresenceState;
   wars: (clanId: string, viewerId: string) => ClanWarView[];
   /** Their tag changed, or they were invited. */
@@ -132,7 +134,7 @@ export class Clans {
       if (clan.key === key) throw new UserError('clan_name', 'There is already a clan with that name.', 409);
       if (clan.tag === tag) throw new UserError('clan_tag', 'There is already a clan with that tag.', 409);
     }
-    const price = clanPrice(this.#d.now());
+    const price = clanPrice(this.#d.now(), this.#d.off(await this.#d.people.must(playerId)));
     if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
     const doc: ClanDoc = {
       _id: randomUUID().slice(0, 13), name, key, tag, leaderId: playerId, members: [playerId], invited: [],

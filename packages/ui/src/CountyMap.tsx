@@ -1,4 +1,4 @@
-import { COUNTY, MAP_LEVELS, MAP_TILE_PX, type CountyMap as County, type MapSpots, type PlaceKind, type Point } from '@hardpvp/shared';
+import { COUNTY, MAP_LEVELS, MAP_TILE_PX, type CountyMap as County, type MapArena, type MapSpots, type PlaceKind, type Point } from '@hardpvp/shared';
 import { Maximize, Minus, Plus } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Avatar } from './bits.tsx';
@@ -268,8 +268,8 @@ function Names({ county, hidden, spots }: { county: County; hidden: readonly Lay
   const width = (name: string) => name.length * 4.3 + 4;
   if (spots && !hidden.includes('arenas')) {
     for (const a of spots.arenas) {
-      const { left, top } = place(a);
-      taken.push({ left, top: top - a.radius * scale - 14, half: width(a.name) + 8 });
+      const { left } = place(a);
+      taken.push({ left, top: above(a, scale, place) - 14, half: width(a.name) + 8 });
     }
   }
   if (spots && !hidden.includes('marks')) for (const m of spots.marks) taken.push({ ...place(middle(m.points)), half: width(m.name) });
@@ -300,7 +300,12 @@ function Spots({ spots, hidden, live = {} }: { spots: MapSpots; hidden: readonly
         {!hidden.includes('arenas') &&
           spots.arenas.map((a) => {
             const { left, top } = place(a);
-            return <circle key={a.id} className={live[a.id] ? 'live' : a.enabled ? '' : 'off'} cx={left} cy={top} r={a.radius * scale} />;
+            const className = live[a.id] ? 'live' : a.enabled ? '' : 'off';
+            return a.boundary ? (
+              <polygon key={a.id} className={`edge ${className}`} points={line(a.boundary)} />
+            ) : (
+              <circle key={a.id} className={className} cx={left} cy={top} r={a.radius * scale} />
+            );
           })}
       </svg>
       {!hidden.includes('marks') &&
@@ -313,7 +318,7 @@ function Spots({ spots, hidden, live = {} }: { spots: MapSpots; hidden: readonly
       {!hidden.includes('arenas') &&
         spots.arenas.map((a) => (
           // Above the circle, because the players are inside it.
-          <span className={`county-arena ${live[a.id] ? 'live' : ''}`} key={a.id} style={{ left: place(a).left, top: place(a).top - a.radius * scale - 4 }}>
+          <span className={`county-arena ${live[a.id] ? 'live' : ''}`} key={a.id} style={{ left: place(a).left, top: above(a, scale, place) - 4 }}>
             <bdi>{a.name}</bdi>
             {live[a.id] && <b className="num">{live[a.id]}</b>}
           </span>
@@ -327,6 +332,9 @@ function Spots({ spots, hidden, live = {} }: { spots: MapSpots; hidden: readonly
     </>
   );
 }
+/** Where the upper end of an Arena is on the screen. */
+const above = (a: MapArena, scale: number, place: Canvas['place']): number =>
+  a.boundary ? Math.min(...a.boundary.map((p) => place(p).top)) : place(a).top - a.radius * scale;
 const middle = (points: Point[]): Point => ({
   x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
   z: points.reduce((sum, p) => sum + p.z, 0) / points.length,

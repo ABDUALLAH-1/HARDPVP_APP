@@ -1,4 +1,7 @@
 import {
+  boundaryOf,
+  inside,
+  toEdge,
   centre,
   distance,
   otherTeam,
@@ -67,6 +70,8 @@ export interface MatchDeps {
 
 /** ER:LC's clock and ours may differ by a moment. */
 const CLOCK_SLACK_MS = 2_000;
+/** In reported units, which are two studs each. */
+const EDGE_STRIP = 6;
 /** On top of the known delay of positions, before a teleport counts as failed. */
 const RESCUE_AFTER_MS = 4_000;
 const MAX_RESCUES = 2;
@@ -123,6 +128,8 @@ export class Match {
   #lastEventAt = 0;
   #stallReported = false;
   #middle: Point = { x: 0, z: 0 };
+  /** The drawn edge of the Arena, which counts instead of its radius. */
+  #edge: Point[] | null = null;
   #lastWinner: TeamIndex = 0;
   #replaying = false;
   /** Kills and deaths when the current Round began. */
@@ -444,8 +451,11 @@ export class Match {
     // Positions are late, so ones requested right after a teleport may still show the old place.
     const settled = (fighter.teleportedAt ?? Number.POSITIVE_INFINITY) + this.#deps.settings().positionLagMs;
     if (requestedAt < settled) return false;
-    const away = distance(at, this.#middle);
-    if (away <= this.arena.radius) {
+    // Reported places are late and not exact, so there is a strip around the edge that counts as neither.
+    const [within, gone] = this.#edge
+      ? [inside(at, this.#edge), !inside(at, this.#edge) && toEdge(at, this.#edge) > EDGE_STRIP]
+      : [distance(at, this.#middle) <= this.arena.radius, distance(at, this.#middle) > this.arena.radius * 1.25];
+    if (within) {
       const changed = fighter.outsideSince !== null;
       fighter.arrived = true;
       fighter.outsideSince = null;
@@ -457,7 +467,7 @@ export class Match {
       if (othersArrived && requestedAt >= settled + RESCUE_AFTER_MS) this.#rescue(fighter);
       return false;
     }
-    if (away <= this.arena.radius * 1.25) return false;
+    if (!gone) return false;
     if (fighter.outsideSince === null) {
       fighter.outsideSince = requestedAt;
       return true;
@@ -617,6 +627,7 @@ export class Match {
     this.#replayVotes.clear();
     this.#kills = [];
     this.#middle = centre(this.arena.spawns.flat().map((p) => toPoint(p, mapSize)));
+    this.#edge = boundaryOf(this.arena, mapSize);
 
     const multi = settings().multiTarget === true;
     const here = this.fighters.filter((f) => this.#present(f));
@@ -646,7 +657,7 @@ export class Match {
     for (const team of [this.#lastWinner, otherTeam(this.#lastWinner)]) {
       const members = here.filter((f) => f.team === team);
       const label = `Round ${this.round}: team ${team + 1} to ${this.arena.name}`;
-      if (multi) this.#teleport(members, label);
+      if (multi && !this.arena.apart) this.#teleport(members, label);
       else for (const member of members) this.#teleport([member], label);
     }
     this.endsAt = null;

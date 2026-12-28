@@ -2,7 +2,7 @@ import type { Links } from '@hardpvp/shared';
 import { documentOf, escape, footer, wordmark } from './pages.ts';
 
 /** Changes with every change of what the texts mean, never on its own. */
-const UPDATED = '27 December 2026';
+const UPDATED = '28 December 2026';
 
 /** Where people reach whoever runs HARDPVP. The email is optional, because the host may not have one set. */
 export interface Contact {
@@ -162,7 +162,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Matches', 'Players, map, rounds, kills, deaths, result and times. Used for your match history, statistics and ranks.'],
             ['Ranks and statistics', 'Bars, ranks, wins, losses, kills and streaks, and a skill number worked out from your ranked matches that is not shown to players. Used for matchmaking and leaderboards.'],
             ['Kill records', 'Who killed whom in the game server and when. ER:LC reports every kill there, so this includes the Roblox user ID of people who do not have the app.'],
-            ['Your look', 'The banners, fonts, colors and frames you have and use, and a banner picture if you upload one. Shown to other players.'],
+            ['Your look', 'The panels, banners, fonts, colors and frames you have and use, your membership and when it ends, and a banner picture if you upload one. Shown to other players.'],
             ['Profile text, friends and blocks', 'What you write on your profile, your friends and friend requests, and the players you blocked. They are not told.'],
             ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
@@ -388,12 +388,13 @@ export const termsPage = (contact: Contact): string =>
         id: 'no-money',
         title: 'Free to play, Hard Stars and money',
         body: `<p>HARDPVP and RockHard Bot are free to use. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be bought, sold or exchanged. Betting on matches, with money, Robux, Hard Stars or items, is not allowed. If an event has a prize worth money, its own terms will be shown first.</p>
-<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan, choosing your ID or changing how your profile looks, and never for ranks, wins or kills.</p>
+<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan, drawing a shorter ID, a membership or changing how your profile looks, and never for ranks, wins or kills.</p>
 ${list(
   'Hard Stars are not money. They cannot be paid out, sold or passed to another player.',
   'You pay in a separate store with its own terms and its own refunds. If you are under 18, ask a parent or guardian before you pay.',
   'Staff add what you bought after they check the order. If it does not arrive, contact us with the order number.',
   'If a payment is returned to you, we take the Hard Stars back, even if that brings your balance below zero. Until it is above zero, you cannot buy anything with them.',
+  'A membership lasts the number of days shown when you get it and never renews by itself.',
   'Hard Stars you spent are not given back, for example when a clan closes. The rights that the law gives you as a buyer stay as they are.',
   'We may change prices and what playing gives. That never changes what you already bought.',
 )}`,
@@ -467,7 +468,7 @@ export const deleteDataPage = (contact: Contact): string =>
         title: 'What we delete',
         body: list(
           'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics, the players you blocked and the codes for your computers.',
-          'What you have from the shop and the banner picture you uploaded.',
+          'What you have from the store and the banner picture you uploaded.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
           'Warnings and notes about you, and your reports and appeals.',

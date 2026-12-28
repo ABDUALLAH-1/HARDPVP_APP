@@ -4,6 +4,8 @@ import {
   MODES,
   NEW_SKILL,
   type Ladder,
+  PICTURES,
+  defaultSettings,
   settingsSchema,
   type Arena,
   type ClientMessage,
@@ -23,7 +25,7 @@ import {
   type VoicePlan,
 } from '@hardpvp/shared';
 import type { Config } from './config.ts';
-import { Store, type PlayerDoc, type StaffDoc } from './db/store.ts';
+import { STAR_RESET, Store, type PlayerDoc, type StaffDoc } from './db/store.ts';
 import { Director, type Arranged } from './engine/director.ts';
 import type { Match } from './engine/match.ts';
 import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapshot } from './erlc/client.ts';
@@ -38,6 +40,7 @@ import { BestWeek } from './services/best-week.ts';
 import { ClanWars } from './services/clan-wars.ts';
 import { Clans } from './services/clans.ts';
 import { BANNERS, Cosmetics } from './services/cosmetics.ts';
+import { Pictures } from './services/pictures.ts';
 import { County } from './services/county.ts';
 import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
@@ -109,6 +112,7 @@ export class Backend {
   readonly fightRules: FightRulesBook;
   readonly county: County;
   readonly cosmetics: Cosmetics;
+  readonly pictures: Pictures;
   readonly #devices: Devices;
   arenas: Arena[] = [];
   readonly #client: ErlcClient | null;
@@ -155,6 +159,12 @@ export class Backend {
     this.friends = new Friends(this.store, this.people, now);
     this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
     this.cosmetics = new Cosmetics({ now, store: this.store, people: this.people, stars: this.stars, sendMe: (id) => this.sendMe(id), folder: config.BANNER_FOLDER });
+    this.pictures = new Pictures({
+      now,
+      folder: config.PICTURE_FOLDER,
+      urlOf: (file) => new URL(PICTURES + file, config.PUBLIC_URL).href,
+      usedIn: () => JSON.stringify([this.arenas, this.settings]),
+    });
     this.people.wardrobeOf = (doc) => this.cosmetics.wardrobe(doc);
     this.people.bannerUrl = (file) => new URL(BANNERS + file, config.PUBLIC_URL).href;
     this.results = new Results(this.people, this.store, this.stars, now);
@@ -238,6 +248,7 @@ export class Backend {
       store: this.store,
       people: this.people,
       stars: this.stars,
+      off: (doc) => this.cosmetics.off(doc),
       presence: (id) => this.presence(id),
       wars: (clanId, viewerId) => this.clanWars.view(clanId, viewerId),
       onChange: (ids) => ids.forEach((id) => this.sendMe(id)),
@@ -1120,7 +1131,19 @@ export class Backend {
 
   async reloadArenas(): Promise<void> {
     const docs = await this.store.arenas.find().sort({ name: 1 }).toArray();
-    this.arenas = docs.map(({ _id, ...rest }) => ({ id: _id, ...rest }));
+    this.arenas = docs.map(({ _id, ...rest }) => ({ id: _id, ...rest, boundary: rest.boundary ?? null, apart: rest.apart ?? false }));
+    this.#later(this.pictures.tidy());
+  }
+  /** Everything Players have is worth a quarter from now on, and prices and earnings start from the new ones. */
+  async startNewStars(): Promise<number> {
+    if (!this.store.oldStars) throw new UserError('old_stars_done', 'That was done already.', 409);
+    if (this.director.matches.size > 0) throw new UserError('matches_running', 'Wait until no match is running.', 409);
+    const players = await this.store.convertStars(this.now());
+    await this.people.reread();
+    const fresh = defaultSettings();
+    await this.changeSettings(Object.fromEntries(STAR_RESET.map((key) => [key, fresh[key]])));
+    await this.store.newStarsDone(this.now());
+    return players;
   }
   async acceptFightRules(playerId: string, version: number): Promise<void> {
     this.fightRules.check(version);
@@ -1154,6 +1177,7 @@ export class Backend {
       throw new UserError('voice_distance', 'Voice has to end farther away than it starts.');
     }
     checkStarSettings(next);
+    if (this.store.oldStars && next.shopOpen) throw new UserError('old_stars', 'Start the new Hard Stars first.');
     await this.store.saveSettings(next);
     this.settings = next;
     setRules(next);

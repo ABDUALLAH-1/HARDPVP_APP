@@ -1,4 +1,4 @@
-import { COSMETICS, OWN_BANNER } from '@hardpvp/shared';
+import { OWN_BANNER, allCosmetics, type Cosmetic } from '@hardpvp/shared';
 import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -86,7 +86,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           {can('adjustStats') && <Quiet onClick={() => setAsking('stats')}>{t('Correct kills and deaths')}</Quiet>}
           {can('changeNumber') && <Quiet onClick={() => setAsking('number')}>{t('Change ID')}</Quiet>}
           {can('giveStars') && <Quiet onClick={() => setAsking('stars')}>{t('Hard Stars')}</Quiet>}
-          {can('giveCosmetics') && <Quiet onClick={() => setAsking('cosmetics')}>{t('Shop items')}</Quiet>}
+          {can('giveCosmetics') && <Quiet onClick={() => setAsking('cosmetics')}>{t('Store items')}</Quiet>}
           {can('removeBanner') && <Quiet onClick={() => setAsking('banner')}>{t('Profile banner picture')}</Quiet>}
           {can('unlinkRoblox') && file.robloxId && <Quiet onClick={run('unlinkRoblox', { playerId }, t('Roblox unlinked'))}>{t('Unlink Roblox')}</Quiet>}
           {host.openProfile && <Quiet onClick={() => host.openProfile!(playerId)}>{t('Open profile')}</Quiet>}
@@ -166,9 +166,9 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           {(entry: StarEntry) => <StarRow key={entry.id} entry={entry} />}
         </Section>
         <Section
-          title={t('Shop items')}
+          title={t('Store items')}
           empty={t('Nothing yet.')}
-          rows={COSMETICS.filter((c) => file.cosmetics.owned.includes(c.id))}
+          rows={allCosmetics().filter((c) => file.cosmetics.owned.includes(c.id))}
           end={
             <>
               {file.cosmetics.stopped && <p className="alarm">{t('Staff stopped their uploads.')}</p>}
@@ -182,7 +182,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
             </>
           }
         >
-          {(c: (typeof COSMETICS)[number]) => (
+          {(c: Cosmetic) => (
             <div className="row between" key={c.id} style={{ padding: '.35rem 0' }}>
               <strong>{c.name}</strong>
               <span className="soft">{facts(t(COSMETIC_PART[c.part]), Object.values(file.cosmetics.wearing).includes(c.id) && t('Wearing it'))}</span>

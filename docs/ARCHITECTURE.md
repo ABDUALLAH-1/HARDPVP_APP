@@ -98,6 +98,8 @@ Which Discord role opens what is kept by the backend. Who has those roles is onl
 | The Arabic of a text | `apps/desktop/src/ar.ts` for the app, `packages/ui/src/ar.ts` for the shared pages, `apps/server/src/texts/ar.ts` for what the backend says, `bot/web/src/i18n/ar-ui.ts` for the rest of the dashboard |
 | A command players type in the game | `apps/server/src/services/chat.ts` |
 | Something only Windows can do | `apps/desktop/src-tauri` |
+| The Loading film | `apps/desktop/src/overlay/film`: `times.ts` for the moments in the music, `film.ts` for the shots, `gun.ts` for the model and its licence, `files.ts` for what is fetched meanwhile |
+| What the Store sells and in which tabs | Owners change it in the Store settings. `packages/shared/src/store.ts` holds what it starts with and how a price is worked out |
 | What a Discord profile shows | `apps/desktop/src/overlay/activity.ts` for the texts, `apps/desktop/src-tauri/src/discord.rs` for talking to Discord. After a change to the drawing of a Rank, run `tools/rank-pictures.mjs` |
 | The website | `apps/server/src/http/website`: `home.ts` for the texts and questions, `status.ts` for the state of the server, `legal.ts` for the privacy policy and the terms, `assets` for pictures, styles and the script. The build puts them inside the backend's one file |
 | What any part collects, keeps or shares about people | The same change goes in `apps/server/src/http/website/legal.ts`, with its date |

@@ -142,13 +142,17 @@ Check 'the game keeps the focus' ([W]::GetForegroundWindow() -eq $gameWindow)
 $client = (Area $gameWindow).Split(',') | ForEach-Object { [int]$_ }
 $menuTop = [int](($client[3] - 534) / 2); $menuLeft = [int](($client[2] - 816) / 2)
 function At([int]$x, [int]$y) { return ($client[0] + $menuLeft + $x), ($client[1] + $menuTop + $y) }
-# Friends is the fifth of nine tabs. Another tab moves it: when a field takes no keyboard, look at 4-friends.png first.
-$friends = At 408 505; $search = At 661 39; $beside = At -68 200
+# Friends is the fifth of ten tabs. Another tab moves it: when a field takes no keyboard, look at 4-friends.png first.
+$friends = At 363 508; $search = At 661 39; $beside = At -68 200
 $log = "$standIn.log"
 function Since([scriptblock]$do) { $from = @(Get-Content $log -ErrorAction SilentlyContinue).Count; & $do | Out-Null; Start-Sleep -Milliseconds 500; return (@(Get-Content $log -ErrorAction SilentlyContinue) | Select-Object -Skip $from) -join ', ' }
 
+# The loading film takes 68 seconds, and up to a minute more when files are late. At its end the menu is open.
+[void][W]::SetCursorPos($friends[0], $friends[1])
+Check 'the menu opens by itself after the loading film' (Wait-For { [W]::UnderMouse() -eq $overlay } 150)
+Start-Sleep 2
 [void][W]::SetCursorPos($beside[0], $beside[1])
-$got = Since { [W]::Press(0x70); Start-Sleep 2; [W]::Press(0x57) }
+$got = Since { [W]::Press(0x57) }
 [W]::Shot("$Out\3-menu.png")
 Check 'keys reach the game while the menu is open' ($got -eq 'key W') "got: $got"
 Check 'the mouse beside the menu belongs to the game' ([W]::UnderMouse() -eq $gameWindow)

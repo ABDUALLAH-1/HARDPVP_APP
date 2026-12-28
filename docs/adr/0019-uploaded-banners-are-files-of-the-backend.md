@@ -16,4 +16,5 @@ Consequences:
 - Every upload gets a new random address. It can be cached forever, and an old address shows nothing once the file is gone.
 - Whoever knows the address can open the picture without signing in. The privacy policy says so.
 - A picture in an open Report stays on the disk until staff close the Report, even when the Player has replaced it.
-- Moving the backend to another host needs the folder to move along. A lost file only means a profile without its picture.
+- Pictures that staff upload for Arenas and the Store work the same way, in a folder `pictures` of their own (`PICTURE_FOLDER`). One that nothing shows any more is deleted after a while.
+- Moving the backend to another host needs both folders to move along. A lost file only means a profile without its picture.

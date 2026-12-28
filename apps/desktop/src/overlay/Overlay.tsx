@@ -1,10 +1,10 @@
 import { Quiet, t } from '@hardpvp/ui';
-import { CalendarDays, Radio, ChartNoAxesColumn, Settings as Cog, Swords, Tent, User, Users, X } from 'lucide-react';
+import { CalendarDays, Radio, ChartNoAxesColumn, Settings as Cog, ShoppingBag, Swords, Tent, User, Users, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { live } from '../net/live.ts';
 import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
-import { FightRules } from '../pages/FightRules.tsx';
+import { FightRules, Welcome } from '../pages/FightRules.tsx';
 import { Friends } from '../pages/Friends.tsx';
 import { LiveMatches } from '../pages/LiveMatches.tsx';
 import { Play } from '../pages/Play.tsx';
@@ -12,12 +12,14 @@ import { Profile } from '../pages/Profile.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
 import { Stars } from '../pages/Stars.tsx';
+import { Store } from '../pages/Store.tsx';
 import { StarBalance } from '../ui/stars.tsx';
 import { platform } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, isStaff, useApp, type Page } from '../state.ts';
 import { voice } from '../voice/voice.ts';
 import { Feed, HubBar, Speakers } from './Hud.tsx';
+import { loadFiles } from './film/files.ts';
 import { Loading } from './Loading.tsx';
 import { MatchLayer, useMatchSounds } from './MatchLayer.tsx';
 import { useDiscordActivity } from './activity.ts';
@@ -27,13 +29,16 @@ import { useSlowHint } from './slow.ts';
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
 export function Overlay() {
-  const { me, match, open, session } = useApp();
+  const { me, match, open, session, game } = useApp();
   const { menuKey, staffKey, talkKey } = usePreferences();
   const staff = isStaff(me);
-  const [loaded, setLoaded] = useState(false);
+  /** Once per start of the app. Behind the end of the film the menu is already there. */
+  const [stage, setStage] = useState<'film' | 'waking' | 'in'>('film');
+  /** The film waits for the game to be in front. Behind the launcher nobody would see it. */
+  const [seen, setSeen] = useState(false);
   const playing = session === 'in' && !!me?.roblox && me.inServer;
   const usable = open !== null || match?.phase === 'vote' || match?.phase === 'finished';
-  useReach(playing && loaded && usable);
+  useReach(playing && stage === 'in' && usable);
   useMatchSounds();
   useDiscordActivity();
   useSlowHint(playing && match?.phase === 'live');
@@ -76,21 +81,51 @@ export function Overlay() {
     if (!staff && open === 'staff') useApp.setState({ open: null });
   }, [staff, open]);
 
-  if (!playing) return null;
-  if (!loaded) return <Loading onReady={() => setLoaded(true)} />;
+  // Nobody loses a Round to a film: with a Match it stops, and the files come in behind the Match.
+  const inMatch = match !== null;
+  useEffect(() => {
+    if (!playing || !inMatch || stage === 'in') return;
+    if (stage === 'film') loadFiles(() => {});
+    setStage('in');
+  }, [playing, inMatch, stage]);
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-waking', stage === 'waking');
+  }, [stage]);
+
+  useEffect(() => {
+    if (playing && game.focused) setSeen(true);
+  }, [playing, game.focused]);
+
+  if (!playing || (stage === 'film' && !seen && !inMatch)) return null;
+  const film = stage !== 'in' && !inMatch && (
+    <Loading
+      onWake={() => {
+        go('play');
+        useApp.setState({ open: 'menu' });
+        setStage('waking');
+      }}
+      onDone={() => setStage('in')}
+    />
+  );
   return (
     <>
-      {!match && <HubBar />}
-      <Feed />
-      <Speakers />
-      {match && <MatchLayer match={match} />}
-      {open === 'menu' && <Menu />}
-      {open === 'staff' && staff && <StaffPage />}
+      {film}
+      {(stage !== 'film' || !film) && (
+        <>
+          {!match && <HubBar />}
+          <Feed />
+          <Speakers />
+          {match && <MatchLayer match={match} />}
+          {open === 'menu' && <Menu />}
+          {open === 'staff' && staff && <StaffPage />}
+        </>
+      )}
     </>
   );
 }
 
 function toggle(what: 'menu' | 'staff'): void {
+  if (document.querySelector('.film')) return;
   const { match, me, open } = useApp.getState();
   if (match && ['accept', 'vote', 'transition', 'finished'].includes(match.phase)) return;
   if (me?.inServer) useApp.setState({ open: open === what ? null : what });
@@ -116,11 +151,11 @@ function StaffPage() {
 
 const ICON = { size: '1.55rem', strokeWidth: 1.8 } as const;
 
-/** Pages that show whole avatars bring their own shape. Everything else sits on a plain tablet. */
-const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide' };
+/** Pages that show whole avatars bring their own shape, and the Store takes the whole screen. Everything else sits on a plain tablet. */
+const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide', store: 'storefront' };
 
 function Menu() {
-  const { page, invites, friends, challenges, match } = useApp();
+  const { me, page, invites, friends, challenges, match } = useApp();
   const waiting = invites.length + friends.received.length + challenges.received.length;
   const pages: [Page, string, typeof User][] = [
     ['play', t('Play'), Swords],
@@ -130,8 +165,19 @@ function Menu() {
     ['friends', t('Friends'), Users],
     ['clans', t('Clans'), Tent],
     ['events', t('Events'), CalendarDays],
+    ['store', t('Store'), ShoppingBag],
     ['settings', t('Settings'), Cog],
   ];
+  // Before anything else in the game, the first time and after an important change.
+  if (me?.rulesDue && !match && page === 'play') {
+    return (
+      <div className="shade">
+        <main data-panel className="storefront welcome">
+          <Welcome />
+        </main>
+      </div>
+    );
+  }
   const shape = SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet';
   return (
     <div className="shade">
@@ -144,6 +190,7 @@ function Menu() {
           {page === 'friends' && <Friends />}
           {page === 'clans' && <Clans />}
           {page === 'events' && <Events />}
+          {page === 'store' && <Store />}
           {page === 'stars' && <Stars />}
           {page === 'rules' && <FightRules />}
           {page === 'settings' && <Settings />}

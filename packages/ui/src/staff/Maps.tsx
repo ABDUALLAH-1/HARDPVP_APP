@@ -5,6 +5,7 @@ import {
   teleportTarget,
   toMapPosition,
   toPoint,
+  spawnsOutside,
   toWorldPosition,
   TOWN_HEIGHT,
   type Arena,
@@ -14,16 +15,19 @@ import {
   type Point,
   type Position,
 } from '@hardpvp/shared';
-import { Crosshair, MapPin, Trash2 } from 'lucide-react';
+import { Crosshair, Footprints, MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Action, Copy, Empty, Quiet } from '../bits.tsx';
+import { Action, Copy, Empty, Quiet, Tabs } from '../bits.tsx';
 import { CountyMap, Outline, Pin } from '../CountyMap.tsx';
 import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { facts, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
 import { postalAt, useCounty } from './LiveMap.tsx';
+import { PictureBox } from './Picture.tsx';
 
-const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200 };
+const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200, boundary: null, apart: false };
+/** The Players of one Team in the largest Mode an Arena takes. */
+const largestTeam = (arena: ArenaInput) => Math.max(1, ...arena.modes.map((mode) => Number(mode[0])));
 
 export function Maps() {
   const { act, can, data } = useStaff();
@@ -31,6 +35,7 @@ export function Maps() {
   const [spot, setSpot] = useState<Point | null>(null);
   const [marking, setMarking] = useState<{ id: string | null; mark: MapMarkInput } | null>(null);
   const list = useView<{ arenas: Arena[] }>('arenas');
+  const sides = useView<{ sides: Record<string, [number, number]> }>('arenaSides');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
     return (
@@ -131,10 +136,17 @@ export function Maps() {
                 <strong>{arena.name}</strong>
                 <span className="soft" style={{ display: 'block' }}>
                   {facts(...arena.modes, !arena.enabled && t('switched off'))}{' '}
-                  {missing({ id, ...arena }) && <span className="alarm">{t('start positions missing')}</span>}
+                  {missing({ id, ...arena }) && <span className="alarm">{t('start positions missing')}</span>}{' '}
+                  {spawnsOutside(arena, data.settings.mapSize).length > 0 && <span className="alarm">{t('a start position is outside the area')}</span>}
                 </span>
+                <Sides rounds={sides.data?.sides[id]} />
               </span>
               {can('saveArena') && <Quiet onClick={() => setEditing({ id, arena })}>{t('Edit')}</Quiet>}
+              {can('saveArena') && (
+                <Quiet bare onClick={() => setEditing({ id: null, arena: { ...arena, name: `${arena.name.slice(0, 38)} 2`, enabled: false } })}>
+                  {t('Duplicate')}
+                </Quiet>
+              )}
               {can('deleteArena') && <Quiet danger bare aria-label={t('Delete {name}', { name: arena.name })} onClick={() => void act('deleteArena', { id }, t('{name} deleted', { name: arena.name })).then(() => (list.reload(), map.reload()))}>
                 <Trash2 size="1.15rem" />
               </Quiet>}
@@ -143,6 +155,18 @@ export function Maps() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Which side wins more Rounds. An uneven Arena is worth another look. */
+function Sides({ rounds }: { rounds: [number, number] | undefined }) {
+  const all = rounds ? rounds[0] + rounds[1] : 0;
+  if (!rounds || all === 0) return null;
+  const first = Math.round((rounds[0] / all) * 100);
+  return (
+    <span className={`num ${all >= 30 && Math.abs(first - 50) > 10 ? 'alarm' : 'faint'}`} style={{ display: 'block' }}>
+      {t('Rounds won: team 1 {one}%, team 2 {two}%, of {n}', { one: first, two: 100 - first, n: all })}
+    </span>
   );
 }
 
@@ -240,6 +264,9 @@ function HubSpot({ onSaved }: { onSaved: () => void }) {
 function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInput }; onDone: () => void }) {
   const { act, data, host } = useStaff();
   const [arena, setArena] = useState(start.arena);
+  /** The corners of its edge, also while there are too few to save. */
+  const [edge, setEdge] = useState(start.arena.boundary ?? []);
+  const [drawing, setDrawing] = useState(false);
   const [who, setWho] = useState(host.robloxId ?? '');
   const { county, spots } = useCounty();
   /** The Spawn Slot the next click on the map is for. */
@@ -262,8 +289,22 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
     if (position) setSpawn(team, index, position);
     else host.notify('bad', t('That is outside the map'));
   };
+  const corners = edge.map((p) => toPoint({ kind: 'map', ...p }, mapSize));
+  const corner = (point: Point): { x: number; y: number } | null => {
+    const at = toMapPosition(point, mapSize);
+    if (at?.kind === 'map') return { x: at.x, y: at.y };
+    host.notify('bad', t('That is outside the map'));
+    return null;
+  };
+  const addCorner = (point: Point) => {
+    const at = edge.length < 40 && corner(point);
+    if (at) setEdge([...edge, at]);
+  };
+  const teamSize = largestTeam(arena);
+  const whole: ArenaInput = { ...arena, boundary: edge.length > 2 ? edge : null };
+  const outside = spawnsOutside(whole, mapSize);
   const nextFree = (): typeof placing => {
-    for (const index of [0, 1, 2]) for (const team of [0, 1] as const) if (arena.spawns[team].length === index) return { team, index };
+    for (const index of [0, 1, 2].slice(0, arena.apart ? teamSize : 3)) for (const team of [0, 1] as const) if (arena.spawns[team].length === index) return { team, index };
     return null;
   };
   const target = placing ?? nextFree();
@@ -284,22 +325,23 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
     <div className="stack" style={{ gap: '1.4rem' }}>
       <div className="fields">
         <TextBox label={t('Name')} value={arena.name} maxLength={40} onChange={(name) => change({ name })} />
-        <TextBox label={t('Picture link')} dir="ltr" placeholder="https://" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
         <CheckList label={t('Modes')} options={MODES} value={arena.modes} onChange={(modes) => change({ modes })} />
-        <NumberBox
-          label={t('Size of the fighting area')}
-          hint={t('Farther than this from the middle counts as leaving.')}
-          min={20}
-          max={2000}
-          value={arena.radius}
-          onChange={(radius) => change({ radius })}
-        />
+      </div>
+      <div className="fields">
+        <PictureBox label={t('Picture')} shape="arena" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
+        <TextBox label={t('Or a link to a picture')} dir="ltr" placeholder="https://" value={arena.imageUrl} onChange={(imageUrl) => change({ imageUrl })} />
       </div>
       <Toggle label={t('Players can get this map')} on={arena.enabled} onChange={(enabled) => change({ enabled })} />
+      <Toggle
+        label={t('Every player has a start position of their own')}
+        hint={t('Each player is moved alone then, so every round starts later: about 10 seconds in 2v2 and 20 in 3v3.')}
+        on={arena.apart}
+        onChange={(apart) => change({ apart })}
+      />
       <section className="stack">
         <div className="row between wrap">
           <div>
-            <h2>{t('Start positions')}</h2>
+            <h2>{t('Start positions and the edge')}</h2>
             <p className="soft">{t('Pick them on the map, or stand on the spot in the game, wait about five seconds and save it. Indoors and on bridges stand there, because the map knows no height.')}</p>
           </div>
           <Choice
@@ -309,20 +351,63 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
             onChange={setWho}
           />
         </div>
+        <div className="row wrap">
+          <Tabs
+            label={t('What a click on the map places')}
+            value={drawing ? 'edge' : 'spots'}
+            onChange={(what) => setDrawing(what === 'edge')}
+            options={[['spots', t('Start positions')], ['edge', t('Edge of the area')]]}
+          />
+          {drawing && (
+            <>
+              <Quiet disabled={edge.length === 0} onClick={() => setEdge(edge.slice(0, -1))}>
+                {t('Remove the last point')}
+              </Quiet>
+              <Quiet disabled={edge.length === 0} onClick={() => setEdge([])}>
+                {t('Use a circle instead')}
+              </Quiet>
+              {edge.length > 0 && edge.length < 3 && <span className="soft">{t('An area needs three corners.')}</span>}
+            </>
+          )}
+        </div>
+        {drawing && edge.length === 0 && (
+          <NumberBox
+            style={{ maxWidth: '22rem' }}
+            label={t('Size of the circle')}
+            hint={t('Used until you draw an edge. Farther than this from the middle counts as leaving.')}
+            min={20}
+            max={2000}
+            value={arena.radius}
+            onChange={(radius) => change({ radius })}
+          />
+        )}
         {county && (
           <>
             <CountyMap
               county={county}
               spots={spots && { ...spots, arenas: spots.arenas.filter(({ id }) => id !== start.id) }}
-              start={points.length > 0 ? { ...toOpen, across: start.arena.radius * 3.2 } : undefined}
+              start={start.arena.spawns.flat().length > 0 ? { ...toOpen, across: start.arena.radius * 3.2 } : undefined}
               onPick={(point) => {
+                if (drawing) return addCorner(point);
                 if (!target) return;
                 put(target.team, target.index, point);
                 setPlacing(null);
               }}
             >
-              {points.length > 0 && <Outline points={[middle]} radius={arena.radius} />}
-              {([0, 1] as const).map((team) =>
+              {corners.length > 0 ? <Outline points={corners} color="var(--ice)" /> : points.length > 0 && <Outline points={[middle]} radius={arena.radius} />}
+              {drawing &&
+                corners.map((at, i) => (
+                  <Pin
+                    key={`corner ${i}`}
+                    at={at}
+                    label={String(i + 1)}
+                    onMove={(point) => {
+                      const to = corner(point);
+                      if (to) setEdge(edge.map((old, n) => (n === i ? to : old)));
+                    }}
+                  />
+                ))}
+              {!drawing && ([0, 1] as const).map((team) =>
                 arena.spawns[team].map((position, index) => (
                   <Pin
                     key={`${team} ${index}`}
@@ -335,7 +420,9 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
               )}
             </CountyMap>
             <p className="soft">
-              {target
+              {drawing
+                ? t('Click the corners of the area one after the other. Drag a corner to move it. Whoever leaves the area has a few seconds to come back, then loses the round.')
+                : target
                 ? t('Click the map to place spot {n} of team {team}. Drag a spot to move it.', { n: target.index + 1, team: target.team + 1 })
                 : t('Drag a spot to move it.')}
             </p>
@@ -349,6 +436,13 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
                 <Spot
                   key={index}
                   value={spot}
+                  name={arena.apart ? t('Player {n}', { n: index + 1 }) : index === 0 ? t('The whole team') : t('Spare {n}', { n: index })}
+                  outside={outside.some((o) => o.team === team && o.slot === index)}
+                  onTest={
+                    who && spot
+                      ? () => void act('testSpot', { robloxId: who, position: spot }, t('Moving them there now'))
+                      : undefined
+                  }
                   mapSize={mapSize}
                   onCapture={() => void capture(team, index)}
                   onPlace={() => setPlacing({ team, index })}
@@ -358,12 +452,16 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
             </div>
           ))}
         </div>
-        {widest > arena.radius * 1.6 && <p className="alarm">{t('The start positions are farther apart than the fighting area. Make it larger or check the positions.')}</p>}
+        {arena.apart && arena.spawns.some((spots) => spots.length > 0 && spots.length < teamSize) && (
+          <p className="alarm">{t('Some players have no start position of their own yet. They start at the first one of their team.')}</p>
+        )}
+        {outside.length > 0 && <p className="alarm">{t('A start position is outside the area. Whoever starts there loses the round.')}</p>}
+        {edge.length === 0 && widest > arena.radius * 1.6 && <p className="alarm">{t('The start positions are farther apart than the fighting area. Make it larger or check the positions.')}</p>}
       </section>
       <div className="row">
         <Action
-          disabled={arena.name.trim().length < 2 || arena.modes.length === 0}
-          onClick={() => void act('saveArena', { id: start.id, arena }, t('Map saved')).then((ok) => ok && onDone())}
+          disabled={arena.name.trim().length < 2 || arena.modes.length === 0 || edge.length === 1 || edge.length === 2}
+          onClick={() => void act('saveArena', { id: start.id, arena: whole }, t('Map saved')).then((ok) => ok && onDone())}
         >
           {t('Save map')}
         </Action>
@@ -373,10 +471,20 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
   );
 }
 
-function Spot({ value, mapSize, onCapture, onPlace, onChange }: { value: Position | null; mapSize: number; onCapture: () => void; onPlace: () => void; onChange: (value: Position | null) => void }) {
+function Spot({ value, name, outside, mapSize, onCapture, onPlace, onTest, onChange }: {
+  value: Position | null;
+  name: string;
+  outside: boolean;
+  mapSize: number;
+  onCapture: () => void;
+  onPlace: () => void;
+  onTest: (() => void) | undefined;
+  onChange: (value: Position | null) => void;
+}) {
   if (!value) {
     return (
       <span className="deeds-row">
+        <span className="soft">{name}</span>
         <Quiet onClick={onPlace}>
           <Crosshair size="1.1rem" /> {t('Pick on the map')}
         </Quiet>
@@ -392,6 +500,9 @@ function Spot({ value, mapSize, onCapture, onPlace, onChange }: { value: Positio
   return (
     <div className="slot" style={{ flexWrap: 'wrap' }}>
       <span className="grow num">
+        <span className={outside ? 'alarm' : 'soft'} style={{ display: 'block' }}>
+          {facts(name, outside && t('outside the area'))}
+        </span>
         <bdi>
           {Math.round(point.x)}, {Math.round(point.z)}
         </bdi>{' '}
@@ -407,6 +518,11 @@ function Spot({ value, mapSize, onCapture, onPlace, onChange }: { value: Positio
       {high && ground && (
         <Quiet bare onClick={() => onChange(ground)}>
           {t('On the ground')}
+        </Quiet>
+      )}
+      {onTest && (
+        <Quiet bare onClick={onTest}>
+          <Footprints size="1.1rem" aria-hidden /> {t('Test')}
         </Quiet>
       )}
       <Quiet bare aria-label={t('Take the position again')} onClick={onCapture}>

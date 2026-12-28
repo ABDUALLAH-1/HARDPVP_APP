@@ -46,6 +46,8 @@ const schema = z.object({
   MAP_FOLDER: z.string().default('map'),
   /** Where the Profile Banners that Players uploaded are kept. */
   BANNER_FOLDER: z.string().default('banners'),
+  /** The pictures owners upload for the Store and for Arenas. */
+  PICTURE_FOLDER: z.string().default('pictures'),
   /** Where RockHard Bot listens on this machine. Without it, the dashboard's addresses do not exist. */
   BOT_PORT: z.coerce.number().int().optional(),
   /** What RockHard Bot shows to read the players. Without it, that address does not exist. */

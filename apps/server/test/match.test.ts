@@ -16,7 +16,7 @@ const arena = (id: string, x: number, y: number): Arena => ({
   imageUrl: '',
   modes: ['1v1', '2v2', '3v3'],
   enabled: true,
-  radius: 150,
+  boundary: null, apart: false, radius: 150,
   spawns: [
     [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x - 0.01, y: y + i * 0.002 })),
     [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x + 0.01, y: y + i * 0.002 })),
@@ -27,7 +27,7 @@ const card = (id: string): PlayerCard => {
   return { id, number: Number(id), name: `Player${id}`, discordName: `P${id}`, avatarUrl: '', bodyUrl: '', ranks: { solo: rank, team: rank }, clan: null };
 };
 
-function game(players: number, sim: SimOptions = {}, change: Partial<Settings> = {}) {
+function game(players: number, sim: SimOptions = {}, change: Partial<Settings> = {}, places: Partial<Arena> = {}) {
   const clock = new Clock();
   const world = new SimWorld({ now: clock.now, ...sim });
   const settings: Settings = { ...defaultSettings(), multiTarget: true, hub: { kind: 'map', x: 0.5, y: 0.5 }, ...change };
@@ -50,7 +50,7 @@ function game(players: number, sim: SimOptions = {}, change: Partial<Settings> =
     newId: () => `m${++ids}`,
     commands,
     settings: () => settings,
-    arenas: () => [arena('a', 0.2, 0.2), arena('b', 0.8, 0.2), arena('c', 0.2, 0.8), arena('d', 0.8, 0.8)],
+    arenas: () => [arena('a', 0.2, 0.2), arena('b', 0.8, 0.2), arena('c', 0.2, 0.8), arena('d', 0.8, 0.8)].map((a) => ({ ...a, ...places })),
     canPlay: () => true,
     fighter: (playerId, team) => ({ playerId, robloxId: playerId, robloxName: `Player${playerId}`, card: card(playerId), team }),
     onQueueChange: () => {},
@@ -187,6 +187,42 @@ describe('a 1v1 match', () => {
     g.world.fall('2');
     await g.wait(() => match!.rounds.length === 1, 30_000);
     expect(match!.rounds[0]!.winner).toBe(match!.fighter('1')!.team);
+  });
+
+  describe('with a drawn boundary', () => {
+    const drawn = [
+      { x: 0.185, y: 0.19 },
+      { x: 0.215, y: 0.19 },
+      { x: 0.215, y: 0.215 },
+      { x: 0.185, y: 0.215 },
+    ];
+    const start = async () => {
+      const g = game(2, {}, {}, { boundary: drawn, spawns: arena('a', 0.2, 0.2).spawns });
+      g.join(['1']);
+      g.join(['2']);
+      const [match] = await g.begin();
+      await g.live(match!);
+      await g.run(8_000);
+      return { g, match: match! };
+    };
+    const at = (x: number, y: number) => [x * 5355, y * 5355] as const;
+
+    it('loses the round for whoever stays outside, although the circle would still allow it', async () => {
+      const { g, match } = await start();
+      g.world.move('2', ...at(0.22, 0.2));
+      await g.wait(() => match.rounds.length === 1, 30_000);
+      expect(match.rounds[0]!.winner).toBe(match.fighter('1')!.team);
+    });
+
+    it('forgives whoever comes back in time', async () => {
+      const { g, match } = await start();
+      g.world.move('2', ...at(0.22, 0.2));
+      await g.wait(() => match.fighter('2')!.outsideSince !== null, 10_000);
+      g.world.move('2', ...at(0.21, 0.2));
+      await g.run(15_000);
+      expect(match.fighter('2')).toMatchObject({ alive: true, outsideSince: null });
+      expect(match.rounds).toHaveLength(0);
+    });
   });
 
   it('does not punish someone whose teleport failed, and tries again', async () => {
@@ -426,6 +462,18 @@ describe('team matches', () => {
     expect(g.world.commands).toHaveLength(12);
     expect(['1', '2', '3', '4', '5', '6'].every((id) => g.insideArena(match!, id))).toBe(true);
   });
+});
+
+it('gives every player their own place in an arena with that switch', async () => {
+  const g = game(4, {}, {}, { apart: true });
+  g.join(['1', '2'], ['2v2']);
+  g.join(['3', '4'], ['2v2']);
+  const [match] = await g.begin();
+  await g.live(match!);
+  // One refresh for all, and a teleport for each.
+  expect(g.world.commands).toHaveLength(5);
+  const places = ['1', '2', '3', '4'].map((id) => g.world.players.get(id)!).map(({ x, z }) => `${Math.round(x)} ${Math.round(z)}`);
+  expect(new Set(places).size).toBe(4);
 });
 
 describe('Practice', () => {

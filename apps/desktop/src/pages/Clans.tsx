@@ -1,4 +1,4 @@
-import { clanPrice, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
+import { clanPrice, memberOff, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
 import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, bigNumber, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
 import { Swords } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -274,12 +274,13 @@ function InviteToClan({ clan, take }: { clan: ClanView; take: Take }) {
   );
 }
 
-function NewClan({ onMade }: { onMade: () => void }) {
+/** On the page of Clans and in the Store. */
+export function NewClan({ onMade }: { onMade: () => void }) {
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [busy, setBusy] = useState(false);
   const balance = useApp((s) => s.me?.stars.balance ?? 0);
-  const price = clanPrice(Date.now());
+  const price = clanPrice(Date.now(), memberOff(useApp((s) => s.me?.wardrobe?.member?.tier)));
   const missing = Math.max(0, price - balance);
   return (
     <form
