@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Hard Stars', () => {
     expect(shown[b.id]!.map((e) => e.kind)).toContain('loss');
     await expect.poll(async () => (await page(a)).history.length).toBe(shown[a.id]!.length);
     expect(await balance(a)).toBe(sum(shown[a.id]));
-    expect(await page(a)).toMatchObject({ dailyOpen: false, today: 10 });
+    expect(await page(a)).toMatchObject({ dailyOpen: false, today: 2 });
     await a.until(() => a.last('me')!.me.stars.balance === sum(shown[a.id]));
 
     const again = await ranked(a, b);
@@ -63,40 +63,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Hard Stars', () => {
   it('sells a Clan for the price that was seen, and not without the Hard Stars', async () => {
     const clan = { name: 'Paid Ones', tag: 'PAID' };
     await expect(a.post('/v1/clans', clan)).rejects.toMatchObject({ code: 'price' });
-    await expect(a.post('/v1/clans', { ...clan, price: 2000 })).rejects.toMatchObject({ code: 'few_stars' });
-    await give(owner, a, 3000);
+    await expect(a.post('/v1/clans', { ...clan, price: 500 })).rejects.toMatchObject({ code: 'few_stars' });
+    await give(owner, a, 750);
     const had = await balance(a);
     await owner.do('saveShop', { salePercent: 50 });
-    await expect(a.post('/v1/clans', { ...clan, price: 2000 })).rejects.toMatchObject({ code: 'price' });
+    await expect(a.post('/v1/clans', { ...clan, price: 500 })).rejects.toMatchObject({ code: 'price' });
     expect(await balance(a)).toBe(had);
-    await a.post('/v1/clans', { ...clan, price: 1000 });
+    await a.post('/v1/clans', { ...clan, price: 250 });
     const after = await page(a);
-    expect(after.stars.balance).toBe(had - 1000);
-    expect(after.history[0]).toMatchObject({ kind: 'clan', amount: -1000, after: had - 1000, note: 'Paid Ones' });
+    expect(after.stars.balance).toBe(had - 250);
+    expect(after.history[0]).toMatchObject({ kind: 'clan', amount: -250, after: had - 250, note: 'Paid Ones' });
     await owner.do('saveShop', { salePercent: 0 });
   });
 
-  it('sells an ID to one Player only', async () => {
-    for (const p of [a, b]) await give(owner, p, 8000);
-    const buy = (p: TestPlayer, number: number, price: number) => p.post('/v1/stars/number', { number, price });
-    await expect(buy(a, 777, 1)).rejects.toMatchObject({ code: 'price' });
-    const had = await Promise.all([a, b].map(balance));
-    const tried = await Promise.allSettled([buy(a, 777, 8000), buy(b, 777, 8000)]);
-    expect(tried.filter((t) => t.status === 'fulfilled')).toHaveLength(1);
-    const now = await Promise.all([a, b].map(balance));
-    expect(had[0]! + had[1]! - now[0]! - now[1]!).toBe(8000);
-    await owner.do('saveShop', { idPrice4: 0 });
-    await expect(buy(a, 5678, 3000)).rejects.toMatchObject({ code: 'not_sold' });
+  it('draws a Random ID that nobody has, had or can have', async () => {
+    const draw = (p: TestPlayer, length: number, price: number) => p.post('/v1/stars/number', { length, price });
+    for (const p of [a, b]) await give(owner, p, 1000);
+    await expect(draw(a, 3, 1)).rejects.toMatchObject({ code: 'price' });
+    await expect(draw(a, 1, 1)).rejects.toMatchObject({ code: 'not_sold' });
+    // Two of nine are left, so they go to one Player each and then the length is gone.
+    await owner.do('saveShop', { idPrice1: 10, reservedIds: [1, 2, 3, 4, 5, 6, 7] });
+    const had = await balance(a);
+    const [one, two] = await Promise.all([draw(a, 1, 10), draw(b, 1, 10)]);
+    expect([one.number, two.number].sort()).toEqual([8, 9]);
+    expect(await balance(a)).toBe(had - 10);
+    await expect(draw(a, 1, 10)).rejects.toMatchObject({ code: 'no_number' });
+    expect(await balance(a)).toBe(had - 10);
+    const { number } = await draw(a, 3, 480);
+    expect(String(number)).toHaveLength(3);
+    expect((await a.get('/v1/me')).me.number).toBe(number);
     await owner.do('saveShop', { shopOpen: false });
-    await expect(buy(a, 56789, 1500)).rejects.toMatchObject({ code: 'shop_closed' });
-    await owner.do('saveShop', { shopOpen: true, idPrice4: 3000 });
+    await expect(draw(a, 5, 150)).rejects.toMatchObject({ code: 'shop_closed' });
+    await owner.do('saveShop', { shopOpen: true, idPrice1: 0 });
   });
 
   it('lets a refund leave a debt', async () => {
     const { stars } = await page(b);
     await give(owner, b, -stars.balance - 500, 'refund');
     expect(await balance(b)).toBe(-500);
-    await expect(b.post('/v1/stars/number', { number: 56789, price: 1500 })).rejects.toMatchObject({ code: 'few_stars' });
+    await expect(b.post('/v1/stars/number', { length: 5, price: 150 })).rejects.toMatchObject({ code: 'few_stars' });
     await give(owner, b, 500, 'fix');
   });
 
@@ -113,17 +118,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Hard Stars', () => {
     await expect(give(staff, b, -401)).rejects.toMatchObject({ code: 'stars_limit' });
     // The Rules page is not a way around the Shop page.
     await staff.do('settings', { clanPrice: 1 } as never);
-    expect(stage.backend.settings.clanPrice).toBe(2000);
+    expect(stage.backend.settings.clanPrice).toBe(500);
     expect((await owner.get('/v1/admin/see/audit')).rows.some((r: any) => r.action === 'giveStars' && r.detail.includes('Order 1234'))).toBe(true);
   });
 
   it('shows owners what goes in and out, and refuses icons in the wrong order', async () => {
     const shop = await owner.get('/v1/admin/see/shop');
-    expect(shop).toMatchObject({ spent: 9000 });
+    expect(shop).toMatchObject({ spent: 750 });
     expect(shop.earned).toBeGreaterThan(0);
     expect(shop.held).toBe((await balance(a)) + (await balance(b)));
     expect(shop.entries[0]).toMatchObject({ player: { id: b.id }, by: 'Moddy' });
     expect((await owner.get(`/v1/admin/see/file?playerId=${a.id}`)).stars.history.length).toBeGreaterThan(3);
-    await expect(owner.do('saveShop', { starStep2: 5000 })).rejects.toMatchObject({ code: 'star_steps' });
+    await expect(owner.do('saveShop', { starStep2: 2500 })).rejects.toMatchObject({ code: 'star_steps' });
+  });
+
+  it('converts the Hard Stars from before once, and keeps the Store closed until then', async () => {
+    const { store } = stage.backend;
+    await store.state.deleteOne({ _id: 'newStars' });
+    store.oldStars = true;
+    await expect(owner.do('saveShop', { shopOpen: true })).rejects.toMatchObject({ code: 'old_stars' });
+    await stage.backend.people.update(a.id, { $set: { 'stars.balance': 1001, 'stars.total': 4003 } });
+    await owner.do('startStars', {});
+    expect((await page(a)).stars).toEqual({ balance: 250, total: 1000 });
+    expect(await store.db.collection('starsBefore').findOne({ _id: a.id as never })).toMatchObject({ stars: { balance: 1001 } });
+    await expect(owner.do('startStars', {})).rejects.toMatchObject({ code: 'old_stars_done' });
+    // Started again after a crash.
+    store.oldStars = true;
+    await owner.do('startStars', {});
+    expect((await page(a)).stars.balance).toBe(250);
+    expect(stage.backend.settings).toMatchObject({ clanPrice: 500, shopOpen: true });
   });
 });

@@ -1,4 +1,5 @@
 import {
+  mayWear,
   BOARDS,
   LADDERS,
   ladderOf,
@@ -74,7 +75,7 @@ export class People {
   rulesDue: (doc: PlayerDoc) => boolean = () => false;
 
   /** Set by the backend. */
-  wardrobeOf: (doc: PlayerDoc) => Wardrobe = () => ({ owned: [], wearing: {}, picture: null, stopped: false });
+  wardrobeOf: (doc: PlayerDoc) => Wardrobe = () => ({ owned: [], wearing: {}, picture: null, stopped: false, member: null });
   /** Set by the backend, which knows its own address. */
   bannerUrl: (file: string) => string = (file) => file;
 
@@ -104,6 +105,12 @@ export class People {
     const doc = await this.#store.players.findOne({ _id: id });
     if (doc) this.#cache.set(id, doc);
     return doc;
+  }
+  /** After something changed many Players at once in the database. */
+  async reread(): Promise<void> {
+    for await (const doc of this.#store.players.find({ _id: { $in: [...this.#cache.keys()] } })) {
+      if (this.#cache.has(doc._id)) this.#cache.set(doc._id, doc);
+    }
   }
   release(id: string): void {
     this.#cache.delete(id);
@@ -188,7 +195,10 @@ export class People {
   }
 
   card(doc: PlayerDoc): PlayerCard {
-    const { font, color, frame } = doc.cosmetics?.wearing ?? {};
+    const { font, color, frame: worn } = doc.cosmetics?.wearing ?? {};
+    const wardrobe = this.wardrobeOf(doc);
+    const frame = worn && mayWear(worn, wardrobe) ? worn : null;
+    const member = wardrobe.member?.tier;
     return {
       id: doc._id,
       number: doc.number,
@@ -198,14 +208,20 @@ export class People {
       bodyUrl: doc.roblox?.bodyUrl ?? '',
       ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
       clan: this.clanOf(doc._id)?.tag ?? null,
-      ...(font || color || frame ? { look: { ...(font && { font }), ...(color && { color }), ...(frame && { frame }) } } : {}),
+      ...(font || color || frame || member ? { look: { ...(font && { font }), ...(color && { color }), ...(frame && { frame }), ...(member && { member }) } } : {}),
     };
   }
 
   banner(doc: PlayerDoc): ProfileBanner | null {
     const { wearing, picture } = doc.cosmetics ?? {};
-    if (wearing?.banner !== OWN_BANNER) return wearing?.banner ? { id: wearing.banner } : null;
+    if (wearing?.banner !== OWN_BANNER) return wearing?.banner && mayWear(wearing.banner, this.wardrobeOf(doc)) ? { id: wearing.banner } : null;
     return picture ? { url: this.bannerUrl(picture.file), moving: picture.moving } : null;
+  }
+
+  /** What Elite lent is gone from the profile once it ran out, and back when they join again. */
+  panel(doc: PlayerDoc): string | null {
+    const panel = doc.cosmetics?.wearing?.panel;
+    return panel && mayWear(panel, this.wardrobeOf(doc)) ? panel : null;
   }
 
   me(doc: PlayerDoc): Me {
@@ -274,6 +290,7 @@ export class People {
     return {
       ...this.card(doc),
       banner: this.banner(doc),
+      panel: this.panel(doc),
       bio: doc.bio,
       joinedAt: doc.createdAt,
       role: this.role(doc),

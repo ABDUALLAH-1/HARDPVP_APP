@@ -60,6 +60,10 @@ _Avoid_: Loading, intermission
 A Match whose result changes the rank of its Players. An Unranked Match never does.
 _Avoid_: Competitive, casual
 
+**Loading film**:
+What a Player sees once each time the app starts with the game, while everything it needs is fetched.
+_Avoid_: Splash, intro (the one before a Match)
+
 ### Places
 
 **Arena**:
@@ -69,6 +73,10 @@ _Avoid_: Map (ER:LC itself has one map), layout, zone
 **Spawn Slot**:
 The exact position in an Arena where one Player of one Team starts each Round.
 _Avoid_: Spawn, coordinates
+
+**Boundary**:
+The edge of the part of an Arena where a Round is fought. Whoever stays outside it too long loses the Round.
+_Avoid_: Zone, border, radius
 
 **Zone**:
 A named place or area that owners draw on the map for staff. Players never see it, and it changes nothing about a Match.
@@ -169,7 +177,7 @@ _Avoid_: Quest, achievement
 A mark on a profile for something a Player has done for good. Nobody hands it out.
 _Avoid_: Achievement, role
 
-### Shop
+### Store
 
 **Hard Stars**:
 HARDPVP's own currency, with the same name in Arabic. Players buy them, and earn a few by playing. They never turn back into money and never pass between Players.
@@ -179,16 +187,32 @@ _Avoid_: Coins, money, cash, credits, stars (Roblox and Discord have some), Clan
 The picture next to a balance: Spark, Bright Star, Pile, Chest, Vault or Shooting Star. It follows everything a Player ever collected, not what is left.
 _Avoid_: Level, Tier (those are Ranks)
 
-**Shop**:
-Where Players spend Hard Stars in the app. Paying real money for them happens in a store outside it.
-_Avoid_: Store (the outside one)
+**Store**:
+The page of the app where Players spend Hard Stars. Paying real money for them happens somewhere else, and the app never mentions it.
+_Avoid_: Shop, market
 
 **Cosmetic**:
 Something that changes how a Player looks to others and nothing else. A Rank, a kill or a K/D is never one.
-_Avoid_: Perk, item
+_Avoid_: Perk, skin (Roblox has those)
+
+**Bundle**:
+Several Cosmetics for one lower price. Whoever has some of them already pays only for the rest.
+_Avoid_: Pack, set
+
+**Profile Panel**:
+The picture behind the character of a Player on their profile.
+_Avoid_: Background, Profile Banner
+
+**Random ID**:
+A shorter ID drawn by chance. The Player chooses only how many digits it has.
+_Avoid_: Buying an ID, picking an ID
+
+**Membership**:
+HARD Plus or HARD Elite: looks and a discount in the Store for some days. It never renews itself and never helps in a fight.
+_Avoid_: Subscription, VIP, premium
 
 **Profile Banner**:
-The picture a Player puts across the top of their profile.
+The strip a Player puts across their profile.
 _Avoid_: Banner on its own (the overlay's messages, the bot's Discord banner), cover
 
 ### Staff

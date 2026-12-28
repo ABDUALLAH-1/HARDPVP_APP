@@ -1385,31 +1385,6 @@ html[data-surface='launcher'] .notices {
   filter: brightness(0) invert(1);
   opacity: 0.16;
 }
-.id-prices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.id-prices li {
-  display: grid;
-}
-.packs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: 0.6rem;
-}
-.packs button {
-  display: grid;
-  justify-items: center;
-  padding: 0.9rem 0.6rem;
-  background: var(--wash-more);
-}
-.packs button:hover {
-  box-shadow: inset 0 0 0 2px var(--ice);
-}
 @media (prefers-reduced-motion: reduce) {
   .star-hit {
     animation: none;

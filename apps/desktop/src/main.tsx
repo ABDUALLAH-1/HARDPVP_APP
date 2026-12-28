@@ -5,6 +5,8 @@ import './ui/heroui.css';
 import '@hardpvp/ui/shapes.css';
 import './ui/styles.css';
 import './ui/look.css';
+import './ui/store.css';
+import './overlay/film/film.css';
 import { I18nProvider } from '@heroui/react';
 import { addArabic, setLanguage, useLanguage } from '@hardpvp/ui';
 import { createRoot } from 'react-dom/client';

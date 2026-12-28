@@ -11,9 +11,12 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **Leaving:** leaving the Game Server costs the current Round, and staying away forfeits the Match and bans from the Queue for a while, longer each time. In 2v2 and 3v3 the rest of the Team plays on.
 - **Search:** the closest Skill first, wider while waiting, and somebody new rather than somebody just met. After a while anyone will do, because a small community has to find somebody.
 - **Alone in 2v2 and 3v3:** whoever searches without a full Party gets teammates from the Queue. Nobody needs a friend online to play.
-- **Fight Rules:** weapons are banned in the settings of the private server itself, because ER:LC never says which weapon was used. The page only tells Players, and staff act on Reports.
+- **Fight Rules:** weapons are banned in the settings of the private server itself, because ER:LC never says which weapon was used. The page only tells Players, and staff act on Reports. They are accepted inside the game, before anything else.
 - **A restart** of the backend does not end a Match. The Round that was running is played again once everybody is back. If they are not back in time, the Match counts for nobody and nobody is punished, because it was not their fault.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Clans. Otherwise two friends could farm all of them.
+- **The Boundary** warns first and costs the Round only after some seconds, because positions arrive late. Without a drawn one it is a circle around the middle.
+- **A place for each Player** in an Arena is off until owners turn it on for that Arena. ER:LC moves a whole Team with one command and separate places with one each, so every Round starts later.
+- **The Loading film** always runs to its end, also when everything is there earlier, and repeats a part when it is not. It stops for a Match, so nobody loses a Round to it.
 - **Practice** never keeps anybody waiting: every other Match goes first, and a Practice ends when a Match needs its Arena, because ER:LC takes only one command every few seconds. Nothing of it is kept.
 
 ## Ranks
@@ -35,14 +38,16 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 
 What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-results.md).
 
-- **The goal** is that somebody who plays most days without paying reaches a Clan in three to five weeks. Shorter, and nobody buys; longer, and they stop trying. The Shop page for staff works the time out from the numbers while they are changed. Check it before saving.
+- **The goal** is that somebody who plays most days without paying reaches a Clan in three to five weeks. Shorter, and nobody buys; longer, and they stop trying. The Store settings work the time out from the numbers while they are changed. Check it before saving.
 - **Coming back** pays more than playing long: Ranked wins and losses have a limit for each day, the first Ranked Match of a day and the Missions do not count toward it. A missed day takes one day off the row, because losing all of it is when people quit.
 - **Friendly Matches** give nothing, apart from Missions and the first Match. Friends would farm them.
 - **The icon** follows everything ever collected, so buying something never feels like losing.
-- **Short IDs** are for sale, so new Players get longer ones. Whoever had a short one before keeps it.
+- **Nothing in the app says how to buy Hard Stars**. The Microsoft Store has its own rules for paying inside an app, and owners want to publish there.
+- **Short IDs** are drawn and not chosen, so new Players get longer ones. Owners can keep special numbers out of the draw. Whoever had a short one before keeps it.
+- **Memberships** give looks and a discount. What came with one goes when it ends; what was bought stays. They never renew themselves, so nobody pays without meaning to.
 - **Cosmetics** are bought once and stay forever. An owner can change every price and set a last day of sale; whoever has one keeps it. A Player tries one on their own profile before buying it.
 - **Where they show:** profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English and has a free license.
-- **Profile Banners:** every Player may upload a still picture, and a moving one after buying that once. It shows at once and can be reported. Staff can remove it and stop that Player from uploading ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)).
+- **Profile Banners:** a Player with a Membership may upload a still picture, and whoever bought Moving Picture a moving one. It shows at once and can be reported. Staff can remove it and stop that Player from uploading ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)).
 - **Selling for money** happens in an outside store. Staff check the order and add the Hard Stars by hand.
 - **Refunds** take them back even below zero, and nothing can be bought until the balance is above zero. What was spent on a Clan does not come back when it closes. Clans from before the price stay without paying.
 

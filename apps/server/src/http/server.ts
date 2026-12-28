@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyCosmeticSchema, buyNumberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, drawNumberSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -29,6 +29,8 @@ const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.st
 
 /** The address of the map's pictures. */
 export const MAP_TILES = '/map/';
+/** Room for a picture in base64. The dashboard takes no more either. */
+const STAFF_BODY = 1024 * 1024;
 export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const app = Fastify({ trustProxy: true, bodyLimit: 64 * 1024, logger: false, forceCloseConnections: true });
   const admin = new Admin(backend);
@@ -129,6 +131,15 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       .header('content-length', picture.size)
       // Staff can remove one, so it is not kept for long.
       .header('cache-control', 'public, max-age=3600')
+      .send(picture.body);
+  });
+  app.get<{ Params: { name: string } }>(`${PICTURES}:name`, async (request, reply) => {
+    const picture = await backend.pictures.read(request.params.name);
+    if (!picture) return reply.status(404).header('cache-control', 'no-store').send();
+    return reply
+      .header('content-type', picture.type)
+      .header('content-length', picture.size)
+      .header('cache-control', 'public, max-age=31536000, immutable')
       .send(picture.body);
   });
   app.get('/download', async (_request, reply) => reply.redirect(await downloadUrl(backend.config.GITHUB_REPO)));
@@ -272,8 +283,19 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.get('/v1/stars', async (request) => backend.stars.page(await signedIn(request)));
   app.post('/v1/stars/number', async (request) => {
     const doc = await playing(request);
-    const { number, price } = buyNumberSchema.parse(request.body);
-    await backend.stars.buyNumber(doc._id, number, price);
+    const { length, price } = drawNumberSchema.parse(request.body);
+    return { number: await backend.stars.drawNumber(doc._id, length, price, backend.cosmetics.off(doc)) };
+  });
+  app.post('/v1/bundles/buy', async (request) => {
+    const doc = await playing(request);
+    const { id, price } = buyBundleSchema.parse(request.body);
+    await backend.cosmetics.buyBundle(doc._id, id, price);
+    return { ok: true };
+  });
+  app.post('/v1/member', async (request) => {
+    const doc = await playing(request);
+    const { tier, price } = buyMemberSchema.parse(request.body);
+    await backend.cosmetics.join(doc._id, tier, price);
     return { ok: true };
   });
   app.post('/v1/cosmetics/buy', async (request) => {
@@ -300,7 +322,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     // Who it is and how large it is are known before the picture is read.
     scope.addHook('onRequest', async (request) => {
       const doc = await playing(request);
-      backend.cosmetics.mayUpload(doc, Number(request.headers['content-length'] ?? Infinity));
+      backend.cosmetics.checkUpload(doc, Number(request.headers['content-length'] ?? Infinity));
       if (!uploadLimit.allow(doc._id)) throw new UserError('slow_down', 'You changed your picture many times. Wait a few minutes.', 429);
       if (!uploadsLimit.allow('all')) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
     });
@@ -408,7 +430,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       input: z.unknown().optional(),
       language: z.enum(['en', 'ar']).default('en'),
     });
-    app.post('/bot/staff', async (request) => {
+    app.post('/bot/staff', { bodyLimit: STAFF_BODY }, async (request) => {
       onlyBot(request);
       const { discordId, ask, name, input, language } = staffInput.parse(request.body);
       const doc = await backend.people.byDiscord(discordId);
@@ -442,7 +464,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.get<{ Params: { view: string } }>('/v1/admin/see/:view', async (request) =>
     said(spoken(request), await admin.see(await signedIn(request), request.params.view, request.query)),
   );
-  app.post<{ Params: { action: string } }>('/v1/admin/do/:action', async (request) =>
+  app.post<{ Params: { action: string } }>('/v1/admin/do/:action', { bodyLimit: STAFF_BODY }, async (request) =>
     said(spoken(request), await admin.run(await signedIn(request), request.params.action, request.body)),
   );
 

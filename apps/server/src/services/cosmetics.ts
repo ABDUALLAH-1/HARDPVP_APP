@@ -1,20 +1,17 @@
-import { randomUUID } from 'node:crypto';
-import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
-  MOVING_UPLOADS, OWN_BANNER, cosmetic, offerOf, pictureOf, rules,
-  type Cosmetic, type LookPart, type Wardrobe,
+  MOVING_UPLOADS, OWN_BANNER, bundleOffer, cosmetic, mayUpload, mayWear, memberOff, memberPrice, offerOf, pictureOf, rules,
+  type Cosmetic, type LookPart, type Member, type MemberTier, type Wardrobe,
 } from '@hardpvp/shared';
 import type { PlayerDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
+import { readPicture, removePicture, writePicture, type Picture } from './pictures.ts';
 import type { StarBook } from './stars.ts';
 
 const MB = 1_000_000;
 /** The address of uploaded Profile Banners. */
 export const BANNERS = '/banner/';
-const FILE = /^[0-9a-f-]{36}\.(webp|gif)$/;
+const DAY = 86_400_000;
 
 export interface CosmeticsDeps {
   now: () => number;
@@ -25,7 +22,7 @@ export interface CosmeticsDeps {
   folder: string;
 }
 
-/** What Players bought to look different, what of it they wear, and the pictures they uploaded (ADR 0019). */
+/** What Players bought to look different, their Memberships, what of it they wear, and the pictures they uploaded (ADR 0019). */
 export class Cosmetics {
   readonly #d: CosmeticsDeps;
   readonly #uploading = new Set<string>();
@@ -36,23 +33,78 @@ export class Cosmetics {
 
   wardrobe(doc: PlayerDoc): Wardrobe {
     const { owned = [], wearing = {}, picture, stopped = false } = doc.cosmetics ?? {};
-    return { owned, wearing, picture: picture ? { url: this.#d.people.bannerUrl(picture.file), moving: picture.moving } : null, stopped };
+    return {
+      owned, wearing, stopped,
+      picture: picture ? { url: this.#d.people.bannerUrl(picture.file), moving: picture.moving } : null,
+      member: this.member(doc),
+    };
+  }
+
+  /** null once it ran out. Nothing has to happen at that moment, because everything asks here. */
+  member(doc: PlayerDoc): Member | null {
+    const { member } = doc;
+    return member && member.until > this.#d.now() ? member : null;
+  }
+  /** What a Membership takes off for this Player, in percent. */
+  off(doc: PlayerDoc): number {
+    return memberOff(this.member(doc)?.tier);
   }
 
   #known(id: string): Cosmetic {
     const known = cosmetic(id);
-    if (!known) throw new UserError('no_cosmetic', 'The shop does not have that.', 404);
+    if (!known) throw new UserError('no_cosmetic', 'The store does not have that.', 404);
     return known;
   }
 
   async buy(playerId: string, id: string, agreed: number): Promise<void> {
     const { name } = this.#known(id);
-    if (!rules.shopOpen) throw new UserError('shop_closed', 'The shop is closed right now.');
-    const offer = offerOf(id, this.#d.now());
+    this.#open();
+    const doc = await this.#d.people.must(playerId);
+    const offer = offerOf(id, this.#d.now(), rules, this.off(doc));
     if (!offer) throw new UserError('not_sold', 'That is not for sale right now.');
     if (offer.price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
-    if ((await this.#d.people.must(playerId)).cosmetics?.owned?.includes(id)) throw new UserError('owned', 'You have that already.', 409);
+    if (doc.cosmetics?.owned?.includes(id)) throw new UserError('owned', 'You have that already.', 409);
     await this.#d.stars.spend(playerId, offer.price, 'cosmetic', name, { $push: { 'cosmetics.owned': id } }, { 'cosmetics.owned': { $ne: id } });
+  }
+
+  #open(): void {
+    if (!rules.shopOpen) throw new UserError('shop_closed', 'The store is closed right now.');
+  }
+
+  async buyBundle(playerId: string, id: string, agreed: number): Promise<void> {
+    this.#open();
+    const bundle = rules.bundles.find((b) => b.id === id);
+    if (!bundle) throw new UserError('no_cosmetic', 'The store does not have that.', 404);
+    const doc = await this.#d.people.must(playerId);
+    const owned = doc.cosmetics?.owned ?? [];
+    const offer = bundleOffer(bundle, owned, this.#d.now(), rules, this.off(doc));
+    if (!offer) {
+      if (bundle.items.every((item) => owned.includes(item))) throw new UserError('owned', 'You have that already.', 409);
+      throw new UserError('not_sold', 'That is not for sale right now.');
+    }
+    if (offer.price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
+    // Whoever got one of the items in the meantime would pay for it twice.
+    await this.#d.stars.spend(playerId, offer.price, 'bundle', bundle.name, { $push: { 'cosmetics.owned': { $each: offer.missing } } }, { 'cosmetics.owned': { $nin: offer.missing } });
+  }
+
+  /** The same one again adds its days. Elite takes over what is left of Plus for what it is worth in days of Elite. */
+  async join(playerId: string, tier: MemberTier, agreed: number): Promise<void> {
+    this.#open();
+    const now = this.#d.now();
+    const price = memberPrice(tier, now);
+    if (price === 0) throw new UserError('not_sold', 'That is not for sale right now.');
+    if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
+    const doc = await this.#d.people.must(playerId);
+    const old = this.member(doc);
+    if (old?.tier === 'elite' && tier === 'plus') throw new UserError('owned', 'You have Elite, which has all of Plus.', 409);
+    const left = old ? old.until - now : 0;
+    const worth = old && old.tier !== tier ? Math.min(1, rules.plusPrice / rules.elitePrice) : 1;
+    const until = Math.round(now + rules.memberDays * DAY + left * worth);
+    await this.#d.stars.spend(
+      playerId, price, 'member', tier === 'elite' ? 'HARD Elite' : 'HARD Plus',
+      { $set: { member: { tier, until } } },
+      doc.member ? { 'member.until': doc.member.until } : { member: { $exists: false } },
+    );
   }
 
   async wear(playerId: string, part: LookPart, id: string | null): Promise<void> {
@@ -60,10 +112,11 @@ export class Cosmetics {
     if (id === null) await this.#d.people.update(playerId, { $unset: { [at]: '' } });
     else {
       const own = part === 'banner' && id === OWN_BANNER;
-      if (!own && this.#known(id).part !== part) throw new UserError('no_cosmetic', 'The shop does not have that.', 404);
+      if (!own && this.#known(id).part !== part) throw new UserError('no_cosmetic', 'The store does not have that.', 404);
+      const lent = !own && mayWear(id, { owned: [], member: this.member(await this.#d.people.must(playerId)) });
       const done = await this.#d.people.updateIf(
         playerId,
-        own ? { 'cosmetics.picture': { $exists: true } } : { 'cosmetics.owned': id },
+        own ? { 'cosmetics.picture': { $exists: true } } : lent ? {} : { 'cosmetics.owned': id },
         { $set: { [at]: id } },
       );
       if (!done) throw new UserError('not_owned', 'You do not have that.');
@@ -103,8 +156,9 @@ export class Cosmetics {
   }
 
   /** Before the picture itself is read. */
-  mayUpload(doc: PlayerDoc, bytes: number): void {
+  checkUpload(doc: PlayerDoc, bytes: number): void {
     if (doc.cosmetics?.stopped) throw new UserError('upload_stopped', 'Staff stopped your uploads.', 403);
+    if (!mayUpload(this.wardrobe(doc))) throw new UserError('no_upload', 'Your own picture comes with a membership or with Moving Picture.', 403);
     if (bytes > this.largest) throw new UserError('too_large', 'That picture is too large.', 413);
   }
 
@@ -121,12 +175,12 @@ export class Cosmetics {
 
   async #upload(doc: PlayerDoc, bytes: Buffer): Promise<void> {
     const { store, people, folder, now } = this.#d;
-    this.mayUpload(doc, bytes.length);
+    this.checkUpload(doc, bytes.length);
     const picture = pictureOf(bytes);
     if (!picture) throw new UserError('bad_picture', 'That picture cannot be used. Try another one.');
     const { type, moving } = picture;
     if (moving && !doc.cosmetics?.owned?.includes(MOVING_UPLOADS)) {
-      throw new UserError('no_moving', 'Moving pictures have to be bought in the shop first.', 403);
+      throw new UserError('no_moving', 'Moving pictures have to be bought in the store first.', 403);
     }
     if (bytes.length > (moving ? rules.movingBannerMb : rules.bannerMb) * MB) throw new UserError('too_large', 'That picture is too large.', 413);
     const [row] = await store.players
@@ -139,11 +193,7 @@ export class Cosmetics {
       throw new UserError('banners_full', 'There is no room for more pictures right now. Tell the staff.', 503);
     }
 
-    const file = `${randomUUID()}.${type}`;
-    const path = join(folder, file);
-    await mkdir(folder, { recursive: true });
-    await writeFile(`${path}.new`, bytes);
-    await rename(`${path}.new`, path);
+    const file = await writePicture(folder, type, bytes);
     // Staff may have stopped them, or taken the right to moving pictures back, while it was written.
     const done = await people.updateIf(
       doc._id,
@@ -151,7 +201,7 @@ export class Cosmetics {
       { $set: { 'cosmetics.picture': { file, moving, bytes: bytes.length, at: now() }, 'cosmetics.wearing.banner': OWN_BANNER } },
     );
     if (!done) {
-      await rm(path, { force: true });
+      await removePicture(folder, file);
       throw new UserError('upload_stopped', 'Staff stopped your uploads.', 403);
     }
     if (doc.cosmetics?.picture) await this.tidy(doc.cosmetics.picture.file);
@@ -181,21 +231,15 @@ export class Cosmetics {
 
   /** Deletes a picture nobody shows any more. One in an open Report stays until staff have seen it. */
   async tidy(file: string): Promise<void> {
-    if (!FILE.test(file)) return;
     const { store, people, folder } = this.#d;
     const [worn, reported] = await Promise.all([
       store.players.findOne({ 'cosmetics.picture.file': file }, { projection: { _id: 1 } }),
       store.reports.findOne({ banner: people.bannerUrl(file), closed: null }, { projection: { _id: 1 } }),
     ]);
-    if (!worn && !reported) await rm(join(folder, file), { force: true });
+    if (!worn && !reported) await removePicture(folder, file);
   }
 
-  /** The picture behind an address, read bit by bit so that many viewers do not fill the memory. */
-  async read(file: string): Promise<{ type: string; size: number; body: ReadStream } | null> {
-    const type = FILE.exec(file)?.[1];
-    if (!type) return null;
-    const path = join(this.#d.folder, file);
-    const found = await stat(path).catch(() => null);
-    return found && { type: `image/${type}`, size: found.size, body: createReadStream(path) };
+  read(file: string): Promise<Picture | null> {
+    return readPicture(this.#d.folder, file);
   }
 }

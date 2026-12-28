@@ -49,6 +49,27 @@ export function centre(points: Point[]): Point {
   };
 }
 
+/** Whether a point lies in an area drawn with these corners. */
+export function inside(point: Point, corners: readonly Point[]): boolean {
+  let within = false;
+  for (let i = 0, j = corners.length - 1; i < corners.length; j = i++) {
+    const [a, b] = [corners[i]!, corners[j]!];
+    if (a.z > point.z !== b.z > point.z && point.x < ((b.x - a.x) * (point.z - a.z)) / (b.z - a.z) + a.x) within = !within;
+  }
+  return within;
+}
+/** How far a point is from the nearest edge of an area. */
+export function toEdge(point: Point, corners: readonly Point[]): number {
+  return Math.min(
+    ...corners.map((a, i) => {
+      const b = corners[(i + 1) % corners.length]!;
+      const [x, z] = [b.x - a.x, b.z - a.z];
+      const along = Math.min(1, Math.max(0, ((point.x - a.x) * x + (point.z - a.z) * z) / (x * x + z * z || 1)));
+      return distance(point, { x: a.x + along * x, z: a.z + along * z });
+    }),
+  );
+}
+
 const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)));
 
 /** Coordinates in the form the :tpc command expects. */

@@ -1,10 +1,12 @@
-import type { ProfileBanner as Banner } from '@hardpvp/shared';
+import { cosmetic, type ProfileBanner as Banner } from '@hardpvp/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePreferences } from '../preferences.ts';
 
 /** A Profile Banner that fills its box. Nothing when an uploaded picture does not load. */
 export function BannerPicture({ banner }: { banner: Banner }) {
   if ('url' in banner) return <Uploaded key={banner.url} {...banner} />;
+  const made = cosmetic(banner.id)?.picture;
+  if (made) return <Uploaded key={made} url={made} moving={false} />;
   return (
     <span className={`picture look-${banner.id}`} aria-hidden>
       <i />

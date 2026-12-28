@@ -30,6 +30,7 @@ import { OwnAppeal } from '../pages/Record.tsx';
 import { Ranks } from '../pages/Ranks.tsx';
 import { Settings } from '../pages/Settings.tsx';
 import { Stars } from '../pages/Stars.tsx';
+import { Store } from '../pages/Store.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, isStaff, openProfile, useApp, type Page } from '../state.ts';
@@ -56,6 +57,7 @@ export function Launcher() {
     ['friends', t('Friends')],
     ['clans', t('Clans')],
     ['events', t('Events')],
+    ['store', t('Store')],
     ['settings', t('Settings')],
   ];
   const staff = isStaff(me);
@@ -115,6 +117,7 @@ export function Launcher() {
             {shown === 'friends' && <Friends />}
             {shown === 'clans' && <Clans />}
             {shown === 'events' && <Events />}
+            {shown === 'store' && <Store />}
             {shown === 'stars' && <Stars />}
             {shown === 'rules' && <FightRules />}
             {shown === 'settings' && <Settings />}
@@ -240,7 +243,7 @@ function JoinServer() {
       <ServerLine />
       {me!.rulesDue && (
         <div className="row wrap">
-          <span>{t('Accept the fight rules before your first match.')}</span>
+          <span>{t('You accept the fight rules in the game, before your first match.')}</span>
           <Quiet onClick={() => go('rules')}>{t('Read the rules')}</Quiet>
         </div>
       )}

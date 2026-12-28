@@ -2,7 +2,6 @@ import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCar
 import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText, count, facts, rankText, t } from '@hardpvp/ui';
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { FightRules } from './FightRules.tsx';
 import { live } from '../net/live.ts';
 import { attempt, go, openProfile, useApp } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
@@ -44,13 +43,6 @@ export function Play() {
   const modes = queue?.modes ?? ready;
 
   if (match) return <MatchControls match={match} />;
-  if (me?.rulesDue && !queue) {
-    return (
-      <div className="tablet" data-panel>
-        <FightRules />
-      </div>
-    );
-  }
   /** How many we have to find for them, in the largest Mode they picked. */
   const missing = Math.max(...modes.map(teamSize)) - size;
   const searching = (mode: Mode) => server?.searching?.find((s) => s.mode === mode && s.ranked === shown.ranked)?.players ?? 0;

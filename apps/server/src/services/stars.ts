@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import {
-  dayOf, daysInRow, idPrice, noStars, rules, starSteps,
-  type ShopPage, type StarChange, type StarEarning, type StarEntry, type StarKind, type Stars, type StarsPage,
+  STAR_SPENDINGS, dayOf, daysInRow, idPrice, noStars, rules, starSteps,
+  type IdLength, type ShopPage, type StarChange, type StarEarning, type StarEntry, type StarKind, type StarSpending, type Stars, type StarsPage,
 } from '@hardpvp/shared';
 import type { Filter, UpdateFilter } from 'mongodb';
 import type { PlayerDoc, StarDoc, Store } from '../db/store.ts';
@@ -86,7 +86,7 @@ export class StarBook {
    * Takes the price in one step with whatever is bought, so nobody spends the same Hard Stars twice.
    * Returns a way to undo it, for things that are not part of the Player.
    */
-  async spend(playerId: string, price: number, kind: 'clan' | 'number' | 'cosmetic', note: string, change: UpdateFilter<PlayerDoc> = {}, only: Filter<PlayerDoc> = {}): Promise<() => Promise<void>> {
+  async spend(playerId: string, price: number, kind: StarSpending, note: string, change: UpdateFilter<PlayerDoc> = {}, only: Filter<PlayerDoc> = {}): Promise<() => Promise<void>> {
     const doc = await this.#d.people.updateIf(
       playerId,
       { ...only, 'stars.balance': { $gte: price } },
@@ -102,18 +102,41 @@ export class StarBook {
     };
   }
 
-  async buyNumber(playerId: string, number: number, agreed: number): Promise<void> {
-    if (!rules.shopOpen) throw new UserError('shop_closed', 'The shop is closed right now.');
-    const price = idPrice(number, this.#d.now());
+  /** The Player chooses the length and the draw chooses the ID. Resolves with the new one. */
+  async drawNumber(playerId: string, length: IdLength, agreed: number, off: number): Promise<number> {
+    if (!rules.shopOpen) throw new UserError('shop_closed', 'The store is closed right now.');
+    const price = idPrice(length, this.#d.now(), off);
     if (price === null) throw new UserError('not_sold', 'IDs of this length are not for sale.');
     if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
-    if (await this.#d.store.byNumber(number)) throw new UserError('number_taken', `ID ${number} belongs to somebody already.`, 409);
     const { number: old } = await this.#d.people.must(playerId);
-    await this.spend(playerId, price, 'number', `${old} → ${number}`, { $set: { number }, $addToSet: { oldNumbers: old } }).catch((error) => {
-      // Somebody else got it in the same moment, and the unique index noticed.
-      if ((error as { code?: number }).code === 11000) throw new UserError('number_taken', `ID ${number} belongs to somebody already.`, 409);
-      throw error;
-    });
+    for (let tries = 0; tries < 5; tries++) {
+      const number = await this.#freeNumber(length);
+      try {
+        await this.spend(playerId, price, 'number', `${old} → ${number}`, { $set: { number }, $addToSet: { oldNumbers: old } }, { number: old });
+        return number;
+      } catch (error) {
+        // Somebody else got it in the same moment, and the unique index noticed.
+        if ((error as { code?: number }).code !== 11000) throw error;
+      }
+    }
+    throw new UserError('no_number', 'No ID could be drawn right now. Try again.', 409);
+  }
+  async #freeNumber(length: IdLength): Promise<number> {
+    const from = 10 ** (length - 1);
+    const reserved = new Set(rules.reservedIds);
+    const { players } = this.#d.store;
+    // Most IDs are free, so a few guesses are enough. Only when nearly all are gone it has to look at all of them.
+    for (let tries = 0; tries < 30; tries++) {
+      const number = randomInt(from, from * 10);
+      if (!reserved.has(number) && !(await this.#d.store.byNumber(number))) return number;
+    }
+    const range = { $gte: from, $lt: from * 10 };
+    for (const key of ['number', 'oldNumbers'] as const) {
+      for (const number of (await players.distinct(key, { [key]: range } as Filter<PlayerDoc>)) as number[]) reserved.add(number);
+    }
+    const free = Array.from({ length: from * 9 }, (_, i) => from + i).filter((number) => !reserved.has(number));
+    if (free.length === 0) throw new UserError('no_number', 'All IDs of this length are gone.', 409);
+    return free[randomInt(free.length)]!;
   }
 
   async history(playerId: string, limit: number): Promise<StarEntry[]> {
@@ -148,11 +171,12 @@ export class StarBook {
     ]);
     const sum = (...kinds: StarKind[]) => sums.filter((s) => kinds.includes(s._id)).reduce((all, s) => all + s.sum, 0);
     return {
+      oldStars: this.#d.store.oldStars,
       held: held[0]?.sum ?? 0,
       earned: sum('win', 'loss', 'daily', 'mission', 'week', 'level', 'first', 'event'),
       sold: sum('bought', 'refund'),
       given: sum('gift', 'fix'),
-      spent: 0 - sum('clan', 'number', 'cosmetic'),
+      spent: 0 - sum(...STAR_SPENDINGS),
       entries: rows.map(({ _id, playerId, name, by, at, kind, amount, after, note }) => ({
         id: _id, at, kind, amount, after, note, player: { id: playerId, name }, by: by?.name ?? null,
       })),

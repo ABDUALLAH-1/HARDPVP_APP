@@ -18,6 +18,7 @@ import {
   type EventInput,
   type FightRules,
   type Ladder,
+  type Member,
   type LogKind,
   type MapMarkInput,
   type MatchResultView,
@@ -90,8 +91,12 @@ export interface PlayerDoc {
   bestWeeks?: number[];
   /** Missing until the first Hard Stars. Read it with `starsOf`. */
   stars?: Partial<Stars>;
+  /** Their Hard Stars from before 0.2.0 were converted. */
+  starsDivided?: true;
   /** Players whose Challenges, invites and friend requests they do not see, and whose voice they do not hear. */
   blocked?: string[];
+  /** The Membership they bought last, which may have run out. */
+  member?: Member;
   /** Missing until the first Cosmetic or picture. */
   cosmetics?: {
     owned?: string[];
@@ -258,6 +263,16 @@ export interface StaffDoc {
 }
 
 const DAY = 86_400;
+/** What was in force before 0.2.0 where an owner had not changed it. */
+const OLD_STARS = {
+  starsWin: 10, starsLoss: 3, starsDayMax: 50, starsDaily: 10, starsDailyStep: 5, starsMission: 60, starsAllMissions: 100, starsLevel: 100,
+  starsFirstMatch: 100, starStep2: 100, starStep3: 1000, starStep4: 5000, starStep5: 15_000, starStep6: 40_000, clanPrice: 2000, starsStaffLimit: 20_000,
+};
+/** Everything that is an amount of Hard Stars, or a price, goes back to normal with them. */
+export const STAR_RESET = [
+  ...(Object.keys(OLD_STARS) as (keyof typeof OLD_STARS)[]),
+  'idPrice1', 'idPrice2', 'idPrice3', 'idPrice4', 'idPrice5', 'idPrice6', 'cosmetics', 'salePercent', 'saleUntil', 'shopOpen',
+] as const satisfies (keyof Settings)[];
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
 const newLadder = (): LadderDoc => ({ bars: 0, peak: 0, streak: 0, played: 0, wins: 0, losses: 0 });
@@ -321,6 +336,9 @@ export class Store {
   /** Single documents: settings, the last known staff list and the player number counter. */
   readonly state: Collection<{ _id: string; [key: string]: unknown }>;
 
+  /** Balances and prices are still the ones from before 0.2.0. The Store stays closed until an owner starts the new ones. */
+  oldStars = false;
+
   constructor(uri: string, name: string) {
     // One small process on a small host talking to a shared free cluster.
     this.#client = new MongoClient(uri, {
@@ -359,6 +377,7 @@ export class Store {
     await this.#replaceRatings();
     await this.#splitDiscordNames();
     await this.#addSkills();
+    await this.#findOldStars();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -436,6 +455,51 @@ export class Store {
     await this.state.insertOne({ _id: 'skills', at: Date.now() });
   }
 
+  async #findOldStars(): Promise<void> {
+    if (await this.state.countDocuments({ _id: 'newStars' })) return;
+    // Nobody has anything to convert in an empty database.
+    if (await this.players.countDocuments({}, { limit: 1 })) this.oldStars = true;
+    else await this.state.insertOne({ _id: 'newStars', at: Date.now() });
+  }
+  /**
+   * Divides every balance by four, once (docs/adr/0020). What everybody had is kept in `starsBefore`, and each Player is
+   * marked in the same step, so starting again after a crash never divides anybody twice.
+   */
+  async convertStars(now: number): Promise<number> {
+    await this.players
+      .aggregate([
+        { $match: { starsDivided: { $exists: false }, 'stars.total': { $exists: true } } },
+        { $project: { stars: 1, at: { $literal: now } } },
+        { $merge: { into: 'starsBefore', whenMatched: 'keepExisting' } },
+      ])
+      .toArray();
+    const quarter = (key: string) => ({ $floor: { $divide: [{ $ifNull: [`$stars.${key}`, 0] }, 4] } });
+    const { modifiedCount } = await this.players.updateMany({ starsDivided: { $exists: false }, 'stars.total': { $exists: true } }, [
+      { $set: { 'stars.balance': quarter('balance'), 'stars.total': quarter('total'), 'stars.today': quarter('today'), starsDivided: true } },
+    ]);
+    this.oldStars = false;
+    return modifiedCount;
+  }
+  /** Written last, so an interrupted change can be started again. */
+  async newStarsDone(now: number): Promise<void> {
+    await this.state.updateOne({ _id: 'newStars' }, { $set: { at: now } }, { upsert: true });
+  }
+
+  /** The Rounds each side of an Arena won in Matches that were played out. */
+  async arenaSides(): Promise<Record<string, [number, number]>> {
+    const rows = await this.matches
+      .aggregate<{ _id: { arena: string; side: TeamIndex }; rounds: number }>([
+        { $match: { arenaId: { $ne: null }, winner: { $ne: null } } },
+        { $unwind: '$rounds' },
+        { $match: { 'rounds.winner': { $in: [0, 1] } } },
+        { $group: { _id: { arena: '$arenaId', side: '$rounds.winner' }, rounds: { $sum: 1 } } },
+      ])
+      .toArray();
+    const sides: Record<string, [number, number]> = {};
+    for (const { _id, rounds } of rows) (sides[_id.arena] ??= [0, 0])[_id.side] = rounds;
+    return sides;
+  }
+
   /** Versions up to 0.1.3 kept the shown name as the username and never saw the real one. */
   async #splitDiscordNames(): Promise<void> {
     await this.players.updateMany({ 'discord.name': { $exists: false } }, [
@@ -467,6 +531,10 @@ export class Store {
   async loadSettings(): Promise<Settings> {
     const doc = await this.state.findOne({ _id: 'settings' });
     const saved = (doc?.value ?? {}) as Record<string, unknown>;
+    if (this.oldStars) {
+      for (const [key, value] of Object.entries(OLD_STARS)) saved[key] ??= value;
+      saved.shopOpen = false;
+    }
     const parsed = settingsSchema.safeParse(saved);
     if (parsed.success) return parsed.data;
     // One value that no longer fits must not undo all the others.

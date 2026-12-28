@@ -20,7 +20,7 @@ import { api, getToken, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
 
-export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'live' | 'stars' | 'rules' | 'settings' | 'staff';
+export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'live' | 'store' | 'stars' | 'rules' | 'settings' | 'staff';
 
 interface State {
   session: 'loading' | 'out' | 'in';
@@ -46,6 +46,10 @@ interface State {
   profileId: string | null;
   /** The Match that is open on the profile page. */
   matchId: string | null;
+  /** Where they are in the Store. `item` is the Cosmetic or Bundle that is open. */
+  store: { tab: string | null; item: string | null };
+  /** Their own profile shows what they can put on it. `trying` is something from the Store that is not theirs yet. */
+  dressing: { trying: string | null } | null;
   /** What covers the game. The staff page is apart from the menu, so that the menu never shows there is one. */
   open: 'menu' | 'staff' | null;
 }
@@ -75,6 +79,8 @@ export const useApp = create<State>(() => ({
   page: platform.surface === 'overlay' ? 'play' : 'home',
   profileId: null,
   matchId: null,
+  store: { tab: null, item: null },
+  dressing: null,
   open: null,
 }));
 const set = useApp.setState;
@@ -199,6 +205,15 @@ export const session = {
 
 export const isStaff = (me: Me | null): boolean => !!me && me.access.length > 0;
 
-export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId, matchId: null });
+export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId, matchId: null, dressing: null });
 export const openMatch = (matchId: string | null): void => set({ matchId });
+/** The Store, on one of its things or where they left it. */
+export const openStore = (item: string | null = null): void => {
+  go('store');
+  set((s) => ({ store: { ...s.store, item } }));
+};
+export const dress = (trying: string | null = null): void => {
+  go('profile');
+  set({ dressing: { trying } });
+};
 export const openProfile = (id: string): void => go('profile', id);

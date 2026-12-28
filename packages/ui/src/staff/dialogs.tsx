@@ -1,4 +1,4 @@
-import { COSMETICS, LEVELS, LEVEL_LABEL, type PlayerProfile, type StarChange, type Wardrobe } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, allCosmetics, type PlayerProfile, type StarChange, type Wardrobe } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
@@ -173,10 +173,10 @@ export function GiveCosmetic({ playerId, name, owned, onClose }: { playerId: str
   const [take, setTake] = useState(false);
   const [id, setId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const options = COSMETICS.filter((c) => owned.includes(c.id) === take).map((c) => ({ value: c.id, label: `${t(COSMETIC_PART[c.part])}: ${c.name}` }));
+  const options = allCosmetics().filter((c) => owned.includes(c.id) === take).map((c) => ({ value: c.id, label: `${t(COSMETIC_PART[c.part])}: ${c.name}` }));
   return (
     <Ask
-      title={t('Shop items of {name}', { name })}
+      title={t('Store items of {name}', { name })}
       button={take ? t('Take back') : t('Give')}
       danger={take}
       ready={id !== null && reason.trim().length >= 2}

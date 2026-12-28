@@ -503,6 +503,58 @@
     background: var(--wash);
   }
 
+  .shelf-edit {
+    align-content: start;
+    padding: 0.9rem 1rem 1.1rem;
+    background: var(--wash);
+  }
+  .picture-box {
+    display: grid;
+    place-items: end stretch;
+    max-width: 100%;
+    background: #1b1b1b center / cover;
+  }
+  .picture-box > span {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.45rem;
+    background: rgb(0 0 0 / 0.65);
+    font-size: 0.92rem;
+  }
+  .picture-box:hover > span {
+    background: rgb(0 0 0 / 0.85);
+  }
+  .crop {
+    width: 100%;
+    background: #1b1b1b;
+    cursor: grab;
+    touch-action: none;
+  }
+  .crop:active {
+    cursor: grabbing;
+  }
+
+  /* A Membership, next to the name on a profile. */
+  .member-badge {
+    flex: none;
+    align-self: center;
+    padding: 0.1em 0.8em;
+    clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%);
+    background: #d5dbe3;
+    color: #000;
+    font-size: 0.8rem;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .member-badge.elite {
+    background: linear-gradient(100deg, var(--ice), #fff);
+  }
+
   .choice {
     display: inline-flex;
   }
@@ -654,6 +706,18 @@
     fill: rgb(93 224 230 / 0.2);
     stroke: var(--ice);
     stroke-width: 3;
+  }
+  .county-shapes polygon.edge {
+    fill: rgb(0 0 0 / 0.5);
+    stroke: #fff;
+  }
+  .county-shapes polygon.edge.off {
+    stroke-dasharray: 5 5;
+    opacity: 0.6;
+  }
+  .county-shapes polygon.edge.live {
+    fill: var(--ice);
+    stroke: var(--ice);
   }
   .county-shapes polygon {
     fill-opacity: 0.25;

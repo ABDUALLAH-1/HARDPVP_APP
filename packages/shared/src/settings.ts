@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
+import { START_BUNDLES, START_TABS, bundleSchema, madeItemSchema, storeTabSchema } from './store.ts';
 
 /**
  * A place players are teleported to.
@@ -14,35 +15,42 @@ export const positionSchema = z.discriminatedUnion('kind', [
 export type Position = z.infer<typeof positionSchema>;
 
 type NumberRange = readonly [normal: number, min: number, max: number];
-/** Everything about Hard Stars. It is changed on the Shop page, with a right of its own. */
+/** Everything about Hard Stars. It is changed on the Store page, with a right of its own. */
 export const STAR_NUMBERS = {
   // What playing gives
-  starsWin: [10, 0, 1000],
-  starsLoss: [3, 0, 1000],
+  starsWin: [2, 0, 1000],
+  starsLoss: [1, 0, 1000],
   /** The most Ranked Matches give in a day. The daily bonus comes on top. */
-  starsDayMax: [50, 0, 10_000],
-  starsDaily: [10, 0, 1000],
-  starsDailyStep: [5, 0, 1000],
+  starsDayMax: [10, 0, 10_000],
+  starsDaily: [2, 0, 1000],
+  starsDailyStep: [1, 0, 1000],
   starsDailyDays: [7, 1, 30],
-  starsMission: [60, 0, 10_000],
-  starsAllMissions: [100, 0, 10_000],
-  starsLevel: [100, 0, 10_000],
-  starsFirstMatch: [100, 0, 10_000],
+  starsMission: [15, 0, 10_000],
+  starsAllMissions: [25, 0, 10_000],
+  starsLevel: [25, 0, 10_000],
+  starsFirstMatch: [25, 0, 10_000],
   // The icons
-  starStep2: [100, 1, 10_000_000],
-  starStep3: [1000, 1, 10_000_000],
-  starStep4: [5000, 1, 10_000_000],
-  starStep5: [15_000, 1, 10_000_000],
-  starStep6: [40_000, 1, 10_000_000],
+  starStep2: [50, 1, 10_000_000],
+  starStep3: [500, 1, 10_000_000],
+  starStep4: [2500, 1, 10_000_000],
+  starStep5: [8000, 1, 10_000_000],
+  starStep6: [20_000, 1, 10_000_000],
   // Prices. 0 makes Clans free and takes IDs of that length off sale.
-  clanPrice: [2000, 0, 10_000_000],
-  idPrice1: [40_000, 0, 10_000_000],
-  idPrice2: [20_000, 0, 10_000_000],
-  idPrice3: [8000, 0, 10_000_000],
-  idPrice4: [3000, 0, 10_000_000],
-  idPrice5: [1500, 0, 10_000_000],
-  idPrice6: [1000, 0, 10_000_000],
-  /** New Players get IDs from here on, so shorter ones are only bought or given. */
+  clanPrice: [500, 0, 10_000_000],
+  idPrice1: [0, 0, 10_000_000],
+  idPrice2: [0, 0, 10_000_000],
+  idPrice3: [480, 0, 10_000_000],
+  idPrice4: [300, 0, 10_000_000],
+  idPrice5: [150, 0, 10_000_000],
+  idPrice6: [0, 0, 10_000_000],
+  // Memberships last a month and never renew themselves.
+  plusPrice: [200, 0, 10_000_000],
+  elitePrice: [400, 0, 10_000_000],
+  memberDays: [30, 1, 365],
+  /** Percent off everything else in the Store. */
+  plusOff: [10, 0, 90],
+  eliteOff: [20, 0, 90],
+  /** New Players get IDs from here on, so shorter ones are only drawn or given. */
   newIdsFrom: [10_000, 1, 1_000_000],
   /** The largest picture for a Profile Banner. 0 stops new ones. */
   bannerMb: [2, 0, 8],
@@ -51,7 +59,7 @@ export const STAR_NUMBERS = {
   bannersMb: [500, 0, 100_000],
   salePercent: [0, 0, 90],
   /** How many Hard Stars one staff member can add and take away in 24 hours. */
-  starsStaffLimit: [20_000, 0, 10_000_000],
+  starsStaffLimit: [5000, 0, 10_000_000],
 } as const satisfies Record<string, NumberRange>;
 
 /** Whole numbers an owner can change: what it is without a change, the lowest and the highest. */
@@ -154,14 +162,6 @@ const missionList = z.array(missionSchema).min(1).max(20);
 
 const webLink = z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/, 'A link starts with https://').default('');
 
-const starPackSchema = z.object({
-  stars: z.number().int().min(1).max(10_000_000),
-  /** Written as Players should read it, such as "5 USD". */
-  price: z.string().trim().min(1).max(30),
-  url: webLink,
-});
-export type StarPack = z.infer<typeof starPackSchema>;
-
 export const settingsSchema = z.object({
   ...numbers,
   /** Link the Join button opens. Empty means it is built from the server's own join code. */
@@ -188,14 +188,16 @@ export const settingsSchema = z.object({
   shopOpen: z.boolean().default(true),
   /** When the sale ends. null keeps it until somebody ends it. */
   saleUntil: z.number().int().nullable().default(null),
-  /** Where Hard Stars are sold for money. HARDPVP itself never takes a payment. */
-  storeUrl: webLink,
-  packs: z.array(starPackSchema).max(12).default([]),
   /** Cosmetics with another price than their own or a last day of sale. A price of 0 takes one off sale. */
   cosmetics: z
     .record(z.string().max(40), z.object({ price: z.number().int().min(0).max(10_000_000), until: z.number().int().nullable() }))
     .refine((all) => Object.keys(all).length <= 500)
     .default({}),
+  madeItems: z.array(madeItemSchema).max(200).default([]),
+  bundles: z.array(bundleSchema).max(60).default(START_BUNDLES),
+  storeTabs: z.array(storeTabSchema).min(1).max(20).default(START_TABS),
+  /** IDs a draw never gives, such as ones kept for prizes. */
+  reservedIds: z.array(z.number().int().min(1).max(999_999)).max(2000).default([]),
   /** Nothing is lost in Bronze. */
   bronzeSafe: z.boolean().default(true),
   /** Every week has one Mission from each list. */
@@ -218,7 +220,7 @@ export const settingsSchema = z.object({
   ]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
-const OTHER_STARS = ['shopOpen', 'saleUntil', 'storeUrl', 'packs', 'cosmetics'] as const satisfies (keyof Settings)[];
+const OTHER_STARS = ['shopOpen', 'saleUntil', 'cosmetics', 'madeItems', 'bundles', 'storeTabs', 'reservedIds'] as const satisfies (keyof Settings)[];
 export type StarSetting = keyof typeof STAR_NUMBERS | (typeof OTHER_STARS)[number];
 export const STAR_SETTINGS = [...Object.keys(STAR_NUMBERS), ...OTHER_STARS] as StarSetting[];
 export const defaultSettings = (): Settings => settingsSchema.parse({});
@@ -230,6 +232,8 @@ export const defaultSettings = (): Settings => settingsSchema.parse({});
 export const rules: Settings = defaultSettings();
 export const setRules = (next: Partial<Settings>): void => void Object.assign(rules, next);
 
+const STAFF_ONLY = ['starsStaffLimit', 'bannersMb', 'reservedIds'] as const satisfies StarSetting[];
+type StaffOnly = (typeof STAFF_ONLY)[number];
 /** What the app needs to explain the rules to Players. The rest, such as what looks suspicious, stays with staff. */
 const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
@@ -237,7 +241,7 @@ const PUBLIC = [
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
   'bestWeekMatches',
   'clanSize', 'clanWin', 'clanWinOverClan', 'clanWarWin', 'clanWarAgainDays', 'clanWarHours', 'clansOpen',
-  ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit' | 'bannersMb'> => key !== 'starsStaffLimit' && key !== 'bannersMb'),
+  ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, StaffOnly> => !(STAFF_ONLY as readonly string[]).includes(key)),
 ] as const satisfies (keyof Settings)[];
 export type PublicRules = Pick<Settings, (typeof PUBLIC)[number]>;
 export const publicRules = (settings: Settings): PublicRules =>
@@ -248,10 +252,14 @@ export const arenaInputSchema = z.object({
   imageUrl: z.string().trim().max(500).default(''),
   modes: z.array(z.enum(['1v1', '2v2', '3v3'])).min(1),
   enabled: z.boolean().default(true),
-  /** Up to three Spawn Slots per team. The first one is used when the whole team is moved at once. */
+  /** Up to three Spawn Slots per team. Without `apart` the whole team is moved to the first one. */
   spawns: z.tuple([z.array(positionSchema).max(3), z.array(positionSchema).max(3)]),
   /** How far from the middle of the Arena a player can be before counting as gone. */
   radius: z.number().min(20).max(2000).default(200),
+  /** The edge drawn on the map. Without one the radius counts. */
+  boundary: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).min(3).max(40).nullable().default(null),
+  /** Every Player gets the Spawn Slot of their place in the Team. It takes one more command, so more waiting, for each of them. */
+  apart: z.boolean().default(false),
 });
 export type ArenaInput = z.infer<typeof arenaInputSchema>;
 export interface Arena extends ArenaInput {

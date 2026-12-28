@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { centre, toPoint, type Point } from './geometry.ts';
+import { centre, distance, inside, toPoint, type Point } from './geometry.ts';
 import type { Arena } from './settings.ts';
 
 /** The pictures of the county: level 0 is one of them, and each level doubles the detail. */
@@ -38,6 +38,8 @@ export interface MapArena extends Point {
   id: string;
   name: string;
   radius: number;
+  /** The drawn edge, which counts instead of the radius. */
+  boundary: Point[] | null;
   enabled: boolean;
 }
 /** What lies on the map besides the players. */
@@ -47,8 +49,24 @@ export interface MapSpots {
   marks: MapMark[];
 }
 
+type Edge = Pick<Arena, 'spawns' | 'radius' | 'boundary'>;
+/** The edge an owner drew, in reported units. Arenas from before 0.2.0 have none. */
+export const boundaryOf = ({ boundary }: Partial<Pick<Arena, 'boundary'>>, mapSize: number): Point[] | null =>
+  boundary ? boundary.map(({ x, y }) => ({ x: x * mapSize, z: y * mapSize })) : null;
+/** The Spawn Slots outside the edge, as team and place. Whoever lands there loses the Round without a fight. */
+export function spawnsOutside(arena: Edge, mapSize: number): { team: number; slot: number }[] {
+  const corners = boundaryOf(arena, mapSize);
+  const middle = centre(arena.spawns.flat().map((spot) => toPoint(spot, mapSize)));
+  return arena.spawns.flatMap((spots, team) =>
+    spots.flatMap((spot, slot) => {
+      const at = toPoint(spot, mapSize);
+      return (corners ? inside(at, corners) : distance(at, middle) <= arena.radius) ? [] : [{ team, slot }];
+    }),
+  );
+}
+
 /** Where an Arena lies. null without a Spawn Slot. */
-export function arenaOnMap({ id, name, radius, enabled, spawns }: Arena, mapSize: number): MapArena | null {
+export function arenaOnMap({ id, name, radius, enabled, spawns, boundary }: Arena, mapSize: number): MapArena | null {
   const points = spawns.flat().map((spot) => toPoint(spot, mapSize));
-  return points.length === 0 ? null : { id, name, radius, enabled, ...centre(points) };
+  return points.length === 0 ? null : { id, name, radius, enabled, boundary: boundaryOf({ boundary }, mapSize), ...centre(points) };
 }

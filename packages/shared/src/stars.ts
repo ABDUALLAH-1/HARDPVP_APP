@@ -3,6 +3,7 @@ import { LEVELS } from './levels.ts';
 import { barsAt } from './ranks.ts';
 import type { Ladder } from './modes.ts';
 import { rules, type NumberSetting, type Settings, type StarSetting } from './settings.ts';
+import type { MemberTier } from './store.ts';
 
 /** The six icons of Hard Stars, from the first to the last. */
 export const STAR_STEPS = ['spark', 'bright', 'pile', 'chest', 'vault', 'shooting'] as const;
@@ -27,7 +28,10 @@ export interface StarEarning {
 /** Why staff change a balance. Only `bought` counts as sold. */
 export const STAR_CHANGES = ['bought', 'gift', 'refund', 'fix'] as const;
 export type StarChange = (typeof STAR_CHANGES)[number];
-export type StarKind = StarEarning['kind'] | StarChange | 'event' | 'clan' | 'number' | 'cosmetic';
+export type StarKind = StarEarning['kind'] | StarChange | 'event' | StarSpending;
+/** What Hard Stars are spent on. */
+export const STAR_SPENDINGS = ['clan', 'number', 'cosmetic', 'bundle', 'member'] as const;
+export type StarSpending = (typeof STAR_SPENDINGS)[number];
 
 export interface Stars {
   balance: number;
@@ -138,21 +142,29 @@ export function weeklyStars(player: StarPlayer, from: Numbers = rules): number {
 /** The percent off right now, or 0. */
 export const saleNow = (now: number, from: Pick<Settings, 'salePercent' | 'saleUntil'> = rules): number =>
   from.saleUntil === null || from.saleUntil > now ? from.salePercent : 0;
-export const withSale = (price: number, now: number) => (price === 0 ? 0 : Math.max(1, Math.floor((price * (100 - saleNow(now))) / 100)));
+/** `off` is the percent a Membership takes off, on top of the sale. */
+export const withSale = (price: number, now: number, off = 0, from: Pick<Settings, 'salePercent' | 'saleUntil'> = rules): number =>
+  price === 0 ? 0 : Math.max(1, Math.floor((price * (100 - saleNow(now, from)) * (100 - off)) / 10_000));
+/** The percent a Membership takes off everything but Memberships. */
+export const memberOff = (tier: MemberTier | undefined): number => (tier === 'elite' ? rules.eliteOff : tier === 'plus' ? rules.plusOff : 0);
+export const memberPrice = (tier: MemberTier, now: number): number => withSale(tier === 'elite' ? rules.elitePrice : rules.plusPrice, now);
 
 /** 0 means creating a Clan is free. */
-export const clanPrice = (now: number): number => withSale(rules.clanPrice, now);
+export const clanPrice = (now: number, off = 0): number => withSale(rules.clanPrice, now, off);
 
 export const ID_LENGTHS = [1, 2, 3, 4, 5, 6] as const;
-export const idPriceKey = (length: (typeof ID_LENGTHS)[number]) => `idPrice${length}` as const;
-/** null when IDs of this length are not for sale. */
-export function idPrice(number: number, now: number): number | null {
-  const length = ID_LENGTHS.find((l) => l === String(number).length);
-  const price = length ? rules[idPriceKey(length)] : 0;
-  return price > 0 ? withSale(price, now) : null;
+export type IdLength = (typeof ID_LENGTHS)[number];
+export const idPriceKey = (length: IdLength) => `idPrice${length}` as const;
+/** What a draw for a Random ID of this length costs, or null while it is not for sale. */
+export function idPrice(length: IdLength, now: number, off = 0): number | null {
+  const price = rules[idPriceKey(length)];
+  return price > 0 ? withSale(price, now, off) : null;
 }
+const agreed = z.number().int().min(1);
 /** Prices only change on purpose or when a sale ends, so the price somebody agreed to travels with the purchase. */
-export const buyNumberSchema = z.object({ number: z.number().int().min(1).max(999_999), price: z.number().int().min(1) });
+export const drawNumberSchema = z.object({ length: z.number().int().min(1).max(6).transform((length) => length as IdLength), price: agreed });
+export const buyBundleSchema = z.object({ id: z.string().max(40), price: agreed });
+export const buyMemberSchema = z.object({ tier: z.enum(['plus', 'elite']), price: agreed });
 
 export interface StarEntry {
   id: string;
@@ -161,7 +173,7 @@ export interface StarEntry {
   amount: number;
   /** The balance afterwards. */
   after: number;
-  /** The Clan, the ID, the Cosmetic, the Event or what staff wrote. */
+  /** The Clan, the ID, the Cosmetic, the Bundle, the Membership, the Event or what staff wrote. */
   note: string;
 }
 export interface StarsPage {
@@ -182,6 +194,8 @@ export interface StaffStarEntry extends StarEntry {
   by: string | null;
 }
 export interface ShopPage {
+  /** The Hard Stars from before 0.2.0 were not converted yet, so the Store stays closed. */
+  oldStars: boolean;
   /** Held by all Players together. */
   held: number;
   /** In the last 30 days. */

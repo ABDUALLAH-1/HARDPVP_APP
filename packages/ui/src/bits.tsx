@@ -71,6 +71,7 @@ export function PlayerName({ player: p, size, center, mark, dressed }: { player:
         {p.clan && <bdi className="clan">[{p.clan}]</bdi>}
         {/* A backend from before the names were split does not send this one. */}
         <bdi className={['cut', ...look].join(' ')}>{p.discordName || p.name}</bdi>
+        {dressed && p.look?.member && <i className={`member-badge ${p.look.member}`}>{p.look.member}</i>}
         {mark}
       </strong>
       <span>

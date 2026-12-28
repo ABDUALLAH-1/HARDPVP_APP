@@ -200,8 +200,11 @@
 .look-frame-patrol { --paint: linear-gradient(90deg, #ff2436 50%, #1f6bff 50%); }
 .look-frame-flame { --paint: conic-gradient(#ff3d1f, #ffb02e, #ff3d1f, #ffe27a, #ff3d1f, #ffb02e, #ff3d1f); }
 .look-frame-crystal { --paint: conic-gradient(#dffbff, #9bb8ff, #f3d9ff, #8ff0ff, #ffffff, #b9a6ff, #dffbff); }
+/* Only with HARD Elite. */
+.look-frame-elite { --paint: conic-gradient(#ffffff, #5de0e6, #004aad, #0b1f4d, #5de0e6, #ffffff, #004aad, #5de0e6, #ffffff); }
 .look-frame-crown { --paint: conic-gradient(#b87812, #ffe9a3, #d99a24, #fff6d2, #b87812, #ffe9a3, #d99a24, #b87812); }
 .look-frame-neon::before,
+.look-frame-elite::before,
 .look-frame-flame::before,
 .look-frame-crystal::before,
 .look-frame-crown::before {
@@ -385,42 +388,3 @@
   to { transform: translateX(-24rem); }
 }
 
-/* ---------------------------------------------------------------- the shop */
-.wares {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-  gap: 0.6rem;
-}
-.ware {
-  display: grid;
-  grid-template-rows: 6rem auto;
-  background: var(--wash-more);
-  text-align: start;
-}
-.ware:hover {
-  box-shadow: inset 0 0 0 2px var(--ice);
-}
-.ware .show {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 0 0.8rem;
-  overflow: hidden;
-  background: rgb(0 0 0 / 0.35);
-  pointer-events: none;
-}
-.ware .show > strong {
-  max-width: 100%;
-  font-size: 1.6rem;
-  font-weight: 720;
-}
-.ware .tell {
-  display: grid;
-  gap: 0.1rem;
-  align-content: start;
-  padding: 0.6rem 0.8rem;
-}
-/* The box of a dialog is narrower than a profile. */
-.try .who.big strong {
-  font-size: 1.45rem;
-}

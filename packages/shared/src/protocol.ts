@@ -51,6 +51,8 @@ export interface LadderStats {
 
 export interface PlayerProfile extends PlayerCard {
   banner: ProfileBanner | null;
+  /** The Cosmetic behind their character. */
+  panel: string | null;
   bio: string;
   joinedAt: number;
   role: Role;

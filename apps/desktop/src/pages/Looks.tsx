@@ -1,174 +1,146 @@
 import {
-  COSMETICS,
   LOOKS,
   MOVING_UPLOADS,
   OWN_BANNER,
+  allCosmetics,
   cosmetic,
-  offerOf,
+  mayUpload,
+  mayWear,
   rules,
   type Cosmetic,
   type LookPart,
   type Me,
-  type Offer,
   type PlayerCard,
   type ProfileBanner,
   type Wardrobe,
 } from '@hardpvp/shared';
-import { Action, Ask, Avatar, COSMETIC_PART, Dialog, PlayerName, Quiet, Tabs, bigNumber, dateText, t } from '@hardpvp/ui';
+import { Avatar, COSMETIC_PART, PlayerName, Quiet, Tabs, t } from '@hardpvp/ui';
 import { useRef, useState } from 'react';
 import { api } from '../net/api.ts';
-import { attempt, useApp } from '../state.ts';
+import { attempt, go, openStore, useApp } from '../state.ts';
+import { Art, PART_NAME } from '../ui/art.tsx';
 import { BannerPicture, Cover } from '../ui/look.tsx';
 import { pictureToSend } from '../ui/picture.ts';
-import { StarAmount } from '../ui/stars.tsx';
+import { Buy, buyWare, kindOf, wareOf } from './Store.tsx';
 
-type Wearable = Cosmetic & { part: LookPart };
-const WEARABLES = COSMETICS.filter((c): c is Wearable => c.part !== 'upload');
 const wear = (part: LookPart, id: string | null) => api.post('/v1/cosmetics/wear', { part, id });
 
-/** The Shop's Cosmetics: what a Player has, what is for sale, and how each looks on them. */
-export function Looks() {
-  const me = useApp((s) => s.me);
-  const [part, setPart] = useState<LookPart>('banner');
-  const [trying, setTrying] = useState<string | null>(null);
-  if (!me?.card || !me.wardrobe) return null;
-  const { card, wardrobe } = me;
-  const now = Date.now();
-  const offer = (id: string) => (rules.shopOpen ? offerOf(id, now) : null);
-  const shown = WEARABLES.filter((c) => c.part === part && (wardrobe.owned.includes(c.id) || offer(c.id)));
-  const tried = trying ? (cosmetic(trying) as Wearable) : null;
-  return (
-    <section className="stack">
-      <h2>{t('Your look')}</h2>
-      <Tabs label={t('Your look')} value={part} onChange={setPart} options={LOOKS.map((key) => [key, t(COSMETIC_PART[key])] as const)} />
-      {part === 'banner' && <OwnPicture me={me} wardrobe={wardrobe} offer={offer(MOVING_UPLOADS)} />}
-      {shown.length === 0 && <p className="soft">{t('Nothing is for sale here right now.')}</p>}
-      <div className="wares">
-        {shown.map((c) => (
-          <button type="button" className="ware" key={c.id} onClick={() => setTrying(c.id)}>
-            <span className="show">
-              <Sample item={c} card={card} />
-            </span>
-            <span className="tell">
-              <strong>
-                <bdi>{c.name}</bdi>
-              </strong>
-              <State id={c.id} part={c.part} wardrobe={wardrobe} offer={offer(c.id)} />
-            </span>
-          </button>
-        ))}
-      </div>
-      {tried && <TryOn item={tried} card={card} wardrobe={wardrobe} balance={me.stars.balance} offer={offer(tried.id)} onClose={() => setTrying(null)} />}
-    </section>
-  );
-}
-
-function Sample({ item, card }: { item: Wearable; card: PlayerCard }) {
-  switch (item.part) {
-    case 'banner':
-      return <BannerPicture banner={{ id: item.id }} />;
-    case 'frame':
-      return <Avatar src={card.avatarUrl} name={card.name} size="4.4rem" frame={item.id} />;
-    default:
-      return (
-        <strong>
-          <bdi className={`cut look-${item.id}`} style={{ display: 'block' }}>
-            {card.discordName || card.name}
-          </bdi>
-        </strong>
-      );
+/** What a Player's profile shows, with something from the Store over it that they only try. */
+export function dressed(card: PlayerCard, wardrobe: Wardrobe, trying: readonly Cosmetic[] = []): { card: PlayerCard; panel: string | null; banner: ProfileBanner | null } {
+  const { wearing, picture } = wardrobe;
+  const tried = (part: LookPart) => trying.find((item) => item.part === part)?.id;
+  const worn = (part: LookPart) => (wearing[part] && mayWear(wearing[part], wardrobe) ? wearing[part] : undefined);
+  const banner = tried('banner') ?? (wearing.banner === OWN_BANNER ? null : worn('banner'));
+  const look = { ...card.look };
+  for (const part of ['frame', 'color', 'font'] as const) {
+    const id = tried(part);
+    if (id) look[part] = id;
   }
-}
-
-function State({ id, part, wardrobe, offer }: { id: string; part: LookPart; wardrobe: Wardrobe; offer: Offer | null }) {
-  if (wardrobe.wearing[part] === id) return <span className="ice">{t('Wearing it')}</span>;
-  if (wardrobe.owned.includes(id)) return <span className="soft">{t('Yours')}</span>;
-  return offer && <Price offer={offer} />;
-}
-function Price({ offer: { price, until } }: { offer: Offer }) {
-  return (
-    <>
-      <StarAmount amount={price} />
-      {until !== null && <span className="soft">{t('Sold until {date}', { date: dateText(until) })}</span>}
-    </>
-  );
-}
-
-const bannerOf = ({ wearing: { banner }, picture }: Wardrobe): ProfileBanner | null => (banner === OWN_BANNER ? picture : banner ? { id: banner } : null);
-
-/** One Cosmetic on the Player's own profile, before or after it is theirs. */
-function TryOn({ item, card, wardrobe, balance, offer, onClose }: {
-  item: Wearable;
-  card: PlayerCard;
-  wardrobe: Wardrobe;
-  balance: number;
-  offer: Offer | null;
-  onClose: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const { id, part, name } = item;
-  const owned = wardrobe.owned.includes(id);
-  const worn = wardrobe.wearing[part] === id;
-  const missing = offer ? offer.price - balance : 0;
-  const look = part === 'banner' ? card.look : { ...card.look, [part]: id };
-  const player: PlayerCard = { ...card, ...(look && { look }) };
-  const run = (work: () => Promise<unknown>, done: string) => () => {
-    setBusy(true);
-    void attempt(work(), done).then((ok) => (ok ? onClose() : setBusy(false)));
+  return {
+    card: { ...card, look },
+    panel: tried('panel') ?? worn('panel') ?? null,
+    banner: banner ? { id: banner } : tried('banner') === undefined && wearing.banner === OWN_BANNER ? picture : null,
   };
-  return (
-    <Dialog title={name} onClose={onClose}>
-      <div className="stack try">
-        <Cover banner={part === 'banner' ? { id } : bannerOf(wardrobe)}>
-          <div className="row" style={{ gap: '1.2rem' }}>
-            <Avatar src={card.avatarUrl} name={card.name} size="5rem" frame={look?.frame} />
-            <PlayerName player={player} size="big" dressed />
-          </div>
-        </Cover>
-        {owned ? (
-          <Action disabled={busy} onClick={run(() => wear(part, worn ? null : id), worn ? t('Taken off') : t('You are wearing {name}', { name }))}>
-            {worn ? t('Take off') : t('Wear it')}
-          </Action>
-        ) : offer ? (
-          <>
-            <div className="row between wrap">
-              <Price offer={offer} />
-              <span className="soft num">
-                {missing > 0 ? t('You need {n} more Hard Stars.', { n: bigNumber(missing) }) : t('From {before} to {after}.', { before: bigNumber(balance), after: bigNumber(balance - offer.price) })}
+}
+
+/** The side of their own profile where a Player puts on what they have, or sees something before they buy it. */
+export function Dressing({ me, card, wardrobe, trying }: { me: Me; card: PlayerCard; wardrobe: Wardrobe; trying: string | null }) {
+  const [part, setPart] = useState<LookPart>('panel');
+  const [busy, setBusy] = useState(false);
+  const ware = trying ? wareOf(trying, wardrobe, Date.now()) : null;
+  const shown = dressed(card, wardrobe, ware?.items);
+  const top = (
+    <Cover banner={shown.banner}>
+      <div className="row" style={{ gap: '1.2rem' }}>
+        <Avatar src={card.avatarUrl} name={card.name} size="5rem" frame={shown.card.look?.frame} />
+        <PlayerName player={shown.card} size="big" dressed />
+      </div>
+    </Cover>
+  );
+  if (ware) {
+    return (
+      <div className="dressing">
+        <p className="only-preview">{t('Preview only. {name} is not yours yet.', { name: ware.name })}</p>
+        {top}
+        <div className="cards four">
+          {ware.items.map((item) => (
+            <div className="card small" key={item.id}>
+              <Art item={item} />
+              <span className="words">
+                <b>
+                  <bdi>{item.name}</bdi>
+                </b>
+                <span>{t(PART_NAME[item.part])}</span>
               </span>
             </div>
-            <Action
-              disabled={busy || missing > 0}
-              onClick={run(async () => {
-                await api.post('/v1/cosmetics/buy', { id, price: offer.price });
-                await wear(part, id);
-              }, t('{name} is yours', { name }))}
-            >
-              {t('Buy for {n}', { n: bigNumber(offer.price) })}
-            </Action>
-            <p className="faint">{t('Yours for good. It never shows during a fight.')}</p>
-          </>
-        ) : (
-          <p className="soft">{t('Nothing is for sale here right now.')}</p>
-        )}
+          ))}
+        </div>
+        <div className="buy">
+          {ware.price !== null && <Buy price={ware.price} full={ware.full} onBuy={() => buyWare(ware).then((ok) => (ok && openStore(ware.id), ok))} />}
+          <Quiet onClick={() => openStore(ware.id)}>{t('Back to the store')}</Quiet>
+          <span className="faint">{kindOf(ware)}</span>
+        </div>
       </div>
-    </Dialog>
+    );
+  }
+  const have = allCosmetics().filter((item) => item.part === part && mayWear(item.id, wardrobe));
+  const put = (id: string) => {
+    const on = wardrobe.wearing[part] === id;
+    setBusy(true);
+    void attempt(wear(part, on ? null : id), on ? t('Taken off') : t('Your profile shows {name}', { name: cosmetic(id)!.name })).then(() => setBusy(false));
+  };
+  return (
+    <div className="dressing">
+      <header className="row between">
+        <h1>{t('Customize your profile')}</h1>
+        <Quiet onClick={() => go('profile')}>{t('Done')}</Quiet>
+      </header>
+      {top}
+      <Tabs label={t('Customize your profile')} value={part} onChange={setPart} options={LOOKS.map((key) => [key, t(COSMETIC_PART[key])] as const)} />
+      {part === 'banner' && <OwnPicture me={me} wardrobe={wardrobe} />}
+      {have.length === 0 ? (
+        <p className="soft">
+          {t('You have none yet. What you get in the store shows here.')}{' '}
+          <button type="button" className="link" onClick={() => openStore()}>
+            {t('Open the store')}
+          </button>
+        </p>
+      ) : (
+        <div className="cards four">
+          {have.map((item) => {
+            const on = wardrobe.wearing[part] === item.id;
+            return (
+              <button type="button" className="card small" key={item.id} aria-pressed={on} disabled={busy} onClick={() => put(item.id)}>
+                <Art item={item} />
+                <span className="words">
+                  <b>
+                    <bdi>{item.name}</bdi>
+                  </b>
+                  <span>{wardrobe.owned.includes(item.id) ? t('Owned') : t('With your membership')}</span>
+                </span>
+                <span className="price">{on ? <span className="ice">{t('Applied')}</span> : t('Apply')}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
 /** The Profile Banner a Player uploads themselves. */
-function OwnPicture({ me, wardrobe, offer }: { me: Me; wardrobe: Wardrobe; offer: Offer | null }) {
+function OwnPicture({ me, wardrobe }: { me: Me; wardrobe: Wardrobe }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [buying, setBuying] = useState(false);
   const { picture, stopped } = wardrobe;
+  const may = mayUpload(wardrobe);
   const mayMove = wardrobe.owned.includes(MOVING_UPLOADS);
   const worn = wardrobe.wearing.banner === OWN_BANNER;
   const run = (work: Promise<unknown>, done: string) => {
     setBusy(true);
     void attempt(work, done).then(() => setBusy(false));
   };
-  if (rules.bannerMb === 0 && !picture) return null;
+  if (!me.card || (rules.bannerMb === 0 && !picture)) return null;
   return (
     <div className="row wrap" style={{ gap: '1.2rem', alignItems: 'center' }}>
       {picture && (
@@ -176,10 +148,12 @@ function OwnPicture({ me, wardrobe, offer }: { me: Me; wardrobe: Wardrobe; offer
           <BannerPicture banner={picture} />
         </span>
       )}
-      <div className="grow stack" style={{ gap: '.3rem', minWidth: '18rem' }}>
+      <div className="grow stack" style={{ gap: '.3rem', minWidth: '16rem' }}>
         <strong>{t('A picture of your own')}</strong>
         {stopped ? (
           <span className="alarm">{t('Staff stopped your uploads.')}</span>
+        ) : !may ? (
+          <span className="soft">{t('It comes with a membership.')}</span>
         ) : (
           <span className="soft">
             {t('Wide pictures look best, such as 1500 by 350. Everybody can see it, and staff remove what breaks the rules.')}{' '}
@@ -198,39 +172,23 @@ function OwnPicture({ me, wardrobe, offer }: { me: Me; wardrobe: Wardrobe; offer
           if (file) run(pictureToSend(file, mayMove).then((blob) => api.upload('/v1/banner', blob)), t('Your profile shows your picture'));
         }}
       />
-      {!stopped && rules.bannerMb > 0 && (
+      {may && !stopped && rules.bannerMb > 0 && (
         <Quiet disabled={busy} onClick={() => input.current?.click()}>
           {busy ? t('One moment') : t('Upload a picture')}
         </Quiet>
       )}
+      {!may && !stopped && rules.shopOpen && <Quiet onClick={() => openStore()}>{t('Open the store')}</Quiet>}
       {picture && (
         <>
-          <Quiet disabled={busy} onClick={() => run(wear('banner', worn ? null : OWN_BANNER), worn ? t('Taken off') : t('Your profile shows your picture'))}>
-            {worn ? t('Take off') : t('Wear it')}
-          </Quiet>
+          {(may || worn) && (
+            <Quiet disabled={busy} onClick={() => run(wear('banner', worn ? null : OWN_BANNER), worn ? t('Taken off') : t('Your profile shows your picture'))}>
+              {worn ? t('Remove') : t('Apply')}
+            </Quiet>
+          )}
           <Quiet bare danger disabled={busy} onClick={() => run(api.post('/v1/banner/remove'), t('Picture deleted'))}>
             {t('Delete picture')}
           </Quiet>
         </>
-      )}
-      {!mayMove && !stopped && offer && rules.movingBannerMb > 0 && (
-        <span className="row">
-          <StarAmount amount={offer.price} />
-          <Quiet disabled={offer.price > me.stars.balance} onClick={() => setBuying(true)}>
-            {t('Allow moving pictures')}
-          </Quiet>
-        </span>
-      )}
-      {buying && offer && (
-        <Ask
-          title={t('Upload moving pictures?')}
-          button={t('Buy for {n}', { n: bigNumber(offer.price) })}
-          onSend={() => attempt(api.post('/v1/cosmetics/buy', { id: MOVING_UPLOADS, price: offer.price }), t('You can upload moving pictures now'))}
-          onClose={() => setBuying(false)}
-        >
-          <p className="soft">{t('You buy this once. Then every picture you upload may move.')}</p>
-          <p className="soft num">{t('From {before} to {after}.', { before: bigNumber(me.stars.balance), after: bigNumber(me.stars.balance - offer.price) })}</p>
-        </Ask>
       )}
     </div>
   );
