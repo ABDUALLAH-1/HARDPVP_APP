@@ -151,6 +151,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await b.until(() => !!b.last('me')?.me.banned);
     expect(await b.get('/v1/record')).toMatchObject({ points: 0 });
     await expect(b.post('/v1/reports', { playerId: a.id, kind: 'toxic' })).rejects.toMatchObject({ code: 'banned' });
+    // A ban also puts them out of the Game Server.
+    await b.until(() => stage.backend.presence(b.id) === 'app', 10_000);
 
     await b.post('/v1/appeals', { text: 'My brother was playing' });
     await expect(b.post('/v1/appeals', { text: 'Please, my brother' })).rejects.toMatchObject({ code: 'appeal_sent' });
@@ -161,6 +163,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await owner.do('closeAppeal', { id: appeal.id, accepted: true, answer: 'Last chance' });
     await told(b, 'Your appeal was accepted');
     await b.until(() => b.last('me')!.me.banned === null);
+    world.join('102', 'Bravo');
+    await stage.inServer(b);
 
     const file = await see(mod, `file?playerId=${b.id}`);
     expect(file).toMatchObject({ ban: null, points: 0, bans: [{ by: 'Moddy', lifted: { by: 'HardOwner' } }], appeals: [{ closed: { accepted: true } }] });
@@ -238,7 +242,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     expect((await hook(rank)).status).toBe(200);
     await told(a, /^Alpha: 1v1 Not placed yet/);
     expect(stage.backend.links.chat).toBe(true);
-    expect(await stage.backend.store.loadChatSeen()).toBe(true);
+    await expect.poll(() => stage.backend.store.loadChatSeen()).toBe(true);
 
     await hook({ player: 'Alpha:101', command: ';report brav pushed me off' });
     await told(mod, 'Alpha reported Bravo');
