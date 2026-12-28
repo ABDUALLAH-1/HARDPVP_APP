@@ -86,6 +86,16 @@ export class TestPlayer {
   post(path: string, body: unknown): Promise<any> {
     return this.#fetch('POST', path, body);
   }
+  async upload(type: string, bytes: Uint8Array): Promise<any> {
+    const response = await fetch(`${this.base}/v1/banner`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${this.token}`, 'content-type': type },
+      body: new Uint8Array(bytes),
+    });
+    const data = (await response.json()) as any;
+    if (!response.ok) throw Object.assign(new Error(data.message), { status: response.status, code: data.code });
+    return data;
+  }
   do(action: string, body: unknown): Promise<any> {
     return this.post(`/v1/admin/do/${action}`, body);
   }

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyNumberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyCosmeticSchema, buyNumberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, reportInputSchema, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -7,6 +7,7 @@ import type { Backend } from '../backend.ts';
 import type { PlayerDoc } from '../db/store.ts';
 import { Admin } from '../services/admin.ts';
 import { ERLC_WEBHOOK_KEY, isFromErlc } from '../services/chat.ts';
+import { BANNERS } from '../services/cosmetics.ts';
 import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
 import { arabic, inArabic, languageOf, type Language } from '../texts/arabic.ts';
@@ -79,7 +80,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     reply.header('x-content-type-options', 'nosniff');
     if (request.method === 'OPTIONS') return reply.status(204).send();
     // One visit asks for some twenty of these, straight from memory. Counting them would lock out players at the same address.
-    if (request.url.startsWith(SITE_FILES) || request.url.startsWith(MAP_TILES)) return;
+    if (request.url.startsWith(SITE_FILES) || request.url.startsWith(MAP_TILES) || request.url.startsWith(BANNERS)) return;
     // The dashboard counts its own visitors.
     if (request.url.startsWith('/bot/') && isBot(request)) return;
     // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
@@ -118,6 +119,17 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const tile = at && /^\d$/.test(request.params.level) ? await backend.county.tile(Number(request.params.level), Number(at[1]), Number(at[2])) : null;
     if (!tile) return reply.status(404).header('cache-control', 'public, max-age=60').send();
     return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=2592000, immutable').send(tile);
+  });
+  // The address of a picture is new with every upload, and nobody can guess it.
+  app.get<{ Params: { name: string } }>(`${BANNERS}:name`, async (request, reply) => {
+    const picture = await backend.cosmetics.read(request.params.name);
+    if (!picture) return reply.status(404).header('cache-control', 'no-store').send();
+    return reply
+      .header('content-type', picture.type)
+      .header('content-length', picture.size)
+      // Staff can remove one, so it is not kept for long.
+      .header('cache-control', 'public, max-age=3600')
+      .send(picture.body);
   });
   app.get('/download', async (_request, reply) => reply.redirect(await downloadUrl(backend.config.GITHUB_REPO)));
   app.get('/health', async () => ({ ok: true, erlc: backend.status().state }));
@@ -263,6 +275,40 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const { number, price } = buyNumberSchema.parse(request.body);
     await backend.stars.buyNumber(doc._id, number, price);
     return { ok: true };
+  });
+  app.post('/v1/cosmetics/buy', async (request) => {
+    const doc = await playing(request);
+    const { id, price } = buyCosmeticSchema.parse(request.body);
+    await backend.cosmetics.buy(doc._id, id, price);
+    return { ok: true };
+  });
+  app.post('/v1/cosmetics/wear', async (request) => {
+    const doc = await playing(request);
+    const { part, id } = wearSchema.parse(request.body);
+    await backend.cosmetics.wear(doc._id, part, id);
+    return { ok: true };
+  });
+  app.post('/v1/banner/remove', async (request) => {
+    await backend.cosmetics.remove((await signedIn(request))._id);
+    return { ok: true };
+  });
+  const uploadLimit = new Limiter(6, 0.5);
+  /** Pictures are held in memory while they arrive, so not too many at once. */
+  const uploadsLimit = new Limiter(8, 20);
+  app.register(async (scope) => {
+    scope.addContentTypeParser(['image/webp', 'image/gif'], { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
+    // Who it is and how large it is are known before the picture is read.
+    scope.addHook('onRequest', async (request) => {
+      const doc = await playing(request);
+      backend.cosmetics.mayUpload(doc, Number(request.headers['content-length'] ?? Infinity));
+      if (!uploadLimit.allow(doc._id)) throw new UserError('slow_down', 'You changed your picture many times. Wait a few minutes.', 429);
+      if (!uploadsLimit.allow('all')) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
+    });
+    scope.post('/v1/banner', { bodyLimit: 20_000_000 }, async (request) => {
+      if (!Buffer.isBuffer(request.body)) throw new UserError('bad_picture', 'That picture cannot be used. Try another one.');
+      await backend.cosmetics.upload((await signedIn(request))._id, request.body);
+      return { ok: true };
+    });
   });
   app.post('/v1/clans', async (request) => {
     const doc = await playing(request);

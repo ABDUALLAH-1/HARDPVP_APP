@@ -5,6 +5,7 @@ import {
   badgesOf,
   hardinetBars,
   missionsOf,
+  OWN_BANNER,
   rules,
   rankOf,
   weekEnds,
@@ -23,8 +24,10 @@ import {
   type PlayerProfile,
   type PlayerTrends,
   type PresenceState,
+  type ProfileBanner,
   type Rank,
   type Role,
+  type Wardrobe,
 } from '@hardpvp/shared';
 import type { Document, Filter, UpdateFilter } from 'mongodb';
 import type { MatchDoc, PlayerDoc, StaffDoc, Store } from '../db/store.ts';
@@ -69,6 +72,11 @@ export class People {
   clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
   /** Set by the backend, which knows the Fight Rules. */
   rulesDue: (doc: PlayerDoc) => boolean = () => false;
+
+  /** Set by the backend. */
+  wardrobeOf: (doc: PlayerDoc) => Wardrobe = () => ({ owned: [], wearing: {}, picture: null, stopped: false });
+  /** Set by the backend, which knows its own address. */
+  bannerUrl: (file: string) => string = (file) => file;
 
   constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
     this.#store = store;
@@ -180,6 +188,7 @@ export class People {
   }
 
   card(doc: PlayerDoc): PlayerCard {
+    const { font, color, frame } = doc.cosmetics?.wearing ?? {};
     return {
       id: doc._id,
       number: doc.number,
@@ -189,7 +198,14 @@ export class People {
       bodyUrl: doc.roblox?.bodyUrl ?? '',
       ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
       clan: this.clanOf(doc._id)?.tag ?? null,
+      ...(font || color || frame ? { look: { ...(font && { font }), ...(color && { color }), ...(frame && { frame }) } } : {}),
     };
+  }
+
+  banner(doc: PlayerDoc): ProfileBanner | null {
+    const { wearing, picture } = doc.cosmetics ?? {};
+    if (wearing?.banner !== OWN_BANNER) return wearing?.banner ? { id: wearing.banner } : null;
+    return picture ? { url: this.bannerUrl(picture.file), moving: picture.moving } : null;
   }
 
   me(doc: PlayerDoc): Me {
@@ -208,6 +224,7 @@ export class People {
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
       cooldownUntil: penalty.until > now ? penalty.until : null,
       stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
+      wardrobe: this.wardrobeOf(doc),
       card: roblox ? this.card(doc) : null,
       inServer: roblox !== null && this.inServer(roblox.id),
       inServerSince: roblox && this.inServerSince(roblox.id),
@@ -256,6 +273,7 @@ export class People {
     const places = await Promise.all(LADDERS.map((ladder) => this.#place(doc, ladder)));
     return {
       ...this.card(doc),
+      banner: this.banner(doc),
       bio: doc.bio,
       joinedAt: doc.createdAt,
       role: this.role(doc),

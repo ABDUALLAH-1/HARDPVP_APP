@@ -35,8 +35,7 @@ import {
   type Tier,
   type Warning,
   type WeekCounts,
-  type WeekPlayer,
-} from '@hardpvp/shared';
+  type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
 import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
 import { MongoClient, type Collection, type Db } from 'mongodb';
@@ -93,6 +92,14 @@ export interface PlayerDoc {
   stars?: Partial<Stars>;
   /** Players whose Challenges, invites and friend requests they do not see, and whose voice they do not hear. */
   blocked?: string[];
+  /** Missing until the first Cosmetic or picture. */
+  cosmetics?: {
+    owned?: string[];
+    wearing?: Wardrobe['wearing'];
+    /** `file` is its name in the folder of banners. */
+    picture?: { file: string; moving: boolean; bytes: number; at: number };
+    stopped?: boolean;
+  };
   /** The version of the Fight Rules they accepted last. */
   rulesAccepted?: number;
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState, Role } from './protocol.ts';
+import type { Wardrobe } from './cosmetics.ts';
 import type { Skill } from './skill.ts';
 import type { StarEntry } from './stars.ts';
 
@@ -35,7 +36,7 @@ export interface BanRecord {
   lifted: { at: number; by: string } | null;
 }
 
-export const REPORT_KINDS = ['cheating', 'toxic', 'rules', 'trading', 'other'] as const;
+export const REPORT_KINDS = ['cheating', 'toxic', 'rules', 'trading', 'banner', 'other'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /** The Match a Report is about, as it was when the Report was made. */
@@ -61,6 +62,8 @@ export interface Report {
   match: ReportMatch | null;
   /** A link to a recording. Missing in Reports from before 0.1.13. */
   video?: string | null;
+  /** The Profile Banner they uploaded, as it was when the Report was made. */
+  banner?: string;
   closed: { at: number; by: StaffName; outcome: 'acted' | 'nothing'; answer: string } | null;
 }
 export const reportInputSchema = z.object({
@@ -107,6 +110,7 @@ export interface PlayerFile {
   skill: Record<Ladder, Skill | null>;
   log: ServerLogRow[];
   stars: { balance: number; total: number; history: StarEntry[] };
+  cosmetics: Wardrobe;
 }
 
 export interface StaffActivityRow {

@@ -27,7 +27,7 @@ export interface StarEarning {
 /** Why staff change a balance. Only `bought` counts as sold. */
 export const STAR_CHANGES = ['bought', 'gift', 'refund', 'fix'] as const;
 export type StarChange = (typeof STAR_CHANGES)[number];
-export type StarKind = StarEarning['kind'] | StarChange | 'event' | 'clan' | 'number';
+export type StarKind = StarEarning['kind'] | StarChange | 'event' | 'clan' | 'number' | 'cosmetic';
 
 export interface Stars {
   balance: number;
@@ -138,7 +138,7 @@ export function weeklyStars(player: StarPlayer, from: Numbers = rules): number {
 /** The percent off right now, or 0. */
 export const saleNow = (now: number, from: Pick<Settings, 'salePercent' | 'saleUntil'> = rules): number =>
   from.saleUntil === null || from.saleUntil > now ? from.salePercent : 0;
-const withSale = (price: number, now: number) => (price === 0 ? 0 : Math.max(1, Math.floor((price * (100 - saleNow(now))) / 100)));
+export const withSale = (price: number, now: number) => (price === 0 ? 0 : Math.max(1, Math.floor((price * (100 - saleNow(now))) / 100)));
 
 /** 0 means creating a Clan is free. */
 export const clanPrice = (now: number): number => withSale(rules.clanPrice, now);
@@ -161,7 +161,7 @@ export interface StarEntry {
   amount: number;
   /** The balance afterwards. */
   after: number;
-  /** The Clan, the ID, the Event or what staff wrote. */
+  /** The Clan, the ID, the Cosmetic, the Event or what staff wrote. */
   note: string;
 }
 export interface StarsPage {

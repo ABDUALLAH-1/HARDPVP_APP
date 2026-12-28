@@ -3,7 +3,7 @@ import {
   dayOf, daysInRow, idPrice, noStars, rules, starSteps,
   type ShopPage, type StarChange, type StarEarning, type StarEntry, type StarKind, type Stars, type StarsPage,
 } from '@hardpvp/shared';
-import type { UpdateFilter } from 'mongodb';
+import type { Filter, UpdateFilter } from 'mongodb';
 import type { PlayerDoc, StarDoc, Store } from '../db/store.ts';
 import { UserError } from './errors.ts';
 import type { People } from './people.ts';
@@ -86,10 +86,10 @@ export class StarBook {
    * Takes the price in one step with whatever is bought, so nobody spends the same Hard Stars twice.
    * Returns a way to undo it, for things that are not part of the Player.
    */
-  async spend(playerId: string, price: number, kind: 'clan' | 'number', note: string, change: UpdateFilter<PlayerDoc> = {}): Promise<() => Promise<void>> {
+  async spend(playerId: string, price: number, kind: 'clan' | 'number' | 'cosmetic', note: string, change: UpdateFilter<PlayerDoc> = {}, only: Filter<PlayerDoc> = {}): Promise<() => Promise<void>> {
     const doc = await this.#d.people.updateIf(
       playerId,
-      { 'stars.balance': { $gte: price } },
+      { ...only, 'stars.balance': { $gte: price } },
       { ...change, $inc: { 'stars.balance': -price } },
     );
     if (!doc) throw new UserError('few_stars', 'You do not have enough Hard Stars.');
@@ -152,7 +152,7 @@ export class StarBook {
       earned: sum('win', 'loss', 'daily', 'mission', 'week', 'level', 'first', 'event'),
       sold: sum('bought', 'refund'),
       given: sum('gift', 'fix'),
-      spent: 0 - sum('clan', 'number'),
+      spent: 0 - sum('clan', 'number', 'cosmetic'),
       entries: rows.map(({ _id, playerId, name, by, at, kind, amount, after, note }) => ({
         id: _id, at, kind, amount, after, note, player: { id: playerId, name }, by: by?.name ?? null,
       })),

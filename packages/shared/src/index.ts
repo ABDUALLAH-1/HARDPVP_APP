@@ -5,6 +5,7 @@ export * from './fight-rules.ts';
 export * from './geometry.ts';
 export * from './levels.ts';
 export * from './map.ts';
+export * from './cosmetics.ts';
 export * from './missions.ts';
 export * from './modes.ts';
 export * from './protocol.ts';

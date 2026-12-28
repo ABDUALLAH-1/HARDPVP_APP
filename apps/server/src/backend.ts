@@ -37,6 +37,7 @@ import { Chat, chatIn } from './services/chat.ts';
 import { BestWeek } from './services/best-week.ts';
 import { ClanWars } from './services/clan-wars.ts';
 import { Clans } from './services/clans.ts';
+import { BANNERS, Cosmetics } from './services/cosmetics.ts';
 import { County } from './services/county.ts';
 import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
@@ -107,6 +108,7 @@ export class Backend {
   settings!: Settings;
   readonly fightRules: FightRulesBook;
   readonly county: County;
+  readonly cosmetics: Cosmetics;
   readonly #devices: Devices;
   arenas: Arena[] = [];
   readonly #client: ErlcClient | null;
@@ -152,6 +154,9 @@ export class Backend {
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
     this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
+    this.cosmetics = new Cosmetics({ now, store: this.store, people: this.people, stars: this.stars, sendMe: (id) => this.sendMe(id), folder: config.BANNER_FOLDER });
+    this.people.wardrobeOf = (doc) => this.cosmetics.wardrobe(doc);
+    this.people.bannerUrl = (file) => new URL(BANNERS + file, config.PUBLIC_URL).href;
     this.results = new Results(this.people, this.store, this.stars, now);
     this.liveMatches = new LiveMatches(this.store, now);
     this.roster = new Roster(this.store, this.people);

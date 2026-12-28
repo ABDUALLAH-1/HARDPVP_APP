@@ -91,6 +91,10 @@ export const adminActions = {
       reason,
     }),
   },
+  giveCosmetic: { right: 'giveCosmetics', input: z.object({ playerId: z.string(), id: z.string().max(40), reason }) },
+  takeCosmetic: { right: 'giveCosmetics', input: z.object({ playerId: z.string(), id: z.string().max(40), reason }) },
+  /** Also takes back an earlier stop, with `stop` off. */
+  removeBanner: { right: 'removeBanner', input: z.object({ playerId: z.string(), stop: z.boolean(), reason }) },
   /** Where a player stands, or a place picked on the map. */
   setHub: { right: 'saveArena', input: z.union([z.object({ robloxId }), z.object({ position: positionSchema })]) },
   saveArena: { right: 'saveArena', input: z.object({ id: z.string().nullable(), arena: arenaInputSchema }) },
@@ -230,7 +234,7 @@ export class Admin {
       const doc = await this.#b.people.must(playerId);
       const [file, history] = await Promise.all([this.#b.files.read(doc, viewer), this.#b.stars.history(playerId, 30)]);
       const { balance, total } = starsOf(doc);
-      return { ...file, stars: { balance, total, history } };
+      return { ...file, stars: { balance, total, history }, cosmetics: this.#b.cosmetics.wardrobe(doc) };
     },
     fightRules: () => this.#b.fightRules.current,
     shop: () => this.#b.stars.shop(),
@@ -347,6 +351,7 @@ export class Admin {
     closeReport: async ({ id, outcome, answer: text }, actor) => {
       const report = await this.#b.files.closeReport(id, actor, outcome, text);
       const about = report.about.map((a) => a.name).join(' and ');
+      if (report.banner) await this.#b.cosmetics.tidy(report.banner.split('/').at(-1)!);
       if (report.from) {
         const title = outcome === 'acted' ? `Staff acted on your report about ${about}` : `Staff looked at your report about ${about}`;
         this.#b.notify(report.from.id, { tone: 'info', title, ...(text ? { body: text } : {}) });
@@ -390,6 +395,24 @@ export class Admin {
       await this.#target(playerId, actor);
       const doc = await this.#b.stars.staffChange(playerId, amount, kind, why, actor, !this.#b.access.isOwner(actor.discord.id));
       return { detail: `${this.#name(doc)}, ${amount > 0 ? '+' : ''}${amount} Hard Stars (${kind}): ${why}` };
+    },
+    giveCosmetic: async ({ playerId, id, reason: why }, actor) => {
+      const target = await this.#target(playerId, actor);
+      const { name } = await this.#b.cosmetics.give(playerId, id);
+      this.#b.notify(playerId, { tone: 'good', title: `Staff gave you ${name}`, body: 'Find it in the shop.' });
+      return { detail: `${this.#name(target)}, ${name}: ${why}` };
+    },
+    takeCosmetic: async ({ playerId, id, reason: why }, actor) => {
+      const target = await this.#target(playerId, actor);
+      const { name } = await this.#b.cosmetics.take(playerId, id);
+      this.#b.notify(playerId, { tone: 'info', title: `Staff took ${name} back`, body: why });
+      return { detail: `${this.#name(target)}, ${name}: ${why}` };
+    },
+    removeBanner: async ({ playerId, stop, reason: why }, actor) => {
+      const target = await this.#target(playerId, actor);
+      const had = await this.#b.cosmetics.moderate(playerId, stop);
+      if (had) this.#b.notify(playerId, { tone: 'bad', title: 'Staff removed your profile banner', body: why });
+      return { detail: `${this.#name(target)}, ${stop ? 'uploads stopped' : 'uploads allowed'}: ${why}` };
     },
     setHub: async (where) => {
       const hub = 'position' in where ? where.position : this.#capture(where.robloxId);

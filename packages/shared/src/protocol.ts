@@ -3,6 +3,7 @@ import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
 import type { BarsReason, Rank } from './ranks.ts';
 import type { Access } from './access.ts';
+import type { Look, ProfileBanner, Wardrobe } from './cosmetics.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
@@ -33,6 +34,8 @@ export interface PlayerCard {
   ranks: Record<Ladder, Rank>;
   /** The tag of their Clan. */
   clan: string | null;
+  /** The Cosmetics they wear next to their name. Missing when they wear none. */
+  look?: Look;
 }
 
 export interface LadderStats {
@@ -47,6 +50,7 @@ export interface LadderStats {
 }
 
 export interface PlayerProfile extends PlayerCard {
+  banner: ProfileBanner | null;
   bio: string;
   joinedAt: number;
   role: Role;
@@ -87,6 +91,8 @@ export interface Me {
   banned: { until: number | null; reason: string } | null;
   cooldownUntil: number | null;
   stars: Pick<Stars, 'balance' | 'total'>;
+  /** Missing from a backend before 0.1.16. */
+  wardrobe?: Wardrobe;
   card: PlayerCard | null;
   /** The Game Server's player list has this player in it. */
   inServer: boolean;

@@ -44,6 +44,11 @@ export const STAR_NUMBERS = {
   idPrice6: [1000, 0, 10_000_000],
   /** New Players get IDs from here on, so shorter ones are only bought or given. */
   newIdsFrom: [10_000, 1, 1_000_000],
+  /** The largest picture for a Profile Banner. 0 stops new ones. */
+  bannerMb: [2, 0, 8],
+  movingBannerMb: [8, 0, 20],
+  /** All uploaded pictures together, so that they never fill the disk of the server. */
+  bannersMb: [500, 0, 100_000],
   salePercent: [0, 0, 90],
   /** How many Hard Stars one staff member can add and take away in 24 hours. */
   starsStaffLimit: [20_000, 0, 10_000_000],
@@ -186,6 +191,11 @@ export const settingsSchema = z.object({
   /** Where Hard Stars are sold for money. HARDPVP itself never takes a payment. */
   storeUrl: webLink,
   packs: z.array(starPackSchema).max(12).default([]),
+  /** Cosmetics with another price than their own or a last day of sale. A price of 0 takes one off sale. */
+  cosmetics: z
+    .record(z.string().max(40), z.object({ price: z.number().int().min(0).max(10_000_000), until: z.number().int().nullable() }))
+    .refine((all) => Object.keys(all).length <= 500)
+    .default({}),
   /** Nothing is lost in Bronze. */
   bronzeSafe: z.boolean().default(true),
   /** Every week has one Mission from each list. */
@@ -208,7 +218,7 @@ export const settingsSchema = z.object({
   ]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
-const OTHER_STARS = ['shopOpen', 'saleUntil', 'storeUrl', 'packs'] as const satisfies (keyof Settings)[];
+const OTHER_STARS = ['shopOpen', 'saleUntil', 'storeUrl', 'packs', 'cosmetics'] as const satisfies (keyof Settings)[];
 export type StarSetting = keyof typeof STAR_NUMBERS | (typeof OTHER_STARS)[number];
 export const STAR_SETTINGS = [...Object.keys(STAR_NUMBERS), ...OTHER_STARS] as StarSetting[];
 export const defaultSettings = (): Settings => settingsSchema.parse({});
@@ -227,7 +237,7 @@ const PUBLIC = [
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
   'bestWeekMatches',
   'clanSize', 'clanWin', 'clanWinOverClan', 'clanWarWin', 'clanWarAgainDays', 'clanWarHours', 'clansOpen',
-  ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit'> => key !== 'starsStaffLimit'),
+  ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, 'starsStaffLimit' | 'bannersMb'> => key !== 'starsStaffLimit' && key !== 'bannersMb'),
 ] as const satisfies (keyof Settings)[];
 export type PublicRules = Pick<Settings, (typeof PUBLIC)[number]>;
 export const publicRules = (settings: Settings): PublicRules =>

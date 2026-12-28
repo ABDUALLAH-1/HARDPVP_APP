@@ -145,6 +145,8 @@ export class Files {
     if (today >= rules.reportsPerDay) throw new UserError('slow_down', 'You have sent many reports today. Try again tomorrow.', 429);
     const video = input.video && videoLink(input.video);
     if (input.video && !video) throw new UserError('bad_video', 'That video link does not work here. Use YouTube, Medal, Streamable or Discord.');
+    const banner = input.kind === 'banner' ? people.banner(about) : null;
+    if (input.kind === 'banner' && !(banner && 'url' in banner)) throw new UserError('no_banner', 'They do not show a picture of their own.');
     let match: ReportMatch | null = null;
     if (input.matchId) {
       const doc = await store.matches.findOne({ _id: input.matchId, 'players.id': { $all: [from._id, about._id] } });
@@ -153,6 +155,7 @@ export class Files {
     }
     await this.#open({
       source, kind: input.kind, text: input.text, from: this.name(from), about: [this.name(about)], match, video,
+      ...(banner && 'url' in banner ? { banner: banner.url } : {}),
     });
   }
 
@@ -234,7 +237,7 @@ export class Files {
     };
   }
 
-  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars'>> {
+  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars' | 'cosmetics'>> {
     const { store, people, now, settings } = this.#d;
     const { _id } = doc;
     const [profile, warnings, notes, bans, reports, appeals, matches, log] = await Promise.all([
