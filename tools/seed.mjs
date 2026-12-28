@@ -1,4 +1,4 @@
-// Prepares the simulated server for a try-out: an owner, a hub, four maps and an event.
+// Prepares the simulated server for a try-out: an owner who accepted the Fight Rules, a hub, four maps and an event.
 // Prints the owner's sign-in token. Needs the simulator and a backend with DEV_LOGIN=true.
 const API = process.env.API_URL ?? 'http://localhost:20049';
 const SIM = process.env.SIM_URL ?? 'http://localhost:20100';
@@ -15,6 +15,9 @@ const post = async (base, path, body, token) => {
 await post(SIM, '/sim', { do: 'join', id: '1', name: 'HardOwner' });
 const { token } = await post(API, '/v1/dev/sign-in', { name: 'HardOwner', robloxId: '1' });
 const act = (action, body) => post(API, `/v1/admin/do/${action}`, body, token);
+// Otherwise the first page in the game asks for it, and not the menu.
+const { rules } = await (await fetch(`${API}/v1/fight-rules`, { headers: { authorization: `Bearer ${token}` } })).json();
+await post(API, '/v1/fight-rules/accept', { version: rules.version }, token);
 // The game server is asked rarely while it is empty, so it takes a moment until the backend sees the owner.
 for (let tries = 0; ; tries++) {
   try {

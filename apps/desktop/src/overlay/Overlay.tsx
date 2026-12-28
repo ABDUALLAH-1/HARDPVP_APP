@@ -29,11 +29,13 @@ import { useSlowHint } from './slow.ts';
 const Staff = lazy(() => import('../staff/Staff.tsx'));
 
 export function Overlay() {
-  const { me, match, open, session } = useApp();
+  const { me, match, open, session, game } = useApp();
   const { menuKey, staffKey, talkKey } = usePreferences();
   const staff = isStaff(me);
   /** Once per start of the app. Behind the end of the film the menu is already there. */
   const [stage, setStage] = useState<'film' | 'waking' | 'in'>('film');
+  /** The film waits for the game to be in front. Behind the launcher nobody would see it. */
+  const [seen, setSeen] = useState(false);
   const playing = session === 'in' && !!me?.roblox && me.inServer;
   const usable = open !== null || match?.phase === 'vote' || match?.phase === 'finished';
   useReach(playing && stage === 'in' && usable);
@@ -90,7 +92,11 @@ export function Overlay() {
     document.documentElement.toggleAttribute('data-waking', stage === 'waking');
   }, [stage]);
 
-  if (!playing) return null;
+  useEffect(() => {
+    if (playing && game.focused) setSeen(true);
+  }, [playing, game.focused]);
+
+  if (!playing || (stage === 'film' && !seen && !inMatch)) return null;
   const film = stage !== 'in' && !inMatch && (
     <Loading
       onWake={() => {
