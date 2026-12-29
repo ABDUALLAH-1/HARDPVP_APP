@@ -237,6 +237,10 @@ _Avoid_: Warning, comment
 A case about a Player for staff to look at, from another Player or from HARDPVP itself when something looks odd.
 _Avoid_: Ticket, flag
 
+**Forbidden Program**:
+A cheat, script injector or auto clicker that may not be on a Player's computer.
+_Avoid_: Hack, malware
+
 **Appeal**:
 A banned Player asking staff to lift their Game Ban. There is one per ban.
 _Avoid_: Ticket

@@ -47,7 +47,7 @@ const choices = (node: Node): string[] =>
 /** Where the backend says something to a person: the function and which of its values. */
 const SAYS = new Map(Object.entries({
   UserError: [1], alert: [0], onAlert: [0], onWaiting: [0], suspect: [2], notify: [1, 2],
-  '#send': [1], send: [2], '#teleport': [1], '#add': [1], '#tellStaff': [1], '#finish': [2], '#requeue': [1], '#ban': [2],
+  '#send': [1], send: [2], '#teleport': [1], '#add': [1], '#tellStaff': [1], '#finish': [2], '#requeue': [1], '#ban': [2], ban: [2], '#caught': [2],
 }));
 const FIELDS = new Set(['title', 'body', 'label', 'message']);
 const SENTENCES = new Set(['whyDropped', 'title', 'label', 'text']);

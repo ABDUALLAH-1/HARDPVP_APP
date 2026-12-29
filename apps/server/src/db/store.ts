@@ -107,6 +107,8 @@ export interface PlayerDoc {
   };
   /** The version of the Fight Rules they accepted last. */
   rulesAccepted?: number;
+  /** The version of the terms and the privacy policy they accepted last. */
+  legalAccepted?: number;
 }
 /** One line in the book of Hard Stars. */
 export interface StarDoc extends Omit<StarEntry, 'id'> {

@@ -2,6 +2,7 @@ import {
   mayWear,
   BOARDS,
   LADDERS,
+  LEGAL_VERSION,
   ladderOf,
   badgesOf,
   hardinetBars,
@@ -245,7 +246,12 @@ export class People {
       inServer: roblox !== null && this.inServer(roblox.id),
       inServerSince: roblox && this.inServerSince(roblox.id),
       rulesDue: this.rulesDue(doc),
+      legalDue: this.legalDue(doc),
     };
+  }
+
+  legalDue(doc: PlayerDoc): boolean {
+    return (doc.legalAccepted ?? 0) < LEGAL_VERSION;
   }
 
   isBanned(doc: PlayerDoc): boolean {

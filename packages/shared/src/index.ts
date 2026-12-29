@@ -8,6 +8,7 @@ export * from './map.ts';
 export * from './cosmetics.ts';
 export * from './missions.ts';
 export * from './modes.ts';
+export * from './programs.ts';
 export * from './protocol.ts';
 export * from './ranks.ts';
 export * from './settings.ts';

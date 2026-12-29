@@ -19,6 +19,8 @@ import {
 } from '@hardpvp/ui';
 import { Maximize, Minimize, Minus, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { LEGAL_VERSION } from '@hardpvp/shared';
+import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { Clans } from '../pages/Clans.tsx';
 import { Events } from '../pages/Events.tsx';
@@ -197,7 +199,7 @@ function ServerLine() {
 }
 
 function JoinServer() {
-  const { me, server, game, match } = useApp();
+  const { me, server, game, match, links } = useApp();
   const { menuKey } = usePreferences();
   const now = useNow(1_000);
   if (me!.banned) {
@@ -241,6 +243,14 @@ function JoinServer() {
         </>
       )}
       <ServerLine />
+      {me!.legalDue && links && (
+        <div className="row wrap">
+          <span>{t('Read and accept our terms and privacy policy to play.')}</span>
+          <Quiet onClick={() => void attempt(platform.openUrl(new URL('/terms', links.website).href))}>{t('Terms')}</Quiet>
+          <Quiet onClick={() => void attempt(platform.openUrl(new URL('/privacy', links.website).href))}>{t('Privacy policy')}</Quiet>
+          <Action size="small" onClick={() => void attempt(api.post('/v1/legal/accept', { version: LEGAL_VERSION }))}>{t('I accept both')}</Action>
+        </div>
+      )}
       {me!.rulesDue && (
         <div className="row wrap">
           <span>{t('You accept the fight rules in the game, before your first match.')}</span>

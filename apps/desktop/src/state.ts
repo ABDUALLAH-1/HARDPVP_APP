@@ -13,6 +13,8 @@ import {
   type QueueView,
   type ServerMessage,
   type VoicePlan,
+  type Found,
+  type Program,
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
@@ -134,6 +136,32 @@ async function sayDevice(): Promise<void> {
     sentFor = null;
   }
 }
+
+const LOOK_EVERY = 60_000;
+/** What was already sent, and for whom the folders were gone through. */
+const sentPrograms = new Set<string>();
+let foldersFor: string | null = null;
+/** Looks for forbidden programs. The backend names none before the player accepted the privacy policy. */
+async function lookForPrograms(): Promise<void> {
+  const token = getToken();
+  if (token && useApp.getState().session === 'in') {
+    try {
+      const { programs } = await api.get<{ programs: Program[] | null }>('/v1/programs');
+      if (programs) {
+        const found = await platform.findPrograms(programs, foldersFor !== token);
+        const key = (f: Found) => `${token}:${f.program}:${f.running}`;
+        const fresh = found.filter((f) => !sentPrograms.has(key(f)));
+        for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { found: fresh.slice(i, i + 50) });
+        for (const f of fresh) sentPrograms.add(key(f));
+        foldersFor = token;
+      }
+    } catch {
+      // The next turn tries again.
+    }
+  }
+  setTimeout(() => void lookForPrograms(), LOOK_EVERY);
+}
+if (platform.native && platform.surface === 'launcher') setTimeout(() => void lookForPrograms(), 10_000);
 
 let noticeId = 0;
 export function notify(notice: Omit<Notice, 'id'> & { id?: string }): void {

@@ -683,12 +683,7 @@ export class Admin {
     }
   }
   async #ban({ _id }: PlayerDoc, hours: number | null, why: string, actor: PlayerDoc): Promise<void> {
-    const at = this.#b.now();
-    const ban = { until: hours === null ? null : at + hours * 3_600_000, reason: why, by: this.#name(actor), at };
-    const doc = await this.#b.people.update(_id, { $set: { ban } });
-    await this.#b.files.banned(_id, ban);
-    if (doc.roblox) this.#b.gate.ban(doc.roblox.id);
-    this.#b.sendMe(_id);
+    await this.#b.ban(_id, hours, why, this.#name(actor));
   }
   async #unban(playerId: string, actor: PlayerDoc): Promise<string> {
     const doc = await this.#b.people.update(playerId, { $set: { ban: null } });

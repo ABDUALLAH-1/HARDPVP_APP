@@ -65,6 +65,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **IDs** can be changed. The old one stays reserved and still finds the Player.
 - **Warnings** stop counting after a while, and a Game Ban that comes from them uses them up.
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
+- **Cheats** are the exception: a cheat, a script injector or an auto clicker on the computer, running or not, and moves nobody can make, are a Game Ban for good at once. Staff look at the Report afterwards (ADR 0021).
 - **Second accounts:** the app sends a code for the computer it runs on, never the Windows ID behind it. A Player on the computer of a banned one opens a Report and nothing more, because brothers share computers. IP addresses are not used: a whole school can have one.
 - **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
 

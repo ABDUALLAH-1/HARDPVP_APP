@@ -102,6 +102,8 @@ export interface Me {
   inServerSince: number | null;
   /** They still have to accept the Fight Rules before a Match. */
   rulesDue: boolean;
+  /** They still have to accept the terms and the privacy policy. Missing from an older backend. */
+  legalDue?: boolean;
 }
 
 // ---------------------------------------------------------------- live state

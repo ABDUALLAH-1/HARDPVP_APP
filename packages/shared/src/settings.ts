@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
+import { START_PROGRAMS, programSchema } from './programs.ts';
 import { START_BUNDLES, START_TABS, bundleSchema, madeItemSchema, storeTabSchema } from './store.ts';
 
 /**
@@ -149,6 +150,12 @@ export const NUMBERS = {
   burstSeconds1: [3, 1, 60],
   burstKills2: [15, 2, 200],
   burstSeconds2: [60, 1, 60],
+  /** Faster than any car, and at least this far, is a move nobody can make. Distances are those of ER:LC's positions. */
+  moveSpeed: [400, 100, 5000],
+  moveDistance: [1000, 200, 5000],
+  /** This many of them, each to another place, within these minutes. */
+  moveTimes: [6, 3, 50],
+  moveMinutes: [10, 1, 60],
 } as const satisfies Record<string, NumberRange>;
 export type NumberSetting = keyof typeof NUMBERS;
 const numbers = Object.fromEntries(
@@ -185,6 +192,9 @@ export const settingsSchema = z.object({
   challengesOpen: z.boolean().default(true),
   clansOpen: z.boolean().default(true),
   requireApp: z.boolean().default(false),
+  /** The app looks for cheats on the computers of Players. Off until owners have announced the new privacy policy. */
+  antiCheat: z.boolean().default(false),
+  programs: z.array(programSchema).max(200).default(START_PROGRAMS),
   shopOpen: z.boolean().default(true),
   /** When the sale ends. null keeps it until somebody ends it. */
   saleUntil: z.number().int().nullable().default(null),

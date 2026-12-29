@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  INJECTOR,
   LADDERS,
+  LEGAL_VERSION,
   MODES,
   NEW_SKILL,
   type Ladder,
@@ -8,6 +10,8 @@ import {
   defaultSettings,
   settingsSchema,
   type Arena,
+  type Found,
+  type Program,
   type ClientMessage,
   type GameServerStatus,
   type LiveMatch,
@@ -59,6 +63,7 @@ import { Roster } from './services/roster.ts';
 import { ServerLog } from './services/server-log.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
 import { OFF, VoicePlanner, voiceToken, type Listener, type VoiceConfig } from './services/voice.ts';
+import { Moves } from './services/moves.ts';
 import { Watch } from './services/watch.ts';
 
 export interface Alert {
@@ -104,6 +109,7 @@ export class Backend {
   readonly bestWeek: BestWeek;
   readonly serverLog: ServerLog;
   readonly watch: Watch;
+  readonly moves: Moves;
   readonly chat: Chat;
   readonly poller: Poller | null;
   readonly alerts: Alert[] = [];
@@ -186,7 +192,10 @@ export class Backend {
       : null;
     this.#client = client;
     this.commands = new CommandQueue({
-      send: (command) => (client ? client.command(command) : Promise.reject(new Error('No ER:LC server key is set'))),
+      send: (command) => {
+        this.moves.commanded(command);
+        return client ? client.command(command) : Promise.reject(new Error('No ER:LC server key is set'));
+      },
       now,
       intervalMs: config.ERLC_COMMAND_INTERVAL_MS,
     });
@@ -319,6 +328,15 @@ export class Backend {
         return doc && this.files.name(doc);
       },
       alert: (text) => this.alert(text, null),
+    });
+    this.moves = new Moves({
+      now,
+      // A Match teleports its Players all the time.
+      excused: (robloxId) => {
+        const doc = this.people.cachedByRoblox(robloxId);
+        return this.people.roleOfRoblox(robloxId) !== 'player' || (!!doc && this.director.busyWith(doc._id) !== null);
+      },
+      onImpossible: (player, times, minutes) => this.#later(this.#movedImpossibly(player, times, minutes)),
     });
     this.chat = new Chat({
       now,
@@ -491,6 +509,7 @@ export class Backend {
     this.gate.onSnapshot(snapshot);
     this.#later(this.serverLog.onSnapshot(snapshot));
     if (kills.length > 0) this.#later(this.watch.kills(kills));
+    if (this.settings.antiCheat) this.moves.onSnapshot(snapshot);
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
@@ -856,6 +875,9 @@ export class Backend {
     if (this.fightRules.due(doc)) {
       throw new UserError('rules_due', you ? 'Read and accept the fight rules on the Play page first.' : `${who} still has to accept the fight rules.`);
     }
+    if (this.settings.antiCheat && this.people.legalDue(doc)) {
+      throw new UserError('legal_due', you ? 'Accept the terms and the privacy policy in the HARDPVP window first.' : `${who} still has to accept the terms.`);
+    }
     return doc;
   }
   #playable(modes: readonly Mode[]): Mode[] {
@@ -1154,6 +1176,51 @@ export class Backend {
   async saveFightRules(input: Parameters<FightRulesBook['save']>[0]): Promise<void> {
     await this.fightRules.save(input);
     this.sockets.players.forEach((id) => this.sendMe(id));
+  }
+
+  async acceptLegal(playerId: string, version: number): Promise<void> {
+    if (version !== LEGAL_VERSION) throw new UserError('legal_changed', 'The terms changed just now. Update the app and read them again.', 409);
+    await this.people.update(playerId, { $set: { legalAccepted: version } });
+    this.sendMe(playerId);
+  }
+
+  async ban(playerId: string, hours: number | null, why: string, by: string): Promise<void> {
+    const at = this.now();
+    const ban = { until: hours === null ? null : at + hours * 3_600_000, reason: why, by, at };
+    const doc = await this.people.update(playerId, { $set: { ban } });
+    await this.files.banned(playerId, ban);
+    if (doc.roblox) this.gate.ban(doc.roblox.id);
+    this.sendMe(playerId);
+  }
+
+  /** What the app looks for on this Player's computer. null means it does not look, which is so until they accepted the privacy policy. */
+  programsFor(doc: PlayerDoc): Program[] | null {
+    return this.settings.antiCheat && !this.people.legalDue(doc) ? this.settings.programs : null;
+  }
+  async programsFound(doc: PlayerDoc, found: Found[]): Promise<void> {
+    if (!this.programsFor(doc)) return;
+    // What runs is the stronger proof, and only the first Report about a program is kept.
+    for (const { program, file, running, hash } of [...found].sort((a, b) => Number(b.running) - Number(a.running))) {
+      const known = this.settings.programs.find((p) => p.name === program);
+      if (!known && program !== INJECTOR) continue;
+      const proof = hash ? `${file} (SHA-256 ${hash})` : file;
+      const text = running ? `${program} was running on their computer: ${proof}` : `${program} is on their computer: ${proof}`;
+      await this.#caught(doc._id, `program:${doc._id}:${program}`, text, known?.reportOnly ?? false);
+    }
+  }
+  async #movedImpossibly(player: PlayerRef, times: number, minutes: number): Promise<void> {
+    const text = `${times} moves faster than any car in ${minutes} minutes.`;
+    const doc = await this.#byRoblox(player.id);
+    if (doc) await this.#caught(doc._id, `moves:${doc._id}:${Math.floor(this.now() / 86_400_000)}`, text, false);
+    else this.alert(`${player.name}: ${text}`, null);
+  }
+  /** A Game Ban for good, and a Report so that staff look at it. Once they lifted it, the same finding never bans again. */
+  async #caught(playerId: string, key: string, text: string, reportOnly: boolean): Promise<void> {
+    const doc = await this.people.must(playerId);
+    if (this.people.isBanned(doc) || (await this.files.known(key))) return;
+    // Staff are punished only by owners.
+    if (!reportOnly && !this.people.isStaff(doc)) await this.ban(playerId, null, 'Cheating', 'HARDPVP');
+    await this.files.suspect(key, 'cheating', text, [this.files.name(doc)], null);
   }
 
   /** The app says which computer it runs on. A Game Ban on the same one is worth a look, and never more than that. */

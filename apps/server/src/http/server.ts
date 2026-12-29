@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, drawNumberSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, drawNumberSchema, foundSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -216,6 +216,17 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.post('/v1/fight-rules/accept', async (request) => {
     const doc = await signedIn(request);
     await backend.acceptFightRules(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
+    return { ok: true };
+  });
+  app.post('/v1/legal/accept', async (request) => {
+    const doc = await signedIn(request);
+    await backend.acceptLegal(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
+    return { ok: true };
+  });
+  app.get('/v1/programs', async (request) => ({ programs: backend.programsFor(await signedIn(request)) }));
+  app.post('/v1/programs', async (request) => {
+    const doc = await signedIn(request);
+    await backend.programsFound(doc, z.object({ found: z.array(foundSchema).max(50) }).parse(request.body).found);
     return { ok: true };
   });
   app.post('/v1/device', async (request) => {

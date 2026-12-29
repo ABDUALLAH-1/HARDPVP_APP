@@ -160,6 +160,10 @@ export class Files {
   }
 
   /** HARDPVP noticed something by itself. The same thing is only reported once, even after staff closed it. */
+  /** Staff have or had this Report before them, so whatever they decided about it stands. */
+  async known(key: string): Promise<boolean> {
+    return (await this.#d.store.reports.countDocuments({ _id: key }, { limit: 1 })) > 0;
+  }
   async suspect(key: string, kind: Report['kind'], text: string, about: StaffName[], matchId: string | null): Promise<void> {
     const doc = matchId ? await this.#d.store.matches.findOne({ _id: matchId }) : null;
     await this.#open({ source: 'watch', kind, text, from: null, about, match: doc && matchOf(doc) }, key);

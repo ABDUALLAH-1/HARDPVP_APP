@@ -719,4 +719,8 @@ export const ar: Texts = {
   'Gold': 'الذهب',
   'Season 1': 'الموسم 1',
   'Sponsored': 'برعاية',
+  'Read and accept our terms and privacy policy to play.': 'اقرأ الشروط وسياسة الخصوصية ووافق عليهما لتلعب.',
+  'Terms': 'الشروط',
+  'Privacy policy': 'سياسة الخصوصية',
+  'I accept both': 'أوافق على الاثنين',
 };
