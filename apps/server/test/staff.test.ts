@@ -292,10 +292,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await b.until(() => b.last('me')!.me.number === 777);
     await expect(change(a, old)).rejects.toMatchObject({ code: 'number_taken' });
     for (const number of [777, old]) expect((await see(owner, `players?q=${number}`)).players[0]).toMatchObject({ id: b.id, number: 777 });
-    // Going back to an ID of their own is fine, and the counter steps over every ID given out by hand.
+    // Going back to an ID of their own is fine.
     await change(b, old);
-    await stage.backend.store.state.updateOne({ _id: 'playerNumber' }, { $set: { value: 776 } });
-    expect(await stage.backend.store.nextNumber(1)).toBe(778);
   });
 
   it('keeps staff safe from staff, and hands out access only through owners', async () => {

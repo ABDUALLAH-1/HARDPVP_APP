@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { rules, type Me } from '@hardpvp/shared';
+import type { Me } from '@hardpvp/shared';
 import { z } from 'zod';
 import type { Config } from '../config.ts';
 import { newPlayer, type PlayerDoc, type Store } from '../db/store.ts';
@@ -248,13 +248,18 @@ export class Auth {
 
   async #signIn(discord: PlayerDoc['discord']): Promise<PlayerDoc> {
     const now = this.#now();
-    const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
-    if (!existing) {
-      const doc = newPlayer(randomUUID(), await this.#store.nextNumber(rules.newIdsFrom), discord, now);
-      await this.#store.players.insertOne(doc);
-      return doc;
+    for (let tries = 1; ; tries++) {
+      const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
+      if (existing) return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
+      const doc = newPlayer(randomUUID(), await this.#store.newNumber(), discord, now);
+      try {
+        await this.#store.players.insertOne(doc);
+        return doc;
+      } catch (error) {
+        // Somebody else drew the same ID in the same moment, or this account signed in twice at once.
+        if ((error as { code?: number }).code !== 11000 || tries === 5) throw error;
+      }
     }
-    return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
   }
 
   /** Brings the Discord name and picture and the Roblox avatar up to date, at most once a day. */

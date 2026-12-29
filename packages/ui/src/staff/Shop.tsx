@@ -50,12 +50,8 @@ const IDS: Group = [
     ['idPrice1', mark('ID with 1 digit'), mark('0 takes these IDs off sale.')],
     ['idPrice2', mark('ID with 2 digits'), ''],
     ['idPrice3', mark('ID with 3 digits'), ''],
-    ['idPrice4', mark('ID with 4 digits'), ''],
-    ['idPrice5', mark('ID with 5 digits'), ''],
-    ['idPrice6', mark('ID with 6 digits'), ''],
-    ['newIdsFrom', mark('New players get IDs from'), mark('Shorter ones are then only drawn or given.')],
   ],
-  mark('Players pick how many digits, and the draw decides the number.'),
+  mark('Everybody starts with a random 4-digit ID. Players pick how many digits the new one has, and the draw decides the number.'),
 ];
 const MEMBERS: Group = [
   mark('Memberships'),

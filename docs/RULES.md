@@ -46,7 +46,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Friendly Matches** give nothing, apart from Missions and the first Match. Friends would farm them.
 - **The icon** follows everything ever collected, so buying something never feels like losing.
 - **Nothing in the app says how to buy Hard Stars**. The Microsoft Store has its own rules for paying inside an app, and owners want to publish there.
-- **Short IDs** are drawn and not chosen, so new Players get longer ones. Owners can keep special numbers out of the draw. Whoever had a short one before keeps it.
+- **IDs**: everybody gets a random one with 4 digits, and the Store draws shorter ones. They are drawn and not chosen. Owners can keep special numbers out of every draw. What happened to the IDs from before is in [ADR 0022](adr/0022-ids-became-random-once.md).
 - **Memberships** give looks and a discount. What came with one goes when it ends; what was bought stays. They never renew themselves, so nobody pays without meaning to.
 - **Cosmetics** are bought once and stay forever. An owner can change every price and set a last day of sale; whoever has one keeps it. A Player tries one on their own profile before buying it.
 - **Where they show:** profiles, leaderboards, Clan lists and the intro of a Match. The overlay keeps the normal font in a fight, so names stay readable. Every font supports Arabic and English and has a free license.

@@ -1,6 +1,8 @@
+import { randomInt } from 'node:crypto';
 import {
   LADDERS,
   LEVELS,
+  NEW_ID_DIGITS,
   barsAt,
   defaultSettings,
   rules,
@@ -39,7 +41,7 @@ import {
   type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
 import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
-import { MongoClient, type Collection, type Db } from 'mongodb';
+import { MongoClient, type Collection, type Db, type Filter } from 'mongodb';
 
 export interface LadderDoc {
   /** Counted from the bottom of the ladder. The rank follows from it. */
@@ -273,8 +275,14 @@ const OLD_STARS = {
 /** Everything that is an amount of Hard Stars, or a price, goes back to normal with them. */
 export const STAR_RESET = [
   ...(Object.keys(OLD_STARS) as (keyof typeof OLD_STARS)[]),
-  'idPrice1', 'idPrice2', 'idPrice3', 'idPrice4', 'idPrice5', 'idPrice6', 'cosmetics', 'salePercent', 'saleUntil', 'shopOpen',
+  'idPrice1', 'idPrice2', 'idPrice3', 'cosmetics', 'salePercent', 'saleUntil', 'shopOpen',
 ] as const satisfies (keyof Settings)[];
+/** Every ID of this length that is not taken. */
+const freeIds = (length: number, taken: ReadonlySet<number>): number[] => {
+  const from = 10 ** (length - 1);
+  return Array.from({ length: from * 9 }, (_, i) => from + i).filter((number) => !taken.has(number));
+};
+
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
 const newLadder = (): LadderDoc => ({ bars: 0, peak: 0, streak: 0, played: 0, wins: 0, losses: 0 });
@@ -335,7 +343,7 @@ export class Store {
   readonly appeals: Collection<AppealDoc>;
   readonly serverLog: Collection<ServerLogDoc>;
   readonly audit: Collection<Omit<AuditRow, 'id' | 'at'> & { _id: string; at: Date }>;
-  /** Single documents: settings, the last known staff list and the player number counter. */
+  /** Single documents: settings, the last known staff list and which one-time changes are done. */
   readonly state: Collection<{ _id: string; [key: string]: unknown }>;
 
   /** Balances and prices are still the ones from before 0.2.0. The Store stays closed until an owner starts the new ones. */
@@ -380,6 +388,7 @@ export class Store {
     await this.#splitDiscordNames();
     await this.#addSkills();
     await this.#findOldStars();
+    await this.#randomIds();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -464,6 +473,57 @@ export class Store {
     else await this.state.insertOne({ _id: 'newStars', at: Date.now() });
   }
   /**
+   * Versions before random IDs counted up (docs/adr/0022). Everybody gets a random ID, once. Short ones that were bought
+   * or given stay, and only those leave an old number behind. Short ones that came with the account are free again, or
+   * there would be none to sell. `idsBefore` keeps what everybody had, and tells after a crash who is done.
+   */
+  async #randomIds(): Promise<void> {
+    if (await this.state.countDocuments({ _id: 'randomIds' })) return;
+    const before = this.db.collection<{ _id: string; number: number; at: number }>('idsBefore');
+    const done = new Map((await before.find().toArray()).map(({ _id, number }) => [_id, number]));
+    const players = await this.players.find({}, { projection: { number: 1, oldNumbers: 1 } }).toArray();
+    const taken = new Set([...(await this.loadSettings()).reservedIds, ...players.flatMap((p) => [p.number, ...(p.oldNumbers ?? [])])]);
+    const short = (number: number) => number < 10 ** (NEW_ID_DIGITS - 1);
+    const waiting = players.filter(({ _id, number, oldNumbers }) => {
+      if (done.has(_id)) return done.get(_id) === number;
+      return !(number < 10 ** NEW_ID_DIGITS && oldNumbers?.length);
+    });
+    let length = NEW_ID_DIGITS;
+    let free = freeIds(length, taken);
+    const draw = (): number => {
+      while (free.length === 0) free = freeIds(++length, taken);
+      const at = randomInt(free.length);
+      const number = free[at]!;
+      free[at] = free.at(-1)!;
+      free.pop();
+      return number;
+    };
+    for (let i = 0; i < waiting.length; i += 500) {
+      const some = waiting.slice(i, i + 500);
+      const at = Date.now();
+      await before.bulkWrite(
+        some.map(({ _id, number }) => ({ updateOne: { filter: { _id }, update: { $setOnInsert: { number, at } }, upsert: true } })),
+        { ordered: false },
+      );
+      await this.players.bulkWrite(
+        some.map(({ _id, number }) => ({
+          updateOne: {
+            filter: { _id, number },
+            update: { $set: { number: draw() }, ...(short(number) ? {} : { $addToSet: { oldNumbers: number } }) },
+          },
+        })),
+        { ordered: false },
+      );
+    }
+    // Prices are saved together, so the old 0 of IDs that were not for sale would hide the new prices.
+    for (const key of ['idPrice1', 'idPrice2']) {
+      await this.state.updateOne({ _id: 'settings', [`value.${key}`]: 0 }, { $unset: { [`value.${key}`]: '' } });
+    }
+    await this.state.deleteOne({ _id: 'playerNumber' });
+    await this.state.insertOne({ _id: 'randomIds', at: Date.now() });
+  }
+
+  /**
    * Divides every balance by four, once (docs/adr/0020). What everybody had is kept in `starsBefore`, and each Player is
    * marked in the same step, so starting again after a crash never divides anybody twice.
    */
@@ -513,16 +573,27 @@ export class Store {
     await this.#client.close();
   }
 
-  async nextNumber(from: number): Promise<number> {
-    for (;;) {
-      const doc = await this.state.findOneAndUpdate(
-        { _id: 'playerNumber' },
-        [{ $set: { value: { $max: [{ $add: [{ $ifNull: ['$value', 0] }, 1] }, from] } } }] as never,
-        { upsert: true, returnDocument: 'after' },
-      );
-      const number = Number(doc!.value);
-      // Staff can give an ID away by hand before the counter gets there.
-      if (!(await this.byNumber(number))) return number;
+  /** A random ID of this length that nobody has or had and owners do not keep. null when all are gone. */
+  async freeNumber(length: number): Promise<number | null> {
+    const from = 10 ** (length - 1);
+    const taken = new Set(rules.reservedIds);
+    // Most IDs are free, so a few guesses are enough. Only when nearly all are gone it has to look at all of them.
+    for (let tries = 0; tries < 30; tries++) {
+      const number = randomInt(from, from * 10);
+      if (!taken.has(number) && !(await this.byNumber(number))) return number;
+    }
+    const range = { $gte: from, $lt: from * 10 };
+    for (const key of ['number', 'oldNumbers'] as const) {
+      for (const number of (await this.players.distinct(key, { [key]: range } as Filter<PlayerDoc>)) as number[]) taken.add(number);
+    }
+    const free = freeIds(length, taken);
+    return free.length === 0 ? null : free[randomInt(free.length)]!;
+  }
+  /** The ID of a new Player. */
+  async newNumber(): Promise<number> {
+    for (let length = NEW_ID_DIGITS; ; length++) {
+      const number = await this.freeNumber(length);
+      if (number !== null) return number;
     }
   }
   /** Whoever has this ID, or had it once. */

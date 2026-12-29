@@ -38,12 +38,9 @@ export const STAR_NUMBERS = {
   starStep6: [20_000, 1, 10_000_000],
   // Prices. 0 makes Clans free and takes IDs of that length off sale.
   clanPrice: [500, 0, 10_000_000],
-  idPrice1: [0, 0, 10_000_000],
-  idPrice2: [0, 0, 10_000_000],
+  idPrice1: [5000, 0, 10_000_000],
+  idPrice2: [1500, 0, 10_000_000],
   idPrice3: [480, 0, 10_000_000],
-  idPrice4: [300, 0, 10_000_000],
-  idPrice5: [150, 0, 10_000_000],
-  idPrice6: [0, 0, 10_000_000],
   // Memberships last a month and never renew themselves.
   plusPrice: [200, 0, 10_000_000],
   elitePrice: [400, 0, 10_000_000],
@@ -51,8 +48,6 @@ export const STAR_NUMBERS = {
   /** Percent off everything else in the Store. */
   plusOff: [10, 0, 90],
   eliteOff: [20, 0, 90],
-  /** New Players get IDs from here on, so shorter ones are only drawn or given. */
-  newIdsFrom: [10_000, 1, 1_000_000],
   /** The largest picture for a Profile Banner. 0 stops new ones. */
   bannerMb: [2, 0, 8],
   movingBannerMb: [8, 0, 20],
@@ -213,7 +208,7 @@ export const settingsSchema = z.object({
   madeItems: z.array(madeItemSchema).max(200).default([]),
   bundles: z.array(bundleSchema).max(60).default(START_BUNDLES),
   storeTabs: z.array(storeTabSchema).min(1).max(20).default(START_TABS),
-  /** IDs a draw never gives, such as ones kept for prizes. */
+  /** IDs nobody gets by chance, such as ones kept for prizes. */
   reservedIds: z.array(z.number().int().min(1).max(999_999)).max(2000).default([]),
   /** Nothing is lost in Bronze. */
   bronzeSafe: z.boolean().default(true),

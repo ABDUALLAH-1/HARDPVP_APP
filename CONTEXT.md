@@ -11,7 +11,7 @@ A person whose Discord and Roblox accounts are both linked to one HARDPVP accoun
 _Avoid_: User, member, account
 
 **ID**:
-The number of a Player, such as #507, which staff use to find or punish them. Staff can give a Player another one; the old one stays theirs for good and still leads to them.
+The number of a Player, such as #5073, which staff use to find or punish them. A Player can buy a shorter one and staff can give them another; the old one stays theirs for good and still leads to them.
 _Avoid_: Player number, Discord ID, Roblox ID (always name those in full)
 
 **Discord Name**:
