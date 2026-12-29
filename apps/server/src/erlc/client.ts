@@ -26,6 +26,7 @@ const serverSchema = z.object({
   JoinLogs: z.array(z.object({ Join: z.boolean(), Timestamp: z.number(), Player: z.string() })).default([]),
   CommandLogs: z.array(z.object({ Player: z.string(), Timestamp: z.number(), Command: z.string() })).default([]),
   ModCalls: z.array(z.object({ Caller: z.string(), Moderator: z.string().nullish(), Timestamp: z.number() })).default([]),
+  Vehicles: z.array(z.object({ Name: z.string(), Owner: z.string() })).default([]),
 });
 
 export interface PlayerRef {
@@ -73,6 +74,8 @@ export interface Snapshot {
   joins: JoinLog[];
   commands: CommandLog[];
   calls: CallLog[];
+  /** Every vehicle that is out, by the username of its owner. */
+  vehicles: { name: string; owner: string }[];
 }
 
 export type ErlcErrorKind =
@@ -136,7 +139,7 @@ export class ErlcClient {
 
   async snapshot(): Promise<Snapshot> {
     const requestedAt = this.#options.now();
-    const query = 'Players=true&KillLogs=true&Queue=true&JoinLogs=true&CommandLogs=true&ModCalls=true';
+    const query = 'Players=true&KillLogs=true&Queue=true&JoinLogs=true&CommandLogs=true&ModCalls=true&Vehicles=true';
     const body = await this.#request('GET', `/v2/server?${query}`);
     const parsed = serverSchema.safeParse(body);
     if (!parsed.success) {
@@ -191,6 +194,7 @@ export class ErlcClient {
       joins,
       commands,
       calls,
+      vehicles: data.Vehicles.map(({ Name, Owner }) => ({ name: Name, owner: Owner })),
     };
   }
 

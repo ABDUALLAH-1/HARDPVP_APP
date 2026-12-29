@@ -70,16 +70,42 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
 - **Cheats** are the exception: a cheat, a script injector or an auto clicker on the computer, running or not, and moves nobody can make, are a Game Ban for good at once. Staff look at the Report afterwards (ADR 0021).
 - **Second accounts:** the app sends a code for the computer it runs on, never the Windows ID behind it. A Player on the computer of a banned one opens a Report and nothing more, because brothers share computers. IP addresses are not used: a whole school can have one.
+- **Taking back a punishment** keeps it in the file of the Player, with who took it back and why.
+- **Several Players at once** are at most five, and each of them is checked on their own. One who cannot be punished does not stop the others.
+- **A Bolo** goes by the Roblox account and not by the username, which can be changed.
+- **Raid Rollback** never runs by itself. Staff pick from a list what to take back. Commands for `all` or `others` are not in it, because ER:LC does not say who was in the server then, and a kick cannot be taken back.
 - **No app, no entry** kicks players without the app. Whoever has Staff Access is exempt, whether or not they have the app. A moderator of ER:LC without a Discord role that opens something is not. It stays off until an admin turns it on, once everyone has the app.
+
+## The Game Server itself
+
+- **Safe Zones** hold outside Matches; during one the Arena decides. The first kills in a day are only warned about, then follows what owners picked. Staff are told like everybody else, but nothing happens to them by itself.
+- **Limits** on ER:LC teams and vehicles tell a Player to leave first and kick them only if they stay. While RockHard Bot is silent nobody is kicked for a role, because nobody knows who has it.
+- **Usernames like `all` or `others`** are kicked, because every staff command for a crowd would mean them as well.
+- **Reminders, time and weather** use the same few commands as the Matches, so they wait behind them and are sent only while somebody is there.
+
+## The Staff Team
+
+- **A Shift** counts time in the Game Server, and ends by itself at the moment somebody was last seen there. Owners can also let it count outside.
+- **AFK** only tells the staff member and the channel. Nobody is punished for it, and a break is never AFK.
+- **Quota** that is not reached only shows. Whether an Infraction follows is for people to decide.
+- **Staff Ranks:** nobody promotes to their own Staff Rank or a higher one, or gives an Infraction to somebody who is not below them. Owners can do both.
+- **A Leave** is never decided by whoever asked for it, unless they are an owner.
+- **Staff Feedback:** one a day for each staff member. Who wrote it shows only to those who may delete it, so nobody has to fear an honest answer.
 
 ## Linking Roblox
 
 Sign in with Roblox (OAuth) is the main way, and a code inside the game the other one. Without the OAuth keys the code is the only way. Staff can link a Player who is in the Game Server, and owners anyone by username. Why not the profile text, and why the message says so little: [ADR 0010](adr/0010-linking-roblox.md).
 
+Owners can ask for a lowest age of the Roblox account and for a Roblox Group. Both are looked at once, when linking. An owner who links somebody by hand vouches for them, so neither is asked then.
+
 ## What ER:LC forces
 
 - One command every 5 seconds for the whole server. A Round Transition needs a refresh and a teleport per Team, so only a few Matches fit at once.
 - The kill log has no record of falling or drowning. A Player who was in the Arena and then turns up far outside it counts as dead.
+- ER:LC reports kills, but no shots and no damage. A shot in a Safe Zone that kills nobody cannot be seen.
+- It has no log of arrests, so nothing can protect staff or Players from being arrested over and over.
+- It does not say which livery a vehicle has.
+- Two kills of the same two players in the same second look like one.
 - Positions arrive seconds late and without height. The setup check measures how late, and nobody is judged by a position older than that. Voice opens at one distance and closes at a larger one.
 - Whether `:tpc a,b X,Y` moves both players is unknown until it is tried. An admin runs the setup check once and the backend adapts to the answer.
 - What players type after a `;` comes through ER:LC's Event Webhook, or late through the command log when no webhook is set. ER:LC does not document what the webhook sends, so the backend looks for a text and a player near each other and ignores everything else. `;link` is offered only after the first such message has arrived.

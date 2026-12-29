@@ -7,6 +7,8 @@ import { COSMETIC_PART } from '../cosmetics.ts';
 import { bigNumber } from '../stars.tsx';
 import { count, t } from '../texts.ts';
 import { useStaff } from './host.ts';
+import { HowLong, hoursOf } from './Punish.tsx';
+import { Evidence, Why, linksFit, linksIn } from './Why.tsx';
 
 /** For when the code does not reach a player and staff know who they are. */
 export function LinkByHand({ robloxId, name, onClose }: { robloxId: string; name: string; onClose: () => void }) {
@@ -230,6 +232,7 @@ export function BannerPicture({ playerId, name, cosmetics: { picture, stopped },
 export function Reason({ kind, id, name, onClose }: { kind: 'kick' | 'ban'; id: string; name: string; onClose: () => void }) {
   const { act } = useStaff();
   const [reason, setReason] = useState('');
+  const [links, setLinks] = useState('');
   const [hours, setHours] = useState('24');
   const kick = kind === 'kick';
   return (
@@ -237,30 +240,19 @@ export function Reason({ kind, id, name, onClose }: { kind: 'kick' | 'ban'; id: 
       title={kick ? t('Kick {name}', { name }) : t('Ban {name}', { name })}
       button={kick ? t('Kick') : t('Ban')}
       danger
-      ready={reason.trim().length >= 2}
+      ready={reason.trim().length >= 2 && linksFit(links)}
       onSend={() =>
         kick
-          ? act('kick', { robloxId: id, reason }, t('Kick is waiting in line'))
-          : act('ban', { playerId: id, reason, hours: hours === 'forever' ? null : Number(hours) }, t('{name} is banned', { name }))
+          ? act('kick', { robloxId: id, reason, evidence: linksIn(links) }, t('Kick is waiting in line'))
+          : act('ban', { playerId: id, reason, hours: hoursOf(hours), evidence: linksIn(links) }, t('{name} is banned', { name }))
       }
       onClose={onClose}
     >
-      <TextBox label={t('Reason')} hint={t('The player sees this.')} value={reason} maxLength={120} autoFocus onChange={setReason} />
+      <Why value={reason} onChange={setReason} />
       {!kick && (
-        <Choice
-          label={t('For how long')}
-          hint={t('This keeps them out of the game and its queue. It does not ban them on Discord.')}
-          value={hours}
-          onChange={setHours}
-          options={[
-            { value: '1', label: t('1 hour') },
-            { value: '24', label: t('1 day') },
-            { value: '168', label: t('1 week') },
-            { value: '720', label: t('30 days') },
-            { value: 'forever', label: t('For good') },
-          ]}
-        />
+        <HowLong value={hours} onChange={setHours} hint={t('This keeps them out of the game and its queue. It does not ban them on Discord.')} />
       )}
+      <Evidence value={links} onChange={setLinks} />
     </Ask>
   );
 }
@@ -268,6 +260,7 @@ export function Reason({ kind, id, name, onClose }: { kind: 'kick' | 'ban'; id: 
 export function Warn({ playerId, name, points, onClose }: { playerId: string; name: string; points: number; onClose: () => void }) {
   const { act, data } = useStaff();
   const [reason, setReason] = useState('');
+  const [links, setLinks] = useState('');
   const [more, setMore] = useState(1);
   const { warningLimit: limit, warningBanHours } = data.settings;
   return (
@@ -275,11 +268,11 @@ export function Warn({ playerId, name, points, onClose }: { playerId: string; na
       title={t('Warn {name}', { name })}
       button={t('Warn')}
       danger
-      ready={reason.trim().length >= 2}
-      onSend={() => act('warn', { playerId, reason, points: more }, t('{name} got a warning', { name }))}
+      ready={reason.trim().length >= 2 && linksFit(links)}
+      onSend={() => act('warn', { playerId, reason, points: more, evidence: linksIn(links) }, t('{name} got a warning', { name }))}
       onClose={onClose}
     >
-      <TextBox label={t('Reason')} hint={t('The player sees this.')} value={reason} maxLength={120} autoFocus onChange={setReason} />
+      <Why value={reason} onChange={setReason} />
       <NumberBox label={t('Points')} min={1} max={5} value={more} onChange={setMore} />
       <p className={points + more >= limit ? 'alarm' : 'soft'}>
         {points + more >= limit
@@ -289,6 +282,7 @@ export function Warn({ playerId, name, points, onClose }: { playerId: string; na
             })
           : t('They will have {points} of {limit} points.', { points: points + more, limit })}
       </p>
+      <Evidence value={links} onChange={setLinks} />
     </Ask>
   );
 }

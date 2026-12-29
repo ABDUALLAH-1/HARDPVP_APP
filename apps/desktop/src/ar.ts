@@ -119,7 +119,6 @@ export const ar: Texts = {
   'Waiting for the leader': 'بانتظار القائد',
   'Party leader': 'قائد الـ Party',
   'Take back the invite to {name}': 'سحب دعوة {name}',
-  'Remove {name}': 'إزالة {name}',
   'Invite a friend': 'دعوة صديق',
   'Leave party': 'مغادرة الـ Party',
   Invited: 'تمت دعوته',
@@ -197,7 +196,6 @@ export const ar: Texts = {
   Leaderboards: 'قوائم الترتيب',
   '1v1 rank': 'Rank الـ 1v1',
   'Team rank': 'Rank الفرق',
-  Kills: 'Kills',
   Deaths: 'Deaths',
   'Win streak': 'سلسلة الفوز',
   'Best streak': 'أفضل سلسلة فوز',
@@ -351,7 +349,6 @@ export const ar: Texts = {
   'Search for a player above, or open a profile after a match and add them.':
     'ابحث عن لاعب في الأعلى، أو افتح بروفايل لاعب بعد مباراة وأضفه.',
   'Your HARDPVP ID is {id}.': 'الـ ID الخاص بك في HARDPVP هو {id}.',
-  'Waiting for an answer': 'بانتظار الرد',
   'Party invites, challenges and friend requests show up here.': 'تظهر هنا دعوات الـ Party والتحديات وطلبات الصداقة.',
   'Request sent to {name}': 'أُرسل الطلب إلى {name}',
   'Removed {name}': 'أُزيل {name}',
@@ -761,4 +758,17 @@ export const ar: Texts = {
   'Terms': 'الشروط',
   'Privacy policy': 'سياسة الخصوصية',
   'I accept both': 'أوافق على الاثنين',
+
+  // Safe Zones and Staff Feedback
+  'You killed in a Safe Zone: {name}': 'قتلت داخل Safe Zone: {name}',
+  'The next one is a ban': 'المرة القادمة Ban',
+  'The next one is a kick': 'المرة القادمة Kick',
+  'Safe Zone: {name}': 'Safe Zone: {name}',
+  'No shooting here': 'إطلاق النار ممنوع هنا',
+  'Rate': 'تقييم',
+  'Rate {name}': 'تقييم {name}',
+  'Thank you for your feedback': 'شكرًا على تقييمك',
+  'How was this staff member? Staff see the rating without your name. Only those who manage the team can see who wrote it.': 'كيف كان تعامل هذا الستاف؟ يرى الستاف التقييم بدون اسمك. ولا يرى كاتبه إلا من يدير الفريق.',
+  'Tell us more (optional)': 'أخبرنا المزيد (اختياري)',
+  '{n} warnings left': ['بقي تحذير واحد', 'بقي تحذيران', 'بقيت {n} تحذيرات', 'بقي {n} تحذيرًا'],
 };

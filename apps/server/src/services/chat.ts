@@ -73,6 +73,7 @@ export interface ChatDeps {
   leave: (player: PlayerRef) => Promise<string>;
   report: (player: PlayerRef, name: string, kind: ReportKind, text: string) => Promise<string>;
   link: (player: PlayerRef, code: string) => Promise<string>;
+  shift: (player: PlayerRef, what: 'toggle' | 'break') => Promise<string>;
   answer: (player: PlayerRef, text: string, ok: boolean) => void;
   /** The first message proves that ER:LC passes them on. */
   onHeard: () => void;
@@ -127,6 +128,10 @@ export class Chat {
       }
       case 'link':
         return () => this.#d.link(player, rest.join(''));
+      case 'shift':
+        return () => this.#d.shift(player, 'toggle');
+      case 'break':
+        return () => this.#d.shift(player, 'break');
       case 'report': {
         const [name, ...reason] = rest;
         if (!name) return () => Promise.reject(new UserError('report_who', 'Type ;report, their name and what they did.'));

@@ -118,3 +118,31 @@ export async function sendRoles(body: {
   if (!res?.ok) return null;
   return z.object({ watched: z.array(z.string()) }).safeParse(await res.json().catch(() => null)).data?.watched ?? null;
 }
+
+const Desk = z.object({
+  posts: z.array(
+    z.object({ id: z.number(), channel: z.string(), text: z.string(), data: z.record(z.string(), z.string()) })
+  ),
+  moves: z.array(
+    z.object({ id: z.number(), discordId: z.string(), give: z.string().nullable(), take: z.array(z.string()) })
+  ),
+  roles: z.record(z.string(), z.array(z.string())).nullable(),
+});
+export type DeskAnswer = z.infer<typeof Desk>;
+
+/** Says which channels there are and what was carried out. The answer is what to do next, or null without one. */
+export async function askDesk(body: {
+  channels: Array<{ id: string; name: string }>;
+  got: number;
+}): Promise<DeskAnswer | null> {
+  const { gameUrl, gameKey } = loadEnv();
+  if (!gameUrl || !gameKey) return null;
+  const res = await fetch(`${gameUrl}/bot/desk`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${gameKey}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return Desk.safeParse(await res.json().catch(() => null)).data ?? null;
+}

@@ -9,13 +9,15 @@ export const RIGHT_PAGES = {
   players: [
     'players', 'discord', 'addNote', 'deleteNote', 'warn', 'removeWarning', 'ban', 'unban', 'clearPenalty',
     'setRank', 'adjustStats', 'changeNumber', 'linkRoblox', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'removeBanner',
+    'punishMany', 'bolo', 'teamBan', 'undoPunishment',
   ],
   reports: ['reports', 'closeReport', 'appeals', 'closeAppeal'],
   events: ['events', 'saveEvent', 'deleteEvent', 'startEvent', 'removeTeam', 'playEventMatch', 'decideEventMatch'],
   clans: ['clans', 'deleteClan'],
   shop: ['shop', 'saveShop'],
-  log: ['log', 'audit', 'activity'],
-  maps: ['maps', 'saveArena', 'deleteArena'],
+  team: ['team', 'manageShifts', 'decideLeave', 'infract', 'promote', 'deleteFeedback'],
+  log: ['log', 'audit', 'activity', 'rollback'],
+  maps: ['maps', 'saveArena', 'deleteArena', 'saveZone'],
   rules: ['settings'],
   check: ['teleportCheck'],
 } as const;
@@ -35,12 +37,12 @@ export function withPages(rights: readonly Right[]): Right[] {
   });
 }
 
-const HELPER: Right[] = ['live', 'players', 'addNote', 'reports', 'events', 'clans'];
+const HELPER: Right[] = ['live', 'players', 'addNote', 'reports', 'events', 'clans', 'team'];
 const MODERATOR: Right[] = [
   ...HELPER, 'discord', 'heal', 'teleport', 'kick', 'replayRound', 'voidMatch', 'warn', 'removeWarning', 'clearPenalty',
-  'closeReport', 'appeals', 'removeBanner', 'removeTeam', 'playEventMatch', 'log',
+  'closeReport', 'appeals', 'removeBanner', 'removeTeam', 'playEventMatch', 'log', 'teamBan', 'undoPunishment',
 ];
-const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'shop', 'saveShop'];
+const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'shop', 'saveShop', 'infract', 'promote', 'deleteFeedback', 'rollback'];
 /** Starting points for a Discord role. Every right can still be changed afterwards. */
 export const ACCESS_PRESETS = {
   helper: withPages(HELPER),

@@ -17,6 +17,7 @@ import {
   type VoicePlan,
   type Found,
   type Program,
+  type ZoneNotice,
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
@@ -40,6 +41,8 @@ interface State {
   room: PrivateMatchView | null;
   privateInvites: PrivateInvite[];
   match: MatchView | null;
+  /** The Safe Zone they are in. `seenAt` is when this window heard of it, because kills arrive a few seconds late. */
+  zone: (ZoneNotice & { seenAt: number }) | null;
   feed: KillFeedItem[];
   voice: VoicePlan;
   voiceEnabled: boolean;
@@ -71,6 +74,7 @@ const empty = {
   room: null,
   privateInvites: [],
   match: null,
+  zone: null,
   feed: [],
   voice: { room: null, kind: 'off' as const, peers: [] },
   clanNews: 0,
@@ -119,6 +123,8 @@ function receive(message: ServerMessage): void {
       return set({ room: message.room, privateInvites: message.invites });
     case 'match':
       return set({ match: message.match });
+    case 'zone':
+      return set({ zone: message.zone && { ...message.zone, seenAt: Date.now() } });
     case 'feed':
       return set((s) => ({ feed: [message.item, ...s.feed].slice(0, 6) }));
     case 'voice':

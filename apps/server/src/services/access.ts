@@ -19,6 +19,8 @@ export interface StaffAccessDeps {
   ownerDiscordIds: readonly string[];
   /** Somebody may do more or less than before. */
   onChange: () => void;
+  /** Roles the Rules name, whose members have to be known too. */
+  alsoWatched: () => readonly string[];
 }
 
 /** RockHard Bot speaks every 15 seconds. After this long without it, a role taken away could still open doors. */
@@ -52,7 +54,7 @@ export class StaffAccess {
 
   of(discordId: string): Access {
     if (this.isOwner(discordId)) return OWNER_ACCESS;
-    return this.#connected ? withPages(this.#given(discordId).flatMap((role) => this.#rules[role]!)) : [];
+    return this.connected ? withPages(this.#given(discordId).flatMap((role) => this.#rules[role]!)) : [];
   }
 
   isStaff(discordId: string): boolean {
@@ -78,12 +80,12 @@ export class StaffAccess {
   /** Takes what the bot says and answers which roles it should name the members of. */
   async hear(next: DiscordRoles): Promise<{ watched: string[] }> {
     const isNew = JSON.stringify(next) !== JSON.stringify(this.#heard);
-    const changed = isNew || !this.#connected;
+    const changed = isNew || !this.connected;
     this.#heard = next;
     this.#heardAt = this.#d.now();
     if (changed) this.#d.onChange();
     if (isNew) await this.#d.store.saveDiscordRoles(next);
-    return { watched: Object.keys(this.#rules) };
+    return { watched: [...new Set([...Object.keys(this.#rules), ...this.#d.alsoWatched()])] };
   }
 
   async page(playersOf: (discordIds: readonly string[]) => Promise<Map<string, PlayerDoc>>): Promise<AccessPage> {
@@ -99,7 +101,7 @@ export class StaffAccess {
         roleIds: this.#given(discordId),
       };
     });
-    return { roles: this.#heard.roles, rules: this.#rules, people, connected: this.#connected };
+    return { roles: this.#heard.roles, rules: this.#rules, people, connected: this.connected };
   }
 
   /** Returns what changed for each role, as the Log shows it. */
@@ -130,7 +132,19 @@ export class StaffAccess {
       .sort((a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size));
   }
 
-  get #connected(): boolean {
+  /** The roles of somebody that anything here depends on. null while the bot is silent. */
+  rolesOf(discordId: string): readonly string[] | null {
+    if (!this.connected) return null;
+    return Object.hasOwn(this.#heard.members, discordId) ? this.#heard.members[discordId]! : [];
+  }
+  roleName(id: string): string {
+    return this.#heard.roles.find((role) => role.id === id)?.name ?? id;
+  }
+  get roles(): DiscordRoles['roles'] {
+    return this.#heard.roles;
+  }
+
+  get connected(): boolean {
     return this.#d.now() - this.#heardAt < TRUSTED_MS;
   }
 }

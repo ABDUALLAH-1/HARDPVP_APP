@@ -8,7 +8,7 @@ const uri = process.env.TEST_MONGODB_URI;
 
 describe.skipIf(!uri)('ranks in the database', () => {
   const store = new Store(uri ?? 'mongodb://127.0.0.1', `ranks-${Date.now()}`);
-  const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {} }));
+  const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {}, alsoWatched: () => [] }));
   const player = (number: number, solo: Record<string, unknown>) => {
     const id = `p${number}`;
     const doc = newPlayer(id, number, { id: `d${number}`, username: id, name: id, avatarUrl: '', checkedAt: 0 }, 0);

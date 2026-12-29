@@ -17,8 +17,10 @@ import { PlayerFilePage } from './PlayerFile.tsx';
 import { Found, Players } from './Players.tsx';
 import { Reports } from './Reports.tsx';
 import { GameRules, MatchRules } from './Rules.tsx';
+import { ServerRules, TeamRules } from './ServerRules.tsx';
 import { SetupCheck } from './SetupCheck.tsx';
 import { Shop } from './Shop.tsx';
+import { Team } from './Team.tsx';
 import { STAFF_TABS, opens, staffTabs, type StaffTab } from './tabs.ts';
 
 const PAGES: Record<StaffTab, () => ReactNode> = {
@@ -26,8 +28,11 @@ const PAGES: Record<StaffTab, () => ReactNode> = {
   players: Players,
   reports: Reports,
   community: Community,
+  team: Team,
   log: Logs,
   game: GameRules,
+  server: ServerRules,
+  'team-rules': TeamRules,
   matchmaking: MatchRules,
   'fight-rules': FightRulesEditor,
   maps: Maps,

@@ -11,7 +11,7 @@ const open = async () => {
   const store = { loadAccess: async () => saved, saveAccess: async (value: unknown) => void (saved = value),
     loadDiscordRoles: async () => heard, saveDiscordRoles: async (value: unknown) => void (heard = value) } as unknown as Store;
   const start = async () => {
-    const access = new StaffAccess({ now: () => now, store, ownerDiscordIds: ['1'], onChange: () => changes++ });
+    const access = new StaffAccess({ now: () => now, store, ownerDiscordIds: ['1'], onChange: () => changes++, alsoWatched: () => ['77777'] });
     await access.open();
     return access;
   };
@@ -22,7 +22,7 @@ describe('Staff Access', () => {
   it('gives owners everything and everyone else the sum of their Discord roles', async () => {
     const { access, changes } = await open();
     await access.save({ '50000': ['warn', 'players'], '60000': ['clans'] });
-    expect(await access.hear({ roles: [], members: { '2': ['50000', '60000', '70000'], '3': ['70000'] } })).toEqual({ watched: ['50000', '60000'] });
+    expect(await access.hear({ roles: [], members: { '2': ['50000', '60000', '70000'], '3': ['70000'] } })).toEqual({ watched: ['50000', '60000', '77777'] });
     expect(access.of('1')).toEqual(['owner', ...RIGHTS]);
     expect(access.of('2')).toEqual(['players', 'warn', 'clans']);
     expect(access.of('3')).toEqual([]);

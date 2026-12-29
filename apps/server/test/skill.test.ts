@@ -53,7 +53,7 @@ describe.skipIf(!uri)('skill from matches already played', () => {
   });
 
   it('knows who somebody fought lately', async () => {
-    const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {} }));
+    const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {}, alsoWatched: () => [] }));
     const { lately, before } = await people.metLately(['a']);
     expect([[...lately], [...before]]).toEqual([['b'], ['b']]);
   });

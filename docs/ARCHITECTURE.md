@@ -64,7 +64,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/banner/...` | Backend: Profile Banners that Players uploaded ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)) |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/erlc/webhook` | Backend: ER:LC's Event Webhook, refused without ER:LC's signature |
-| `/bot/players`, `/bot/staff`, `/bot/roles` | Backend: only for RockHard Bot, with a key made new at each start |
+| `/bot/players`, `/bot/staff`, `/bot/roles`, `/bot/desk` | Backend: only for RockHard Bot, with a key made new at each start |
 | `/dashboard`, `/docs`, `/api/...`, `/assets/...` | Bot, through the backend |
 
 The website leads to the Discord server and the dashboard. The app leads to the website and the Discord server, and to the dashboard for staff. The dashboard leads back to the website.
@@ -77,6 +77,10 @@ The website leads to the Discord server and the dashboard. The app leads to the 
 4. A Level someone reaches for the first time is announced. Going down is silent.
 
 The bot takes away only roles it gave. When one side is down, the other keeps working, and the bot catches up afterwards.
+
+## How something reaches a Discord channel
+
+The backend decides what is worth a line, and the bot has the words for it. Every 15 seconds the bot asks `/bot/desk`, writes what waits there, changes Staff Ranks, and gives or takes the roles for being in the Game Server, on Shift, on a break or on Leave. Owners pick the channels and roles in the server settings of the staff pages. See [ADR 0024](adr/0024-the-bot-fetches-what-to-do-in-discord.md).
 
 ## How staff work from two places
 

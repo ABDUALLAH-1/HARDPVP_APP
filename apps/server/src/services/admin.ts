@@ -4,7 +4,11 @@ import {
   STAR_CHANGES,
   STAR_SETTINGS,
   LEVELS,
+  GAME_TEAMS,
+  INFRACTION_KINDS,
   LOG_KINDS,
+  evidenceSchema,
+  safeZoneInputSchema,
   STAFF_FILTERS,
   arenaOnMap,
   mapMarkSchema,
@@ -27,8 +31,11 @@ import {
   type StaffPlayer,
   type StaffPlayers,
   type PlayerFile,
+  type DeskPage,
+  type RollbackRow,
   type Position,
   type Settings,
+  type DeskText,
   type StarSetting,
   type TeleportCheckResult,
 } from '@hardpvp/shared';
@@ -49,10 +56,16 @@ function patchOf<T extends z.ZodObject>(schema: T): z.ZodType<Partial<z.output<T
   return z.object(Object.fromEntries(fields)) as never;
 }
 const STAR_MASK = Object.fromEntries(STAR_SETTINGS.map((key) => [key, true])) as Record<StarSetting, true>;
+/** These hand out Discord roles, and so Staff Access, or show staff business to a channel. The right to change the Rules is not enough. */
+const OWNER_SETTINGS = ['staffRanks', 'givenRoles', 'posts'] as const satisfies (keyof Settings)[];
 /** How many players one page of the list has. */
 const PAGE = 40;
 const robloxId = z.string().regex(/^\d{1,20}$/);
 const reason = z.string().trim().min(2).max(120);
+/** Why something is taken back. It can be left out, as before 0.3.0. */
+const takenBack = z.string().trim().max(120).default('');
+const evidence = evidenceSchema;
+const banHours = z.number().positive().max(24 * 365).nullable();
 const answer = z.string().trim().max(300).default('');
 const inBracket = { id: z.string(), round: z.number().int().min(0).max(5), index: z.number().int().min(0).max(15) };
 
@@ -70,14 +83,41 @@ export const adminActions = {
       ]),
     }),
   },
-  kick: { right: 'kick', input: z.object({ robloxId, reason }) },
+  kick: { right: 'kick', input: z.object({ robloxId, reason, evidence }) },
+  /** The same for up to five Players. It also takes the right for what is done to them. */
+  punishMany: {
+    right: 'punishMany',
+    input: z.object({
+      kind: z.enum(['warn', 'kick', 'ban']), playerIds: z.array(z.string().max(64)).min(1).max(5), reason, evidence,
+      hours: banHours.default(24), points: z.number().int().min(1).max(5).default(1),
+    }),
+  },
+  teamBan: { right: 'teamBan', input: z.object({ playerId: z.string(), team: z.enum(GAME_TEAMS), hours: banHours, reason, evidence }) },
+  /** Bans whoever has this Roblox account, whether they ever used HARDPVP or not. */
+  bolo: { right: 'bolo', input: z.object({ username: z.string().trim().min(3).max(20), hours: banHours, reason, evidence }) },
+  undoPunishment: { right: 'undoPunishment', input: z.object({ id: z.string(), reason }) },
+  rollback: { right: 'rollback', input: z.object({ username: z.string().trim().min(3).max(20), minutes: z.number().int().min(5).max(1440), ids: z.array(z.string().max(220)).min(1).max(100) }) },
+  saveZone: { right: 'saveZone', input: z.object({ id: z.string().nullable(), zone: safeZoneInputSchema }) },
+  deleteZone: { right: 'saveZone', input: z.object({ id: z.string() }) },
+  /** Their own Shift and Leave. Any Staff Access is enough. */
+  shift: { right: null, input: z.object({ do: z.enum(['start', 'break', 'end']) }) },
+  endShift: { right: 'manageShifts', input: z.object({ playerId: z.string() }) },
+  endWave: { right: 'manageShifts', input: z.object({}) },
+  askLeave: { right: null, input: z.object({ from: z.number().int(), until: z.number().int(), reason }) },
+  decideLeave: { right: 'decideLeave', input: z.object({ id: z.string(), accepted: z.boolean() }) },
+  endLeave: { right: null, input: z.object({ id: z.string() }) },
+  infract: { right: 'infract', input: z.object({ playerId: z.string(), kind: z.enum(INFRACTION_KINDS), reason, evidence }) },
+  voidInfraction: { right: 'infract', input: z.object({ id: z.string() }) },
+  promote: { right: 'promote', input: z.object({ playerId: z.string(), to: z.string().max(25), reason }) },
+  recommend: { right: 'team', input: z.object({ playerId: z.string(), reason }) },
+  deleteFeedback: { right: 'deleteFeedback', input: z.object({ id: z.string() }) },
   clearPenalty: { right: 'clearPenalty', input: z.object({ playerId: z.string() }) },
   voidMatch: { right: 'voidMatch', input: z.object({ matchId: z.string() }) },
   replayRound: { right: 'replayRound', input: z.object({ matchId: z.string() }) },
   awardRound: { right: 'awardRound', input: z.object({ matchId: z.string(), team: z.union([z.literal(0), z.literal(1)]) }) },
   decideMatch: { right: 'decideMatch', input: z.object({ matchId: z.string(), team: z.union([z.literal(0), z.literal(1)]) }) },
-  ban: { right: 'ban', input: z.object({ playerId: z.string(), hours: z.number().positive().max(24 * 365).nullable(), reason }) },
-  unban: { right: 'unban', input: z.object({ playerId: z.string() }) },
+  ban: { right: 'ban', input: z.object({ playerId: z.string(), hours: banHours, reason, evidence }) },
+  unban: { right: 'unban', input: z.object({ playerId: z.string(), reason: takenBack }) },
   announce: { right: 'announce', input: z.object({ text: z.string().trim().min(2).max(160), inGame: z.boolean() }) },
   command: { right: 'command', input: z.object({ command: z.string().trim().min(2).max(200).startsWith(':') }) },
   settings: { right: 'settings', input: patchOf(settingsSchema.omit(STAR_MASK)) },
@@ -114,8 +154,8 @@ export const adminActions = {
   /** Calls both Teams of one place in the bracket to their Match. */
   playEventMatch: { right: 'playEventMatch', input: z.object(inBracket) },
   decideEventMatch: { right: 'decideEventMatch', input: z.object({ ...inBracket, teamId: z.string() }) },
-  warn: { right: 'warn', input: z.object({ playerId: z.string(), reason, points: z.number().int().min(1).max(5).default(1) }) },
-  removeWarning: { right: 'removeWarning', input: z.object({ id: z.string() }) },
+  warn: { right: 'warn', input: z.object({ playerId: z.string(), reason, points: z.number().int().min(1).max(5).default(1), evidence }) },
+  removeWarning: { right: 'removeWarning', input: z.object({ id: z.string(), reason: takenBack }) },
   addNote: { right: 'addNote', input: z.object({ playerId: z.string(), text: z.string().trim().min(2).max(500) }) },
   /** Anybody deletes their own. Somebody else's takes the right of the same name. */
   deleteNote: { right: 'players', input: z.object({ id: z.string() }) },
@@ -185,6 +225,11 @@ export const adminViews = {
   shop: { rights: ['shop'], input: z.object({}) },
   audit: { rights: ['audit'], input: z.object({}) },
   activity: { rights: ['activity'], input: z.object({}) },
+  team: { rights: ['team'], input: z.object({ back: z.coerce.number().int().min(0).max(52).default(0) }) },
+  bolos: { rights: ['bolo'], input: z.object({}) },
+  raid: { rights: ['rollback'], input: z.object({ username: z.string().trim().min(3).max(20), minutes: z.coerce.number().int().min(5).max(1440).default(15) }) },
+  /** The channels and roles of Discord, to pick from in the Rules. */
+  desk: { rights: ['settings'], input: z.object({}) },
   capture: { rights: ['saveArena'], input: z.object({ robloxId }) },
   fightRules: { rights: ['owner'], input: z.object({}) },
   access: { rights: ['owner'], input: z.object({}) },
@@ -235,15 +280,20 @@ export class Admin {
         arenas: this.#b.arenas.flatMap((arena) => arenaOnMap(arena, mapSize) ?? []),
         hub: hub && toPoint(hub, mapSize),
         marks: marks.map(({ _id, ...mark }) => ({ id: _id, ...mark })),
+        zones: this.#b.safeZones.zones,
       };
     },
     settingChanges: async () => ({ changes: await this.#b.store.loadSettingChanges() }),
     players: (input, viewer) => this.#players(input, viewer),
     file: async ({ playerId }, viewer): Promise<PlayerFile> => {
       const doc = await this.#b.people.must(playerId);
-      const [file, history] = await Promise.all([this.#b.files.read(doc, viewer), this.#b.stars.history(playerId, 30)]);
+      const [file, history, punishments] = await Promise.all([
+        this.#b.files.read(doc, viewer),
+        this.#b.stars.history(playerId, 30),
+        doc.roblox ? this.#b.punishments.of(doc.roblox.id) : [],
+      ]);
       const { balance, total } = starsOf(doc);
-      return { ...file, stars: { balance, total, history }, cosmetics: this.#b.cosmetics.wardrobe(doc) };
+      return { ...file, punishments, stars: { balance, total, history }, cosmetics: this.#b.cosmetics.wardrobe(doc) };
     },
     fightRules: () => this.#b.fightRules.current,
     shop: () => this.#b.stars.shop(),
@@ -255,6 +305,10 @@ export class Admin {
     activity: async () => {
       return { rows: await this.#b.files.activity(this.#b.access.everyone) };
     },
+    team: ({ back }, viewer) => this.#b.team.page(viewer, back),
+    bolos: async () => ({ bolos: await this.#b.punishments.bolos() }),
+    raid: async ({ username, minutes }) => ({ rows: (await this.#raid(username, minutes)).rows }),
+    desk: (): DeskPage => ({ channels: this.#b.desk.channels, roles: this.#b.access.roles, connected: this.#b.access.connected }),
     access: () => this.#b.access.page((ids) => this.#b.people.byDiscords(ids)),
     capture: ({ robloxId: id }) => ({ position: this.#capture(id), label: this.#inGame(id).location?.label ?? '' }),
   };
@@ -289,9 +343,12 @@ export class Admin {
       this.#send(commands.teleport([player.name], target.position), `Move ${player.name} to ${target.name}`);
       return { detail: `${player.name} to ${target.name}` };
     },
-    kick: async ({ robloxId: id, reason: why }) => {
+    kick: async ({ robloxId: id, reason: why, evidence: links }, actor) => {
       const player = this.#inGame(id);
       this.#send(commands.kick(player.name, why), `Kick ${player.name}`);
+      const by = this.#name(actor);
+      await this.#b.punishments.kicked(player, { reason: why, evidence: links, by });
+      this.#post('kick', { who: player.name, by, reason: why, evidence: links.join('\n') });
       return { detail: `${player.name}: ${why}` };
     },
     clearPenalty: async ({ playerId }, actor) => {
@@ -319,18 +376,119 @@ export class Admin {
       this.#match(matchId).decide(team);
       return { detail: `${matchId}, team ${team + 1}` };
     },
-    ban: async ({ playerId, hours, reason: why }, actor) => {
+    punishMany: async ({ kind, playerIds, reason: why, evidence: links, hours, points }, actor) => {
+      this.#require(actor, [kind]);
+      const done: string[] = [];
+      const failed: { name: string; why: string }[] = [];
+      for (const playerId of new Set(playerIds)) {
+        const target = await this.#b.people.must(playerId);
+        try {
+          const handlers = this.#handlers;
+          if (kind === 'warn') await handlers.warn({ playerId, reason: why, points, evidence: links }, actor);
+          else if (kind === 'ban') await handlers.ban({ playerId, hours, reason: why, evidence: links }, actor);
+          else {
+            this.#mayChange(target, actor);
+            await handlers.kick({ robloxId: target.roblox?.id ?? '', reason: why, evidence: links }, actor);
+          }
+          done.push(this.#name(target));
+        } catch (error) {
+          // One who left does not save the others.
+          if (!(error instanceof UserError)) throw error;
+          failed.push({ name: this.#name(target), why: error.message });
+        }
+      }
+      return { detail: `${kind}: ${done.join(', ') || 'nobody'}: ${why}`, result: { done, failed } };
+    },
+    teamBan: async ({ playerId, team, hours, reason: why, evidence: links }, actor) => {
       const target = await this.#target(playerId, actor);
-      await this.#ban(target, hours, why, actor);
+      if (!target.roblox) throw new UserError('no_roblox_yet', 'They have no Roblox account linked.');
+      const by = this.#name(actor);
+      await this.#b.punishments.teamBan({ id: target.roblox.id, name: target.roblox.username }, team, hours, { reason: why, evidence: links, by });
+      this.#post('teamBan', { who: this.#name(target), by, reason: why, team, until: this.#until(hours), evidence: links.join('\n') });
+      return { detail: `${this.#name(target)}, ${team}, ${hours === null ? 'for good' : `${hours} hours`}: ${why}` };
+    },
+    bolo: async ({ username, hours, reason: why, evidence: links }, actor) => {
+      const found = await this.#b.auth.findRoblox(username);
+      const by = this.#name(actor);
+      const known = await this.#b.store.players.findOne({ 'roblox.id': found.id });
+      if (known) {
+        // They have an account, so this is an ordinary Game Ban and takes the right for one.
+        this.#require(actor, ['ban']);
+        await this.#handlers.ban({ playerId: known._id, hours, reason: why, evidence: links }, actor);
+        return { detail: `${found.username}: ${why}`, result: { banned: true } };
+      }
+      if (this.#b.isStaffAccount(found.id)) throw new UserError('staff_target', 'Only owners can do that to staff.', 403);
+      await this.#b.punishments.bolo({ id: found.id, name: found.username }, hours, { reason: why, evidence: links, by });
+      if (this.#b.people.inServer(found.id)) this.#b.gate.ban(found.id);
+      this.#post('bolo', { who: found.username, by, reason: why, until: this.#until(hours), evidence: links.join('\n') });
+      return { detail: `${found.username}: ${why}`, result: { banned: false } };
+    },
+    undoPunishment: async ({ id, reason: why }, actor) => {
+      const { name, kind, robloxId: about } = await this.#b.punishments.undo(id, this.#name(actor), why);
+      if (kind === 'bolo') this.#b.gate.unban(about);
+      this.#post('undone', { who: name, by: this.#name(actor), reason: why, kind });
+      return { detail: `${kind}, ${name}: ${why}` };
+    },
+    rollback: async ({ username, minutes, ids }, actor) => {
+      const { rows, found } = await this.#raid(username, minutes);
+      const chosen = rows.filter((row) => ids.includes(row.id));
+      if (chosen.length === 0) throw new UserError('gone', 'There is nothing left to take back.', 409);
+      if (found.id === actor.roblox?.id) throw new UserError('staff_self', 'You cannot do that to yourself.', 403);
+      for (const { id, undo } of chosen) {
+        if (id.startsWith('ban:')) {
+          const ban = await this.#b.store.bans.findOne({ _id: id.slice(4) });
+          if (ban) await this.#unban(ban.playerId, actor, 'Raid Rollback');
+        } else {
+          // Newest first, as they are listed, so that two that cancel each other end where it began.
+          this.#send(undo, `Raid Rollback: ${found.username}`);
+        }
+      }
+      this.#post('rollback', { who: found.username, by: this.#name(actor), count: String(chosen.length) });
+      return { detail: `${found.username}: ${chosen.map((row) => row.undo).join(', ')}`.slice(0, 1000), result: { count: chosen.length } };
+    },
+    saveZone: async ({ id, zone }) => ({ detail: zone.name, result: { id: await this.#b.safeZones.save(id, zone) } }),
+    deleteZone: async ({ id }) => ({ detail: await this.#b.safeZones.remove(id) }),
+    shift: async ({ do: what }, actor) => {
+      if (what === 'start') await this.#b.team.start(actor);
+      else if (what === 'break') await this.#b.team.pause(actor);
+      else await this.#b.team.end(actor);
+      return { detail: what };
+    },
+    endShift: async ({ playerId }) => {
+      const doc = await this.#b.people.must(playerId);
+      await this.#b.team.end(doc);
+      return { detail: this.#name(doc) };
+    },
+    endWave: async (_, actor) => {
+      await this.#changeSettings({ waveFrom: this.#b.now() }, actor);
+      return { detail: 'A new Wave began' };
+    },
+    askLeave: async ({ from, until, reason: why }, actor) => {
+      await this.#b.team.askLeave(actor, from, until, why);
+      return { detail: why };
+    },
+    decideLeave: async ({ id, accepted }, actor) => ({ detail: `${await this.#b.team.decideLeave(id, actor, accepted)}: ${accepted ? 'accepted' : 'refused'}` }),
+    endLeave: async ({ id }, actor) => ({ detail: await this.#b.team.endLeave(id, actor) }),
+    infract: async ({ playerId, kind, reason: why, evidence: links }, actor) => ({
+      detail: `${await this.#b.team.infract(playerId, actor, kind, why, links)}, ${kind}: ${why}`,
+    }),
+    voidInfraction: async ({ id }, actor) => ({ detail: await this.#b.team.voidInfraction(id, actor) }),
+    promote: async ({ playerId, to, reason: why }, actor) => ({ detail: `${await this.#b.team.promote(playerId, actor, to, why)}: ${why}` }),
+    recommend: async ({ playerId, reason: why }, actor) => ({ detail: `${await this.#b.team.recommend(playerId, actor, why)}: ${why}` }),
+    deleteFeedback: async ({ id }, actor) => ({ detail: await this.#b.team.deleteFeedback(id, actor) }),
+    ban: async ({ playerId, hours, reason: why, evidence: links }, actor) => {
+      const target = await this.#target(playerId, actor);
+      await this.#ban(target, hours, why, actor, links);
       return { detail: `${this.#name(target)}, ${hours === null ? 'for good' : `${hours} hours`}: ${why}` };
     },
-    unban: async ({ playerId }, actor) => {
+    unban: async ({ playerId, reason: why }, actor) => {
       await this.#target(playerId, actor);
-      return { detail: await this.#unban(playerId, actor) };
+      return { detail: `${await this.#unban(playerId, actor, why)}${why && `: ${why}`}` };
     },
-    warn: async ({ playerId, reason: why, points }, actor) => {
+    warn: async ({ playerId, reason: why, points, evidence: links }, actor) => {
       const target = await this.#target(playerId, actor);
-      const { points: total, banHours } = await this.#b.files.warn(playerId, actor, why, points);
+      const { points: total, banHours } = await this.#b.files.warn(playerId, actor, why, points, links);
+      this.#post('warn', { who: this.#name(target), by: this.#name(actor), reason: why, points: String(points), evidence: links.join('\n') });
       const limit = this.#b.settings.warningLimit;
       this.#b.notify(playerId, { tone: 'bad', title: 'You got a warning', body: `${why} (${Math.min(total, limit)} of ${limit} points)` });
       const until = target.ban?.until;
@@ -341,11 +499,13 @@ export class Admin {
         result: { points: total, banHours },
       };
     },
-    removeWarning: async ({ id }, actor) => {
+    removeWarning: async ({ id, reason: undone }, actor) => {
       const warning = await this.#b.store.warnings.findOne({ _id: id });
       if (warning) await this.#target(warning.playerId, actor);
-      const { playerId, reason: why } = await this.#b.files.removeWarning(id);
-      return { detail: `${this.#name(await this.#b.people.must(playerId))}: ${why}` };
+      const { playerId, reason: why } = await this.#b.files.removeWarning(id, undone);
+      const name = this.#name(await this.#b.people.must(playerId));
+      this.#post('undone', { who: name, by: this.#name(actor), reason: undone, kind: 'warn' });
+      return { detail: `${name}: ${why}${undone && `. ${undone}`}` };
     },
     addNote: async ({ playerId, text }, actor) => {
       const doc = await this.#b.people.must(playerId);
@@ -398,7 +558,11 @@ export class Admin {
       this.#b.commands.add({ command: command.replace(/\s+/g, ' '), label: 'Typed by staff', priority: PRIORITY.staff, retryable: false });
       return { detail: command };
     },
-    settings: (patch, actor) => this.#changeSettings(patch, actor),
+    settings: (patch, actor) => {
+      const given = OWNER_SETTINGS.find((key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(this.#b.settings[key]));
+      if (given && !this.#b.access.isOwner(actor.discord.id)) throw new UserError('not_allowed', 'Only owners can change Staff Ranks, given roles and where RockHard Bot writes.', 403);
+      return this.#changeSettings(patch, actor);
+    },
     saveShop: async (patch, actor) => {
       const { madeItems } = patch;
       const gone = madeItems && this.#b.settings.madeItems.filter(({ id }) => !madeItems.some((made) => made.id === id));
@@ -678,14 +842,26 @@ export class Admin {
       throw new UserError('staff_target', 'Only owners can do that to staff.', 403);
     }
   }
-  async #ban({ _id }: PlayerDoc, hours: number | null, why: string, actor: PlayerDoc): Promise<void> {
-    await this.#b.ban(_id, hours, why, this.#name(actor));
+  #ban(target: PlayerDoc, hours: number | null, why: string, actor: PlayerDoc, links: string[] = []): Promise<void> {
+    return this.#b.ban(target, { hours, reason: why, by: this.#name(actor), byId: actor._id, evidence: links });
   }
-  async #unban(playerId: string, actor: PlayerDoc): Promise<string> {
+  #post(text: DeskText, data: Record<string, string>): void {
+    this.#b.desk.post('punishment', text, data);
+  }
+  #until(hours: number | null): string {
+    return hours === null ? '' : String(this.#b.now() + hours * 3_600_000);
+  }
+  async #raid(username: string, minutes: number): Promise<{ found: RobloxAccount; rows: RollbackRow[] }> {
+    const doc = await this.#b.store.players.findOne({ 'roblox.username': { $regex: `^${username.replace(/\W/g, '')}$`, $options: 'i' } });
+    const found = doc?.roblox ?? (await this.#b.auth.findRoblox(username));
+    return { found, rows: await this.#b.punishments.raid(doc, found.id, minutes) };
+  }
+  async #unban(playerId: string, actor: PlayerDoc, why = ''): Promise<string> {
     const doc = await this.#b.people.update(playerId, { $set: { ban: null } });
-    await this.#b.files.unbanned(playerId, this.#name(actor));
+    await this.#b.files.unbanned(playerId, this.#name(actor), why);
     if (doc.roblox) this.#b.gate.unban(doc.roblox.id);
     this.#b.sendMe(playerId);
+    this.#post('unban', { who: this.#name(doc), by: this.#name(actor), reason: why });
     return this.#name(doc);
   }
   async #link(number: number, roblox: RobloxAccount, actor: PlayerDoc): Promise<Outcome> {
@@ -693,7 +869,7 @@ export class Admin {
     if (!doc) throw new UserError('no_player', `There is no HARDPVP player with ID ${number}.`, 404);
     this.#mayChange(doc, actor);
     if (doc.roblox) throw new UserError('already_linked', `ID ${number} is already linked to ${doc.roblox.username}.`, 409);
-    this.#b.linked(await this.#b.auth.link(doc._id, roblox));
+    this.#b.linked(await this.#b.auth.link(doc._id, roblox, false));
     return { detail: `${roblox.username} to ID ${number}` };
   }
   #name(doc: PlayerDoc): string {

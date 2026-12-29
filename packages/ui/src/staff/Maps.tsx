@@ -14,11 +14,13 @@ import {
   type MapMarkInput,
   type Point,
   type Position,
+  type SafeZone,
+  type SafeZoneInput,
 } from '@hardpvp/shared';
 import { Crosshair, Footprints, MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Action, Copy, Empty, Quiet, Tabs } from '../bits.tsx';
-import { CountyMap, Outline, Pin } from '../CountyMap.tsx';
+import { CountyMap, Outline, Pin, SAFE } from '../CountyMap.tsx';
 import { CheckList, Choice, NumberBox, TextBox, Toggle } from '../controls.tsx';
 import { facts, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
@@ -34,6 +36,7 @@ export function Maps() {
   const map = useCounty();
   const [spot, setSpot] = useState<Point | null>(null);
   const [marking, setMarking] = useState<{ id: string | null; mark: MapMarkInput } | null>(null);
+  const [zone, setZone] = useState<{ id: string | null; zone: SafeZoneInput } | null>(null);
   const list = useView<{ arenas: Arena[] }>('arenas');
   const sides = useView<{ sides: Record<string, [number, number]> }>('arenaSides');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
@@ -56,6 +59,17 @@ export function Maps() {
         start={marking}
         onDone={() => {
           setMarking(null);
+          map.reload();
+        }}
+      />
+    );
+  }
+  if (zone) {
+    return (
+      <ZoneEditor
+        start={zone}
+        onDone={() => {
+          setZone(null);
           map.reload();
         }}
       />
@@ -86,6 +100,30 @@ export function Maps() {
         )}
       </section>
       <HubSpot onSaved={map.reload} />
+      <section className="stack">
+        <div className="row between wrap">
+          <div>
+            <h2>{t('Safe Zones')}</h2>
+            <p className="soft">{t('Nobody may kill there. The overlay tells players when they walk in, and a kill there brings what the Game server page says.')}</p>
+          </div>
+          {can('saveZone') && <Quiet onClick={() => setZone({ id: null, zone: { name: '', on: true, areas: [] } })}>{t('Draw a Safe Zone')}</Quiet>}
+        </div>
+        <div className="list">
+          {map.spots?.zones.map(({ id, ...one }: SafeZone) => (
+            <div className="row" key={id} style={{ padding: '.55rem 0' }}>
+              <strong className="grow">
+                <bdi>{one.name}</bdi> {!one.on && <span className="soft">{t('switched off')}</span>}
+              </strong>
+              {can('saveZone') && <Quiet onClick={() => setZone({ id, zone: one })}>{t('Edit')}</Quiet>}
+              {can('saveZone') && (
+                <Quiet danger bare aria-label={t('Delete {name}', { name: one.name })} onClick={() => void act('deleteZone', { id }, t('{name} deleted', { name: one.name })).then(map.reload)}>
+                  <Trash2 size="1.15rem" />
+                </Quiet>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
       {can('owner') && (
         <section className="stack">
           <div className="row between wrap">
@@ -238,6 +276,63 @@ function MarkEditor({ start, onDone }: { start: { id: string | null; mark: MapMa
         </Quiet>
         <Quiet onClick={onDone}>{t('Cancel')}</Quiet>
         {mark.points.length === 2 && <span className="soft">{t('An area needs three corners.')}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** A Safe Zone can be several places. The last one is the one being drawn. */
+function ZoneEditor({ start, onDone }: { start: { id: string | null; zone: SafeZoneInput }; onDone: () => void }) {
+  const { act } = useStaff();
+  const { county, spots } = useCounty();
+  const [{ name, on }, setText] = useState(start.zone);
+  const [areas, setAreas] = useState<Point[][]>(start.zone.areas.length > 0 ? start.zone.areas : [[]]);
+  const last = areas.at(-1)!;
+  const drawn = areas.filter((area) => area.length > 0);
+  const others = spots && { ...spots, zones: spots.zones.filter(({ id }) => id !== start.id) };
+  return (
+    <div className="stack">
+      <p className="soft">{t('Click the corners of the area one after the other. Drag a corner to move it.')}</p>
+      {county && (
+        <CountyMap county={county} spots={others} onPick={(point) => last.length < 40 && setAreas([...areas.slice(0, -1), [...last, point]])}>
+          {areas.map((points, a) => (
+            <Outline key={a} points={points} color={SAFE} />
+          ))}
+          {areas.map((points, a) =>
+            points.map((point, i) => (
+              <Pin
+                key={`${a} ${i}`}
+                at={point}
+                label={String(i + 1)}
+                color={SAFE}
+                onMove={(to) => setAreas(areas.map((area, n) => (n === a ? area.map((old, m) => (m === i ? to : old)) : area)))}
+              />
+            )),
+          )}
+        </CountyMap>
+      )}
+      <div className="fields">
+        <TextBox label={t('Name')} hint={t('Players see it in the overlay.')} value={name} maxLength={40} onChange={(next) => setText((old) => ({ ...old, name: next }))} />
+        <Toggle label={t('Switched on')} on={on} onChange={(next) => setText((old) => ({ ...old, on: next }))} />
+      </div>
+      <div className="row wrap">
+        <Action
+          disabled={name.trim().length < 2 || drawn.length === 0 || drawn.some((area) => area.length < 3)}
+          onClick={() => void act('saveZone', { id: start.id, zone: { name, on, areas: drawn } }, t('Safe Zone saved')).then((ok) => ok && onDone())}
+        >
+          {t('Save Safe Zone')}
+        </Action>
+        <Quiet disabled={last.length < 3 || areas.length >= 10} onClick={() => setAreas([...areas, []])}>
+          {t('Add another place')}
+        </Quiet>
+        <Quiet
+          disabled={drawn.length === 0}
+          onClick={() => setAreas(last.length > 0 ? [...areas.slice(0, -1), last.slice(0, -1)] : areas.length > 1 ? areas.slice(0, -1) : areas)}
+        >
+          {t('Remove the last point')}
+        </Quiet>
+        <Quiet onClick={onDone}>{t('Cancel')}</Quiet>
+        {drawn.some((area) => area.length < 3) && <span className="soft">{t('An area needs three corners.')}</span>}
       </div>
     </div>
   );

@@ -22,12 +22,13 @@ import {
   t,
   useLoad,
 } from '@hardpvp/ui';
-import { ArrowLeft, Ban, Check, Flag, Pencil, UserPlus, UsersRound } from 'lucide-react';
+import { ArrowLeft, Ban, Check, Flag, Pencil, Star, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, dress, go, openMatch, openProfile, useApp } from '../state.ts';
 import { ChallengeButton } from '../ui/Challenges.tsx';
+import { RateStaff } from '../ui/RateStaff.tsx';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { PanelPicture } from '../ui/art.tsx';
 import { Cover } from '../ui/look.tsx';
@@ -270,6 +271,7 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
 
 function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: () => void }) {
   const [reporting, setReporting] = useState(false);
+  const [rating, setRating] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const block = (on: boolean) => live.ask({ t: 'player.block', playerId: p.id, on });
   const ask = (work: Promise<void>, done?: string) => void attempt(work, done).then(onChange);
@@ -299,6 +301,11 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
       <Quiet bare onClick={() => setReporting(true)}>
         <Flag size="1.1rem" /> {t('Report')}
       </Quiet>
+      {p.staffRole && (
+        <Quiet bare onClick={() => setRating(true)}>
+          <Star size="1.1rem" /> {t('Rate')}
+        </Quiet>
+      )}
       {p.relation === 'blocked' ? (
         <Quiet onClick={() => ask(block(false), t('{name} is not blocked any more', { name: p.name }))}>{t('Unblock')}</Quiet>
       ) : (
@@ -317,6 +324,7 @@ function Actions({ profile: p, onChange }: { profile: PlayerProfile; onChange: (
           <p className="soft">{t('You will not see their challenges, party invites or friend requests, and you will not hear them. They are not told. You can still meet them in a match.')}</p>
         </Ask>
       )}
+      {rating && <RateStaff player={p} onClose={() => setRating(false)} />}
       {reporting && <ReportPlayer players={[p]} matchId={null} picture={!!p.banner && 'url' in p.banner} onClose={() => setReporting(false)} />}
     </div>
   );

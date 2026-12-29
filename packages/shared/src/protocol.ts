@@ -7,6 +7,7 @@ import type { Look, ProfileBanner, Wardrobe } from './cosmetics.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
 import type { ModCall } from './staff.ts';
+import type { ZoneNotice } from './server-care.ts';
 import type { StarEarning, Stars } from './stars.ts';
 
 // ---------------------------------------------------------------- people
@@ -322,6 +323,8 @@ export type ServerMessage =
   | { t: 'clan' }
   | { t: 'feed'; item: KillFeedItem }
   | { t: 'voice'; plan: VoicePlan }
+  /** The Safe Zone they are in. */
+  | { t: 'zone'; zone: ZoneNotice | null }
   | { t: 'notice'; notice: Notice }
   | { t: 'ok'; id: number }
   | { t: 'fail'; id: number; code: string; message: string };

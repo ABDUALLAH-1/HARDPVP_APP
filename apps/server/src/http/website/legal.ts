@@ -168,9 +168,13 @@ export const privacyPage = (contact: Contact): string =>
             ['Cheats found on your computer', 'If the app finds a cheat, a script injector or an auto clicker: which one, the name of its file, the folder it is in, a fingerprint of the file, and whether it was running. If it finds none, nothing about your programs or files is sent.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
             ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
-            ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
+            ['Fair play', 'Queue delays, warnings, kicks and bans with their reason, length, links to evidence and the staff member who gave them, kills in places where killing is not allowed, notes that staff write about a player, and a log of what staff did.'],
             ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide. The exceptions are cheats found on your computer and moves in the game that nobody can make, which <a href="#automatic-bans">ban automatically</a>.'],
             ['Game server log', 'Who joined and left the game server, who asked for a moderator, and which commands staff used there. ER:LC reports this for everyone on it, so it includes the Roblox name and user ID of people who do not have the app.'],
+            ['Bans before you join', 'Staff can ban a Roblox account from the game server, or from one of its teams, although it never used the app. We keep its Roblox name and user ID, the reason and who did it.'],
+            ['Your Roblox account when you link it', 'We may look up how old it is and whether it is in our Roblox group, because owners can ask for both. We do not store the answer.'],
+            ['If you are on the staff team', 'When you worked and took breaks, whether you moved while working, the days you were away and why, your staff ranks, marks against you with their reason, and what players wrote about you.'],
+            ['Feedback about staff', 'The stars and the text you give a staff member, with your name. Only staff who manage feedback see who wrote it.'],
           ],
         )}
 <h3>Used live and not stored in our database</h3>${list(
@@ -244,7 +248,7 @@ export const privacyPage = (contact: Contact): string =>
         id: 'who-sees',
         title: 'Who can see your data',
         body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
-<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log.</p>
+<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log. RockHard Bot can also write what happens in the game server, such as kills, calls for staff, commands and punishments, in channels of our Discord server that the owner chooses. Staff see the work times and days away of the whole staff team.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
           [
@@ -276,6 +280,9 @@ export const privacyPage = (contact: Contact): string =>
             ['The code for your computer', 'One year after you last opened the app there.'],
             ['Cheats found on your computer', 'With the report about it, until your account is deleted.'],
             ['Staff log of the app', '90 days.'],
+            ['Kicks, team bans and bans of accounts without the app', 'Until you ask us to delete them, but at least as long as the ban lasts.'],
+            ['Work times, days away, marks and feedback of staff', 'Until the account of the staff member is deleted.'],
+            ['What RockHard Bot wrote in a Discord channel', 'Until staff delete the message.'],
             ['Warnings, staff notes, reports and appeals', 'Until your account is deleted. A warning stops counting long before that, normally after 30 days.'],
             ['Sign-in to the app', 'Until you sign out, or 60 days without using it.'],
             ['Sign-in to the dashboard', 'Until you sign out, or about 7 days.'],
@@ -477,7 +484,8 @@ export const deleteDataPage = (contact: Contact): string =>
           'What you have from the store and the banner picture you uploaded.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
-          'Warnings and notes about you, and your reports and appeals.',
+          'Warnings, kicks and notes about you, and your reports and appeals.',
+          'If you were on the staff team: your work times, days away, staff ranks and marks. Feedback you gave or got.',
           'Your name, picture and account ID in saved matches. The result stays in the history of the others who played.',
           'What RockHard Bot keeps about you: the record of your roles and highest level, your command log, dashboard sign-in and language.',
         ),

@@ -48,6 +48,8 @@ export class SimWorld {
   offline = false;
   joinLogs: { Join: boolean; Timestamp: number; Player: string }[] = [];
   commandLogs: { Player: string; Timestamp: number; Command: string }[] = [];
+  /** What is driven, by the username of the owner. */
+  vehicles: { Name: string; Owner: string }[] = [];
   modCalls: { Caller: string; Moderator: string | null; Timestamp: number }[] = [];
   #kills: { Killed: string; Killer: string; Timestamp: number }[] = [];
   #positions: { at: number; places: Map<string, { x: number; z: number }> }[] = [];
@@ -271,6 +273,7 @@ export class SimWorld {
     if (wants('JoinLogs')) body.JoinLogs = [...this.joinLogs];
     if (wants('CommandLogs')) body.CommandLogs = [...this.commandLogs];
     if (wants('ModCalls')) body.ModCalls = this.modCalls.map((c) => ({ ...c }));
+    if (wants('Vehicles')) body.Vehicles = this.vehicles.map((v) => ({ ...v }));
     if (wants('Queue')) body.Queue = [];
     return body;
   }

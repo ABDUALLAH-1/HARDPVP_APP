@@ -26,7 +26,13 @@ import {
   type MatchResultView,
   type Mode,
   type PlayerStats,
+  type Infraction,
+  type Leave,
+  type Punishment,
   type Report,
+  type SafeZoneInput,
+  type StaffFeedback,
+  type StaffPromotion,
   type RoundView,
   type SettingChanges,
   type Settings,
@@ -205,7 +211,8 @@ export interface WarningDoc extends Omit<Warning, 'id' | 'state'> {
   paid: boolean;
 }
 export type NoteDoc = Omit<StaffNote, 'id'> & { _id: string; playerId: string };
-export type BanDoc = Omit<BanRecord, 'id'> & { _id: string; playerId: string };
+/** `byId` is missing when HARDPVP gave it by itself, and before 0.3.0. */
+export type BanDoc = Omit<BanRecord, 'id'> & { _id: string; playerId: string; byId?: string };
 export type ReportDoc = Omit<Report, 'id'> & { _id: string };
 export type AppealDoc = Omit<Appeal, 'id'> & { _id: string };
 /** One line of ER:LC's own logs. The id is made from its content, so reading a line twice stores it once. */
@@ -216,6 +223,29 @@ export interface ServerLogDoc {
   robloxId: string;
   name: string;
   text: string;
+}
+export interface SafeZoneDoc extends SafeZoneInput {
+  _id: string;
+}
+export type PunishmentDoc = Omit<Punishment, 'id'> & { _id: string };
+export interface ShiftDoc {
+  _id: string;
+  playerId: string;
+  startedAt: number;
+  endedAt: number | null;
+  /** The last one has no end while they are on it. */
+  breaks: { from: number; until: number | null }[];
+}
+export type LeaveDoc = Omit<Leave, 'id'> & { _id: string };
+export type InfractionDoc = Omit<Infraction, 'id' | 'counts'> & { _id: string };
+export type StaffPromotionDoc = Omit<StaffPromotion, 'id'> & { _id: string };
+export type StaffFeedbackDoc = Omit<StaffFeedback, 'id' | 'from'> & { _id: string; from: StaffName };
+/** Somebody who is or was on the Staff Team, by the ID of the Player. */
+export interface StaffMemberDoc {
+  _id: string;
+  name: string;
+  since: number;
+  leftAt: number | null;
 }
 export interface ClanDoc {
   _id: string;
@@ -333,6 +363,14 @@ export class Store {
   readonly reports: Collection<ReportDoc>;
   readonly appeals: Collection<AppealDoc>;
   readonly serverLog: Collection<ServerLogDoc>;
+  readonly safeZones: Collection<SafeZoneDoc>;
+  readonly punishments: Collection<PunishmentDoc>;
+  readonly shifts: Collection<ShiftDoc>;
+  readonly leaves: Collection<LeaveDoc>;
+  readonly infractions: Collection<InfractionDoc>;
+  readonly staffPromotions: Collection<StaffPromotionDoc>;
+  readonly staffFeedback: Collection<StaffFeedbackDoc>;
+  readonly staffMembers: Collection<StaffMemberDoc>;
   readonly audit: Collection<Omit<AuditRow, 'id' | 'at'> & { _id: string; at: Date }>;
   /** Single documents: settings, the last known staff list and which one-time changes are done. */
   readonly state: Collection<{ _id: string; [key: string]: unknown }>;
@@ -369,6 +407,14 @@ export class Store {
     this.reports = this.db.collection('reports');
     this.appeals = this.db.collection('appeals');
     this.serverLog = this.db.collection('serverLog');
+    this.safeZones = this.db.collection('safeZones');
+    this.punishments = this.db.collection('punishments');
+    this.shifts = this.db.collection('shifts');
+    this.leaves = this.db.collection('leaves');
+    this.infractions = this.db.collection('infractions');
+    this.staffPromotions = this.db.collection('staffPromotions');
+    this.staffFeedback = this.db.collection('staffFeedback');
+    this.staffMembers = this.db.collection('staffMembers');
     this.audit = this.db.collection('audit');
     this.state = this.db.collection('state');
   }
@@ -406,6 +452,12 @@ export class Store {
       this.reports.createIndexes([{ key: { at: -1 } }, { key: { 'about.id': 1, at: -1 } }]),
       this.appeals.createIndexes([{ key: { at: -1 } }, { key: { 'player.id': 1, at: -1 } }]),
       this.serverLog.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }, { key: { robloxId: 1, at: -1 } }]),
+      this.punishments.createIndexes([{ key: { robloxId: 1, at: -1 } }, { key: { kind: 1, undone: 1 } }]),
+      this.shifts.createIndexes([{ key: { startedAt: -1 } }, { key: { playerId: 1, startedAt: -1 } }]),
+      this.leaves.createIndexes([{ key: { 'player.id': 1, from: -1 } }]),
+      this.infractions.createIndexes([{ key: { 'player.id': 1, at: -1 } }]),
+      this.staffPromotions.createIndexes([{ key: { 'player.id': 1, at: -1 } }]),
+      this.staffFeedback.createIndexes([{ key: { 'about.id': 1, at: -1 } }, { key: { 'from.id': 1, at: -1 } }]),
       this.stars.createIndexes([
         { key: { playerId: 1, at: -1 } },
         { key: { at: -1 } },

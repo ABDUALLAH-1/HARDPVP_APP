@@ -4,6 +4,7 @@ import type { StaffRole } from './access.ts';
 import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState } from './protocol.ts';
 import type { Wardrobe } from './cosmetics.ts';
 import type { Skill } from './skill.ts';
+import type { Punishment } from './server-care.ts';
 import type { StarEntry } from './stars.ts';
 
 /** What staff keep about a Player, and what Players ask of staff. */
@@ -19,6 +20,10 @@ export interface Warning {
   by: StaffName;
   reason: string;
   points: number;
+  /** Links to recordings and pictures. Missing in Warnings and Game Bans from before 0.3.0. */
+  evidence?: string[];
+  /** Why it was taken back. */
+  removedWhy?: string;
   /** Taken back by staff, or already paid for with a Game Ban. Neither counts any more. */
   state: 'counts' | 'expired' | 'removed' | 'paid';
 }
@@ -34,7 +39,8 @@ export interface BanRecord {
   until: number | null;
   reason: string;
   by: string;
-  lifted: { at: number; by: string } | null;
+  evidence?: string[];
+  lifted: { at: number; by: string; reason?: string } | null;
 }
 
 export const REPORT_KINDS = ['cheating', 'toxic', 'rules', 'trading', 'banner', 'other'] as const;
@@ -104,6 +110,7 @@ export interface PlayerFile {
   warnings: Warning[];
   notes: StaffNote[];
   bans: BanRecord[];
+  punishments: Punishment[];
   reports: Report[];
   appeals: Appeal[];
   matches: MatchSummary[];
@@ -126,14 +133,14 @@ export interface StaffActivityRow {
   commands: number;
 }
 
-export const LOG_KINDS = ['join', 'leave', 'command', 'call'] as const;
+export const LOG_KINDS = ['join', 'leave', 'command', 'call', 'kill'] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
 export interface ServerLogRow {
   id: string;
   at: number;
   kind: LogKind;
   player: { robloxId: string; name: string; playerId: string | null; number: number | null };
-  /** The command, or who answered the call. */
+  /** The command, who answered the call, or who was killed. */
   text: string;
 }
 
