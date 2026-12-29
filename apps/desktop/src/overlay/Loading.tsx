@@ -50,6 +50,7 @@ export function Loading({ onWake, onDone }: { onWake: () => void; onDone: () => 
     let left = false;
     let film: Film | null = null;
     let request = 0;
+    let running = false;
     let files: Files = { done: 0, all: 1, what: '' };
     loadFiles((now) => (files = now));
     const { light } = preferences.get();
@@ -59,7 +60,13 @@ export function Loading({ onWake, onDone }: { onWake: () => void; onDone: () => 
       import('./film/film.ts')
         .then(({ makeFilm }) => makeFilm(canvas.current!, light ? 0.6 : 1.5))
         .then((made) => (left ? made.end() : (film = made))),
-      loadMusic(preferences.get().soundVolume).then((made) => (left ? made.end() : (music.current = made))),
+      loadMusic(preferences.get().soundVolume).then((made) => {
+        if (left) return made.end();
+        music.current = made;
+        made.volume(preferences.get().soundVolume);
+        // The film did not wait for it, so it comes in where the film is.
+        if (running) made.at(at, holding);
+      }),
     ]);
     const resize = new ResizeObserver(() => film?.size(innerWidth, innerHeight));
     resize.observe(root.current!);
@@ -151,6 +158,7 @@ export function Loading({ onWake, onDone }: { onWake: () => void; onDone: () => 
     void Promise.race([ready, new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))]).then(() => {
       if (left) return;
       last = performance.now();
+      running = true;
       music.current?.at(0, true);
       request = requestAnimationFrame(frame);
     });

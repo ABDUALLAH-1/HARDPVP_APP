@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  INJECTOR,
   LADDERS,
+  LEGAL_VERSION,
   MODES,
   NEW_SKILL,
   type Ladder,
@@ -8,6 +10,8 @@ import {
   defaultSettings,
   settingsSchema,
   type Arena,
+  type Found,
+  type Program,
   type ClientMessage,
   type GameServerStatus,
   type LiveMatch,
@@ -21,19 +25,24 @@ import {
   type Notice,
   type PresenceState,
   type Right,
+  type StaffRole,
   type Settings,
   type VoicePlan,
+  type DeskAnswer,
+  type deskQuestionSchema,
 } from '@hardpvp/shared';
+import type { z } from 'zod';
 import type { Config } from './config.ts';
-import { STAR_RESET, Store, type PlayerDoc, type StaffDoc } from './db/store.ts';
+import { STAR_RESET, Store, type PlayerDoc } from './db/store.ts';
 import { Director, type Arranged } from './engine/director.ts';
 import type { Match } from './engine/match.ts';
 import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapshot } from './erlc/client.ts';
 import { CommandQueue, PRIORITY } from './erlc/command-queue.ts';
-import { privateMessage } from './erlc/commands.ts';
+import { kick as kickCommand, privateMessage } from './erlc/commands.ts';
 import { Poller } from './erlc/poller.ts';
 import { StaffAccess } from './services/access.ts';
 import { Auth } from './services/auth.ts';
+import { Care } from './services/care.ts';
 import { Challenges } from './services/challenges.ts';
 import { Chat, chatIn } from './services/chat.ts';
 import { BestWeek } from './services/best-week.ts';
@@ -42,6 +51,7 @@ import { Clans } from './services/clans.ts';
 import { BANNERS, Cosmetics } from './services/cosmetics.ts';
 import { Pictures } from './services/pictures.ts';
 import { County } from './services/county.ts';
+import { Desk } from './services/desk.ts';
 import { UserError, whyDropped } from './services/errors.ts';
 import { Events } from './services/events.ts';
 import { Devices } from './services/devices.ts';
@@ -52,6 +62,10 @@ import { Gate } from './services/gate.ts';
 import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
+import { PrivateMatches } from './services/private-matches.ts';
+import { Punishments } from './services/punishments.ts';
+import { SafeZones } from './services/safe-zones.ts';
+import { Team } from './services/team.ts';
 import { LiveMatches } from './services/live-matches.ts';
 import { Results } from './services/results.ts';
 import { StarBook, checkStarSettings } from './services/stars.ts';
@@ -59,6 +73,7 @@ import { Roster } from './services/roster.ts';
 import { ServerLog } from './services/server-log.ts';
 import { Sockets, type Connection } from './services/sockets.ts';
 import { OFF, VoicePlanner, voiceToken, type Listener, type VoiceConfig } from './services/voice.ts';
+import { Moves } from './services/moves.ts';
 import { Watch } from './services/watch.ts';
 
 export interface Alert {
@@ -99,11 +114,18 @@ export class Backend {
   readonly clans: Clans;
   readonly events: Events;
   readonly challenges: Challenges;
+  readonly privates: PrivateMatches;
   readonly clanWars: ClanWars;
   readonly #arranged = new WeakMap<Match, 'event' | 'war'>();
   readonly bestWeek: BestWeek;
   readonly serverLog: ServerLog;
   readonly watch: Watch;
+  readonly moves: Moves;
+  readonly desk: Desk;
+  readonly punishments: Punishments;
+  readonly safeZones: SafeZones;
+  readonly care: Care;
+  readonly team: Team;
   readonly chat: Chat;
   readonly poller: Poller | null;
   readonly alerts: Alert[] = [];
@@ -127,6 +149,10 @@ export class Backend {
   /** When everybody in the Game Server was first seen there, by Roblox id. */
   readonly #arrivals = new Map<string, number>();
   #chatHeard = false;
+  /** Kept so players can still join while the server is empty and says nothing about itself. */
+  #joinKey = '';
+  /** The Discord account behind each Roblox account of staff. */
+  #staffAccounts: ReadonlyMap<string, string> = new Map();
   #lastStatus = '';
   #statusAt = 0;
   #slowTickAt = 0;
@@ -139,20 +165,26 @@ export class Backend {
     this.config = config;
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
-    this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.access = new StaffAccess({
+      now,
+      store: this.store,
+      ownerDiscordIds: config.OWNER_DISCORD_IDS,
+      onChange: () => {
+        this.readStaff();
+        // The app shows and hides the staff pages by it.
+        this.sockets.players.forEach((id) => this.sendMe(id));
+      },
+      alsoWatched: () => {
+        const { limits, staffRanks, quotas } = this.settings;
+        return [...limits.flatMap((limit) => limit.roles), ...staffRanks, ...Object.keys(quotas)];
+      },
+    });
+    this.people = new People(this.store, now, this.access);
     this.fightRules = new FightRulesBook(this.store);
     this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
     this.people.inServerSince = (robloxId) => this.#arrivals.get(robloxId) ?? null;
     this.people.rulesDue = (doc) => this.fightRules.due(doc);
     this.#devices = new Devices(this.store, now);
-    this.access = new StaffAccess({
-      now,
-      store: this.store,
-      ownerDiscordIds: config.OWNER_DISCORD_IDS,
-      // The app shows and hides the staff pages by it.
-      onChange: () => this.sockets.players.forEach((id) => this.sendMe(id)),
-    });
-    this.people.accessOf = (discordId) => this.access.of(discordId);
     this.people.clanOf = (playerId) => this.clans.of(playerId);
     this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
@@ -186,7 +218,10 @@ export class Backend {
       : null;
     this.#client = client;
     this.commands = new CommandQueue({
-      send: (command) => (client ? client.command(command) : Promise.reject(new Error('No ER:LC server key is set'))),
+      send: (command) => {
+        this.moves.commanded(command);
+        return client ? client.command(command) : Promise.reject(new Error('No ER:LC server key is set'));
+      },
       now,
       intervalMs: config.ERLC_COMMAND_INTERVAL_MS,
     });
@@ -239,6 +274,7 @@ export class Backend {
       settings: () => this.settings,
       presence: (id) => this.presence(id),
       onWaiting: (text, matchId) => {
+        this.desk.post('report', 'report', { text });
         this.alert(text, matchId);
         this.#tellStaff('closeReport', text);
       },
@@ -300,14 +336,78 @@ export class Backend {
         this.#playable(['1v1']);
         for (const id of ids) this.#ready(id, askerId);
       },
-      start: (from, to, practice) => this.#arrangeFriendly('1v1', [[from], [to]], practice),
+      start: (from, to, practice) => this.#arrangeFriendly('1v1', [[from], [to]], { practice }),
       onChange: (id) => this.#sendChallenges(id),
+    });
+    this.privates = new PrivateMatches({
+      now,
+      arenas: (mode) => this.arenas.filter((a) => a.enabled && a.modes.includes(mode) && a.spawns.every((spawns) => spawns.length > 0)),
+      blocks: this.people.blocks,
+      member: (id) => {
+        const doc = this.people.cached(id);
+        return doc ? { ...this.people.card(doc), presence: this.presence(id) } : null;
+      },
+      callOff: (match) => this.director.callOff(match),
+      onChange: (ids) => new Set(ids).forEach((id) => this.#sendPrivate(id)),
+    });
+    const tell = (player: PlayerRef, text: string): void => this.#answerChat(player, text, false);
+    const isStaff = (robloxId: string): boolean => this.isStaffAccount(robloxId);
+    this.desk = new Desk(() => this.settings, now);
+    this.punishments = new Punishments({ now, store: this.store, playerId: (id) => this.#accounts.get(id)?.playerId ?? null });
+    this.safeZones = new SafeZones({
+      now,
+      store: this.store,
+      settings: () => this.settings,
+      desk: this.desk,
+      isStaff,
+      isBusy: (robloxId) => {
+        const playerId = this.#accounts.get(robloxId)?.playerId;
+        return !!playerId && !!this.director.busyWith(playerId);
+      },
+      show: (robloxId, zone) => {
+        const doc = this.people.cachedByRoblox(robloxId);
+        if (doc) this.sockets.send(doc._id, { t: 'zone', zone }, 'overlay');
+      },
+      tell: (player, text) => {
+        const doc = this.people.cachedByRoblox(player.id);
+        // The overlay has a place of its own for it.
+        if (!doc || !this.sockets.hasOverlay(doc._id)) tell(player, text);
+      },
+      punish: (player, action, reason) => this.#later(this.#punish(player, action, reason)),
+    });
+    this.care = new Care({
+      now,
+      commands: this.commands,
+      settings: () => this.settings,
+      isStaff,
+      rolesOf: (robloxId) => {
+        const account = this.#accounts.get(robloxId);
+        return account === undefined ? null : account ? this.access.rolesOf(account.discordId) : this.access.connected ? [] : null;
+      },
+      teamBan: (robloxId, team) => this.punishments.isTeamBanned(robloxId, team),
+    });
+    this.team = new Team({
+      now,
+      store: this.store,
+      people: this.people,
+      access: this.access,
+      settings: () => this.settings,
+      desk: this.desk,
+      inServer: (robloxId) => this.people.inServer(robloxId),
+      tell,
+      notify: (id, title) => this.notify(id, { tone: 'info', title }),
     });
     this.serverLog = new ServerLog({
       now,
       store: this.store,
       playerId: (robloxId) => this.people.cachedByRoblox(robloxId)?._id ?? null,
       onCall: (call) => this.#tellStaff('live', `${call.caller.name} asks for a moderator`),
+      onLine: ({ kind, name, text }) => {
+        if (kind === 'kill') this.desk.post('kill', 'kill', { who: name, victim: text });
+        else if (kind === 'command') this.desk.post('command', 'command', { who: name, command: text });
+        else if (kind === 'call') this.desk.post('call', 'call', { who: name, by: text });
+        else this.desk.post('join', kind === 'join' ? 'join' : 'left', { who: name });
+      },
       onChat: (player, text) => this.#later(this.chat.hear(player, text)),
     });
     this.watch = new Watch({
@@ -319,6 +419,15 @@ export class Backend {
         return doc && this.files.name(doc);
       },
       alert: (text) => this.alert(text, null),
+    });
+    this.moves = new Moves({
+      now,
+      // A Match teleports its Players all the time.
+      excused: (robloxId) => {
+        const doc = this.people.cachedByRoblox(robloxId);
+        return this.isStaffAccount(robloxId) || (!!doc && this.director.busyWith(doc._id) !== null);
+      },
+      onImpossible: (player, times, minutes) => this.#later(this.#movedImpossibly(player, times, minutes)),
     });
     this.chat = new Chat({
       now,
@@ -344,6 +453,16 @@ export class Backend {
         this.linked(await this.auth.link(playerId, await this.auth.named(roblox)));
         return 'Your Roblox account is linked to HARDPVP.';
       },
+      shift: async (player, what) => {
+        const doc = await this.#chatPlayer(player);
+        if (what === 'break') return (await this.team.pause(doc)) ? 'Your break started.' : 'Welcome back. Your Shift goes on.';
+        if (!this.team.shiftOf(doc._id)) {
+          await this.team.start(doc);
+          return 'Your Shift started. Type ;shift again to end it.';
+        }
+        const { workedMs } = await this.team.end(doc);
+        return `Your Shift ended after ${Math.round(workedMs / 60_000)} minutes.`;
+      },
       answer: (player, text, ok) => this.#answerChat(player, text, ok),
       onHeard: () => {
         if (this.#chatHeard) return;
@@ -358,7 +477,7 @@ export class Backend {
       commands: this.commands,
       settings: () => this.settings,
       site: new URL(config.PUBLIC_URL).host,
-      isStaff: (robloxId) => this.people.roleOfRoblox(robloxId) !== 'player',
+      isStaff: (robloxId) => this.isStaffAccount(robloxId),
       hasApp: (robloxId) => {
         const doc = this.people.cachedByRoblox(robloxId);
         return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
@@ -367,7 +486,7 @@ export class Backend {
         const docs = await this.store.players
           .find({ 'roblox.id': { $in: robloxIds }, ban: { $ne: null } })
           .toArray();
-        return docs.filter((doc) => this.people.isBanned(doc)).map((doc) => doc.roblox!.id);
+        return [...docs.filter((doc) => this.people.isBanned(doc)).map((doc) => doc.roblox!.id), ...(await this.#meetBolos(robloxIds))];
       },
     });
     this.poller = client
@@ -386,10 +505,12 @@ export class Backend {
     this.settings = await this.store.loadSettings();
     setRules(this.settings);
     await this.access.open();
+    await this.#readStaff();
+    this.#joinKey = await this.store.loadJoinKey();
     await this.fightRules.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
-    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.bestWeek.open()]);
+    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.bestWeek.open(), this.safeZones.open(), this.punishments.open(), this.team.open()]);
     await this.#restoreMatches();
     this.#timer = setInterval(() => this.tick(), 100);
   }
@@ -432,6 +553,7 @@ export class Backend {
     this.commands.tick();
     for (const match of this.#dirtyMatches) {
       this.#sendMatch(match);
+      if (match.hostId !== null) this.privates.heard(match);
       const saving = this.liveMatches.note(match);
       if (saving) this.#later(saving);
     }
@@ -441,15 +563,34 @@ export class Backend {
     const beat = this.liveMatches.beat();
     if (beat) this.#later(beat);
     this.parties.tick();
+    this.privates.tick();
     this.challenges.tick();
     this.clanWars.tick();
     const week = this.bestWeek.tick();
     if (week) this.#later(week);
+    this.care.tick(this.poller && this.poller.silentFor(now) < 60_000 ? (this.poller.latest?.currentPlayers ?? 0) : 0);
+    if (now - this.#minuteAt >= 60_000) {
+      this.#minuteAt = now;
+      this.safeZones.forget();
+      this.#later(this.team.keepRoster());
+    }
     this.#sendStatus();
     this.#updatePresence();
     this.#updateVoice();
     for (const id of this.#dirtyFriends) this.#later(this.#sendFriends(id));
     this.#dirtyFriends.clear();
+  }
+
+  #minuteAt = 0;
+
+  /** What RockHard Bot should write and who should have which role. */
+  async deskAnswer({ channels, got }: z.output<typeof deskQuestionSchema>): Promise<DeskAnswer> {
+    this.desk.channels = channels;
+    const known = this.poller?.latest && this.poller.silentFor(this.now()) < 60_000;
+    // While ER:LC is silent nobody loses the role for being in the server.
+    if (!known) return this.desk.answer(got, null);
+    const here = [...this.#accounts.values()].flatMap((account) => account?.discordId ?? []);
+    return this.desk.answer(got, await this.team.given(here));
   }
 
   /** Runs something nobody waits for, without letting a failure take the process down. */
@@ -459,6 +600,29 @@ export class Backend {
       .catch((error: unknown) => this.log('Background work failed', error))
       .finally(() => this.#background.delete(guarded));
     this.#background.add(guarded);
+  }
+
+  // ------------------------------------------------------------ staff
+
+  /** Is this Roblox account in the Game Server one of our staff? It counts with and without the app open. */
+  isStaffAccount(robloxId: string): boolean {
+    const discordId = this.#staffAccounts.get(robloxId);
+    return discordId !== undefined && this.access.isStaff(discordId);
+  }
+  staffRoleOf(robloxId: string): StaffRole | null {
+    const discordId = this.#staffAccounts.get(robloxId);
+    return discordId === undefined ? null : this.access.roleOf(discordId);
+  }
+  /** After somebody became staff or stopped, and after staff linked or unlinked an account. */
+  readStaff(): void {
+    this.#later(this.#readStaff());
+  }
+  async #readStaff(): Promise<void> {
+    const docs = await this.store.players
+      .find({ 'discord.id': { $in: this.access.everyone }, roblox: { $ne: null } })
+      .project<Pick<PlayerDoc, 'discord' | 'roblox'>>({ 'discord.id': 1, 'roblox.id': 1 })
+      .toArray();
+    this.#staffAccounts = new Map(docs.map((doc) => [doc.roblox!.id, doc.discord.id]));
   }
 
   // ------------------------------------------------------------ the game server
@@ -473,24 +637,21 @@ export class Backend {
   }
 
   #onSnapshot(snapshot: Snapshot, kills: KillLog[]): void {
-    const staff: StaffDoc = {
-      owner: snapshot.ownerId,
-      coOwners: snapshot.coOwnerIds,
-      admins: snapshot.admins,
-      mods: snapshot.mods,
-      helpers: snapshot.helpers,
-      joinKey: snapshot.joinKey,
-    };
-    if (JSON.stringify(staff) !== JSON.stringify(this.people.staff)) {
-      this.people.staff = staff;
-      this.#later(this.store.saveStaff(staff));
-      for (const id of this.sockets.players) this.sendMe(id);
+    if (snapshot.joinKey !== this.#joinKey) {
+      this.#joinKey = snapshot.joinKey;
+      this.#later(this.store.saveJoinKey(snapshot.joinKey));
     }
     this.#noteArrivals(snapshot);
+    this.#later(this.#learnAccounts(snapshot));
     this.director.onSnapshot(snapshot, kills);
+    // After the Matches, which hear of the kills first: those are not decided by where people stand now.
+    this.safeZones.onSnapshot(snapshot);
     this.gate.onSnapshot(snapshot);
+    this.care.onSnapshot(snapshot);
+    this.#later(this.team.onSnapshot(snapshot));
     this.#later(this.serverLog.onSnapshot(snapshot));
     if (kills.length > 0) this.#later(this.watch.kills(kills));
+    if (this.settings.antiCheat) this.moves.onSnapshot(snapshot);
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
@@ -502,6 +663,64 @@ export class Backend {
     const here = new Set(players.map((p) => p.id));
     for (const id of this.#arrivals.keys()) if (!here.has(id)) this.#arrivals.delete(id);
     for (const id of here) if (!this.#arrivals.has(id)) this.#arrivals.set(id, this.now());
+  }
+
+  /** Who the people in the Game Server are, with or without the app open. null has no HARDPVP account. */
+  readonly #accounts = new Map<string, { playerId: string; discordId: string } | null>();
+  async #learnAccounts({ players }: Snapshot): Promise<void> {
+    const here = new Set(players.map((p) => p.id));
+    for (const id of this.#accounts.keys()) if (!here.has(id)) this.#accounts.delete(id);
+    const unknown = [...here].filter((id) => !this.#accounts.has(id));
+    if (unknown.length === 0) return;
+    const docs = await this.store.players.find({ 'roblox.id': { $in: unknown } }).toArray();
+    for (const id of unknown) this.#know(id, docs.find((doc) => doc.roblox!.id === id));
+  }
+  #know(robloxId: string, doc: PlayerDoc | undefined): void {
+    this.#accounts.set(robloxId, doc ? { playerId: doc._id, discordId: doc.discord.id } : null);
+  }
+
+  /** What follows from something nobody on the Staff Team did. */
+  async #punish(player: PlayerRef, action: 'kick' | 'ban', reason: string): Promise<void> {
+    const doc = await this.#byRoblox(player.id);
+    // A Game Ban needs a HARDPVP account. Without one a Bolo does the same.
+    if (action === 'ban' && doc) return this.ban(doc, { hours: this.settings.zoneBanHours, reason, by: 'HARDPVP', byId: null, evidence: [] });
+    if (action === 'ban') {
+      if (this.punishments.boloOf(player.id)) return;
+      await this.punishments.bolo(player, this.settings.zoneBanHours, { reason, by: 'HARDPVP' });
+      return this.gate.ban(player.id);
+    }
+    this.kick(player, reason);
+    await this.punishments.kicked(player, { reason, by: 'HARDPVP' });
+  }
+  kick(player: PlayerRef, reason: string): void {
+    this.commands.add({ command: kickCommand(player.name, reason), label: `Kick ${player.name}`, priority: PRIORITY.kick });
+  }
+  async ban({ _id }: PlayerDoc, { hours, reason, by, byId, evidence }: { hours: number | null; reason: string; by: string; byId: string | null; evidence: string[] }): Promise<void> {
+    const at = this.now();
+    const ban = { until: hours === null ? null : at + hours * 3_600_000, reason, by, at };
+    const doc = await this.people.update(_id, { $set: { ban } });
+    await this.files.banned(_id, ban, byId, evidence);
+    if (doc.roblox) this.gate.ban(doc.roblox.id);
+    this.sendMe(_id);
+    this.desk.post('punishment', 'ban', { who: this.people.card(doc).name, by, reason, until: ban.until === null ? '' : String(ban.until), evidence: evidence.join('\n') });
+  }
+  /** Which of these somebody is looking for. */
+  async #meetBolos(robloxIds: readonly string[]): Promise<string[]> {
+    const found = robloxIds.flatMap((id) => this.punishments.boloOf(id) ?? []);
+    for (const { id, name, reason } of found) {
+      if (!(await this.punishments.met(id))) continue;
+      this.alert(`${name} was found by a Bolo: ${reason}`, null);
+      this.desk.post('punishment', 'boloFound', { who: name, reason });
+    }
+    return found.map((bolo) => bolo.robloxId);
+  }
+  /** Somebody linked the account a Bolo is about, so it becomes a Game Ban that they can appeal. */
+  async #boloToBan(doc: PlayerDoc): Promise<void> {
+    const bolo = doc.roblox && this.punishments.boloOf(doc.roblox.id);
+    if (!bolo) return;
+    await this.punishments.undo(bolo.id, 'HARDPVP', 'It became a Game Ban');
+    const hours = bolo.until === null ? null : (bolo.until - this.now()) / 3_600_000;
+    await this.ban(doc, { hours, reason: bolo.reason, by: bolo.by, byId: null, evidence: bolo.evidence });
   }
 
   async #freshSnapshot(): Promise<void> {
@@ -525,7 +744,7 @@ export class Backend {
     const latest = poller?.latest ?? null;
     const waiting = new Set(this.director.queue.entries.flatMap((e) => e.playerIds));
     const online = latest && poller!.silentFor(this.now()) < 60_000;
-    const joinKey = this.people.staff?.joinKey;
+    const joinKey = this.#joinKey;
     return {
       state: !poller
         ? 'unconfigured'
@@ -648,6 +867,7 @@ export class Backend {
     const first = !this.sockets.online(playerId);
     await this.people.hold(playerId);
     if (first) {
+      if (this.people.isStaff(doc)) this.readStaff();
       await this.friends.load(playerId);
       this.freshen(doc);
     }
@@ -657,6 +877,7 @@ export class Backend {
     // An empty server is asked rarely. Someone opening the app is a reason to look now.
     this.poller?.hurry();
     this.parties.setAway(playerId, false);
+    this.privates.setAway(playerId, false);
     if (connection.surface === 'overlay') this.director.matchOf(playerId)?.setConnected(playerId, true);
     const current = this.people.cached(playerId) ?? doc;
     connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links, rules: publicRules(this.settings) });
@@ -664,12 +885,14 @@ export class Backend {
     this.#sendQueue(playerId);
     this.#sendParty(playerId);
     this.#sendChallenges(playerId);
+    this.#sendPrivate(playerId);
     const match = this.director.matchOf(playerId);
     connection.send({ t: 'match', match: match ? this.#matchView(match, match.fighter(playerId)!.team) : null });
     if (connection.surface === 'overlay') {
       this.#plans.delete(playerId);
       this.#updateVoice();
     }
+    connection.send({ t: 'zone', zone: current.roblox ? this.safeZones.of(current.roblox.id) : null });
     connection.send({ t: 'friends', friends: await this.friends.view(playerId, (id) => this.presence(id)) });
     this.#updatePresence();
   }
@@ -688,6 +911,7 @@ export class Backend {
     }
     if (this.sockets.online(playerId)) return;
     this.parties.setAway(playerId, true);
+    this.privates.setAway(playerId, true);
     this.#updatePresence();
     this.friends.forget(playerId);
     this.#presence.delete(playerId);
@@ -718,6 +942,7 @@ export class Backend {
       for (const friend of this.friends.friendIds(id)) if (this.sockets.online(friend)) this.#dirtyFriends.add(friend);
       const party = this.parties.of(id);
       if (party) for (const member of party.members) this.#sendParty(member);
+      for (const member of this.privates.of(id)?.members.keys() ?? []) this.#sendPrivate(member);
     }
   }
 
@@ -727,6 +952,9 @@ export class Backend {
   }
   /** Tells the player's windows about an account that was linked just now, and fetches its avatar. */
   linked(doc: PlayerDoc): void {
+    if (this.people.isStaff(doc)) this.readStaff();
+    if (doc.roblox && this.#accounts.has(doc.roblox.id)) this.#know(doc.roblox.id, doc);
+    this.#later(this.#boloToBan(doc));
     this.sendMe(doc._id);
     this.freshen(doc);
   }
@@ -766,7 +994,8 @@ export class Backend {
         const old = match();
         if (!old.voteRematch(playerId)) return;
         const side = (team: 0 | 1) => old.team(team).map((f) => f.playerId);
-        return this.#arrangeFriendly(old.mode, [side(0), side(1)]);
+        this.#arrangeFriendly(old.mode, [side(0), side(1)]);
+        return;
       }
       case 'challenge.send': {
         await this.#mayAsk(playerId, message.playerId);
@@ -787,10 +1016,7 @@ export class Backend {
         return;
       }
       case 'party.invite': {
-        await this.#mayAsk(playerId, message.playerId);
-        if (!this.sockets.online(message.playerId)) throw new UserError('offline', 'They are not online.');
-        const target = this.people.cached(message.playerId);
-        if (!target?.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
+        await this.#mayInvite(playerId, message.playerId);
         this.parties.invite(playerId, message.playerId);
         const from = this.people.cached(playerId)!;
         this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a party` });
@@ -804,6 +1030,35 @@ export class Backend {
         return this.parties.leave(playerId);
       case 'party.kick':
         return this.parties.kick(playerId, message.playerId);
+      case 'private.open':
+        this.#mayEnter(playerId);
+        this.#leaveQueue(playerId);
+        return this.privates.open(playerId, message.mode);
+      case 'private.join':
+        this.#mayEnter(playerId);
+        this.privates.join(playerId, message.code);
+        return this.#leaveQueue(playerId);
+      case 'private.decline':
+        return this.privates.decline(playerId, message.code);
+      case 'private.invite': {
+        await this.#mayInvite(playerId, message.playerId);
+        this.privates.invite(playerId, message.playerId);
+        const from = this.people.cached(playerId)!;
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a private match` });
+        return;
+      }
+      case 'private.kick':
+        return this.privates.kick(playerId, message.playerId);
+      case 'private.leave':
+        return this.privates.leave(playerId);
+      case 'private.team':
+        return this.privates.pick(playerId, message.team);
+      case 'private.set':
+        return this.privates.set(playerId, message);
+      case 'private.start':
+        return this.#startPrivate(playerId);
+      case 'private.run':
+        return this.#runPrivate(playerId, message.what);
       case 'friend.add': {
         await this.#mayAsk(playerId, message.playerId);
         this.#friendsChanged(await this.friends.add(playerId, message.playerId));
@@ -827,7 +1082,13 @@ export class Backend {
     else this.#friendsChanged([playerId]);
     this.#sendChallenges(playerId);
     this.#sendParty(playerId);
+    this.#sendPrivate(playerId);
     this.#updateVoice();
+  }
+  async #mayInvite(playerId: string, target: string): Promise<void> {
+    await this.#mayAsk(playerId, target);
+    if (!this.sockets.online(target)) throw new UserError('offline', 'They are not online.');
+    if (!this.people.cached(target)?.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
   }
   async #mayAsk(playerId: string, target: string): Promise<void> {
     if (!this.people.blocks(playerId, target)) return;
@@ -856,6 +1117,9 @@ export class Backend {
     if (this.fightRules.due(doc)) {
       throw new UserError('rules_due', you ? 'Read and accept the fight rules on the Play page first.' : `${who} still has to accept the fight rules.`);
     }
+    if (this.settings.antiCheat && this.people.legalDue(doc)) {
+      throw new UserError('legal_due', you ? 'Accept the terms and the privacy policy in the HARDPVP window first.' : `${who} still has to accept the terms.`);
+    }
     return doc;
   }
   #playable(modes: readonly Mode[]): Mode[] {
@@ -863,20 +1127,60 @@ export class Backend {
     if (playable.length === 0) throw new UserError('no_arena', 'There is no map ready for that mode yet.');
     return playable;
   }
-  #arrangeFriendly(mode: Mode, teams: [string[], string[]], practice = false): void {
-    this.director.arrange({
+  #arrangeFriendly(mode: Mode, teams: [string[], string[]], more: Omit<Partial<Arranged>, 'mode' | 'teams' | 'friendly'> = {}): Arranged {
+    const match: Arranged = {
+      ...more,
       mode,
       friendly: true,
-      practice,
       teams,
       onDropped: (declined) => {
+        more.onDropped?.(declined);
         const names = declined.flatMap((id) => {
           const doc = this.people.cached(id);
           return doc ? [this.people.card(doc).name] : [];
         });
-        for (const id of teams.flat()) this.notify(id, { tone: 'info', title: 'The match did not start', body: whyDropped(names) });
+        const asked = new Set([...teams.flat(), ...(more.hostId ? [more.hostId] : [])]);
+        for (const id of asked) this.notify(id, { tone: 'info', title: 'The match did not start', body: whyDropped(names) });
       },
+    };
+    this.director.arrange(match);
+    return match;
+  }
+
+  #mayEnter(playerId: string): void {
+    if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
+    const doc = this.people.cached(playerId);
+    if (!doc?.roblox) throw new UserError('no_roblox', 'You still need to link Roblox.');
+    if (this.people.isBanned(doc)) throw new UserError('banned', 'You are banned.');
+    if (this.director.busyWith(playerId)) throw new UserError('in_match', 'You are still in a match.');
+  }
+  #startPrivate(playerId: string): void {
+    if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+    if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
+    const { room, arena, teams } = this.privates.ready(playerId);
+    for (const id of teams.flat()) this.#ready(id, playerId);
+    const match = this.#arrangeFriendly(room.mode, teams, {
+      arenaId: arena.id,
+      roundsToWin: room.roundsToWin,
+      hostId: playerId,
+      onStart: (started) => this.privates.started(room, started),
+      onDropped: () => this.privates.dropped(room),
     });
+    this.privates.starting(room, match);
+  }
+  #runPrivate(playerId: string, what: Extract<ClientMessage, { t: 'private.run' }>['what']): void {
+    // Not through the room, which is gone after a restart while the Match goes on.
+    const match = this.director.liveMatches.find((m) => m.hostId === playerId);
+    if (!match) throw new UserError('private_none', 'You are not running a private match.');
+    if (what === 'replay') match.replayRound();
+    else if (what === 'team1') match.awardRound(0);
+    else if (what === 'team2') match.awardRound(1);
+    else if (what === 'pause') match.pause();
+    else if (what === 'resume') match.resume();
+    else match.void();
+  }
+  #sendPrivate(playerId: string): void {
+    this.sockets.send(playerId, { t: 'private', room: this.privates.view(playerId), invites: this.privates.invitesFor(playerId) });
   }
   #sendChallenges(playerId: string): void {
     this.sockets.send(playerId, { t: 'challenges', ...this.challenges.view(playerId) });
@@ -905,6 +1209,11 @@ export class Backend {
       }
       return doc;
     });
+    const hidden = docs.find((d) => this.privates.of(d._id));
+    if (hidden) {
+      const { name } = this.people.card(hidden);
+      throw new UserError('in_private', hidden._id === playerId ? 'Leave the private match first.' : `${name} is in a private match.`);
+    }
     const playable = this.#playable(fitting);
     for (const id of ids) this.director.queue.leave(id);
     const ratings = (ladder: Ladder) => docs.map((d) => (d.ladders[ladder].skill ?? NEW_SKILL).rating);
@@ -999,7 +1308,7 @@ export class Backend {
         phase: m.phase,
         round: m.round,
         score: [...m.score],
-        roundsToWin: this.settings.roundsToWin,
+        roundsToWin: m.roundsToWin,
         liveSince: m.liveSince,
         arenaName: m.arena?.name ?? null,
         startedAt: m.startedAt,
@@ -1009,6 +1318,7 @@ export class Backend {
   #kindOf(match: Match): MatchKind {
     if (match.ranked) return 'ranked';
     if (match.practice) return 'practice';
+    if (match.hostId !== null) return 'private';
     if (match.friendly) return 'friendly';
     // The services forget a Match as soon as it has a winner, but its result is still on the screen.
     const known = this.#arranged.get(match) ?? (this.events.holds(match.id) ? 'event' : this.clanWars.holds(match.id) ? 'war' : null);
@@ -1085,6 +1395,8 @@ export class Backend {
 
   #streetKill(kill: KillLog): void {
     this.#feed(kill, null);
+    // It is against the rules there, so it is nothing to be proud of.
+    if (this.safeZones.onKill(kill)) return;
     this.#later(this.results.streetKill(kill.killer.id, kill.victim.id));
   }
 
@@ -1154,6 +1466,42 @@ export class Backend {
   async saveFightRules(input: Parameters<FightRulesBook['save']>[0]): Promise<void> {
     await this.fightRules.save(input);
     this.sockets.players.forEach((id) => this.sendMe(id));
+  }
+
+  async acceptLegal(playerId: string, version: number): Promise<void> {
+    if (version !== LEGAL_VERSION) throw new UserError('legal_changed', 'The terms changed just now. Update the app and read them again.', 409);
+    await this.people.update(playerId, { $set: { legalAccepted: version } });
+    this.sendMe(playerId);
+  }
+
+  /** What the app looks for on this Player's computer. null means it does not look, which is so until they accepted the privacy policy. */
+  programsFor(doc: PlayerDoc): Program[] | null {
+    return this.settings.antiCheat && !this.people.legalDue(doc) ? this.settings.programs : null;
+  }
+  async programsFound(doc: PlayerDoc, found: Found[]): Promise<void> {
+    if (!this.programsFor(doc)) return;
+    // What runs is the stronger proof, and only the first Report about a program is kept.
+    for (const { program, file, running, hash } of [...found].sort((a, b) => Number(b.running) - Number(a.running))) {
+      const known = this.settings.programs.find((p) => p.name === program);
+      if (!known && program !== INJECTOR) continue;
+      const proof = hash ? `${file} (SHA-256 ${hash})` : file;
+      const text = running ? `${program} was running on their computer: ${proof}` : `${program} is on their computer: ${proof}`;
+      await this.#caught(doc._id, `program:${doc._id}:${program}`, text, known?.reportOnly ?? false);
+    }
+  }
+  async #movedImpossibly(player: PlayerRef, times: number, minutes: number): Promise<void> {
+    const text = `${times} moves faster than any car in ${minutes} minutes.`;
+    const doc = await this.#byRoblox(player.id);
+    if (doc) await this.#caught(doc._id, `moves:${doc._id}:${Math.floor(this.now() / 86_400_000)}`, text, false);
+    else this.alert(`${player.name}: ${text}`, null);
+  }
+  /** A Game Ban for good, and a Report so that staff look at it. Once they lifted it, the same finding never bans again. */
+  async #caught(playerId: string, key: string, text: string, reportOnly: boolean): Promise<void> {
+    const doc = await this.people.must(playerId);
+    if (this.people.isBanned(doc) || (await this.files.known(key))) return;
+    // Staff are punished only by owners.
+    if (!reportOnly && !this.people.isStaff(doc)) await this.ban(doc, { hours: null, reason: 'Cheating', by: 'HARDPVP', byId: null, evidence: [] });
+    await this.files.suspect(key, 'cheating', text, [this.files.name(doc)], null);
   }
 
   /** The app says which computer it runs on. A Game Ban on the same one is worth a look, and never more than that. */

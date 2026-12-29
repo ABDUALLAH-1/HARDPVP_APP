@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   STAR_SPENDINGS, dayOf, daysInRow, idPrice, noStars, rules, starSteps,
   type IdLength, type ShopPage, type StarChange, type StarEarning, type StarEntry, type StarKind, type StarSpending, type Stars, type StarsPage,
@@ -110,7 +110,8 @@ export class StarBook {
     if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
     const { number: old } = await this.#d.people.must(playerId);
     for (let tries = 0; tries < 5; tries++) {
-      const number = await this.#freeNumber(length);
+      const number = await this.#d.store.freeNumber(length);
+      if (number === null) throw new UserError('no_number', 'All IDs of this length are gone.', 409);
       try {
         await this.spend(playerId, price, 'number', `${old} → ${number}`, { $set: { number }, $addToSet: { oldNumbers: old } }, { number: old });
         return number;
@@ -120,23 +121,6 @@ export class StarBook {
       }
     }
     throw new UserError('no_number', 'No ID could be drawn right now. Try again.', 409);
-  }
-  async #freeNumber(length: IdLength): Promise<number> {
-    const from = 10 ** (length - 1);
-    const reserved = new Set(rules.reservedIds);
-    const { players } = this.#d.store;
-    // Most IDs are free, so a few guesses are enough. Only when nearly all are gone it has to look at all of them.
-    for (let tries = 0; tries < 30; tries++) {
-      const number = randomInt(from, from * 10);
-      if (!reserved.has(number) && !(await this.#d.store.byNumber(number))) return number;
-    }
-    const range = { $gte: from, $lt: from * 10 };
-    for (const key of ['number', 'oldNumbers'] as const) {
-      for (const number of (await players.distinct(key, { [key]: range } as Filter<PlayerDoc>)) as number[]) reserved.add(number);
-    }
-    const free = Array.from({ length: from * 9 }, (_, i) => from + i).filter((number) => !reserved.has(number));
-    if (free.length === 0) throw new UserError('no_number', 'All IDs of this length are gone.', 409);
-    return free[randomInt(free.length)]!;
   }
 
   async history(playerId: string, limit: number): Promise<StarEntry[]> {

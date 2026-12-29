@@ -80,7 +80,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Hard Stars', () => {
     const draw = (p: TestPlayer, length: number, price: number) => p.post('/v1/stars/number', { length, price });
     for (const p of [a, b]) await give(owner, p, 1000);
     await expect(draw(a, 3, 1)).rejects.toMatchObject({ code: 'price' });
+    await owner.do('saveShop', { idPrice1: 0 });
     await expect(draw(a, 1, 1)).rejects.toMatchObject({ code: 'not_sold' });
+    await expect(draw(a, 4, 300)).rejects.toThrow();
     // Two of nine are left, so they go to one Player each and then the length is gone.
     await owner.do('saveShop', { idPrice1: 10, reservedIds: [1, 2, 3, 4, 5, 6, 7] });
     const had = await balance(a);
@@ -93,15 +95,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Hard Stars', () => {
     expect(String(number)).toHaveLength(3);
     expect((await a.get('/v1/me')).me.number).toBe(number);
     await owner.do('saveShop', { shopOpen: false });
-    await expect(draw(a, 5, 150)).rejects.toMatchObject({ code: 'shop_closed' });
-    await owner.do('saveShop', { shopOpen: true, idPrice1: 0 });
+    await expect(draw(a, 2, 1500)).rejects.toMatchObject({ code: 'shop_closed' });
+    await owner.do('saveShop', { shopOpen: true });
   });
 
   it('lets a refund leave a debt', async () => {
     const { stars } = await page(b);
     await give(owner, b, -stars.balance - 500, 'refund');
     expect(await balance(b)).toBe(-500);
-    await expect(b.post('/v1/stars/number', { length: 5, price: 150 })).rejects.toMatchObject({ code: 'few_stars' });
+    await expect(b.post('/v1/stars/number', { length: 2, price: 1500 })).rejects.toMatchObject({ code: 'few_stars' });
     await give(owner, b, 500, 'fix');
   });
 

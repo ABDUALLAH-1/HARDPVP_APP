@@ -534,6 +534,54 @@ html[data-surface='launcher'] body {
   align-items: start;
 }
 
+/* ---------------------------------------------------------------- a Private Match */
+.room {
+  align-content: start;
+  gap: 1.6rem;
+}
+.room .sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.4rem;
+}
+.map-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.map-pick {
+  display: flex;
+  align-items: flex-end;
+  height: 6rem;
+  min-width: 0;
+  background: #1b1b1b center / cover;
+  border-radius: 4px;
+  overflow: hidden;
+  text-align: start;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.map-pick .cut {
+  flex: 1;
+  padding: 1.4rem 0.7rem 0.45rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+  font-weight: 700;
+}
+.map-pick[aria-pressed='true'] {
+  outline: 3px solid var(--ice);
+  outline-offset: -3px;
+}
+.map-pick:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+.map-pick:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
+}
+.map-pick:disabled:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+
 /* The avatar stands on its own colour. On the overlay it is taller than the page and breaks out of the top. */
 .profile {
   --figure: min(41rem, 78vh);

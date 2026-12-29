@@ -155,8 +155,8 @@ const ICON = { size: '1.55rem', strokeWidth: 1.8 } as const;
 const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide', store: 'storefront' };
 
 function Menu() {
-  const { me, page, invites, friends, challenges, match } = useApp();
-  const waiting = invites.length + friends.received.length + challenges.received.length;
+  const { me, page, invites, privateInvites, friends, challenges, match, room } = useApp();
+  const waiting = invites.length + privateInvites.length + friends.received.length + challenges.received.length;
   const pages: [Page, string, typeof User][] = [
     ['play', t('Play'), Swords],
     ['live', t('Live'), Radio],
@@ -178,7 +178,7 @@ function Menu() {
       </div>
     );
   }
-  const shape = SHAPE[page === 'play' && match ? 'match' : page] ?? 'tablet';
+  const shape = SHAPE[page === 'play' && (match || room) ? 'match' : page] ?? 'tablet';
   return (
     <div className="shade">
       <main data-panel={shape === 'open' ? undefined : ''} className={shape}>

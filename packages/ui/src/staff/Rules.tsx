@@ -1,4 +1,4 @@
-import { MISSION_COUNTS, type MissionRule, type SettingChanges, type Settings } from '@hardpvp/shared';
+import { MISSION_COUNTS, type MissionRule, type Program, type SettingChanges, type Settings } from '@hardpvp/shared';
 import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Quiet } from '../bits.tsx';
@@ -21,6 +21,9 @@ const GAME: Group[] = [
       ['resultSeconds', mark('Seconds the result stays on screen'), ''],
       ['stallMinutes', mark('Minutes without a kill before staff are told'), ''],
       ['arrangedSeconds', mark('Seconds a match between friends waits for a free map'), ''],
+      ['privateRounds', mark('Most rounds to win in a private match'), ''],
+      ['privateSize', mark('Players in a private match'), mark('With those who only watch.')],
+      ['pauseMinutes', mark('Minutes a host can pause a private match'), ''],
     ],
   ],
   [
@@ -90,6 +93,10 @@ const GAME: Group[] = [
       ['burstSeconds1', mark('Seconds of the short burst'), ''],
       ['burstKills2', mark('Kills in a long burst'), ''],
       ['burstSeconds2', mark('Seconds of the long burst'), ''],
+      ['moveTimes', mark('Impossible moves before a ban'), mark('Teleporting or flying, each time to another place.')],
+      ['moveMinutes', mark('Minutes those moves count'), ''],
+      ['moveSpeed', mark('Speed that is impossible'), mark('Distance in the game per second.')],
+      ['moveDistance', mark('Shortest impossible move'), mark('Distance in the game.')],
     ],
   ],
 ];
@@ -148,7 +155,7 @@ const MISSION: Record<MissionRule['counts'], string> = {
 type Rest = (rules: { value: Settings; change: (part: Partial<Settings>) => void; fits: (...texts: string[]) => boolean }) => ReactNode;
 
 /** Numbers that wait for the button. Switches work at once, so matchmaking can be closed without looking for one. */
-function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
+export function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
   const { data, act } = useStaff();
   const last = useView<{ changes: SettingChanges }>('settingChanges');
   const [draft, setDraft] = useState<Partial<Settings>>({});
@@ -204,6 +211,7 @@ export const GameRules = () => (
     switches={(value, now) => (
       <>
         <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
+        <Toggle label={t('Private matches')} on={value.privateOpen} onChange={(privateOpen) => now({ privateOpen })} />
         <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
         <Toggle
           label={t('Kick players without the app')}
@@ -211,10 +219,17 @@ export const GameRules = () => (
           on={value.requireApp}
           onChange={(requireApp) => now({ requireApp })}
         />
+        <Toggle
+          label={t('Ban cheaters by itself')}
+          hint={t('Announce the new terms and privacy policy on Discord first. Players accept them before their next match. Every ban opens a report.')}
+          on={value.antiCheat}
+          onChange={(antiCheat) => now({ antiCheat })}
+        />
       </>
     )}
     rest={({ value, change, fits }) => (
       <>
+        {fits(t('Forbidden programs'), ...value.programs.map((p) => p.name)) && <Programs value={value.programs} onChange={(programs) => change({ programs })} />}
         {fits(t('Weekly missions')) && <MissionRules value={value.missions} onChange={(missions) => change({ missions })} />}
         {fits(t('Links'), t('Join link'), t('Discord invite')) && (
           <section className="stack">
@@ -243,6 +258,34 @@ export const GameRules = () => (
     )}
   />
 );
+
+function Programs({ value, onChange }: { value: Program[]; onChange: (value: Program[]) => void }) {
+  const edit = (at: number, part: Partial<Program>) => onChange(value.map((p, i) => (i === at ? { ...p, ...part } : p)));
+  return (
+    <section className="stack">
+      <h2>{t('Forbidden programs')}</h2>
+      <p className="soft">{t('File names with a comma between them. Part of a name is enough. A SHA-256 from a report finds that exact file under any name.')}</p>
+      {value.map((p, at) => (
+        <div className="row wrap" key={at}>
+          <TextBox name={t('Name of the program')} value={p.name} maxLength={40} onChange={(name) => edit(at, { name })} style={{ width: '12rem' }} />
+          <TextBox
+            name={t('File names')}
+            dir="ltr"
+            value={p.words.join(',')}
+            onChange={(words) => edit(at, { words: words.split(',') })}
+            style={{ flex: 1, minWidth: '14rem' }}
+          />
+          <Toggle label={t('Whole name only')} on={p.exact} onChange={(exact) => edit(at, { exact })} />
+          <Toggle label={t('Report only')} on={p.reportOnly} onChange={(reportOnly) => edit(at, { reportOnly })} />
+          <Quiet bare danger aria-label={t('Delete')} onClick={() => onChange(value.filter((_, i) => i !== at))}>
+            <X size="1rem" aria-hidden />
+          </Quiet>
+        </div>
+      ))}
+      <Quiet onClick={() => onChange([...value, { name: '', words: [''], exact: false, reportOnly: true }])}>{t('Add a program')}</Quiet>
+    </section>
+  );
+}
 
 function MissionRules({ value, onChange }: { value: Settings['missions']; onChange: (value: Settings['missions']) => void }) {
   const lists = [t('Easy missions'), t('Medium missions'), t('Hard missions')];

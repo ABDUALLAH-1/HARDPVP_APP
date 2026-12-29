@@ -9,13 +9,15 @@ export const RIGHT_PAGES = {
   players: [
     'players', 'discord', 'addNote', 'deleteNote', 'warn', 'removeWarning', 'ban', 'unban', 'clearPenalty',
     'setRank', 'adjustStats', 'changeNumber', 'linkRoblox', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'removeBanner',
+    'punishMany', 'bolo', 'teamBan', 'undoPunishment',
   ],
   reports: ['reports', 'closeReport', 'appeals', 'closeAppeal'],
   events: ['events', 'saveEvent', 'deleteEvent', 'startEvent', 'removeTeam', 'playEventMatch', 'decideEventMatch'],
   clans: ['clans', 'deleteClan'],
   shop: ['shop', 'saveShop'],
-  log: ['log', 'audit', 'activity'],
-  maps: ['maps', 'saveArena', 'deleteArena'],
+  team: ['team', 'manageShifts', 'decideLeave', 'infract', 'promote', 'deleteFeedback'],
+  log: ['log', 'audit', 'activity', 'rollback'],
+  maps: ['maps', 'saveArena', 'deleteArena', 'saveZone'],
   rules: ['settings'],
   check: ['teleportCheck'],
 } as const;
@@ -35,12 +37,12 @@ export function withPages(rights: readonly Right[]): Right[] {
   });
 }
 
-const HELPER: Right[] = ['live', 'players', 'addNote', 'reports', 'events', 'clans'];
+const HELPER: Right[] = ['live', 'players', 'addNote', 'reports', 'events', 'clans', 'team'];
 const MODERATOR: Right[] = [
   ...HELPER, 'discord', 'heal', 'teleport', 'kick', 'replayRound', 'voidMatch', 'warn', 'removeWarning', 'clearPenalty',
-  'closeReport', 'appeals', 'removeBanner', 'removeTeam', 'playEventMatch', 'log',
+  'closeReport', 'appeals', 'removeBanner', 'removeTeam', 'playEventMatch', 'log', 'teamBan', 'undoPunishment',
 ];
-const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'shop', 'saveShop'];
+const ONLY_BY_HAND: readonly Right[] = ['setRank', 'adjustStats', 'changeNumber', 'linkByName', 'unlinkRoblox', 'giveStars', 'giveCosmetics', 'shop', 'saveShop', 'infract', 'promote', 'deleteFeedback', 'rollback'];
 /** Starting points for a Discord role. Every right can still be changed afterwards. */
 export const ACCESS_PRESETS = {
   helper: withPages(HELPER),
@@ -61,19 +63,34 @@ export interface DiscordRole {
   name: string;
   color: string;
 }
-/** What RockHard Bot says about the Discord server. `members` holds only those with a role somebody asked about. */
+/** The role everyone sees next to somebody who is staff: their highest Discord role with Staff Access. Without a name it is an owner who has none. */
+export interface StaffRole {
+  name: string | null;
+  color: string;
+}
+/** What RockHard Bot says about the Discord server. `members` holds only those with a role somebody asked about, and `names` what they are called there. */
 export const discordRolesSchema = z.object({
   roles: z.array(z.object({ id: discordId, name: z.string().max(100), color: z.string().max(20) })).max(1_000),
   members: z.record(discordId, z.array(discordId)),
+  names: z.record(discordId, z.string().max(100)).optional(),
 });
 export type DiscordRoles = z.output<typeof discordRolesSchema>;
 
+export interface StaffMember {
+  discordId: string;
+  name: string;
+  /** null until they signed in to the app. */
+  playerId: string | null;
+  owner: boolean;
+  /** Their roles with access, highest first. */
+  roleIds: string[];
+}
 export interface AccessPage {
   /** Highest first. */
   roles: DiscordRole[];
   rules: AccessRules;
-  /** How many members each role gives access to right now. */
-  members: Record<string, number>;
+  /** Everyone with access, owners first and then by their highest role. */
+  people: StaffMember[];
   /** RockHard Bot has said lately who has which role. Without it only owners get in. */
   connected: boolean;
 }

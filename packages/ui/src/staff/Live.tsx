@@ -1,12 +1,12 @@
 import type { AdminCommandRow, AdminPlayerRow, MatchView } from '@hardpvp/shared';
 import { useState } from 'react';
-import { Avatar, Quiet, ago } from '../bits.tsx';
+import { Avatar, Quiet, StaffRoleName, ago } from '../bits.tsx';
 import { TextBox } from '../controls.tsx';
 import { facts, listText, mark, t } from '../texts.ts';
 import { LinkByHand, Reason } from './dialogs.tsx';
 import { useStaff } from './host.ts';
 import { LiveMap } from './LiveMap.tsx';
-import { InServer, ROLE_NAME, appState } from './Players.tsx';
+import { InServer, appState } from './Players.tsx';
 
 const PHASE: Record<MatchView['phase'], string> = {
   accept: mark('Waiting for players to accept'),
@@ -109,7 +109,7 @@ export function Live() {
               <button type="button" className="row grow" disabled={!p.playerId || !can('players')} onClick={() => openFile(p.playerId!)}>
                 <Avatar src={p.avatarUrl} name={p.robloxName} size="2rem" />
                 <span style={{ textAlign: 'start' }}>
-                  <strong>{p.robloxName}</strong> {p.role !== 'player' && <span className="faint">{t(ROLE_NAME[p.role])}</span>}
+                  <strong>{p.robloxName}</strong> {p.staffRole && <StaffRoleName role={p.staffRole} />}
                   <span className="soft" style={{ display: 'block', fontSize: '.92rem' }}>
                     <span className={p.hasApp ? '' : 'alarm'}>{appState(p)}</span> {facts(p.location?.label)}
                   </span>

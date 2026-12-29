@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import '../db/models/Automation.js';
+import '../db/models/Desk.js';
 import '../db/models/Players.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';

@@ -248,13 +248,18 @@ export class Auth {
 
   async #signIn(discord: PlayerDoc['discord']): Promise<PlayerDoc> {
     const now = this.#now();
-    const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
-    if (!existing) {
-      const doc = newPlayer(randomUUID(), await this.#store.nextNumber(rules.newIdsFrom), discord, now);
-      await this.#store.players.insertOne(doc);
-      return doc;
+    for (let tries = 1; ; tries++) {
+      const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
+      if (existing) return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
+      const doc = newPlayer(randomUUID(), await this.#store.newNumber(), discord, now);
+      try {
+        await this.#store.players.insertOne(doc);
+        return doc;
+      } catch (error) {
+        // Somebody else drew the same ID in the same moment, or this account signed in twice at once.
+        if ((error as { code?: number }).code !== 11000 || tries === 5) throw error;
+      }
     }
-    return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
   }
 
   /** Brings the Discord name and picture and the Roblox avatar up to date, at most once a day. */
@@ -284,10 +289,12 @@ export class Auth {
   }
 
   /** The avatar is left for `refreshLooks`, so nobody waits for a picture to be linked. */
-  async link(playerId: string, identity: RobloxAccount): Promise<PlayerDoc> {
+  /** `checked` is off when an owner links somebody by hand, who then vouches for them. */
+  async link(playerId: string, identity: RobloxAccount, checked = true): Promise<PlayerDoc> {
     if (!/^[A-Za-z0-9_]{3,20}$/.test(identity.username)) {
       throw new UserError('roblox_name', 'ER:LC commands cannot reach that username, so this account cannot be used here.');
     }
+    if (checked) await this.#allowed(identity.id);
     const now = this.#now();
     this.#asked.delete(playerId);
     try {
@@ -297,6 +304,25 @@ export class Auth {
         throw new UserError('roblox_taken', 'That Roblox account is already linked to another HARDPVP player.', 409);
       }
       throw error;
+    }
+  }
+
+  /** What owners ask of a Roblox account before it can play here. */
+  async #allowed(robloxId: string): Promise<void> {
+    const { minAccountDays, robloxGroup } = rules;
+    if (minAccountDays > 0) {
+      const { created } = z.object({ created: z.string() }).parse(await this.#json(`https://users.roblox.com/v1/users/${robloxId}`));
+      if (this.#now() - Date.parse(created) < minAccountDays * 86_400_000) {
+        throw new UserError('young_account', `That Roblox account is too new. It has to be ${minAccountDays} days old.`, 403);
+      }
+    }
+    if (robloxGroup) {
+      const { data } = z
+        .object({ data: z.array(z.object({ group: z.object({ id: z.number() }) })) })
+        .parse(await this.#json(`https://groups.roblox.com/v1/users/${robloxId}/groups/roles`));
+      if (!data.some(({ group }) => String(group.id) === robloxGroup)) {
+        throw new UserError('not_in_group', 'Join our Roblox Group first, then link again.', 403);
+      }
     }
   }
 

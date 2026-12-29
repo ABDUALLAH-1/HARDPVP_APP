@@ -10,9 +10,14 @@ import {
   type Notice,
   type PartyInvite,
   type PartyView,
+  type PrivateInvite,
+  type PrivateMatchView,
   type QueueView,
   type ServerMessage,
   type VoicePlan,
+  type Found,
+  type Program,
+  type ZoneNotice,
 } from '@hardpvp/shared';
 import { t } from '@hardpvp/ui';
 import { create } from 'zustand';
@@ -32,7 +37,12 @@ interface State {
   invites: PartyInvite[];
   friends: FriendsView;
   challenges: { received: ChallengeView[]; sent: ChallengeView | null };
+  /** The Private Match they are in, from before it starts until they leave it. */
+  room: PrivateMatchView | null;
+  privateInvites: PrivateInvite[];
   match: MatchView | null;
+  /** The Safe Zone they are in. `seenAt` is when this window heard of it, because kills arrive a few seconds late. */
+  zone: (ZoneNotice & { seenAt: number }) | null;
   feed: KillFeedItem[];
   voice: VoicePlan;
   voiceEnabled: boolean;
@@ -61,7 +71,10 @@ const empty = {
   invites: [],
   friends: { friends: [], received: [], sent: [], blocked: [] },
   challenges: { received: [], sent: null },
+  room: null,
+  privateInvites: [],
   match: null,
+  zone: null,
   feed: [],
   voice: { room: null, kind: 'off' as const, peers: [] },
   clanNews: 0,
@@ -106,8 +119,12 @@ function receive(message: ServerMessage): void {
       return set({ friends: message.friends });
     case 'challenges':
       return set({ challenges: { received: message.received, sent: message.sent } });
+    case 'private':
+      return set({ room: message.room, privateInvites: message.invites });
     case 'match':
       return set({ match: message.match });
+    case 'zone':
+      return set({ zone: message.zone && { ...message.zone, seenAt: Date.now() } });
     case 'feed':
       return set((s) => ({ feed: [message.item, ...s.feed].slice(0, 6) }));
     case 'voice':
@@ -134,6 +151,32 @@ async function sayDevice(): Promise<void> {
     sentFor = null;
   }
 }
+
+const LOOK_EVERY = 60_000;
+/** What was already sent, and for whom the folders were gone through. */
+const sentPrograms = new Set<string>();
+let foldersFor: string | null = null;
+/** Looks for forbidden programs. The backend names none before the player accepted the privacy policy. */
+async function lookForPrograms(): Promise<void> {
+  const token = getToken();
+  if (token && useApp.getState().session === 'in') {
+    try {
+      const { programs } = await api.get<{ programs: Program[] | null }>('/v1/programs');
+      if (programs) {
+        const found = await platform.findPrograms(programs, foldersFor !== token);
+        const key = (f: Found) => `${token}:${f.program}:${f.running}`;
+        const fresh = found.filter((f) => !sentPrograms.has(key(f)));
+        for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { found: fresh.slice(i, i + 50) });
+        for (const f of fresh) sentPrograms.add(key(f));
+        foldersFor = token;
+      }
+    } catch {
+      // The next turn tries again.
+    }
+  }
+  setTimeout(() => void lookForPrograms(), LOOK_EVERY);
+}
+if (platform.native && platform.surface === 'launcher') setTimeout(() => void lookForPrograms(), 10_000);
 
 let noticeId = 0;
 export function notify(notice: Omit<Notice, 'id'> & { id?: string }): void {

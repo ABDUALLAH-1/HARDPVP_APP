@@ -66,7 +66,7 @@ describe('the economy', () => {
     expect(clanPrice(NOON - 1)).toBe(375);
     expect(idPrice(3, NOON - 1)).toBe(360);
     expect(clanPrice(NOON)).toBe(500);
-    setRules({ clanPrice: 0, idPrice3: 0 });
+    setRules({ clanPrice: 0, idPrice1: 0, idPrice3: 0 });
     expect(clanPrice(0)).toBe(0);
     expect(idPrice(3, 0)).toBeNull();
     expect(idPrice(1, 0)).toBeNull();

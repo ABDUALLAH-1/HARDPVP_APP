@@ -1,10 +1,12 @@
 import { MODES, teamSize, type Ladder, type MatchView, type Mode, type PlayerCard } from '@hardpvp/shared';
-import { Action, Avatar, Body, Dialog, Empty, Person, PlayerName, Presence, Quiet, clockText, count, facts, rankText, t } from '@hardpvp/ui';
+import { Action, Avatar, Body, PlayerName, Quiet, clockText, count, facts, rankText, t } from '@hardpvp/ui';
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
-import { attempt, go, openProfile, useApp } from '../state.ts';
+import { attempt, openProfile, useApp } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
+import { InviteFriend } from '../ui/InviteFriend.tsx';
+import { HostControls, PrivateButton, PrivateInvites, PrivateRoom } from '../ui/PrivateMatch.tsx';
 import { RankIcon } from '../ui/ranks.tsx';
 import { useNow } from '../ui/clock.ts';
 
@@ -22,7 +24,7 @@ function lastChoice(): Choice {
 }
 
 export function Play() {
-  const { queue, me, party, server, match } = useApp();
+  const { queue, me, party, server, match, room } = useApp();
   const [choice, setChoice] = useState(lastChoice);
   const size = party?.members.length ?? 1;
   const leader = !party || party.leaderId === me?.id;
@@ -43,6 +45,7 @@ export function Play() {
   const modes = queue?.modes ?? ready;
 
   if (match) return <MatchControls match={match} />;
+  if (room) return <PrivateRoom room={room} />;
   /** How many we have to find for them, in the largest Mode they picked. */
   const missing = Math.max(...modes.map(teamSize)) - size;
   const searching = (mode: Mode) => server?.searching?.find((s) => s.mode === mode && s.ranked === shown.ranked)?.players ?? 0;
@@ -54,6 +57,7 @@ export function Play() {
         {queue ? <Searching since={queue.since} /> : leader && facts(modes.join(' / '), shown.ranked ? t('Ranked') : t('Unranked'))}
       </Lanes>
       <div className="asks" data-panel>
+        <PrivateInvites />
         <Challenges />
       </div>
       <div className="controls" data-panel>
@@ -87,6 +91,7 @@ export function Play() {
             </button>
           ))}
         </div>
+        <PrivateButton disabled={queue !== null} />
         <p className="soft grow">
           {queue
             ? queue.holding
@@ -147,6 +152,7 @@ function MatchWays({ match: m }: { match: MatchView }) {
   const [sure, setSure] = useState(false);
   const asked = m.replayVotes.includes(myId);
   const them = m.yourTeam === 0 ? 1 : 0;
+  const host = m.hostId === myId;
   return (
     <div className="page">
       <h1>
@@ -155,7 +161,8 @@ function MatchWays({ match: m }: { match: MatchView }) {
           : t('{won} to {lost}, the next map is being chosen', { won: m.score[m.yourTeam], lost: m.score[them] })}
       </h1>
       <div className="stack" style={{ gap: '2rem', maxWidth: '38rem' }}>
-        <section className="stack" style={{ justifyItems: 'start' }}>
+        {host && <HostControls phase={m.phase} pausedUntil={m.pausedUntil} yours={m.yourTeam} />}
+        {!host && <section className="stack" style={{ justifyItems: 'start' }}>
           <h2>{t('Something went wrong in this round')}</h2>
           <p className="soft">
             {t('If someone is stuck or died without being counted, ask to play the round again. It restarts without a point when both sides agree.')}
@@ -163,13 +170,15 @@ function MatchWays({ match: m }: { match: MatchView }) {
           <Quiet disabled={asked || m.phase !== 'live'} onClick={() => void attempt(live.ask({ t: 'match.replay' }))}>
             {asked ? t('Waiting for the other side') : t('Ask to play this round again')}
           </Quiet>
-        </section>
+        </section>}
         <section className="stack" style={{ justifyItems: 'start' }}>
           <h2>{t('Give up')}</h2>
           <p className="soft">
             {m.mode === '1v1'
               ? t('Your opponent wins the match.')
-              : t('You leave, your team plays on without you, and you cannot search for a while.')}
+              : m.friendly
+                ? t('You leave, and your team plays on without you.')
+                : t('You leave, your team plays on without you, and you cannot search for a while.')}
           </p>
           {sure ? (
             <div className="row">
@@ -257,7 +266,7 @@ function Lanes({ ladder, locked, missing, children }: { ladder: Ladder; locked: 
         )}
       </Lane>
       {beside(1, 'right')}
-      <InviteFriend opened={picking} onClose={() => setPicking(false)} taken={[own.id, ...others.map((o) => o.player.id)]} />
+      <InviteFriend into="party" opened={picking} onClose={() => setPicking(false)} taken={[own.id, ...others.map((o) => o.player.id)]} />
     </div>
   );
 }
@@ -291,46 +300,5 @@ function Lane(props: {
       </div>
       <span className="out">{children}</span>
     </div>
-  );
-}
-
-function InviteFriend({ opened, onClose, taken }: { opened: boolean; onClose: () => void; taken: string[] }) {
-  const friends = useApp((s) => s.friends.friends);
-  const around = friends.filter((f) => f.presence !== 'offline' && !taken.includes(f.id));
-  return (
-    <Dialog open={opened} onClose={onClose} title={t('Invite a friend')}>
-      {around.length === 0 ? (
-        <Empty title={t('None of your friends are online')}>
-          <Quiet
-            onClick={() => {
-              onClose();
-              go('friends');
-            }}
-          >
-            {t('Find players')}
-          </Quiet>
-        </Empty>
-      ) : (
-        <div className="list">
-          {around.map((f) => (
-            <Person
-              key={f.id}
-              player={f}
-              detail={<Presence state={f.presence} />}
-              end={
-                <Quiet
-                  onClick={() => {
-                    onClose();
-                    void attempt(live.ask({ t: 'party.invite', playerId: f.id }), t('Invited {name}', { name: f.name }));
-                  }}
-                >
-                  {t('Invite')}
-                </Quiet>
-              }
-            />
-          ))}
-        </div>
-      )}
-    </Dialog>
   );
 }

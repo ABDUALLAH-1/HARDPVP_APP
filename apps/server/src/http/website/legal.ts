@@ -2,7 +2,7 @@ import type { Links } from '@hardpvp/shared';
 import { documentOf, escape, footer, wordmark } from './pages.ts';
 
 /** Changes with every change of what the texts mean, never on its own. */
-const UPDATED = '28 December 2026';
+const UPDATED = '29 December 2026';
 
 /** Where people reach whoever runs HARDPVP. The email is optional, because the host may not have one set. */
 export interface Contact {
@@ -165,11 +165,16 @@ export const privacyPage = (contact: Contact): string =>
             ['Your look', 'The panels, banners, fonts, colors and frames you have and use, your membership and when it ends, and a banner picture if you upload one. Shown to other players.'],
             ['Profile text, friends and blocks', 'What you write on your profile, your friends and friend requests, and the players you blocked. They are not told.'],
             ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
+            ['Cheats found on your computer', 'If the app finds a cheat, a script injector or an auto clicker: which one, the name of its file, the folder it is in, a fingerprint of the file, and whether it was running. If it finds none, nothing about your programs or files is sent.'],
             ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
             ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
-            ['Fair play', 'Queue delays, warnings and bans with their reason, length and the staff member who gave them, notes that staff write about a player, and a log of what staff did.'],
-            ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide.'],
+            ['Fair play', 'Queue delays, warnings, kicks and bans with their reason, length, links to evidence and the staff member who gave them, kills in places where killing is not allowed, notes that staff write about a player, and a log of what staff did.'],
+            ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual. It punishes nobody for that: staff look at it and decide. The exceptions are cheats found on your computer and moves in the game that nobody can make, which <a href="#automatic-bans">ban automatically</a>.'],
             ['Game server log', 'Who joined and left the game server, who asked for a moderator, and which commands staff used there. ER:LC reports this for everyone on it, so it includes the Roblox name and user ID of people who do not have the app.'],
+            ['Bans before you join', 'Staff can ban a Roblox account from the game server, or from one of its teams, although it never used the app. We keep its Roblox name and user ID, the reason and who did it.'],
+            ['Your Roblox account when you link it', 'We may look up how old it is and whether it is in our Roblox group, because owners can ask for both. We do not store the answer.'],
+            ['If you are on the staff team', 'When you worked and took breaks, whether you moved while working, the days you were away and why, your staff ranks, marks against you with their reason, and what players wrote about you.'],
+            ['Feedback about staff', 'The stars and the text you give a staff member, with your name. Only staff who manage feedback see who wrote it.'],
           ],
         )}
 <h3>Used live and not stored in our database</h3>${list(
@@ -187,7 +192,8 @@ export const privacyPage = (contact: Contact): string =>
         body: list(
           '<strong>It finds the Roblox window</strong> by looking at open windows and the names of their programs, so the overlay can sit on top of it. This is not sent to us.',
           '<strong>It listens for the keys you chose</strong> for the menu and for talking, only while the game is in front. It also looks at where the mouse is and whether a mouse button is held, so clicks reach the right window. It does not record what you type.',
-          '<strong>It does not</strong> inject code into Roblox, read its memory, change its files, take screenshots, or look through your files.',
+          '<strong>It looks for cheats.</strong> Once you have accepted this policy, and while the app is open, it checks which programs are running and looks through your Downloads and Desktop folders and the folders where programs are installed (Program Files and AppData). It compares the names of program files, the maker’s details inside them and, for some, a fingerprint of the file with a list of known cheats, script injectors and auto clickers. It also looks for the folders such tools create. Only a match is sent to us.',
+          '<strong>It does not</strong> open your documents, pictures, videos or messages, inject code into Roblox, read its memory, change its files, or take screenshots.',
           '<strong>It reads the ID of your Windows installation</strong> and sends us only a scrambled code made from it, to notice when a banned player comes back on another account.',
           '<strong>It keeps on your computer</strong> your sign-in, encrypted for your Windows account, and your settings, such as keys and volumes.',
           '<strong>It looks for updates</strong> on GitHub, where our releases are. GitHub receives your IP address when it does, and when you download the app.',
@@ -229,18 +235,20 @@ export const privacyPage = (contact: Contact): string =>
         title: 'Why we may use your data',
         body: `<p>Where the law asks for a legal reason, such as in the European Union and the United Kingdom, these are ours:</p>${list(
           '<strong>To give you what you asked for:</strong> your account, matches, ranks, friends, voice and the commands you use.',
-          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, warnings, bans, reports, the code for your computer, the game server log, staff notes and logs, and protection against floods.',
+          '<strong>Our legitimate interest</strong> in fair matches, a safe community and a service that works: kill records, warnings, bans, reports, the code for your computer, the search for cheats, the game server log, staff notes and logs, and protection against floods.',
           '<strong>Your permission</strong> for your microphone. You take it back by turning voice off.',
           '<strong>The law,</strong> when it requires us to keep or hand over something.',
         )}
+<p>If the law where you live asks for your permission before an app looks at your computer, you give it when you accept this policy in the app. You take it back by asking us or by uninstalling the app, and then you cannot play matches.</p>
 <p>We use data from Discord and Roblox only for the features described here. We do not use it to build advertising profiles.</p>
-<p>Matchmaking, ranks and queue delays are worked out automatically from your matches. Warnings are given by staff, and enough of them lead to a ban for a set time automatically. All of this only affects play inside HARDPVP, and you can ask staff to look at it.</p>`,
+<p>Matchmaking, ranks and queue delays are worked out automatically from your matches. Warnings are given by staff, and enough of them lead to a ban for a set time automatically. All of this only affects play inside HARDPVP, and you can ask staff to look at it.</p>
+<h3 id="automatic-bans">Automatic bans</h3><p>If the app finds a cheat, a script injector or an auto clicker on your computer, running or not, or if the game server reports moves that nobody can make, your account is banned for good automatically. Staff look at every such ban. If you think it is wrong, send an appeal in the app, and a person decides.</p>`,
       },
       {
         id: 'who-sees',
         title: 'Who can see your data',
         body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
-<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log.</p>
+<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log. RockHard Bot can also write what happens in the game server, such as kills, calls for staff, commands and punishments, in channels of our Discord server that the owner chooses. Staff see the work times and days away of the whole staff team.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
           [
@@ -270,7 +278,11 @@ export const privacyPage = (contact: Contact): string =>
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
             ['Game server log', '30 days.'],
             ['The code for your computer', 'One year after you last opened the app there.'],
+            ['Cheats found on your computer', 'With the report about it, until your account is deleted.'],
             ['Staff log of the app', '90 days.'],
+            ['Kicks, team bans and bans of accounts without the app', 'Until you ask us to delete them, but at least as long as the ban lasts.'],
+            ['Work times, days away, marks and feedback of staff', 'Until the account of the staff member is deleted.'],
+            ['What RockHard Bot wrote in a Discord channel', 'Until staff delete the message.'],
             ['Warnings, staff notes, reports and appeals', 'Until your account is deleted. A warning stops counting long before that, normally after 30 days.'],
             ['Sign-in to the app', 'Until you sign out, or 60 days without using it.'],
             ['Sign-in to the dashboard', 'Until you sign out, or about 7 days.'],
@@ -351,7 +363,8 @@ export const termsPage = (contact: Contact): string =>
           'pretend to be staff or another person,',
           'attack, overload or get around the protection of our services, or collect data from them automatically,',
           'use HARDPVP for betting, scams, advertising or spam.',
-        )}<p>The rules of Roblox, Discord and ER:LC apply here too. If you find a security problem, please tell us privately and do not use it.</p>`,
+        )}<p>The rules of Roblox, Discord and ER:LC apply here too. If you find a security problem, please tell us privately and do not use it.</p>
+<p><strong>The app looks for cheats.</strong> It checks running programs and the folders where programs usually are for cheats, script injectors and auto clickers, as the <a href="/privacy#your-computer">privacy policy</a> describes. Having one on the computer you play on, even when it is not running, leads to a permanent ban automatically. Staff review it, and you can appeal in the app.</p>`,
       },
       {
         id: 'matches',
@@ -471,7 +484,8 @@ export const deleteDataPage = (contact: Contact): string =>
           'What you have from the store and the banner picture you uploaded.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
           'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
-          'Warnings and notes about you, and your reports and appeals.',
+          'Warnings, kicks and notes about you, and your reports and appeals.',
+          'If you were on the staff team: your work times, days away, staff ranks and marks. Feedback you gave or got.',
           'Your name, picture and account ID in saved matches. The result stays in the history of the others who played.',
           'What RockHard Bot keeps about you: the record of your roles and highest level, your command log, dashboard sign-in and language.',
         ),

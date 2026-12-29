@@ -15,7 +15,6 @@ import type {
   StaffName,
   Warning,
   reportInputSchema,
-  Role,
 } from '@hardpvp/shared';
 import type { Filter } from 'mongodb';
 import type { z } from 'zod';
@@ -83,15 +82,16 @@ export class Files {
     const points = docs.filter((d) => this.#counts(d)).reduce((sum, d) => sum + d.points, 0);
     const list = docs.map((doc) => ({
       id: doc._id, at: doc.at, by: doc.by, reason: doc.reason, points: doc.points, state: this.#stateOf(doc),
+      ...(doc.evidence?.length ? { evidence: doc.evidence } : {}), ...(doc.removedWhy ? { removedWhy: doc.removedWhy } : {}),
     }));
     return { list, points };
   }
 
   /** Returns the points that count now. When they reach the limit, the Warnings are used up and `banHours` is set. */
-  async warn(playerId: string, by: PlayerDoc, reason: string, points: number): Promise<{ points: number; banHours: number | null }> {
+  async warn(playerId: string, by: PlayerDoc, reason: string, points: number, evidence: string[] = []): Promise<{ points: number; banHours: number | null }> {
     const { store, now, settings } = this.#d;
     await store.warnings.insertOne({
-      _id: randomUUID(), playerId, at: now(), by: this.name(by), reason, points, removed: false, paid: false,
+      _id: randomUUID(), playerId, at: now(), by: this.name(by), reason, points, evidence, removed: false, paid: false,
     });
     const { list, points: total } = await this.#warnings(playerId);
     const { warningLimit, warningBanHours } = settings();
@@ -100,8 +100,8 @@ export class Files {
     await store.warnings.updateMany({ _id: { $in: used } }, { $set: { paid: true } });
     return { points: total, banHours: warningBanHours };
   }
-  async removeWarning(id: string): Promise<{ playerId: string; reason: string }> {
-    const doc = await this.#d.store.warnings.findOneAndUpdate({ _id: id, removed: false }, { $set: { removed: true } });
+  async removeWarning(id: string, why: string): Promise<{ playerId: string; reason: string }> {
+    const doc = await this.#d.store.warnings.findOneAndUpdate({ _id: id, removed: false }, { $set: { removed: true, ...(why ? { removedWhy: why } : {}) } });
     if (!doc) throw new UserError('gone', 'That warning is not there any more.', 404);
     return doc;
   }
@@ -118,15 +118,15 @@ export class Files {
   }
 
   /** Written next to the ban on the Player, which only knows the current one. */
-  async banned(playerId: string, ban: NonNullable<PlayerDoc['ban']>): Promise<void> {
+  async banned(playerId: string, ban: NonNullable<PlayerDoc['ban']>, byId: string | null, evidence: string[]): Promise<void> {
     await this.unbanned(playerId, ban.by);
-    await this.#d.store.bans.insertOne({ _id: randomUUID(), playerId, ...ban, lifted: null });
+    await this.#d.store.bans.insertOne({ _id: randomUUID(), playerId, ...ban, evidence, ...(byId ? { byId } : {}), lifted: null });
   }
-  async unbanned(playerId: string, by: string): Promise<void> {
+  async unbanned(playerId: string, by: string, reason = ''): Promise<void> {
     const now = this.#d.now();
     await this.#d.store.bans.updateMany(
       { playerId, lifted: null, $or: [{ until: null }, { until: { $gt: now } }] },
-      { $set: { lifted: { at: now, by } } },
+      { $set: { lifted: { at: now, by, ...(reason ? { reason } : {}) } } },
     );
   }
 
@@ -160,6 +160,10 @@ export class Files {
   }
 
   /** HARDPVP noticed something by itself. The same thing is only reported once, even after staff closed it. */
+  /** Staff have or had this Report before them, so whatever they decided about it stands. */
+  async known(key: string): Promise<boolean> {
+    return (await this.#d.store.reports.countDocuments({ _id: key }, { limit: 1 })) > 0;
+  }
   async suspect(key: string, kind: Report['kind'], text: string, about: StaffName[], matchId: string | null): Promise<void> {
     const doc = matchId ? await this.#d.store.matches.findOne({ _id: matchId }) : null;
     await this.#open({ source: 'watch', kind, text, from: null, about, match: doc && matchOf(doc) }, key);
@@ -237,7 +241,7 @@ export class Files {
     };
   }
 
-  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars' | 'cosmetics'>> {
+  async read(doc: PlayerDoc, viewer: PlayerDoc): Promise<Omit<PlayerFile, 'stars' | 'cosmetics' | 'punishments'>> {
     const { store, people, now, settings } = this.#d;
     const { _id } = doc;
     const [profile, warnings, notes, bans, reports, appeals, matches, log] = await Promise.all([
@@ -293,11 +297,12 @@ export class Files {
   }
 
   /** What each member of staff did in the last 30 days. */
-  async activity(staffRobloxIds: string[], staffDiscordIds: readonly string[]): Promise<StaffActivityRow[]> {
+  /** `staff` are Discord accounts, highest first. */
+  async activity(staff: readonly string[]): Promise<StaffActivityRow[]> {
     const { store, people, now } = this.#d;
     const since = now() - 30 * DAY;
     const docs = await store.players
-      .find({ $or: [{ 'roblox.id': { $in: staffRobloxIds } }, { 'discord.id': { $in: [...staffDiscordIds] } }] })
+      .find({ 'discord.id': { $in: [...staff] }, roblox: { $ne: null } })
       .toArray();
     type Count = { _id: string; n: number };
     const tally = (rows: Count[]) => new Map(rows.map((r) => [r._id, r.n]));
@@ -308,19 +313,19 @@ export class Files {
       store.serverLog.aggregate<Count>([{ $match: { kind: 'command' } }, { $group: { _id: '$robloxId', n: { $sum: 1 } } }]).toArray(),
     ]);
     const [a, r, w, c] = [tally(actions), tally(reports), tally(warnings), tally(commands)];
-    const rank: Role[] = ['owner', 'admin', 'moderator', 'helper', 'player'];
+    const place = new Map(staff.map((id, i) => [id, i]));
     return docs
+      .sort((x, y) => place.get(x.discord.id)! - place.get(y.discord.id)!)
       .map((doc) => ({
         player: people.card(doc),
-        role: people.role(doc),
+        staffRole: people.staffRole(doc),
         presence: this.#d.presence(doc._id),
         lastSeenAt: doc.lastSeenAt,
         actions: a.get(doc._id) ?? 0,
         reports: r.get(doc._id) ?? 0,
         warnings: w.get(doc._id) ?? 0,
         commands: c.get(doc.roblox?.id ?? '') ?? 0,
-      }))
-      .sort((x, y) => rank.indexOf(x.role) - rank.indexOf(y.role) || y.actions - x.actions);
+      }));
   }
 }
 

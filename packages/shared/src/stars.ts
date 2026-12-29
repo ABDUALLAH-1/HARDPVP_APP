@@ -152,7 +152,10 @@ export const memberPrice = (tier: MemberTier, now: number): number => withSale(t
 /** 0 means creating a Clan is free. */
 export const clanPrice = (now: number, off = 0): number => withSale(rules.clanPrice, now, off);
 
-export const ID_LENGTHS = [1, 2, 3, 4, 5, 6] as const;
+/** Everybody gets a random ID this long. Only when all of them are gone do new Players get a longer one. */
+export const NEW_ID_DIGITS = 4;
+/** The IDs for sale are the shorter ones. */
+export const ID_LENGTHS = [1, 2, 3] as const;
 export type IdLength = (typeof ID_LENGTHS)[number];
 export const idPriceKey = (length: IdLength) => `idPrice${length}` as const;
 /** What a draw for a Random ID of this length costs, or null while it is not for sale. */
@@ -162,7 +165,7 @@ export function idPrice(length: IdLength, now: number, off = 0): number | null {
 }
 const agreed = z.number().int().min(1);
 /** Prices only change on purpose or when a sale ends, so the price somebody agreed to travels with the purchase. */
-export const drawNumberSchema = z.object({ length: z.number().int().min(1).max(6).transform((length) => length as IdLength), price: agreed });
+export const drawNumberSchema = z.object({ length: z.number().int().min(1).max(3).transform((length) => length as IdLength), price: agreed });
 export const buyBundleSchema = z.object({ id: z.string().max(40), price: agreed });
 export const buyMemberSchema = z.object({ tier: z.enum(['plus', 'elite']), price: agreed });
 

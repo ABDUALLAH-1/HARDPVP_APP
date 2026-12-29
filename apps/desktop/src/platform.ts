@@ -1,3 +1,4 @@
+import type { Found, Program } from '@hardpvp/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -50,6 +51,8 @@ export interface Platform {
   whyOffline(url: string): Promise<Obstacle>;
   /** A code for this computer that says nothing about it. null when Windows does not give one. */
   deviceCode(): Promise<string | null>;
+  /** Which of these programs run here or, with `folders`, lie where programs usually do. */
+  findPrograms(programs: Program[], folders: boolean): Promise<Found[]>;
   onGame(handler: (state: GameState) => void): void;
   onMenuKey(handler: () => void): void;
   onStaffKey(handler: () => void): void;
@@ -93,6 +96,7 @@ function tauriPlatform(): Platform {
     },
     whyOffline: (url) => invoke('why_offline', { url }),
     deviceCode: () => invoke('device_code'),
+    findPrograms: (programs, folders) => invoke('find_programs', { programs, folders }),
     onGame: (handler) => {
       void listen<GameState>('game', ({ payload }) => handler(payload));
       void invoke<GameState>('game_state').then(handler);
@@ -136,6 +140,7 @@ function browserPlatform(): Platform {
     waitForBrowser: async () => ({ port: 5174, answer: new Promise(() => {}), cancel: () => {} }),
     whyOffline: async () => 'blocked',
     deviceCode: async () => null,
+    findPrograms: async () => [],
     onGame: (handler) => handler({ running: true, focused: true }),
     onMenuKey: (handler) => onPress('menu', handler),
     onStaffKey: (handler) => onPress('staff', handler),

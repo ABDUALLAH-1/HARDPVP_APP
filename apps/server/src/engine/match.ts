@@ -89,6 +89,9 @@ export interface SavedMatch {
   round: number;
   rounds: RoundView[];
   lastWinner: TeamIndex;
+  /** Not in Matches saved before there were Private Matches. */
+  roundsToWin?: number | null;
+  hostId?: string | null;
   fighters: (FighterInput & Pick<Fighter, 'slot' | 'kills' | 'deaths' | 'forfeited'>)[];
 }
 /** After a restart everybody has to open the app again, so this is longer than coming back after leaving. */
@@ -102,6 +105,8 @@ export class Match {
   readonly friendly: boolean;
   /** Rounds without a score until either Player ends it. It leaves no trace. */
   readonly practice: boolean;
+  /** Who runs a Private Match, which needs not be one of the Fighters. */
+  hostId: string | null;
   readonly fighters: Fighter[];
   readonly options: Arena[];
   startedAt: number;
@@ -136,9 +141,21 @@ export class Match {
   #before = new Map<string, Pick<Fighter, 'kills' | 'deaths'>>();
   /** Set after a restart of the backend, until everybody is back. Nobody is punished for being away then. */
   #regroupBy: number | null = null;
+  readonly #roundsToWin: number | null;
+  #pausedUntil: number | null = null;
 
   constructor(
-    input: { id: string; mode: Mode; ranked: boolean; friendly?: boolean; practice?: boolean; fighters: FighterInput[]; arenas: Arena[] },
+    input: {
+      id: string;
+      mode: Mode;
+      ranked: boolean;
+      friendly?: boolean;
+      practice?: boolean;
+      roundsToWin?: number | null | undefined;
+      hostId?: string | null | undefined;
+      fighters: FighterInput[];
+      arenas: Arena[];
+    },
     deps: MatchDeps,
   ) {
     this.id = input.id;
@@ -146,6 +163,8 @@ export class Match {
     this.ranked = input.ranked;
     this.friendly = input.friendly ?? false;
     this.practice = input.practice ?? false;
+    this.#roundsToWin = input.roundsToWin ?? null;
+    this.hostId = input.hostId ?? null;
     this.options = input.arenas;
     this.#deps = deps;
     this.startedAt = deps.now();
@@ -178,6 +197,8 @@ export class Match {
     return {
       id, mode, ranked, friendly, startedAt, options, arena, score: [...score], round, rounds: [...rounds],
       lastWinner: this.#lastWinner,
+      roundsToWin: this.#roundsToWin,
+      hostId: this.hostId,
       fighters: this.fighters.map(({ playerId, robloxId, robloxName, card, team, slot, forfeited }) => ({
         playerId, robloxId, robloxName, card, team, slot, forfeited,
         ...(this.#before.get(playerId) ?? { kills: 0, deaths: 0 }),
@@ -206,6 +227,12 @@ export class Match {
     return match;
   }
 
+  get roundsToWin(): number {
+    return this.#roundsToWin ?? this.#deps.settings().roundsToWin;
+  }
+  get pausedUntil(): number | null {
+    return this.over ? null : this.#pausedUntil;
+  }
   get over(): boolean {
     return this.phase === 'finished' || this.phase === 'cancelled';
   }
@@ -297,8 +324,9 @@ export class Match {
     if (this.phase === 'finished') this.#changed();
   }
 
+  /** The host of a Private Match starts the next one, so there is no vote for it. */
   get canRematch(): boolean {
-    return this.phase === 'finished' && !this.done && this.closedBy.size === 0 && this.fighters.every((f) => this.#present(f));
+    return this.hostId === null && this.phase === 'finished' && !this.done && this.closedBy.size === 0 && this.fighters.every((f) => this.#present(f));
   }
   /** Returns true once everyone wants to play the same Teams again. */
   voteRematch(playerId: string): boolean {
@@ -316,7 +344,36 @@ export class Match {
     this.#changed();
   }
 
-  // -------------------------------------------------------------- staff actions
+  // -------------------------------------------------------------- the host of a Private Match
+
+  giveTo(hostId: string): void {
+    this.hostId = hostId;
+    this.#changed();
+  }
+
+  /** Nothing in ER:LC can stop a fight, so a Round that is being fought ends first. */
+  pause(): void {
+    if (this.over || this.phase === 'accept' || this.phase === 'vote' || this.#pausedUntil !== null || this.#regroupBy !== null) return;
+    this.#pausedUntil = this.#pauseEnds();
+    if (this.phase === 'transition') {
+      this.#deps.commands.cancel(this.id);
+      this.#startTransition();
+    }
+    this.#changed();
+  }
+  resume(): void {
+    if (this.#pausedUntil === null || this.over) return;
+    this.#pausedUntil = null;
+    // Leaving during the pause was free. From here on it counts again.
+    for (const f of this.fighters) if (f.returnBy !== null) f.returnBy = this.#deps.now() + this.#deps.settings().returnSeconds * 1000;
+    if (this.phase === 'waiting' && this.#bothTeamsHere()) this.#resume();
+    this.#changed();
+  }
+  #pauseEnds(): number {
+    return this.#deps.now() + this.#deps.settings().pauseMinutes * 60_000;
+  }
+
+  // -------------------------------------------------------------- staff actions, which the host has too
 
   replayRound(): void {
     if (this.phase !== 'live' && this.phase !== 'waiting') return;
@@ -361,6 +418,11 @@ export class Match {
     }
     if (this.#regroupBy !== null) {
       if (now >= this.#regroupBy) this.void();
+      return;
+    }
+    const paused = this.#pausedUntil !== null && this.phase === 'waiting';
+    if (paused) {
+      if (now >= this.#pausedUntil!) this.resume();
       return;
     }
     const late = this.fighters.filter((f) => !f.forfeited && f.returnBy !== null && now >= f.returnBy);
@@ -511,6 +573,7 @@ export class Match {
   }
 
   #bothTeamsHere(): boolean {
+    if (this.#pausedUntil !== null) return false;
     if (this.#regroupBy !== null && !this.fighters.every((f) => f.forfeited || this.#present(f))) return false;
     return ([0, 1] as const).every((team) => this.team(team).some((f) => this.#present(f)));
   }
@@ -552,7 +615,7 @@ export class Match {
     });
     this.score[winner] += 1;
     this.#lastWinner = winner;
-    if (this.score[winner] >= this.#deps.settings().roundsToWin) {
+    if (this.score[winner] >= this.roundsToWin) {
       this.#finish(winner, 'score');
       return;
     }
@@ -613,6 +676,8 @@ export class Match {
     if (!this.arena) return this.#finish(null, 'void');
     this.#before = new Map(this.fighters.map((f) => [f.playerId, { kills: f.kills, deaths: f.deaths }]));
     if (!this.#bothTeamsHere()) {
+      // The pause is counted from when the fight really stopped.
+      if (this.#pausedUntil !== null && this.phase === 'live') this.#pausedUntil = this.#pauseEnds();
       this.phase = 'waiting';
       this.endsAt = null;
       this.blackoutAt = null;
@@ -784,7 +849,7 @@ export class Match {
       ranked: this.ranked,
       phase: this.phase,
       yourTeam,
-      roundsToWin: this.#deps.settings().roundsToWin,
+      roundsToWin: this.roundsToWin,
       round: this.round,
       score: [...this.score],
       players: this.fighters.map((f) => ({
@@ -814,6 +879,8 @@ export class Match {
       rematchVotes: this.canRematch ? [...this.#rematchVotes] : null,
       friendly: this.friendly,
       practice: this.practice,
+      hostId: this.hostId,
+      pausedUntil: this.pausedUntil,
       result: this.result,
     };
   }

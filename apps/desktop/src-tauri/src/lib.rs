@@ -7,6 +7,7 @@ mod device;
 mod discord;
 mod game;
 mod picture;
+mod programs;
 mod session;
 mod update;
 
@@ -49,6 +50,7 @@ pub fn run() {
             game::set_keys,
             game::set_reach,
             picture::save_picture,
+            programs::find_programs,
             update::update_find,
             update::update_install,
         ])

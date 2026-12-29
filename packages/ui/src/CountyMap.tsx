@@ -12,14 +12,16 @@ interface Size {
   width: number;
   height: number;
 }
+/** Safe Zones are green, whatever colors the Zones have. */
+export const SAFE = '#38d17a';
 /** The part of the pictures that is land, which the map opens on. */
 const LAND = { x: 2450, z: 2230, width: 3900, height: 4350 };
 const CLOSEST = 8;
 /** From which scale a kind of place has room for its name. */
 const SHOWN_FROM: Record<PlaceKind, number> = { area: 0, building: 0.3, postal: 0.3, number: 1.3, atm: 0.8 };
-const CAN_HIDE = ['places', 'postal', 'arenas', 'marks'] as const;
+const CAN_HIDE = ['places', 'postal', 'arenas', 'zones', 'marks'] as const;
 type Layer = (typeof CAN_HIDE)[number];
-const LAYER: Record<Layer, string> = { places: mark('Places'), postal: mark('Postal codes'), arenas: mark('Fighting areas'), marks: mark('Zones') };
+const LAYER: Record<Layer, string> = { places: mark('Places'), postal: mark('Postal codes'), arenas: mark('Fighting areas'), zones: mark('Safe Zones'), marks: mark('Zones') };
 
 interface Canvas {
   size: Size;
@@ -206,7 +208,7 @@ export function CountyMap({ county, spots, live, follow, start, onPick, onUnfoll
         </button>
       </div>
       <div className="county-layers">
-        {CAN_HIDE.filter((layer) => layer === 'places' || layer === 'postal' || (layer === 'arenas' ? spots?.arenas.length : spots?.marks.length)).map((layer) => (
+        {CAN_HIDE.filter((layer) => layer === 'places' || layer === 'postal' || spots?.[layer].length).map((layer) => (
           <button
             type="button"
             key={layer}
@@ -272,6 +274,7 @@ function Names({ county, hidden, spots }: { county: County; hidden: readonly Lay
       taken.push({ left, top: above(a, scale, place) - 14, half: width(a.name) + 8 });
     }
   }
+  if (spots && !hidden.includes('zones')) for (const z of spots.zones) for (const area of z.areas) taken.push({ ...place(middle(area)), half: width(z.name) });
   if (spots && !hidden.includes('marks')) for (const m of spots.marks) taken.push({ ...place(middle(m.points)), half: width(m.name) });
   // The places come sorted by how much they matter.
   return county.places.map(({ kind, name, ...point }, i) => {
@@ -295,6 +298,8 @@ function Spots({ spots, hidden, live = {} }: { spots: MapSpots; hidden: readonly
   return (
     <>
       <svg className="county-shapes" width={size.width} height={size.height}>
+        {!hidden.includes('zones') &&
+          spots.zones.flatMap((z) => z.areas.map((area, i) => <polygon key={`${z.id} ${i}`} points={line(area)} style={{ fill: SAFE, stroke: SAFE, opacity: z.on ? 1 : 0.4 }} />))}
         {!hidden.includes('marks') &&
           spots.marks.filter((m) => m.points.length > 2).map((m) => <polygon key={m.id} points={line(m.points)} style={{ fill: m.color, stroke: m.color }} />)}
         {!hidden.includes('arenas') &&
@@ -308,6 +313,14 @@ function Spots({ spots, hidden, live = {} }: { spots: MapSpots; hidden: readonly
             );
           })}
       </svg>
+      {!hidden.includes('zones') &&
+        spots.zones.flatMap((z) =>
+          z.areas.map((area, i) => (
+            <span className="county-mark" key={`${z.id} ${i}`} style={{ ...place(middle(area)), '--mark': SAFE } as CSSProperties}>
+              <bdi>{z.name}</bdi>
+            </span>
+          )),
+        )}
       {!hidden.includes('marks') &&
         spots.marks.map((m) => (
           <span className="county-mark" key={m.id} style={{ ...place(middle(m.points)), '--mark': m.color } as CSSProperties}>

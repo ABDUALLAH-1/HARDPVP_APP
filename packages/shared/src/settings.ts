@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
+import { START_PROGRAMS, programSchema } from './programs.ts';
+import { careSettings } from './server-care.ts';
 import { START_BUNDLES, START_TABS, bundleSchema, madeItemSchema, storeTabSchema } from './store.ts';
 
 /**
@@ -37,12 +39,9 @@ export const STAR_NUMBERS = {
   starStep6: [20_000, 1, 10_000_000],
   // Prices. 0 makes Clans free and takes IDs of that length off sale.
   clanPrice: [500, 0, 10_000_000],
-  idPrice1: [0, 0, 10_000_000],
-  idPrice2: [0, 0, 10_000_000],
+  idPrice1: [5000, 0, 10_000_000],
+  idPrice2: [1500, 0, 10_000_000],
   idPrice3: [480, 0, 10_000_000],
-  idPrice4: [300, 0, 10_000_000],
-  idPrice5: [150, 0, 10_000_000],
-  idPrice6: [0, 0, 10_000_000],
   // Memberships last a month and never renew themselves.
   plusPrice: [200, 0, 10_000_000],
   elitePrice: [400, 0, 10_000_000],
@@ -50,8 +49,6 @@ export const STAR_NUMBERS = {
   /** Percent off everything else in the Store. */
   plusOff: [10, 0, 90],
   eliteOff: [20, 0, 90],
-  /** New Players get IDs from here on, so shorter ones are only drawn or given. */
-  newIdsFrom: [10_000, 1, 1_000_000],
   /** The largest picture for a Profile Banner. 0 stops new ones. */
   bannerMb: [2, 0, 8],
   movingBannerMb: [8, 0, 20],
@@ -78,6 +75,12 @@ export const NUMBERS = {
   stallMinutes: [8, 2, 60],
   /** How long both Teams of a Friendly or Event Match have to be free. */
   arrangedSeconds: [90, 30, 600],
+  /** The most Rounds to win a host can ask for, so that one Private Match does not hold an Arena for hours. */
+  privateRounds: [7, 1, 15],
+  /** Players in one Private Match, with those who only watch. */
+  privateSize: [8, 2, 20],
+  /** How long a host can stop a Private Match before it goes on by itself. */
+  pauseMinutes: [5, 1, 30],
   // Finding a Match
   /** In Skill, like the costs below. Not the names from before Skill, whose saved values counted Bars. */
   skillGap: [100, 10, 2000],
@@ -149,6 +152,33 @@ export const NUMBERS = {
   burstSeconds1: [3, 1, 60],
   burstKills2: [15, 2, 200],
   burstSeconds2: [60, 1, 60],
+  /** Faster than any car, and at least this far, is a move nobody can make. Distances are those of ER:LC's positions. */
+  moveSpeed: [400, 100, 5000],
+  moveDistance: [1000, 200, 5000],
+  /** This many of them, each to another place, within these minutes. */
+  moveTimes: [6, 3, 50],
+  moveMinutes: [10, 1, 60],
+  // Safe Zones and the Game Server
+  /** Kills in Safe Zones one Player is only warned about each day. */
+  zoneWarnings: [2, 0, 20],
+  zoneBanHours: [24, 1, 24 * 365],
+  /** How long somebody has to leave an ER:LC team or vehicle that is not for them. */
+  limitSeconds: [30, 10, 600],
+  /** How often the time and weather are set again. */
+  skyMinutes: [15, 5, 240],
+  minAccountDays: [0, 0, 3650],
+  // The Staff Team
+  waveDays: [7, 1, 90],
+  quotaMinutes: [0, 0, 10_000],
+  /** Shorter Shifts do not count. */
+  shiftMinutes: [5, 0, 240],
+  /** How long somebody on Shift can be out of the Game Server before it ends. */
+  shiftAwayMinutes: [10, 1, 240],
+  afkMinutes: [10, 2, 120],
+  afkAgainMinutes: [5, 1, 120],
+  leaveDays: [30, 1, 365],
+  infractionDays: [30, 1, 365],
+  promotionDays: [14, 0, 365],
 } as const satisfies Record<string, NumberRange>;
 export type NumberSetting = keyof typeof NUMBERS;
 const numbers = Object.fromEntries(
@@ -183,8 +213,13 @@ export const settingsSchema = z.object({
   queueOpen: z.boolean().default(true),
   rankedOpen: z.boolean().default(true),
   challengesOpen: z.boolean().default(true),
+  privateOpen: z.boolean().default(true),
   clansOpen: z.boolean().default(true),
   requireApp: z.boolean().default(false),
+  /** The app looks for cheats on the computers of Players. Off until owners have announced the new privacy policy. */
+  antiCheat: z.boolean().default(false),
+  programs: z.array(programSchema).max(200).default(START_PROGRAMS),
+  ...careSettings,
   shopOpen: z.boolean().default(true),
   /** When the sale ends. null keeps it until somebody ends it. */
   saleUntil: z.number().int().nullable().default(null),
@@ -196,7 +231,7 @@ export const settingsSchema = z.object({
   madeItems: z.array(madeItemSchema).max(200).default([]),
   bundles: z.array(bundleSchema).max(60).default(START_BUNDLES),
   storeTabs: z.array(storeTabSchema).min(1).max(20).default(START_TABS),
-  /** IDs a draw never gives, such as ones kept for prizes. */
+  /** IDs nobody gets by chance, such as ones kept for prizes. */
   reservedIds: z.array(z.number().int().min(1).max(999_999)).max(2000).default([]),
   /** Nothing is lost in Bronze. */
   bronzeSafe: z.boolean().default(true),
@@ -239,7 +274,7 @@ const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
   'bronzeSafe', 'boardKills',
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
-  'bestWeekMatches',
+  'bestWeekMatches', 'zoneAction', 'leaveDays',
   'clanSize', 'clanWin', 'clanWinOverClan', 'clanWarWin', 'clanWarAgainDays', 'clanWarHours', 'clansOpen',
   ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, StaffOnly> => !(STAFF_ONLY as readonly string[]).includes(key)),
 ] as const satisfies (keyof Settings)[];

@@ -11,6 +11,7 @@ const KIND: Record<MatchKind, string> = {
   event: mark('Event'),
   war: mark('Clan war'),
   practice: mark('Practice'),
+  private: mark('Private match'),
 };
 
 /** Every Match that is running, with its score. Never where somebody is: that would help the other Team. */

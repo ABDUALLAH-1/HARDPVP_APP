@@ -9,7 +9,7 @@ function setup(send: (command: string) => Promise<string> = async () => 'Success
   const sent: string[] = [];
   const commands = new CommandQueue({ now: clock.now, send: (c) => (sent.push(c), send(c)) });
   const taken = new Set<string>();
-  const player = (id: string, name: string) => ({ id, name, team: '', permission: '', location: null });
+  const player = (id: string, name: string) => ({ id, name, team: '', location: null });
   const here = [player('1', 'Alpha'), player('2', 'Alphabet')];
   const late = [player('3', 'Latecomer')];
   const codes = new LinkCodes({

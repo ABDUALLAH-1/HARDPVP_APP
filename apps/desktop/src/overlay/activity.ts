@@ -5,7 +5,7 @@ import { platform, type Activity } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { useApp } from '../state.ts';
 
-const KIND: Record<MatchKind, string> = { ranked: 'Ranked', casual: 'Unranked', friendly: 'Friendly', event: 'Event', war: 'Clan war', practice: 'Practice' };
+const KIND: Record<MatchKind, string> = { ranked: 'Ranked', casual: 'Unranked', friendly: 'Friendly', event: 'Event', war: 'Clan war', practice: 'Practice', private: 'Private' };
 
 /** What the Match looks like to somebody who reads it on Discord. */
 function matchLine(m: MatchView): string {

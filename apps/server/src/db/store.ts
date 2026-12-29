@@ -1,6 +1,8 @@
+import { randomInt } from 'node:crypto';
 import {
   LADDERS,
   LEVELS,
+  NEW_ID_DIGITS,
   barsAt,
   defaultSettings,
   rules,
@@ -24,7 +26,13 @@ import {
   type MatchResultView,
   type Mode,
   type PlayerStats,
+  type Infraction,
+  type Leave,
+  type Punishment,
   type Report,
+  type SafeZoneInput,
+  type StaffFeedback,
+  type StaffPromotion,
   type RoundView,
   type SettingChanges,
   type Settings,
@@ -36,10 +44,10 @@ import {
   type Tier,
   type Warning,
   type WeekCounts,
-  type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
+  type DiscordRoles, type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
 import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
-import { MongoClient, type Collection, type Db } from 'mongodb';
+import { MongoClient, type Collection, type Db, type Filter } from 'mongodb';
 
 export interface LadderDoc {
   /** Counted from the bottom of the ladder. The rank follows from it. */
@@ -107,6 +115,8 @@ export interface PlayerDoc {
   };
   /** The version of the Fight Rules they accepted last. */
   rulesAccepted?: number;
+  /** The version of the terms and the privacy policy they accepted last. */
+  legalAccepted?: number;
 }
 /** One line in the book of Hard Stars. */
 export interface StarDoc extends Omit<StarEntry, 'id'> {
@@ -201,7 +211,8 @@ export interface WarningDoc extends Omit<Warning, 'id' | 'state'> {
   paid: boolean;
 }
 export type NoteDoc = Omit<StaffNote, 'id'> & { _id: string; playerId: string };
-export type BanDoc = Omit<BanRecord, 'id'> & { _id: string; playerId: string };
+/** `byId` is missing when HARDPVP gave it by itself, and before 0.3.0. */
+export type BanDoc = Omit<BanRecord, 'id'> & { _id: string; playerId: string; byId?: string };
 export type ReportDoc = Omit<Report, 'id'> & { _id: string };
 export type AppealDoc = Omit<Appeal, 'id'> & { _id: string };
 /** One line of ER:LC's own logs. The id is made from its content, so reading a line twice stores it once. */
@@ -212,6 +223,29 @@ export interface ServerLogDoc {
   robloxId: string;
   name: string;
   text: string;
+}
+export interface SafeZoneDoc extends SafeZoneInput {
+  _id: string;
+}
+export type PunishmentDoc = Omit<Punishment, 'id'> & { _id: string };
+export interface ShiftDoc {
+  _id: string;
+  playerId: string;
+  startedAt: number;
+  endedAt: number | null;
+  /** The last one has no end while they are on it. */
+  breaks: { from: number; until: number | null }[];
+}
+export type LeaveDoc = Omit<Leave, 'id'> & { _id: string };
+export type InfractionDoc = Omit<Infraction, 'id' | 'counts'> & { _id: string };
+export type StaffPromotionDoc = Omit<StaffPromotion, 'id'> & { _id: string };
+export type StaffFeedbackDoc = Omit<StaffFeedback, 'id' | 'from'> & { _id: string; from: StaffName };
+/** Somebody who is or was on the Staff Team, by the ID of the Player. */
+export interface StaffMemberDoc {
+  _id: string;
+  name: string;
+  since: number;
+  leftAt: number | null;
 }
 export interface ClanDoc {
   _id: string;
@@ -252,15 +286,6 @@ export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'>
   /** The Hard Stars that were given to the winners. */
   paid?: { teamId: string; amount: number } | null;
 };
-export interface StaffDoc {
-  owner: string;
-  coOwners: string[];
-  admins: string[];
-  mods: string[];
-  helpers: string[];
-  /** Kept so players can still join while the server is empty and says nothing about itself. */
-  joinKey: string;
-}
 
 const DAY = 86_400;
 /** What was in force before 0.2.0 where an owner had not changed it. */
@@ -271,8 +296,14 @@ const OLD_STARS = {
 /** Everything that is an amount of Hard Stars, or a price, goes back to normal with them. */
 export const STAR_RESET = [
   ...(Object.keys(OLD_STARS) as (keyof typeof OLD_STARS)[]),
-  'idPrice1', 'idPrice2', 'idPrice3', 'idPrice4', 'idPrice5', 'idPrice6', 'cosmetics', 'salePercent', 'saleUntil', 'shopOpen',
+  'idPrice1', 'idPrice2', 'idPrice3', 'cosmetics', 'salePercent', 'saleUntil', 'shopOpen',
 ] as const satisfies (keyof Settings)[];
+/** Every ID of this length that is not taken. */
+const freeIds = (length: number, taken: ReadonlySet<number>): number[] => {
+  const from = 10 ** (length - 1);
+  return Array.from({ length: from * 9 }, (_, i) => from + i).filter((number) => !taken.has(number));
+};
+
 export const pairId = (a: string, b: string): string => [a, b].sort().join('|');
 
 const newLadder = (): LadderDoc => ({ bars: 0, peak: 0, streak: 0, played: 0, wins: 0, losses: 0 });
@@ -332,8 +363,16 @@ export class Store {
   readonly reports: Collection<ReportDoc>;
   readonly appeals: Collection<AppealDoc>;
   readonly serverLog: Collection<ServerLogDoc>;
+  readonly safeZones: Collection<SafeZoneDoc>;
+  readonly punishments: Collection<PunishmentDoc>;
+  readonly shifts: Collection<ShiftDoc>;
+  readonly leaves: Collection<LeaveDoc>;
+  readonly infractions: Collection<InfractionDoc>;
+  readonly staffPromotions: Collection<StaffPromotionDoc>;
+  readonly staffFeedback: Collection<StaffFeedbackDoc>;
+  readonly staffMembers: Collection<StaffMemberDoc>;
   readonly audit: Collection<Omit<AuditRow, 'id' | 'at'> & { _id: string; at: Date }>;
-  /** Single documents: settings, the last known staff list and the player number counter. */
+  /** Single documents: settings, the last known staff list and which one-time changes are done. */
   readonly state: Collection<{ _id: string; [key: string]: unknown }>;
 
   /** Balances and prices are still the ones from before 0.2.0. The Store stays closed until an owner starts the new ones. */
@@ -368,6 +407,14 @@ export class Store {
     this.reports = this.db.collection('reports');
     this.appeals = this.db.collection('appeals');
     this.serverLog = this.db.collection('serverLog');
+    this.safeZones = this.db.collection('safeZones');
+    this.punishments = this.db.collection('punishments');
+    this.shifts = this.db.collection('shifts');
+    this.leaves = this.db.collection('leaves');
+    this.infractions = this.db.collection('infractions');
+    this.staffPromotions = this.db.collection('staffPromotions');
+    this.staffFeedback = this.db.collection('staffFeedback');
+    this.staffMembers = this.db.collection('staffMembers');
     this.audit = this.db.collection('audit');
     this.state = this.db.collection('state');
   }
@@ -378,6 +425,7 @@ export class Store {
     await this.#splitDiscordNames();
     await this.#addSkills();
     await this.#findOldStars();
+    await this.#randomIds();
     await Promise.all([
       this.players.createIndexes([
         { key: { number: 1 }, unique: true },
@@ -404,6 +452,12 @@ export class Store {
       this.reports.createIndexes([{ key: { at: -1 } }, { key: { 'about.id': 1, at: -1 } }]),
       this.appeals.createIndexes([{ key: { at: -1 } }, { key: { 'player.id': 1, at: -1 } }]),
       this.serverLog.createIndexes([{ key: { at: 1 }, expireAfterSeconds: 30 * DAY }, { key: { robloxId: 1, at: -1 } }]),
+      this.punishments.createIndexes([{ key: { robloxId: 1, at: -1 } }, { key: { kind: 1, undone: 1 } }]),
+      this.shifts.createIndexes([{ key: { startedAt: -1 } }, { key: { playerId: 1, startedAt: -1 } }]),
+      this.leaves.createIndexes([{ key: { 'player.id': 1, from: -1 } }]),
+      this.infractions.createIndexes([{ key: { 'player.id': 1, at: -1 } }]),
+      this.staffPromotions.createIndexes([{ key: { 'player.id': 1, at: -1 } }]),
+      this.staffFeedback.createIndexes([{ key: { 'about.id': 1, at: -1 } }, { key: { 'from.id': 1, at: -1 } }]),
       this.stars.createIndexes([
         { key: { playerId: 1, at: -1 } },
         { key: { at: -1 } },
@@ -462,6 +516,57 @@ export class Store {
     else await this.state.insertOne({ _id: 'newStars', at: Date.now() });
   }
   /**
+   * Versions before random IDs counted up (docs/adr/0022). Everybody gets a random ID, once. Short ones that were bought
+   * or given stay, and only those leave an old number behind. Short ones that came with the account are free again, or
+   * there would be none to sell. `idsBefore` keeps what everybody had, and tells after a crash who is done.
+   */
+  async #randomIds(): Promise<void> {
+    if (await this.state.countDocuments({ _id: 'randomIds' })) return;
+    const before = this.db.collection<{ _id: string; number: number; at: number }>('idsBefore');
+    const done = new Map((await before.find().toArray()).map(({ _id, number }) => [_id, number]));
+    const players = await this.players.find({}, { projection: { number: 1, oldNumbers: 1 } }).toArray();
+    const taken = new Set([...(await this.loadSettings()).reservedIds, ...players.flatMap((p) => [p.number, ...(p.oldNumbers ?? [])])]);
+    const short = (number: number) => number < 10 ** (NEW_ID_DIGITS - 1);
+    const waiting = players.filter(({ _id, number, oldNumbers }) => {
+      if (done.has(_id)) return done.get(_id) === number;
+      return !(number < 10 ** NEW_ID_DIGITS && oldNumbers?.length);
+    });
+    let length = NEW_ID_DIGITS;
+    let free = freeIds(length, taken);
+    const draw = (): number => {
+      while (free.length === 0) free = freeIds(++length, taken);
+      const at = randomInt(free.length);
+      const number = free[at]!;
+      free[at] = free.at(-1)!;
+      free.pop();
+      return number;
+    };
+    for (let i = 0; i < waiting.length; i += 500) {
+      const some = waiting.slice(i, i + 500);
+      const at = Date.now();
+      await before.bulkWrite(
+        some.map(({ _id, number }) => ({ updateOne: { filter: { _id }, update: { $setOnInsert: { number, at } }, upsert: true } })),
+        { ordered: false },
+      );
+      await this.players.bulkWrite(
+        some.map(({ _id, number }) => ({
+          updateOne: {
+            filter: { _id, number },
+            update: { $set: { number: draw() }, ...(short(number) ? {} : { $addToSet: { oldNumbers: number } }) },
+          },
+        })),
+        { ordered: false },
+      );
+    }
+    // Prices are saved together, so the old 0 of IDs that were not for sale would hide the new prices.
+    for (const key of ['idPrice1', 'idPrice2']) {
+      await this.state.updateOne({ _id: 'settings', [`value.${key}`]: 0 }, { $unset: { [`value.${key}`]: '' } });
+    }
+    await this.state.deleteOne({ _id: 'playerNumber' });
+    await this.state.insertOne({ _id: 'randomIds', at: Date.now() });
+  }
+
+  /**
    * Divides every balance by four, once (docs/adr/0020). What everybody had is kept in `starsBefore`, and each Player is
    * marked in the same step, so starting again after a crash never divides anybody twice.
    */
@@ -511,16 +616,27 @@ export class Store {
     await this.#client.close();
   }
 
-  async nextNumber(from: number): Promise<number> {
-    for (;;) {
-      const doc = await this.state.findOneAndUpdate(
-        { _id: 'playerNumber' },
-        [{ $set: { value: { $max: [{ $add: [{ $ifNull: ['$value', 0] }, 1] }, from] } } }] as never,
-        { upsert: true, returnDocument: 'after' },
-      );
-      const number = Number(doc!.value);
-      // Staff can give an ID away by hand before the counter gets there.
-      if (!(await this.byNumber(number))) return number;
+  /** A random ID of this length that nobody has or had and owners do not keep. null when all are gone. */
+  async freeNumber(length: number): Promise<number | null> {
+    const from = 10 ** (length - 1);
+    const taken = new Set(rules.reservedIds);
+    // Most IDs are free, so a few guesses are enough. Only when nearly all are gone it has to look at all of them.
+    for (let tries = 0; tries < 30; tries++) {
+      const number = randomInt(from, from * 10);
+      if (!taken.has(number) && !(await this.byNumber(number))) return number;
+    }
+    const range = { $gte: from, $lt: from * 10 };
+    for (const key of ['number', 'oldNumbers'] as const) {
+      for (const number of (await this.players.distinct(key, { [key]: range } as Filter<PlayerDoc>)) as number[]) taken.add(number);
+    }
+    const free = freeIds(length, taken);
+    return free.length === 0 ? null : free[randomInt(free.length)]!;
+  }
+  /** The ID of a new Player. */
+  async newNumber(): Promise<number> {
+    for (let length = NEW_ID_DIGITS; ; length++) {
+      const number = await this.freeNumber(length);
+      if (number !== null) return number;
     }
   }
   /** Whoever has this ID, or had it once. */
@@ -577,11 +693,20 @@ export class Store {
   async saveFightRules(value: FightRules): Promise<void> {
     await this.state.updateOne({ _id: 'fightRules' }, { $set: { value } }, { upsert: true });
   }
-  async loadStaff(): Promise<StaffDoc | null> {
-    const doc = await this.state.findOne({ _id: 'staff' });
-    return (doc?.value as StaffDoc | undefined) ?? null;
+  /** What RockHard Bot said last about the Discord roles. */
+  async loadDiscordRoles(): Promise<unknown> {
+    return (await this.state.findOne({ _id: 'discordRoles' }))?.value;
   }
-  async saveStaff(value: StaffDoc): Promise<void> {
-    await this.state.updateOne({ _id: 'staff' }, { $set: { value } }, { upsert: true });
+  async saveDiscordRoles(value: DiscordRoles): Promise<void> {
+    await this.state.updateOne({ _id: 'discordRoles' }, { $set: { value } }, { upsert: true });
+  }
+  async loadJoinKey(): Promise<string> {
+    // The key used to be kept together with who was staff in ER:LC.
+    const old = (await this.state.findOneAndDelete({ _id: 'staff' }))?.value as { joinKey?: string } | undefined;
+    if (old?.joinKey) await this.saveJoinKey(old.joinKey);
+    return ((await this.state.findOne({ _id: 'joinKey' }))?.value as string | undefined) ?? '';
+  }
+  async saveJoinKey(value: string): Promise<void> {
+    await this.state.updateOne({ _id: 'joinKey' }, { $set: { value } }, { upsert: true });
   }
 }

@@ -256,7 +256,7 @@ function LinkWithCode({ back }: { back?: () => void }) {
           {t('Sign in with Roblox instead')}
         </button>
       )}
-      {me?.role === 'owner' && (
+      {me?.access.includes('owner') && (
         <button
           type="button"
           className="link"

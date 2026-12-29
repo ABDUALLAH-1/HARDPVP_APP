@@ -7,6 +7,8 @@ export interface ServerLogDeps {
   store: Store;
   playerId: (robloxId: string) => string | null;
   onCall: (call: ModCall) => void;
+  /** A line nobody has seen before. */
+  onLine: (line: Omit<ServerLogDoc, '_id'>) => void;
   /** Someone typed something after a semicolon, seen in the command log. */
   onChat: (player: PlayerRef, text: string) => void;
 }
@@ -33,7 +35,7 @@ export class ServerLog {
   }
 
   /** Resolves once the new lines are stored. */
-  async onSnapshot({ joins, commands, calls }: Snapshot): Promise<void> {
+  async onSnapshot({ joins, commands, calls, kills }: Snapshot): Promise<void> {
     const fresh: ServerLogDoc[] = [];
     const seen = new Map<string, string>();
     /** Returns whether the line is new. A call changes when somebody answers it, so its text counts too. */
@@ -41,11 +43,14 @@ export class ServerLog {
       if (id === NOBODY) return false;
       const _id = `${kind}:${timestamp}:${id}:${key}`.slice(0, 200);
       const isNew = !this.#seen.has(_id) && !seen.has(_id);
-      if (isNew || this.#seen.get(_id) !== text) fresh.push({ _id, at: new Date(timestamp * 1000), kind, robloxId: id, name, text });
+      const doc = { at: new Date(timestamp * 1000), kind, robloxId: id, name, text };
+      if (isNew || this.#seen.get(_id) !== text) fresh.push({ _id, ...doc });
+      if (isNew && !this.#first) this.#d.onLine(doc);
       seen.set(_id, text);
       return isNew;
     };
     for (const { timestamp, player, joined } of joins) line(joined ? 'join' : 'leave', timestamp, player, '');
+    for (const { timestamp, killer, victim } of kills) line('kill', timestamp, killer, victim.name);
     for (const { timestamp, player, command } of commands) {
       const isNew = line('command', timestamp, player, command);
       if (isNew && !this.#first && command.startsWith(';')) this.#d.onChat(player, command);

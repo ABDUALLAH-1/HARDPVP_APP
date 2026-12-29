@@ -11,7 +11,7 @@ A person whose Discord and Roblox accounts are both linked to one HARDPVP accoun
 _Avoid_: User, member, account
 
 **ID**:
-The number of a Player, such as #507, which staff use to find or punish them. Staff can give a Player another one; the old one stays theirs for good and still leads to them.
+The number of a Player, such as #5073, which staff use to find or punish them. A Player can buy a shorter one and staff can give them another; the old one stays theirs for good and still leads to them.
 _Avoid_: Player number, Discord ID, Roblox ID (always name those in full)
 
 **Discord Name**:
@@ -80,7 +80,11 @@ _Avoid_: Zone, border, radius
 
 **Zone**:
 A named place or area that owners draw on the map for staff. Players never see it, and it changes nothing about a Match.
-_Avoid_: Mark, region
+_Avoid_: Mark, region, Safe Zone (which Players do see)
+
+**Safe Zone**:
+A place in the Game Server where nobody may kill outside a Match. The overlay says when a Player enters one. A kill there counts for nobody.
+_Avoid_: Zone, green zone
 
 **Hub**:
 The place in the Game Server where Players are when they are not in a Match, and where they return after one.
@@ -138,6 +142,14 @@ _Avoid_: Duel, request
 **Practice**:
 A 1v1 without a score that goes on until either Player ends it. It starts from a Challenge and counts for nothing.
 _Avoid_: Training, warmup
+
+**Private Match**:
+A Match between Players who came together by an invite or a code. Everybody picks their own Team, and it never changes a Rank.
+_Avoid_: Custom game, lobby, scrim
+
+**Host**:
+Who runs a Private Match: picks the Arena, the Mode and the Rounds to win, and can pause it, repeat or give away a Round, or end it.
+_Avoid_: Match admin, owner, leader (of a Party or Clan)
 
 **Rematch**:
 The same Teams playing again right after a Match, once everyone in it asks for it. It never changes a Rank.
@@ -218,8 +230,8 @@ _Avoid_: Banner on its own (the overlay's messages, the bot's Discord banner), c
 ### Staff
 
 **Staff Role**:
-Owner, admin, moderator or helper in the ER:LC server. It says what someone may do inside the Game Server.
-_Avoid_: Discord role, Staff Access
+The highest Discord role with Staff Access somebody has. Its name and color are shown next to theirs. An owner without one is shown as Owner. What somebody is in ER:LC never counts.
+_Avoid_: ER:LC role, permission level
 
 **Staff Access**:
 The staff pages and actions a Discord role opens in the app and the dashboard. Only owners hand it out.
@@ -227,7 +239,19 @@ _Avoid_: Staff Role, permission
 
 **Warning**:
 A note of a broken rule that carries points and that the Player can see. Enough points lead to a Game Ban by themselves.
-_Avoid_: Strike
+_Avoid_: Strike (a kind of Infraction, which only staff get)
+
+**Team Ban**:
+Keeps a Player off one ER:LC team, such as Police, for some time or for good. They can still play Matches.
+_Avoid_: Game Ban
+
+**Bolo**:
+A Roblox account that is banned as soon as it joins the Game Server. It works for people who never had HARDPVP.
+_Avoid_: Game Ban (which needs a Player), watch list
+
+**Raid Rollback**:
+Taking back the bans and powers that one account handed out with commands in the Game Server.
+_Avoid_: Undo (which is for one punishment)
 
 **Staff Note**:
 Something staff write down about a Player for each other. The Player never sees it.
@@ -237,6 +261,10 @@ _Avoid_: Warning, comment
 A case about a Player for staff to look at, from another Player or from HARDPVP itself when something looks odd.
 _Avoid_: Ticket, flag
 
+**Forbidden Program**:
+A cheat, script injector or auto clicker that may not be on a Player's computer.
+_Avoid_: Hack, malware
+
 **Appeal**:
 A banned Player asking staff to lift their Game Ban. There is one per ban.
 _Avoid_: Ticket
@@ -244,6 +272,44 @@ _Avoid_: Ticket
 **Mod Call**:
 Someone in the Game Server asking for a moderator with the game's own button.
 _Avoid_: Report
+
+### Staff Team
+
+**Staff Team**:
+Everybody who has Staff Access or a Staff Rank.
+_Avoid_: Team
+
+**Staff Rank**:
+A Discord role that says how high somebody stands on the Staff Team. Owners put them in order.
+_Avoid_: Rank, Staff Role, Staff Access
+
+**Shift**:
+The time a staff member says they are working, without breaks.
+_Avoid_: Session
+
+**Wave**:
+The days over which the Quota is counted. The next one starts by itself.
+_Avoid_: Week, season
+
+**Quota**:
+The minutes on Shift that a Wave asks of a staff member.
+_Avoid_: Mission
+
+**Leave**:
+Days a staff member is away. While it lasts, no Quota is asked of them.
+_Avoid_: Break (the pause in a Shift)
+
+**Infraction**:
+A mark against a staff member for how they do the work: notice, inactivity, warning, strike, demotion or termination.
+_Avoid_: Warning (which is for Players)
+
+**Staff Promotion**:
+A staff member moving to a higher Staff Rank.
+_Avoid_: Promotion (a Player reaching a new Level)
+
+**Staff Feedback**:
+One to five stars, and a few words, from a Player about a staff member.
+_Avoid_: Report, review
 
 ### Voice
 

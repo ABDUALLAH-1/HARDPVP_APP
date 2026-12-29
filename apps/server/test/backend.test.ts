@@ -76,7 +76,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     const discord = await signIn('discord');
     expect(discord.home.origin).toBe('http://127.0.0.1:5123');
     const first = await discord.claim();
-    expect(first.body.me).toMatchObject({ discord: { username: 'raw', name: 'Nour', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png' }, roblox: null, role: 'player' });
+    expect(first.body.me).toMatchObject({ discord: { username: 'raw', name: 'Nour', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png' }, roblox: null, access: [] });
     const again = await discord.claim();
     expect(again.status).toBe(400);
     const linked = await (await signIn('roblox', first.body.token)).claim();
@@ -123,10 +123,11 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(code).toBe(4000);
   });
 
-  it('shows staff roles from the game server and guards staff actions', async () => {
+  it('opens the staff pages to owners and guards staff actions', async () => {
     const owner = await player('HardOwner', '1');
     const guest = await player('Guesty', '50');
-    await owner.until(() => owner.last('hello')!.me.role === 'owner' || owner.last('me')?.me.role === 'owner');
+    expect(owner.last('hello')!.me.access).toContain('owner');
+    expect(guest.last('hello')!.me.access).toEqual([]);
     await expect(guest.do('settings', { roundsToWin: 1 })).rejects.toMatchObject({ status: 403 });
     await expect(guest.get('/v1/admin/see/overview')).rejects.toMatchObject({ status: 403 });
     const settings = await owner.do('settings', { acceptSeconds: 5, voteSeconds: 5, countdownSeconds: 3, settleSeconds: 0.2, returnSeconds: 15 });
@@ -148,7 +149,7 @@ describe.skipIf(!uri)('the whole backend', () => {
       });
     }
     await owner.until(() => backend.presence(guest.id) === 'ingame');
-    expect((await owner.get('/v1/admin/see/overview')).players).toMatchObject([{ role: 'owner' }, { hasApp: true }]);
+    expect((await owner.get('/v1/admin/see/overview')).players).toMatchObject([{ staffRole: { name: null } }, { staffRole: null, hasApp: true }]);
     expect((await owner.get('/v1/admin/see/audit')).rows[0].action).toBe('saveArena');
   });
 
@@ -384,7 +385,11 @@ describe.skipIf(!uri)('the whole backend', () => {
     people.get('Guesty')!.close();
     world.join('80', 'NoAppGuy');
     world.join('81', 'ModWithoutApp');
-    world.mods = { '81': 'ModWithoutApp' };
+    // Staff by a Discord role, with the app closed.
+    const mod = await player('ModWithoutApp', '81');
+    mod.close();
+    await owner.do('saveAccess', { rules: { '50000': ['live'] } });
+    await backend.access.hear({ roles: [{ id: '50000', name: 'Mods', color: '' }], members: { 'dev-81': ['50000'] } });
     await owner.do('settings', { requireApp: true, requireAppSeconds: 30 });
     backend.settings.requireAppSeconds = 3;
     await owner.until(() => !world.players.has('80'), 20_000);
