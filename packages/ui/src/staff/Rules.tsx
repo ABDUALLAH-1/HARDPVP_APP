@@ -148,7 +148,7 @@ const MISSION: Record<MissionRule['counts'], string> = {
 type Rest = (rules: { value: Settings; change: (part: Partial<Settings>) => void; fits: (...texts: string[]) => boolean }) => ReactNode;
 
 /** Numbers that wait for the button. Switches work at once, so matchmaking can be closed without looking for one. */
-function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
+export function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
   const { data, act } = useStaff();
   const last = useView<{ changes: SettingChanges }>('settingChanges');
   const [draft, setDraft] = useState<Partial<Settings>>({});

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, discordRolesSchema, drawNumberSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
+import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clientMessageSchema, deskQuestionSchema, feedbackInputSchema, discordRolesSchema, drawNumberSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
@@ -276,6 +276,12 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     return { ok: true };
   });
 
+  app.post('/v1/feedback', async (request) => {
+    const doc = await playing(request);
+    await backend.team.rate(doc, feedbackInputSchema.parse(request.body));
+    return { ok: true };
+  });
+
   app.get('/v1/clans', async (request) => backend.clans.page((await signedIn(request))._id));
   app.get<{ Params: { id: string } }>('/v1/clans/:id', async (request) => ({
     clan: await backend.clans.view(request.params.id, (await signedIn(request))._id),
@@ -379,7 +385,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   app.get('/v1/map', async (request) => {
     await signedIn(request);
     const arenas = backend.arenas.flatMap((a) => (a.enabled && arenaOnMap(a, backend.settings.mapSize)) || []);
-    return { county: await admin.county(), spots: { arenas, hub: null, marks: [] } };
+    return { county: await admin.county(), spots: { arenas, hub: null, marks: [], zones: backend.safeZones.zones.filter((zone) => zone.on) } };
   });
   app.get('/v1/live', async (request): Promise<LivePage> => {
     await signedIn(request);
@@ -421,6 +427,10 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     app.post('/bot/roles', { bodyLimit: 2 * 1024 * 1024 }, async (request) => {
       onlyBot(request);
       return backend.access.hear(discordRolesSchema.parse(request.body));
+    });
+    app.post('/bot/desk', async (request) => {
+      onlyBot(request);
+      return backend.deskAnswer(deskQuestionSchema.parse(request.body));
     });
     // The bot says who is signed in to the dashboard. What they may do is decided here, as for the app.
     const staffInput = z.object({

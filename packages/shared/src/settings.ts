@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
+import { careSettings } from './server-care.ts';
 import { START_BUNDLES, START_TABS, bundleSchema, madeItemSchema, storeTabSchema } from './store.ts';
 
 /**
@@ -149,6 +150,27 @@ export const NUMBERS = {
   burstSeconds1: [3, 1, 60],
   burstKills2: [15, 2, 200],
   burstSeconds2: [60, 1, 60],
+  // Safe Zones and the Game Server
+  /** Kills in Safe Zones one Player is only warned about each day. */
+  zoneWarnings: [2, 0, 20],
+  zoneBanHours: [24, 1, 24 * 365],
+  /** How long somebody has to leave an ER:LC team or vehicle that is not for them. */
+  limitSeconds: [30, 10, 600],
+  /** How often the time and weather are set again. */
+  skyMinutes: [15, 5, 240],
+  minAccountDays: [0, 0, 3650],
+  // The Staff Team
+  waveDays: [7, 1, 90],
+  quotaMinutes: [0, 0, 10_000],
+  /** Shorter Shifts do not count. */
+  shiftMinutes: [5, 0, 240],
+  /** How long somebody on Shift can be out of the Game Server before it ends. */
+  shiftAwayMinutes: [10, 1, 240],
+  afkMinutes: [10, 2, 120],
+  afkAgainMinutes: [5, 1, 120],
+  leaveDays: [30, 1, 365],
+  infractionDays: [30, 1, 365],
+  promotionDays: [14, 0, 365],
 } as const satisfies Record<string, NumberRange>;
 export type NumberSetting = keyof typeof NUMBERS;
 const numbers = Object.fromEntries(
@@ -185,6 +207,7 @@ export const settingsSchema = z.object({
   challengesOpen: z.boolean().default(true),
   clansOpen: z.boolean().default(true),
   requireApp: z.boolean().default(false),
+  ...careSettings,
   shopOpen: z.boolean().default(true),
   /** When the sale ends. null keeps it until somebody ends it. */
   saleUntil: z.number().int().nullable().default(null),
@@ -239,7 +262,7 @@ const PUBLIC = [
   'placementMatches', 'barsBronze', 'barsSilver', 'barsGold', 'barsPlatinum', 'barsDiamond', 'barsMaster', 'hardinetSlots',
   'bronzeSafe', 'boardKills',
   'badgeWins1', 'badgeWins2', 'badgeKills1', 'badgeKills2', 'badgeStreak1', 'badgeStreak2', 'badgeWeeks',
-  'bestWeekMatches',
+  'bestWeekMatches', 'zoneAction', 'leaveDays',
   'clanSize', 'clanWin', 'clanWinOverClan', 'clanWarWin', 'clanWarAgainDays', 'clanWarHours', 'clansOpen',
   ...STAR_SETTINGS.filter((key): key is Exclude<StarSetting, StaffOnly> => !(STAFF_ONLY as readonly string[]).includes(key)),
 ] as const satisfies (keyof Settings)[];

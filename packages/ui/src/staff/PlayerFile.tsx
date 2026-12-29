@@ -1,5 +1,5 @@
 import { OWN_BANNER, allCosmetics, type Cosmetic } from '@hardpvp/shared';
-import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
+import type { BanRecord, MatchSummary, PlayerFile, Punishment, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
@@ -11,8 +11,10 @@ import { BannerPicture, ChangeNumber, CorrectStats, GiveCosmetic, GiveStars, Rea
 import { useStaff, useView } from './host.ts';
 import { modeText } from './Live.tsx';
 import { LogRow } from './Logs.tsx';
+import { PunishmentRow, TakeBack, TeamBan } from './Punish.tsx';
 import { InServer, ROLE_NAME } from './Players.tsx';
 import { AppealRow, ReportRow } from './Reports.tsx';
+import { EvidenceLinks } from './Why.tsx';
 
 /** Everything staff know about one player. */
 export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack: () => void }) {
@@ -32,7 +34,8 @@ export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack:
 function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
   const { data, can, act, host, openFile } = useStaff();
   const { profile: p, ban, points, limit } = file;
-  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | 'cosmetics' | 'banner' | null>(null);
+  const [asking, setAsking] = useState<'warn' | 'ban' | 'kick' | 'rank' | 'stats' | 'number' | 'stars' | 'cosmetics' | 'banner' | 'teamBan' | 'unban' | null>(null);
+  const [undoing, setUndoing] = useState<Warning | null>(null);
   const close = () => {
     setAsking(null);
     reload();
@@ -78,7 +81,8 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
               {t('Ban')}
             </Quiet>
           )}
-          {can('unban') && ban && <Quiet onClick={run('unban', { playerId }, t('Ban lifted'))}>{t('Lift ban')}</Quiet>}
+          {can('unban') && ban && <Quiet onClick={() => setAsking('unban')}>{t('Lift ban')}</Quiet>}
+          {can('teamBan') && file.robloxId && <Quiet onClick={() => setAsking('teamBan')}>{t('Team Ban')}</Quiet>}
           {can('clearPenalty') && file.cooldownUntil && (
             <Quiet onClick={run('clearPenalty', { playerId }, t('Search delay removed'))}>{t('Clear search delay')}</Quiet>
           )}
@@ -125,8 +129,10 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
                 {t('Points: {points}', { points: w.points })}
                 {w.state !== 'counts' && `. ${t(WARNING_STATE[w.state])}`}
               </p>
+              {w.removedWhy && <p className="soft"><bdi>{w.removedWhy}</bdi></p>}
+              <EvidenceLinks links={w.evidence} />
               {w.state === 'counts' && can('removeWarning') && (
-                <button type="button" className="link" onClick={run('removeWarning', { id: w.id }, t('Warning taken back'))}>
+                <button type="button" className="link" onClick={() => setUndoing(w)}>
                   {t('Take back')}
                 </button>
               )}
@@ -140,10 +146,14 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
               <p><bdi>{b.reason}</bdi></p>
               <p className="soft">
                 {b.until ? t('Until {date}', { date: dateText(b.until) }) : t('For good')}
-                {b.lifted && `. ${t('Lifted by {name}', { name: b.lifted.by })}`}
+                {b.lifted && `. ${t('Lifted by {name}', { name: b.lifted.by })}${b.lifted.reason ? `: ${b.lifted.reason}` : ''}`}
               </p>
+              <EvidenceLinks links={b.evidence} />
             </Entry>
           )}
+        </Section>
+        <Section title={t('Kicks and Team Bans')} empty={t('Nothing yet.')} rows={file.punishments}>
+          {(one: Punishment) => <PunishmentRow key={one.id} punishment={one} reload={reload} />}
         </Section>
         <Section title={t('Matches')} empty={t('No matches yet.')} rows={file.matches.slice(0, 20)}>
           {(m: MatchSummary) => (
@@ -206,6 +216,18 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
 
       {asking === 'warn' && <Warn playerId={playerId} name={p.name} points={points} onClose={close} />}
       {asking === 'ban' && <Reason kind="ban" id={playerId} name={p.name} onClose={close} />}
+      {asking === 'teamBan' && <TeamBan playerId={playerId} name={p.name} onClose={close} />}
+      {asking === 'unban' && <TakeBack title={t('Lift the ban of {name}?', { name: p.name })} onSend={(reason) => act('unban', { playerId, reason }, t('Ban lifted'))} onClose={close} />}
+      {undoing && (
+        <TakeBack
+          title={t('Take back this warning?')}
+          onSend={(reason) => act('removeWarning', { id: undoing.id, reason }, t('Warning taken back'))}
+          onClose={() => {
+            setUndoing(null);
+            reload();
+          }}
+        />
+      )}
       {asking === 'kick' && here && <Reason kind="kick" id={here.robloxId} name={p.name} onClose={close} />}
       {asking === 'stats' && <CorrectStats profile={p} onClose={close} />}
       {asking === 'number' && <ChangeNumber profile={p} onClose={close} />}

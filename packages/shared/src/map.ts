@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { centre, distance, inside, toPoint, type Point } from './geometry.ts';
 import type { Arena } from './settings.ts';
+import type { SafeZone } from './server-care.ts';
 
 /** The pictures of the county: level 0 is one of them, and each level doubles the detail. */
 export const MAP_LEVELS = [1, 2, 4, 8, 15, 30] as const;
@@ -47,6 +48,7 @@ export interface MapSpots {
   arenas: MapArena[];
   hub: Point | null;
   marks: MapMark[];
+  zones: SafeZone[];
 }
 
 type Edge = Pick<Arena, 'spawns' | 'radius' | 'boundary'>;

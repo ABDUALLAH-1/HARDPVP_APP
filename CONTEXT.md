@@ -80,7 +80,11 @@ _Avoid_: Zone, border, radius
 
 **Zone**:
 A named place or area that owners draw on the map for staff. Players never see it, and it changes nothing about a Match.
-_Avoid_: Mark, region
+_Avoid_: Mark, region, Safe Zone (which Players do see)
+
+**Safe Zone**:
+A place in the Game Server where nobody may kill outside a Match. The overlay says when a Player enters one. A kill there counts for nobody.
+_Avoid_: Zone, green zone
 
 **Hub**:
 The place in the Game Server where Players are when they are not in a Match, and where they return after one.
@@ -227,7 +231,19 @@ _Avoid_: Staff Role, permission
 
 **Warning**:
 A note of a broken rule that carries points and that the Player can see. Enough points lead to a Game Ban by themselves.
-_Avoid_: Strike
+_Avoid_: Strike (a kind of Infraction, which only staff get)
+
+**Team Ban**:
+Keeps a Player off one ER:LC team, such as Police, for some time or for good. They can still play Matches.
+_Avoid_: Game Ban
+
+**Bolo**:
+A Roblox account that is banned as soon as it joins the Game Server. It works for people who never had HARDPVP.
+_Avoid_: Game Ban (which needs a Player), watch list
+
+**Raid Rollback**:
+Taking back the bans and powers that one account handed out with commands in the Game Server.
+_Avoid_: Undo (which is for one punishment)
 
 **Staff Note**:
 Something staff write down about a Player for each other. The Player never sees it.
@@ -244,6 +260,44 @@ _Avoid_: Ticket
 **Mod Call**:
 Someone in the Game Server asking for a moderator with the game's own button.
 _Avoid_: Report
+
+### Staff Team
+
+**Staff Team**:
+Everybody who has Staff Access or a Staff Rank.
+_Avoid_: Team
+
+**Staff Rank**:
+A Discord role that says how high somebody stands on the Staff Team. Owners put them in order.
+_Avoid_: Rank, Staff Role, Staff Access
+
+**Shift**:
+The time a staff member says they are working, without breaks.
+_Avoid_: Session
+
+**Wave**:
+The days over which the Quota is counted. The next one starts by itself.
+_Avoid_: Week, season
+
+**Quota**:
+The minutes on Shift that a Wave asks of a staff member.
+_Avoid_: Mission
+
+**Leave**:
+Days a staff member is away. While it lasts, no Quota is asked of them.
+_Avoid_: Break (the pause in a Shift)
+
+**Infraction**:
+A mark against a staff member for how they do the work: notice, inactivity, warning, strike, demotion or termination.
+_Avoid_: Warning (which is for Players)
+
+**Staff Promotion**:
+A staff member moving to a higher Staff Rank.
+_Avoid_: Promotion (a Player reaching a new Level)
+
+**Staff Feedback**:
+One to five stars, and a few words, from a Player about a staff member.
+_Avoid_: Report, review
 
 ### Voice
 

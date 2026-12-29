@@ -2,16 +2,18 @@ import type { AuditRow, LogKind, ServerLogRow, StaffActivityRow } from '@hardpvp
 import { useEffect, useState } from 'react';
 import { Empty, Person, Presence, Quiet, Tabs, ago } from '../bits.tsx';
 import { count, dateText, mark, t } from '../texts.ts';
+import { Rollback } from './Rollback.tsx';
 import { useStaff, useView } from './host.ts';
 import { PlayerButton } from './Live.tsx';
 import { ROLE_NAME } from './Players.tsx';
 
 export function Logs() {
   const { can } = useStaff();
-  const [tab, setTab] = useState<'game' | 'staff' | 'activity'>('game');
+  const [tab, setTab] = useState<'game' | 'staff' | 'activity' | 'rollback'>('game');
   const options: (readonly [typeof tab, string])[] = [
     ['game', t('In the game')],
     ...(can('audit') ? ([['staff', t('Staff actions')]] as const) : []),
+    ...(can('rollback') ? ([['rollback', t('Raid Rollback')]] as const) : []),
     ...(can('activity') ? ([['activity', t('Staff activity')]] as const) : []),
   ];
   return (
@@ -20,6 +22,7 @@ export function Logs() {
       {tab === 'game' && <GameLog />}
       {tab === 'staff' && <StaffLog />}
       {tab === 'activity' && <Activity />}
+      {tab === 'rollback' && <Rollback />}
     </div>
   );
 }
@@ -27,6 +30,7 @@ export function Logs() {
 const KIND: Record<LogKind | 'all', string> = {
   all: mark('Everything'),
   command: mark('Commands'),
+  kill: mark('Kills'),
   join: mark('Joins'),
   leave: mark('Leaves'),
   call: mark('Mod calls'),
@@ -74,6 +78,7 @@ export function LogRow({ row }: { row: ServerLogRow }) {
     <div className="row between" style={{ padding: '.4rem 0', alignItems: 'baseline' }}>
       <span className="grow">
         <PlayerButton id={row.player.playerId} name={row.player.name} onOpen={openFile} />{' '}
+        {row.kind === 'kill' && <span className="soft">{t('killed {name}', { name: row.text })}</span>}
         {row.kind === 'join' && <span className="soft">{t('joined the server')}</span>}
         {row.kind === 'leave' && <span className="soft">{t('left the server')}</span>}
         {row.kind === 'call' && <span className="soft">{row.text ? t('called for a moderator, {name} answered', { name: row.text }) : t('called for a moderator')}</span>}
@@ -122,6 +127,24 @@ const ACTIONS: Record<string, string> = {
   linkRoblox: mark('Linked'),
   linkByName: mark('Linked without a code'),
   unlinkRoblox: mark('Unlinked Roblox from'),
+  punishMany: mark('Punished several players'),
+  teamBan: mark('Gave a Team Ban to'),
+  bolo: mark('Started a Bolo for'),
+  undoPunishment: mark('Took back'),
+  rollback: mark('Took back what this account did'),
+  saveZone: mark('Saved the Safe Zone'),
+  deleteZone: mark('Deleted the Safe Zone'),
+  shift: mark('Changed their own Shift'),
+  endShift: mark('Ended the Shift of'),
+  endWave: mark('Ended the Wave'),
+  askLeave: mark('Asked for a Leave'),
+  decideLeave: mark('Decided about the Leave of'),
+  endLeave: mark('Ended the Leave of'),
+  infract: mark('Gave an Infraction to'),
+  voidInfraction: mark('Took back an Infraction of'),
+  promote: mark('Promoted'),
+  recommend: mark('Recommended'),
+  deleteFeedback: mark('Deleted Staff Feedback about'),
 };
 
 function StaffLog() {
