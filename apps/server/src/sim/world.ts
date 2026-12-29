@@ -44,9 +44,6 @@ export class SimWorld {
   readonly messages = new Map<string, string[]>();
   readonly options: Required<SimOptions>;
   owner = { id: '1', name: 'HardOwner' };
-  admins: Record<string, string> = {};
-  mods: Record<string, string> = {};
-  helpers: Record<string, string> = {};
   /** An empty server that ER:LC has shut down. */
   offline = false;
   joinLogs: { Join: boolean; Timestamp: number; Player: string }[] = [];
@@ -254,13 +251,11 @@ export class SimWorld {
     if (wants('Players')) {
       body.Players = [...this.players.values()].map((p) => {
         const place = this.#reported(p);
-        const permission =
-          p.id === owner.id ? 'Server Owner' : this.admins[p.id] ? 'Server Administrator' : 'Normal';
         return {
           Player: `${p.name}:${p.id}`,
           Team: p.team,
           Callsign: null,
-          Permission: permission,
+          Permission: p.id === owner.id ? 'Server Owner' : 'Normal',
           WantedStars: 0,
           Location: {
             LocationX: place.x,
@@ -277,7 +272,6 @@ export class SimWorld {
     if (wants('CommandLogs')) body.CommandLogs = [...this.commandLogs];
     if (wants('ModCalls')) body.ModCalls = this.modCalls.map((c) => ({ ...c }));
     if (wants('Queue')) body.Queue = [];
-    if (wants('Staff')) body.Staff = { Admins: this.admins, Mods: this.mods, Helpers: this.helpers };
     return body;
   }
 

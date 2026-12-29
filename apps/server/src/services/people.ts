@@ -28,11 +28,12 @@ import {
   type PresenceState,
   type ProfileBanner,
   type Rank,
-  type Role,
+  type StaffRole,
   type Wardrobe,
 } from '@hardpvp/shared';
 import type { Document, Filter, UpdateFilter } from 'mongodb';
-import type { MatchDoc, PlayerDoc, StaffDoc, Store } from '../db/store.ts';
+import type { MatchDoc, PlayerDoc, Store } from '../db/store.ts';
+import type { StaffAccess } from './access.ts';
 import { UserError } from './errors.ts';
 
 const PAGE = 50;
@@ -56,20 +57,17 @@ const MAX_BLOCKED = 200;
 export class People {
   readonly #store: Store;
   readonly #now: () => number;
-  readonly #ownerDiscordIds: ReadonlySet<string>;
+  readonly #access: StaffAccess;
   /** Players who are connected or in a Match. Everyone else is read when needed. */
   readonly #cache = new Map<string, PlayerDoc>();
   readonly #boards = new Map<Board, { at: number; rows: LeaderboardRow[]; total: number }>();
   #best: Record<Ladder, { id: string; bars: number }[]> = { solo: [], team: [] };
-  staff: StaffDoc | null = null;
   /** Goes up whenever a player or a rank may have changed, so readers know when to look again. */
   revision = 0;
   /** Set by the backend, which knows who is in the Game Server. */
   inServer: (robloxId: string) => boolean = () => false;
   /** Set by the backend. Since when they are in it, or null. */
   inServerSince: (robloxId: string) => number | null = () => null;
-  /** Set by the backend, which knows the Discord roles. */
-  accessOf: (discordId: string) => Access = () => [];
   /** Set by the backend, which knows the Clans. */
   clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
   /** Set by the backend, which knows the Fight Rules. */
@@ -80,14 +78,13 @@ export class People {
   /** Set by the backend, which knows its own address. */
   bannerUrl: (file: string) => string = (file) => file;
 
-  constructor(store: Store, now: () => number, ownerDiscordIds: readonly string[]) {
+  constructor(store: Store, now: () => number, access: StaffAccess) {
     this.#store = store;
     this.#now = now;
-    this.#ownerDiscordIds = new Set(ownerDiscordIds);
+    this.#access = access;
   }
 
   async open(): Promise<void> {
-    this.staff = await this.#store.loadStaff();
     await this.refreshBest();
   }
 
@@ -128,6 +125,11 @@ export class People {
     for (const doc of this.#cache.values()) if (doc.discord.id === discordId) return doc;
     return this.#store.players.findOne({ 'discord.id': discordId });
   }
+  /** Everyone with an account among these Discord accounts, by that account. */
+  async byDiscords(discordIds: readonly string[]): Promise<Map<string, PlayerDoc>> {
+    const docs = await this.#store.players.find({ 'discord.id': { $in: [...discordIds] } }).toArray();
+    return new Map(docs.map((doc) => [doc.discord.id, doc]));
+  }
   async many(ids: readonly string[]): Promise<Map<string, PlayerDoc>> {
     const found = new Map<string, PlayerDoc>();
     const missing: string[] = [];
@@ -161,26 +163,15 @@ export class People {
 
   // ------------------------------------------------------------ describing
 
-  role(doc: PlayerDoc): Role {
-    if (this.#ownerDiscordIds.has(doc.discord.id)) return 'owner';
-    return doc.roblox ? this.roleOfRoblox(doc.roblox.id) : 'player';
-  }
   /** Whether their Discord roles, or being an owner, let them do this on the staff pages. */
   can(doc: PlayerDoc, right: Access[number]): boolean {
-    return this.accessOf(doc.discord.id).includes(right);
+    return this.#access.of(doc.discord.id).includes(right);
   }
-  /** Staff in the Game Server or on the staff pages. */
   isStaff(doc: PlayerDoc): boolean {
-    return this.role(doc) !== 'player' || this.accessOf(doc.discord.id).length > 0;
+    return this.#access.isStaff(doc.discord.id);
   }
-  /** Staff roles come from the Game Server itself. */
-  roleOfRoblox(robloxId: string): Role {
-    const { staff } = this;
-    if (!staff) return 'player';
-    if (staff.owner === robloxId || staff.coOwners.includes(robloxId)) return 'owner';
-    if (staff.admins.includes(robloxId)) return 'admin';
-    if (staff.mods.includes(robloxId)) return 'moderator';
-    return staff.helpers.includes(robloxId) ? 'helper' : 'player';
+  staffRole(doc: PlayerDoc): StaffRole | null {
+    return this.#access.roleOf(doc.discord.id);
   }
 
   rank(doc: PlayerDoc, ladder: Ladder): Rank {
@@ -231,8 +222,7 @@ export class People {
     return {
       id: doc._id,
       number: doc.number,
-      role: this.role(doc),
-      access: this.accessOf(doc.discord.id),
+      access: this.#access.of(doc.discord.id),
       discord: { username: doc.discord.username, name: doc.discord.name, avatarUrl: doc.discord.avatarUrl },
       roblox: roblox
         ? { id: roblox.id, username: roblox.username, displayName: roblox.displayName }
@@ -299,7 +289,7 @@ export class People {
       panel: this.panel(doc),
       bio: doc.bio,
       joinedAt: doc.createdAt,
-      role: this.role(doc),
+      staffRole: this.staffRole(doc),
       presence,
       ladders: {
         solo: this.#ladder(doc, 'solo', places[0]!),

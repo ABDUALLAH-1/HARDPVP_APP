@@ -1,6 +1,7 @@
 import { targetBars } from '@hardpvp/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Store, newPlayer, type MatchDoc } from '../src/db/store.ts';
+import { StaffAccess } from '../src/services/access.ts';
 import { People } from '../src/services/people.ts';
 import { simulate } from '../src/sim/ranks.ts';
 
@@ -52,7 +53,7 @@ describe.skipIf(!uri)('skill from matches already played', () => {
   });
 
   it('knows who somebody fought lately', async () => {
-    const people = new People(store, Date.now, []);
+    const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {} }));
     const { lately, before } = await people.metLately(['a']);
     expect([[...lately], [...before]]).toEqual([['b'], ['b']]);
   });

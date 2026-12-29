@@ -56,7 +56,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 
 ## Staff
 
-- **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+- **Staff Access** comes from Discord roles, by page and by action. Several roles add up. Discord Administrators get nothing by themselves: [ADR 0012](adr/0012-staff-access-from-discord-roles.md). The highest of those roles is shown on their profile, and nothing is read from the staff list of ER:LC: [ADR 0023](adr/0023-nothing-comes-from-er-lc-roles.md).
 - **Changing a balance** of Hard Stars needs its own right, a reason or order number, and stays under a daily limit for each staff member. Only owners have no limit and can change their own.
 - **Giving a Cosmetic** without Hard Stars, or taking one back, has its own right, a reason and a line in the log. Only owners can give one to themselves.
 - **The staff page in the game** opens with its own key, apart from the menu, so nothing in the menu shows Players that it exists. Without Staff Access the key does nothing and stays with the game. In the app outside the game it is a tab that only staff see.
@@ -70,7 +70,7 @@ What they buy and never buy is in [ADR 0013](adr/0013-hard-stars-never-buy-resul
 - **Odd results** open a Report by themselves: two Players who keep trading one-sided wins, and more kills than shooting allows. HARDPVP never punishes for them; staff decide.
 - **Cheats** are the exception: a cheat, a script injector or an auto clicker on the computer, running or not, and moves nobody can make, are a Game Ban for good at once. Staff look at the Report afterwards (ADR 0021).
 - **Second accounts:** the app sends a code for the computer it runs on, never the Windows ID behind it. A Player on the computer of a banned one opens a Report and nothing more, because brothers share computers. IP addresses are not used: a whole school can have one.
-- **No app, no entry** kicks players without the app. Staff are exempt. It stays off until an admin turns it on, once everyone has the app.
+- **No app, no entry** kicks players without the app. Whoever has Staff Access is exempt, whether or not they have the app. A moderator of ER:LC without a Discord role that opens something is not. It stays off until an admin turns it on, once everyone has the app.
 
 ## Linking Roblox
 

@@ -101,10 +101,11 @@ export function gameStanding(discordId: string): Promise<GameStanding> {
   return standing;
 }
 
-/** Says who has which Discord role. The answer is which roles to name the members of, or null without one. */
+/** Says who has which Discord role and what they are called there. The answer is which roles to name the members of, or null without one. */
 export async function sendRoles(body: {
   roles: Array<{ id: string; name: string; color: string }>;
   members: Record<string, string[]>;
+  names: Record<string, string>;
 }): Promise<string[] | null> {
   const { gameUrl, gameKey } = loadEnv();
   if (!gameUrl || !gameKey) return null;

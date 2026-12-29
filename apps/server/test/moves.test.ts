@@ -9,7 +9,7 @@ let excused = false;
 let moves: Moves;
 const see = (x: number, more: Partial<Snapshot> = {}, team = 'Civilian') => {
   now += 5_000;
-  const players = [{ id: '1', name: 'Alpha', team, permission: 'Normal', location: { x, z: 0, label: '' } }];
+  const players = [{ id: '1', name: 'Alpha', team, location: { x, z: 0, label: '' } }];
   moves.onSnapshot({ requestedAt: now, players, kills: [], commands: [], ...more } as Snapshot);
 };
 /** Everywhere once, further apart than anything drives. */

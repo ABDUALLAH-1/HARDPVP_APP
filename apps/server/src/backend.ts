@@ -25,11 +25,12 @@ import {
   type Notice,
   type PresenceState,
   type Right,
+  type StaffRole,
   type Settings,
   type VoicePlan,
 } from '@hardpvp/shared';
 import type { Config } from './config.ts';
-import { STAR_RESET, Store, type PlayerDoc, type StaffDoc } from './db/store.ts';
+import { STAR_RESET, Store, type PlayerDoc } from './db/store.ts';
 import { Director, type Arranged } from './engine/director.ts';
 import type { Match } from './engine/match.ts';
 import { ErlcClient, type KillLog, type PlayerRef, type RateWindow, type Snapshot } from './erlc/client.ts';
@@ -135,6 +136,10 @@ export class Backend {
   /** When everybody in the Game Server was first seen there, by Roblox id. */
   readonly #arrivals = new Map<string, number>();
   #chatHeard = false;
+  /** Kept so players can still join while the server is empty and says nothing about itself. */
+  #joinKey = '';
+  /** The Discord account behind each Roblox account of staff. */
+  #staffAccounts: ReadonlyMap<string, string> = new Map();
   #lastStatus = '';
   #statusAt = 0;
   #slowTickAt = 0;
@@ -147,20 +152,22 @@ export class Backend {
     this.config = config;
     this.log = options.log ?? (() => {});
     this.store = new Store(config.MONGODB_URI, config.MONGODB_DB);
-    this.people = new People(this.store, now, config.OWNER_DISCORD_IDS);
+    this.access = new StaffAccess({
+      now,
+      store: this.store,
+      ownerDiscordIds: config.OWNER_DISCORD_IDS,
+      onChange: () => {
+        this.readStaff();
+        // The app shows and hides the staff pages by it.
+        this.sockets.players.forEach((id) => this.sendMe(id));
+      },
+    });
+    this.people = new People(this.store, now, this.access);
     this.fightRules = new FightRulesBook(this.store);
     this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
     this.people.inServerSince = (robloxId) => this.#arrivals.get(robloxId) ?? null;
     this.people.rulesDue = (doc) => this.fightRules.due(doc);
     this.#devices = new Devices(this.store, now);
-    this.access = new StaffAccess({
-      now,
-      store: this.store,
-      ownerDiscordIds: config.OWNER_DISCORD_IDS,
-      // The app shows and hides the staff pages by it.
-      onChange: () => this.sockets.players.forEach((id) => this.sendMe(id)),
-    });
-    this.people.accessOf = (discordId) => this.access.of(discordId);
     this.people.clanOf = (playerId) => this.clans.of(playerId);
     this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
@@ -347,7 +354,7 @@ export class Backend {
       // A Match teleports its Players all the time.
       excused: (robloxId) => {
         const doc = this.people.cachedByRoblox(robloxId);
-        return this.people.roleOfRoblox(robloxId) !== 'player' || (!!doc && this.director.busyWith(doc._id) !== null);
+        return this.isStaffAccount(robloxId) || (!!doc && this.director.busyWith(doc._id) !== null);
       },
       onImpossible: (player, times, minutes) => this.#later(this.#movedImpossibly(player, times, minutes)),
     });
@@ -389,7 +396,7 @@ export class Backend {
       commands: this.commands,
       settings: () => this.settings,
       site: new URL(config.PUBLIC_URL).host,
-      isStaff: (robloxId) => this.people.roleOfRoblox(robloxId) !== 'player',
+      isStaff: (robloxId) => this.isStaffAccount(robloxId),
       hasApp: (robloxId) => {
         const doc = this.people.cachedByRoblox(robloxId);
         return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
@@ -417,6 +424,8 @@ export class Backend {
     this.settings = await this.store.loadSettings();
     setRules(this.settings);
     await this.access.open();
+    await this.#readStaff();
+    this.#joinKey = await this.store.loadJoinKey();
     await this.fightRules.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
@@ -494,6 +503,29 @@ export class Backend {
     this.#background.add(guarded);
   }
 
+  // ------------------------------------------------------------ staff
+
+  /** Is this Roblox account in the Game Server one of our staff? It counts with and without the app open. */
+  isStaffAccount(robloxId: string): boolean {
+    const discordId = this.#staffAccounts.get(robloxId);
+    return discordId !== undefined && this.access.isStaff(discordId);
+  }
+  staffRoleOf(robloxId: string): StaffRole | null {
+    const discordId = this.#staffAccounts.get(robloxId);
+    return discordId === undefined ? null : this.access.roleOf(discordId);
+  }
+  /** After somebody became staff or stopped, and after staff linked or unlinked an account. */
+  readStaff(): void {
+    this.#later(this.#readStaff());
+  }
+  async #readStaff(): Promise<void> {
+    const docs = await this.store.players
+      .find({ 'discord.id': { $in: this.access.everyone }, roblox: { $ne: null } })
+      .project<Pick<PlayerDoc, 'discord' | 'roblox'>>({ 'discord.id': 1, 'roblox.id': 1 })
+      .toArray();
+    this.#staffAccounts = new Map(docs.map((doc) => [doc.roblox!.id, doc.discord.id]));
+  }
+
   // ------------------------------------------------------------ the game server
 
   #pollEvery(): number {
@@ -506,18 +538,9 @@ export class Backend {
   }
 
   #onSnapshot(snapshot: Snapshot, kills: KillLog[]): void {
-    const staff: StaffDoc = {
-      owner: snapshot.ownerId,
-      coOwners: snapshot.coOwnerIds,
-      admins: snapshot.admins,
-      mods: snapshot.mods,
-      helpers: snapshot.helpers,
-      joinKey: snapshot.joinKey,
-    };
-    if (JSON.stringify(staff) !== JSON.stringify(this.people.staff)) {
-      this.people.staff = staff;
-      this.#later(this.store.saveStaff(staff));
-      for (const id of this.sockets.players) this.sendMe(id);
+    if (snapshot.joinKey !== this.#joinKey) {
+      this.#joinKey = snapshot.joinKey;
+      this.#later(this.store.saveJoinKey(snapshot.joinKey));
     }
     this.#noteArrivals(snapshot);
     this.director.onSnapshot(snapshot, kills);
@@ -559,7 +582,7 @@ export class Backend {
     const latest = poller?.latest ?? null;
     const waiting = new Set(this.director.queue.entries.flatMap((e) => e.playerIds));
     const online = latest && poller!.silentFor(this.now()) < 60_000;
-    const joinKey = this.people.staff?.joinKey;
+    const joinKey = this.#joinKey;
     return {
       state: !poller
         ? 'unconfigured'
@@ -682,6 +705,7 @@ export class Backend {
     const first = !this.sockets.online(playerId);
     await this.people.hold(playerId);
     if (first) {
+      if (this.people.isStaff(doc)) this.readStaff();
       await this.friends.load(playerId);
       this.freshen(doc);
     }
@@ -765,6 +789,7 @@ export class Backend {
   }
   /** Tells the player's windows about an account that was linked just now, and fetches its avatar. */
   linked(doc: PlayerDoc): void {
+    if (this.people.isStaff(doc)) this.readStaff();
     this.sendMe(doc._id);
     this.freshen(doc);
   }

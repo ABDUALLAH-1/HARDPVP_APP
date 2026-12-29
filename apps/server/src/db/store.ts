@@ -38,7 +38,7 @@ import {
   type Tier,
   type Warning,
   type WeekCounts,
-  type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
+  type DiscordRoles, type WeekPlayer, type Wardrobe } from '@hardpvp/shared';
 import type { SavedMatch } from '../engine/match.ts';
 import { replaySkills } from '../services/skills.ts';
 import { MongoClient, type Collection, type Db, type Filter } from 'mongodb';
@@ -256,15 +256,6 @@ export type EventPlayDoc = Pick<CommunityEvent, 'teams' | 'bracket' | 'playing'>
   /** The Hard Stars that were given to the winners. */
   paid?: { teamId: string; amount: number } | null;
 };
-export interface StaffDoc {
-  owner: string;
-  coOwners: string[];
-  admins: string[];
-  mods: string[];
-  helpers: string[];
-  /** Kept so players can still join while the server is empty and says nothing about itself. */
-  joinKey: string;
-}
 
 const DAY = 86_400;
 /** What was in force before 0.2.0 where an owner had not changed it. */
@@ -650,11 +641,20 @@ export class Store {
   async saveFightRules(value: FightRules): Promise<void> {
     await this.state.updateOne({ _id: 'fightRules' }, { $set: { value } }, { upsert: true });
   }
-  async loadStaff(): Promise<StaffDoc | null> {
-    const doc = await this.state.findOne({ _id: 'staff' });
-    return (doc?.value as StaffDoc | undefined) ?? null;
+  /** What RockHard Bot said last about the Discord roles. */
+  async loadDiscordRoles(): Promise<unknown> {
+    return (await this.state.findOne({ _id: 'discordRoles' }))?.value;
   }
-  async saveStaff(value: StaffDoc): Promise<void> {
-    await this.state.updateOne({ _id: 'staff' }, { $set: { value } }, { upsert: true });
+  async saveDiscordRoles(value: DiscordRoles): Promise<void> {
+    await this.state.updateOne({ _id: 'discordRoles' }, { $set: { value } }, { upsert: true });
+  }
+  async loadJoinKey(): Promise<string> {
+    // The key used to be kept together with who was staff in ER:LC.
+    const old = (await this.state.findOneAndDelete({ _id: 'staff' }))?.value as { joinKey?: string } | undefined;
+    if (old?.joinKey) await this.saveJoinKey(old.joinKey);
+    return ((await this.state.findOne({ _id: 'joinKey' }))?.value as string | undefined) ?? '';
+  }
+  async saveJoinKey(value: string): Promise<void> {
+    await this.state.updateOne({ _id: 'joinKey' }, { $set: { value } }, { upsert: true });
   }
 }

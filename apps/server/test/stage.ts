@@ -101,7 +101,7 @@ export class Stage {
       id: typeof access === 'string' ? `1000${Object.keys(ACCESS_PRESETS).indexOf(access)}` : `1001${i}`,
       rights: [...(typeof access === 'string' ? ACCESS_PRESETS[access] : access)],
     }));
-    this.backend.access.hear({
+    await this.backend.access.hear({
       roles: people.map(({ id }) => ({ id, name: `Role ${id}`, color: '#ffffff' })),
       members: Object.fromEntries(people.map(({ discordId, id }) => [discordId, [id]])),
     });
@@ -111,7 +111,7 @@ export class Stage {
   /** Quick rules and three Arenas, set by the owner of the server. */
   readonly prepare = async (): Promise<TestPlayer> => {
     const owner = await this.player('HardOwner', '1');
-    await owner.until(() => this.backend.people.staff !== null);
+    await owner.until(() => !!this.backend.poller!.latest);
     await owner.do('settings', { searchAnyoneSeconds: 5, acceptSeconds: 5, voteSeconds: 5, countdownSeconds: 3, settleSeconds: 0.2, returnSeconds: 15, roundsToWin: 1 });
     await owner.do('setHub', { robloxId: '1' });
     for (const [i, x] of [0.2, 0.5, 0.8].entries()) {

@@ -253,9 +253,9 @@ export class Admin {
     log: async (filter) => ({ rows: await this.#b.files.log(filter) }),
     audit: async () => ({ rows: await this.#auditLog() }),
     activity: async () => {
-      return { rows: await this.#b.files.activity(this.#gameStaff, this.#b.access.everyone) };
+      return { rows: await this.#b.files.activity(this.#b.access.everyone) };
     },
-    access: () => this.#b.access.page(),
+    access: () => this.#b.access.page((ids) => this.#b.people.byDiscords(ids)),
     capture: ({ robloxId: id }) => ({ position: this.#capture(id), label: this.#inGame(id).location?.label ?? '' }),
   };
 
@@ -540,6 +540,7 @@ export class Admin {
       const doc = await this.#target(playerId, actor);
       this.#b.director.queue.leave(playerId);
       await this.#b.people.update(playerId, { $set: { roblox: null } });
+      this.#b.readStaff();
       this.#b.sendMe(playerId);
       return { detail: this.#name(doc) };
     },
@@ -579,7 +580,7 @@ export class Admin {
         playerId: doc?._id ?? null,
         number: doc?.number ?? null,
         avatarUrl: doc ? b.people.card(doc).avatarUrl : '',
-        role: b.people.roleOfRoblox(p.id),
+        staffRole: b.staffRoleOf(p.id),
         team: p.team,
         hasApp: !!doc && b.sockets.hasOverlay(doc._id),
         inMatch: doc ? (b.director.busyWith(doc._id)?.id ?? null) : null,
@@ -629,7 +630,7 @@ export class Admin {
       presence: b.presence(doc._id),
       inServer: inServer.has(doc.roblox!.id),
       lastSeenAt: doc.lastSeenAt,
-      role: b.people.role(doc),
+      staffRole: b.people.staffRole(doc),
       banned: b.people.isBanned(doc),
     });
     if (q.trim()) return { players: (await b.people.find(q, viewer)).map(row), more: false };
@@ -641,7 +642,7 @@ export class Admin {
       server: { 'roblox.id': { $in: [...inServer] } },
       app: { _id: { $in: online } },
       noApp: { 'roblox.id': { $in: [...inServer] }, _id: { $nin: online.filter((id) => b.sockets.hasOverlay(id)) } },
-      staff: { $or: [{ 'discord.id': { $in: b.access.everyone } }, { 'roblox.id': { $in: this.#gameStaff } }] },
+      staff: { 'discord.id': { $in: b.access.everyone } },
       banned: { ban: { $ne: null }, $or: [{ 'ban.until': null }, { 'ban.until': { $gt: b.now() } }] },
     };
     const docs = await b.store.players
@@ -651,11 +652,6 @@ export class Admin {
       .limit(PAGE + 1)
       .toArray();
     return { players: docs.slice(0, PAGE).map(row), more: docs.length > PAGE };
-  }
-  /** The Roblox accounts of everyone with a staff role in the Game Server. */
-  get #gameStaff(): string[] {
-    const { staff } = this.#b.people;
-    return staff ? [staff.owner, ...staff.coOwners, ...staff.admins, ...staff.mods, ...staff.helpers] : [];
   }
 
   async #changeSettings(patch: Partial<Settings>, actor: PlayerDoc): Promise<Outcome> {

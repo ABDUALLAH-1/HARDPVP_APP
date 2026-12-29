@@ -3,7 +3,6 @@ import { z } from 'zod';
 const playerSchema = z.object({
   Player: z.string(),
   Team: z.string().default(''),
-  Permission: z.string().default('Normal'),
   Location: z
     .object({
       LocationX: z.number(),
@@ -14,12 +13,8 @@ const playerSchema = z.object({
     .nullish(),
 });
 
-const staffList = z.record(z.string(), z.string()).or(z.array(z.unknown()).transform(() => ({}))).default({});
-
 const serverSchema = z.object({
   Name: z.string(),
-  OwnerId: z.number(),
-  CoOwnerIds: z.array(z.number()).default([]),
   CurrentPlayers: z.number(),
   MaxPlayers: z.number(),
   JoinKey: z.string().default(''),
@@ -31,7 +26,6 @@ const serverSchema = z.object({
   JoinLogs: z.array(z.object({ Join: z.boolean(), Timestamp: z.number(), Player: z.string() })).default([]),
   CommandLogs: z.array(z.object({ Player: z.string(), Timestamp: z.number(), Command: z.string() })).default([]),
   ModCalls: z.array(z.object({ Caller: z.string(), Moderator: z.string().nullish(), Timestamp: z.number() })).default([]),
-  Staff: z.object({ Admins: staffList, Mods: staffList, Helpers: staffList }).partial().default({}),
 });
 
 export interface PlayerRef {
@@ -40,7 +34,6 @@ export interface PlayerRef {
 }
 export interface SnapshotPlayer extends PlayerRef {
   team: string;
-  permission: string;
   location: { x: number; z: number; label: string } | null;
 }
 export interface KillLog {
@@ -72,11 +65,6 @@ export interface Snapshot {
   receivedAt: number;
   name: string;
   joinKey: string;
-  ownerId: string;
-  coOwnerIds: string[];
-  admins: string[];
-  mods: string[];
-  helpers: string[];
   maxPlayers: number;
   currentPlayers: number;
   waiting: number;
@@ -148,7 +136,7 @@ export class ErlcClient {
 
   async snapshot(): Promise<Snapshot> {
     const requestedAt = this.#options.now();
-    const query = 'Players=true&KillLogs=true&Queue=true&Staff=true&JoinLogs=true&CommandLogs=true&ModCalls=true';
+    const query = 'Players=true&KillLogs=true&Queue=true&JoinLogs=true&CommandLogs=true&ModCalls=true';
     const body = await this.#request('GET', `/v2/server?${query}`);
     const parsed = serverSchema.safeParse(body);
     if (!parsed.success) {
@@ -163,7 +151,6 @@ export class ErlcClient {
       players.push({
         ...ref,
         team: row.Team,
-        permission: row.Permission,
         location: at
           ? {
               x: at.LocationX,
@@ -196,11 +183,6 @@ export class ErlcClient {
       receivedAt: this.#options.now(),
       name: data.Name,
       joinKey: data.JoinKey,
-      ownerId: String(data.OwnerId),
-      coOwnerIds: data.CoOwnerIds.map(String),
-      admins: Object.keys(data.Staff.Admins ?? {}),
-      mods: Object.keys(data.Staff.Mods ?? {}),
-      helpers: Object.keys(data.Staff.Helpers ?? {}),
       maxPlayers: data.MaxPlayers,
       currentPlayers: data.CurrentPlayers,
       waiting: data.Queue.length,

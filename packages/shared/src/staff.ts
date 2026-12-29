@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
-import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState, Role } from './protocol.ts';
+import type { StaffRole } from './access.ts';
+import type { MatchSummary, PlayerCard, PlayerProfile, PresenceState } from './protocol.ts';
 import type { Wardrobe } from './cosmetics.ts';
 import type { Skill } from './skill.ts';
 import type { StarEntry } from './stars.ts';
@@ -115,7 +116,7 @@ export interface PlayerFile {
 
 export interface StaffActivityRow {
   player: PlayerCard;
-  role: Role;
+  staffRole: StaffRole | null;
   presence: PresenceState;
   lastSeenAt: number;
   /** All of the last 30 days. */

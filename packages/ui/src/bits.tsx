@@ -1,4 +1,4 @@
-import type { PlayerCard, PresenceState } from '@hardpvp/shared';
+import type { PlayerCard, PresenceState, StaffRole } from '@hardpvp/shared';
 import { Check, Copy as CopyIcon } from 'lucide-react';
 import { Fragment, useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { count, dateText, mark, pieces, t } from './texts.ts';
@@ -107,6 +107,15 @@ export function Copy({ label, value }: { label: string; value: string }) {
       <bdi className="num">{value}</bdi>
       {result === 'copied' ? <Check size="1.05rem" color="var(--ice)" /> : <CopyIcon size="1.05rem" />}
     </button>
+  );
+}
+
+/** What somebody is on Discord, in the color of that role. Dark colors are lightened, because everything here is on black. */
+export function StaffRoleName({ role }: { role: StaffRole }) {
+  return (
+    <strong className={role.name === null ? 'brand-text' : ''} style={role.color ? { color: `oklch(from ${role.color} max(l, 0.72) c h)` } : undefined}>
+      <bdi>{role.name ?? t('Owner')}</bdi>
+    </strong>
   );
 }
 

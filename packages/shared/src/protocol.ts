@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Ladder, Mode, TeamIndex } from './modes.ts';
 import { MODES } from './modes.ts';
 import type { BarsReason, Rank } from './ranks.ts';
-import type { Access } from './access.ts';
+import type { Access, StaffRole } from './access.ts';
 import type { Look, ProfileBanner, Wardrobe } from './cosmetics.ts';
 import type { BadgeId } from './missions.ts';
 import type { Arena, CommunityEvent, PublicRules, Settings } from './settings.ts';
@@ -10,11 +10,6 @@ import type { ModCall } from './staff.ts';
 import type { StarEarning, Stars } from './stars.ts';
 
 // ---------------------------------------------------------------- people
-
-export const ROLES = ['player', 'helper', 'moderator', 'admin', 'owner'] as const;
-export type Role = (typeof ROLES)[number];
-export const roleAtLeast = (role: Role, needed: Role): boolean =>
-  ROLES.indexOf(role) >= ROLES.indexOf(needed);
 
 export type PresenceState = 'offline' | 'app' | 'ingame' | 'queue' | 'match';
 
@@ -55,7 +50,7 @@ export interface PlayerProfile extends PlayerCard {
   panel: string | null;
   bio: string;
   joinedAt: number;
-  role: Role;
+  staffRole: StaffRole | null;
   presence: PresenceState;
   ladders: Record<Ladder, LadderStats>;
   stats: PlayerStats;
@@ -84,7 +79,6 @@ export interface PlayerStats {
 export interface Me {
   id: string;
   number: number;
-  role: Role;
   /** What they may do on the staff pages. */
   access: Access;
   discord: { username: string; name: string; avatarUrl: string };
@@ -451,7 +445,7 @@ export interface AdminPlayerRow {
   playerId: string | null;
   number: number | null;
   avatarUrl: string;
-  role: Role;
+  staffRole: StaffRole | null;
   team: string;
   hasApp: boolean;
   inMatch: string | null;
@@ -503,7 +497,7 @@ export interface StaffPlayer extends PlayerCard {
   /** They are in the Game Server, with or without the app. */
   inServer: boolean;
   lastSeenAt: number;
-  role: Role;
+  staffRole: StaffRole | null;
   banned: boolean;
 }
 export interface StaffPlayers {

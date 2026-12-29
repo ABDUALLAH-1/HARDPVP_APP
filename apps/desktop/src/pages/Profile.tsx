@@ -8,6 +8,7 @@ import {
   PlayerName,
   Presence,
   Quiet,
+  StaffRoleName,
   TextBox,
   ago,
   barsText,
@@ -38,12 +39,6 @@ import { OwnWarnings } from './Record.tsx';
 import { Trends } from './Trends.tsx';
 
 const LADDER_NAME: Record<Ladder, string> = { solo: '1v1', team: mark('2v2 and 3v3') };
-const ROLE: Partial<Record<PlayerProfile['role'], string>> = {
-  owner: mark('Owner'),
-  admin: mark('Admin'),
-  moderator: mark('Moderator'),
-  helper: mark('Helper'),
-};
 
 export function Profile() {
   const matchId = useApp((s) => s.matchId);
@@ -116,7 +111,7 @@ function PlayerPage() {
               <PlayerName player={p} size="big" dressed />
               <div className="row" style={{ gap: '1.1rem', margin: '.4rem 0 .1rem' }}>
                 <Presence state={p.presence} />
-                {ROLE[p.role] && <strong className="brand-text">{t(ROLE[p.role]!)}</strong>}
+                {p.staffRole && <StaffRoleName role={p.staffRole} />}
                 <span className="faint">{t('Joined {when}', { when: ago(p.joinedAt) })}</span>
               </div>
             </div>

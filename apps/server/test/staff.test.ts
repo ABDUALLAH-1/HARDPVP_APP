@@ -32,8 +32,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
   let a: TestPlayer;
   let b: TestPlayer;
   beforeAll(async () => {
-    world.mods = { '2': 'Moddy' };
-    world.helpers = { '3': 'Helpy' };
     await stage.open();
     owner = await stage.prepare();
     await stage.giveAccess({ 'dev-2': 'moderator', 'dev-3': 'helper' });
@@ -123,7 +121,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     expect(more).toBe(false);
     expect(players).toHaveLength((await see(mod, 'players')).players.length - 1);
     const [alpha] = (await see(mod, 'players?q=alph')).players;
-    expect(alpha).toMatchObject({ inServer: true, role: 'player', banned: false });
+    expect(alpha).toMatchObject({ inServer: true, staffRole: null, banned: false });
   });
 
   it('remembers who changed a setting', async () => {
@@ -199,7 +197,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await expect(see(helper, 'log')).rejects.toMatchObject({ status: 403 });
 
     const { rows } = await see(owner, 'activity');
-    expect(rows.map((r: any) => [r.player.name, r.role])).toEqual([['HardOwner', 'owner'], ['Moddy', 'moderator'], ['Helpy', 'helper']]);
+    expect(rows.map((r: any) => [r.player.name, r.staffRole.name])).toEqual([['HardOwner', null], ['Moddy', 'Role 10001'], ['Helpy', 'Role 10000']]);
     expect(rows[1]).toMatchObject({ reports: 1, warnings: 3, commands: 1 });
     await expect(see(mod, 'activity')).rejects.toMatchObject({ status: 403 });
   });
@@ -296,6 +294,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await change(b, old);
   });
 
+  it('shows everyone the Discord role somebody is staff with', async () => {
+    const role = async (p: TestPlayer) => (await a.get(`/v1/players/${p.id}`)).profile.staffRole;
+    expect(await role(mod)).toEqual({ name: 'Role 10001', color: '#ffffff' });
+    expect(await role(owner)).toEqual({ name: null, color: '' });
+    expect(await role(b)).toBeNull();
+  });
+
   it('keeps staff safe from staff, and hands out access only through owners', async () => {
     await stage.giveAccess({ 'dev-2': 'admin', 'dev-3': 'helper' });
     for (const target of [helper, mod, owner]) {
@@ -304,7 +309,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     await expect(see(mod, 'access')).rejects.toMatchObject({ status: 403 });
     await expect(mod.do('saveAccess', { rules: {} })).rejects.toMatchObject({ status: 403 });
     const page = await see(owner, 'access');
-    expect(page).toMatchObject({ connected: true, members: { '10002': 1, '10000': 1 } });
+    expect(page).toMatchObject({ connected: true });
+    expect(page.people).toMatchObject([
+      { owner: true, playerId: owner.id },
+      { owner: false, name: 'Moddy', playerId: mod.id, roleIds: ['10002'] },
+      { owner: false, name: 'Helpy', playerId: helper.id, roleIds: ['10000'] },
+    ]);
     // A right brings its page along, and somebody without the live page sees nobody's match or commands.
     await owner.do('saveAccess', { rules: { '10002': ['closeReport'] } });
     await mod.until(() => mod.last('me')!.me.access.join() === 'reports,closeReport');

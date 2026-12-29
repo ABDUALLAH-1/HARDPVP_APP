@@ -6,7 +6,7 @@ let sent: any[] = [];
 let watched: string[] = [];
 let tellRoles: (client: any) => Promise<void>;
 
-const member = (id: string, bot = false) => [id, { id, user: { bot } }] as const;
+const member = (id: string, bot = false) => [id, { id, displayName: `Name ${id}`, user: { bot } }] as const;
 const role = (id: string, name: string, position: number, members: Array<readonly [string, object]> = []) =>
   [id, { id, name, position, managed: false, hexColor: '#ff0000', members: new Map(members) }] as const;
 const fetchMembers = vi.fn(async () => undefined);
@@ -60,6 +60,7 @@ it('names every role, and only the members of roles that give access', async () 
   expect(sent[0].members).toEqual({});
   // Asked for just now, so they follow at once.
   expect(sent[1].members).toEqual({ '10': ['2', '4'] });
+  expect(sent[1].names).toEqual({ '10': 'Name 10' });
   await tellRoles(client());
   expect(sent).toHaveLength(3);
   expect(fetchMembers).toHaveBeenCalledTimes(1);

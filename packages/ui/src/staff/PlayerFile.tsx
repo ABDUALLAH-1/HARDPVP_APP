@@ -2,7 +2,7 @@ import { OWN_BANNER, allCosmetics, type Cosmetic } from '@hardpvp/shared';
 import type { BanRecord, MatchSummary, PlayerFile, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
+import { Avatar, Copy, Empty, PlayerName, Presence, Quiet, StaffRoleName, ago, barsText, clockText, rankText, ratio } from '../bits.tsx';
 import { LongText } from '../controls.tsx';
 import { COSMETIC_PART } from '../cosmetics.ts';
 import { StarRow, bigNumber } from '../stars.tsx';
@@ -11,7 +11,7 @@ import { BannerPicture, ChangeNumber, CorrectStats, GiveCosmetic, GiveStars, Rea
 import { useStaff, useView } from './host.ts';
 import { modeText } from './Live.tsx';
 import { LogRow } from './Logs.tsx';
-import { InServer, ROLE_NAME } from './Players.tsx';
+import { InServer } from './Players.tsx';
 import { AppealRow, ReportRow } from './Reports.tsx';
 
 /** Everything staff know about one player. */
@@ -48,7 +48,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
           <PlayerName player={p} size="big" />
           <span className="row wrap" style={{ gap: '.4rem 1.1rem' }}>
             <Presence state={p.presence} />
-            <span className="soft">{t(ROLE_NAME[p.role])}</span>
+            {p.staffRole && <StaffRoleName role={p.staffRole} />}
             {p.presence === 'offline' && <span className="soft">{t('Last here {when}', { when: ago(file.lastSeenAt) })}</span>}
             <span className="soft">{t('Joined {date}', { date: dateText(p.joinedAt, { dateStyle: 'medium' }) })}</span>
           </span>

@@ -1,14 +1,17 @@
 import {
   OWNER_ACCESS,
   accessRulesSchema,
+  discordRolesSchema,
   withPages,
   type Access,
   type AccessPage,
   type AccessRules,
   type DiscordRoles,
   type Right,
+  type StaffMember,
+  type StaffRole,
 } from '@hardpvp/shared';
-import type { Store } from '../db/store.ts';
+import type { PlayerDoc, Store } from '../db/store.ts';
 
 export interface StaffAccessDeps {
   now: () => number;
@@ -22,7 +25,10 @@ export interface StaffAccessDeps {
 const TRUSTED_MS = 2 * 60_000;
 const NOBODY: DiscordRoles = { roles: [], members: {} };
 
-/** Who may do what on the staff pages: owners everything, everyone else what their Discord roles add up to (ADR 0012). */
+/**
+ * Who is staff and what they may do: owners everything, everyone else what their Discord roles add up to (ADR 0012).
+ * While the bot is silent nobody but owners gets in, but who is staff stays as last heard, also after a restart (ADR 0023).
+ */
 export class StaffAccess {
   readonly #d: StaffAccessDeps;
   readonly #owners: ReadonlySet<string>;
@@ -37,6 +43,7 @@ export class StaffAccess {
 
   async open(): Promise<void> {
     this.#rules = accessRulesSchema.safeParse(await this.#d.store.loadAccess()).data ?? {};
+    this.#heard = discordRolesSchema.safeParse(await this.#d.store.loadDiscordRoles()).data ?? NOBODY;
   }
 
   isOwner(discordId: string): boolean {
@@ -45,31 +52,57 @@ export class StaffAccess {
 
   of(discordId: string): Access {
     if (this.isOwner(discordId)) return OWNER_ACCESS;
-    if (!this.#connected || !Object.hasOwn(this.#heard.members, discordId)) return [];
-    return withPages(this.#heard.members[discordId]!.flatMap((role): Right[] => (Object.hasOwn(this.#rules, role) ? this.#rules[role]! : [])));
+    return this.#connected ? withPages(this.#given(discordId).flatMap((role) => this.#rules[role]!)) : [];
   }
 
-  /** Everyone who has any access right now, by Discord account. */
+  isStaff(discordId: string): boolean {
+    return this.isOwner(discordId) || this.#given(discordId).length > 0;
+  }
+
+  /** What everyone sees next to their name. null for somebody who is not staff. */
+  roleOf(discordId: string): StaffRole | null {
+    const [id] = this.#given(discordId);
+    const role = this.#heard.roles.find((r) => r.id === id);
+    if (role) return { name: role.name, color: role.color };
+    return this.isOwner(discordId) ? { name: null, color: '' } : null;
+  }
+
+  /** All staff by Discord account, owners first and then by their highest role. */
   get everyone(): string[] {
-    return [...new Set([...this.#owners, ...Object.keys(this.#heard.members).filter((id) => this.of(id).length > 0)])];
+    const place = new Map(this.#heard.roles.map((role, i) => [role.id, i]));
+    const rank = (id: string) => place.get(this.#given(id)[0] ?? '') ?? place.size;
+    const others = Object.keys(this.#heard.members).filter((id) => !this.isOwner(id) && this.isStaff(id));
+    return [...this.#owners, ...others.sort((a, b) => rank(a) - rank(b))];
   }
 
   /** Takes what the bot says and answers which roles it should name the members of. */
-  hear(next: DiscordRoles): { watched: string[] } {
-    const changed = !this.#connected || JSON.stringify(next.members) !== JSON.stringify(this.#heard.members);
+  async hear(next: DiscordRoles): Promise<{ watched: string[] }> {
+    const isNew = JSON.stringify(next) !== JSON.stringify(this.#heard);
+    const changed = isNew || !this.#connected;
     this.#heard = next;
     this.#heardAt = this.#d.now();
     if (changed) this.#d.onChange();
+    if (isNew) await this.#d.store.saveDiscordRoles(next);
     return { watched: Object.keys(this.#rules) };
   }
 
-  page(): AccessPage {
-    const members: Record<string, number> = {};
-    for (const roles of Object.values(this.#heard.members)) for (const role of roles) members[role] = (members[role] ?? 0) + 1;
-    return { roles: this.#heard.roles, rules: this.#rules, members, connected: this.#connected };
+  async page(playersOf: (discordIds: readonly string[]) => Promise<Map<string, PlayerDoc>>): Promise<AccessPage> {
+    const ids = this.everyone;
+    const players = await playersOf(ids);
+    const people = ids.map((discordId): StaffMember => {
+      const doc = players.get(discordId);
+      return {
+        discordId,
+        name: this.#heard.names?.[discordId] ?? doc?.discord.name ?? discordId,
+        playerId: doc?._id ?? null,
+        owner: this.isOwner(discordId),
+        roleIds: this.#given(discordId),
+      };
+    });
+    return { roles: this.#heard.roles, rules: this.#rules, people, connected: this.#connected };
   }
 
-  /** Returns the names of the roles that changed. */
+  /** Returns what changed for each role, as the Log shows it. */
   async save(rules: AccessRules): Promise<string[]> {
     const before = this.#rules;
     const next = Object.fromEntries(Object.entries(rules).filter(([, rights]) => rights.length > 0));
@@ -79,7 +112,22 @@ export class StaffAccess {
     const names = new Map(this.#heard.roles.map((role) => [role.id, role.name]));
     return [...new Set([...Object.keys(before), ...Object.keys(next)])]
       .filter((id) => JSON.stringify(before[id]) !== JSON.stringify(next[id]))
-      .map((id) => names.get(id) ?? id);
+      .map((id) => {
+        const [old, now] = [before[id] ?? [], next[id] ?? []];
+        const given = now.filter((right) => !old.includes(right)).map((right) => `+${right}`);
+        const taken = old.filter((right) => !now.includes(right)).map((right) => `-${right}`);
+        return `${names.get(id) ?? id}: ${[...given, ...taken].join(' ')}`;
+      });
+  }
+
+  /** Their roles with access, highest first. */
+  #given(discordId: string): string[] {
+    const { members, roles } = this.#heard;
+    if (!Object.hasOwn(members, discordId)) return [];
+    const place = new Map(roles.map((role, i) => [role.id, i]));
+    return members[discordId]!
+      .filter((role) => Object.hasOwn(this.#rules, role))
+      .sort((a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size));
   }
 
   get #connected(): boolean {

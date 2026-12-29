@@ -57,6 +57,7 @@ export const ar: Texts = {
   Pages: 'الصفحات',
   Home: 'الرئيسية',
   Leaderboard: 'الترتيب',
+  Player: 'لاعب',
   Profile: 'البروفايل',
   Friends: 'الأصدقاء',
   Settings: 'الإعدادات',

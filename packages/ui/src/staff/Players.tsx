@@ -1,16 +1,8 @@
-import type { AdminPlayerRow, Role, StaffFilter, StaffPlayer, StaffPlayers } from '@hardpvp/shared';
+import type { AdminPlayerRow, StaffFilter, StaffPlayer, StaffPlayers } from '@hardpvp/shared';
 import { useState } from 'react';
-import { Empty, Person, Quiet, Tabs, ago, clockText } from '../bits.tsx';
+import { Empty, Person, Quiet, StaffRoleName, Tabs, ago, clockText } from '../bits.tsx';
 import { mark, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
-
-export const ROLE_NAME: Record<Role, string> = {
-  player: mark('Player'),
-  helper: mark('Helper'),
-  moderator: mark('Moderator'),
-  admin: mark('Admin'),
-  owner: mark('Owner'),
-};
 
 const FILTERS: [StaffFilter, string][] = [
   ['all', mark('All')],
@@ -105,7 +97,7 @@ function Row({ player: p }: { player: StaffPlayer }) {
       end={
         <span className="stack" style={{ gap: '.1rem', textAlign: 'end' }}>
           <span className={p.banned ? 'alarm' : p.presence !== 'offline' || p.inServer ? '' : 'soft'}>{p.banned ? t('Has a ban') : whereText(p)}</span>
-          {p.role !== 'player' && <span className="faint">{t(ROLE_NAME[p.role])}</span>}
+          {p.staffRole && <StaffRoleName role={p.staffRole} />}
         </span>
       }
     />

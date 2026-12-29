@@ -226,8 +226,8 @@ _Avoid_: Banner on its own (the overlay's messages, the bot's Discord banner), c
 ### Staff
 
 **Staff Role**:
-Owner, admin, moderator or helper in the ER:LC server. It says what someone may do inside the Game Server.
-_Avoid_: Discord role, Staff Access
+The highest Discord role with Staff Access somebody has. Its name and color are shown next to theirs. An owner without one is shown as Owner. What somebody is in ER:LC never counts.
+_Avoid_: ER:LC role, permission level
 
 **Staff Access**:
 The staff pages and actions a Discord role opens in the app and the dashboard. Only owners hand it out.

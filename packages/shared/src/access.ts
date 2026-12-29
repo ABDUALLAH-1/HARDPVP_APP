@@ -61,19 +61,34 @@ export interface DiscordRole {
   name: string;
   color: string;
 }
-/** What RockHard Bot says about the Discord server. `members` holds only those with a role somebody asked about. */
+/** The role everyone sees next to somebody who is staff: their highest Discord role with Staff Access. Without a name it is an owner who has none. */
+export interface StaffRole {
+  name: string | null;
+  color: string;
+}
+/** What RockHard Bot says about the Discord server. `members` holds only those with a role somebody asked about, and `names` what they are called there. */
 export const discordRolesSchema = z.object({
   roles: z.array(z.object({ id: discordId, name: z.string().max(100), color: z.string().max(20) })).max(1_000),
   members: z.record(discordId, z.array(discordId)),
+  names: z.record(discordId, z.string().max(100)).optional(),
 });
 export type DiscordRoles = z.output<typeof discordRolesSchema>;
 
+export interface StaffMember {
+  discordId: string;
+  name: string;
+  /** null until they signed in to the app. */
+  playerId: string | null;
+  owner: boolean;
+  /** Their roles with access, highest first. */
+  roleIds: string[];
+}
 export interface AccessPage {
   /** Highest first. */
   roles: DiscordRole[];
   rules: AccessRules;
-  /** How many members each role gives access to right now. */
-  members: Record<string, number>;
+  /** Everyone with access, owners first and then by their highest role. */
+  people: StaffMember[];
   /** RockHard Bot has said lately who has which role. Without it only owners get in. */
   connected: boolean;
 }

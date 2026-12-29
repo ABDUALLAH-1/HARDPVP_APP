@@ -5,7 +5,7 @@ import { askGame, gamePlayers } from '../../services/game.js';
 import { requireGuildRbac } from '../middleware/auth.js';
 
 /**
- * The staff pages of the game. This only says who is asking: the backend of the app checks their staff role and does the
+ * The staff pages of the game. This only says who is asking: the backend of the app checks their Staff Access and does the
  * work, exactly as it does for the app.
  */
 async function passOn(ask: 'see' | 'do', name: string, input: unknown, req: FastifyRequest, reply: FastifyReply) {

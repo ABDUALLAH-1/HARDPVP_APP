@@ -1,10 +1,9 @@
 import type { AuditRow, LogKind, ServerLogRow, StaffActivityRow } from '@hardpvp/shared';
 import { useEffect, useState } from 'react';
-import { Empty, Person, Presence, Quiet, Tabs, ago } from '../bits.tsx';
+import { Empty, Person, Presence, Quiet, StaffRoleName, Tabs, ago } from '../bits.tsx';
 import { count, dateText, mark, t } from '../texts.ts';
 import { useStaff, useView } from './host.ts';
 import { PlayerButton } from './Live.tsx';
-import { ROLE_NAME } from './Players.tsx';
 
 export function Logs() {
   const { can } = useStaff();
@@ -163,7 +162,7 @@ function Activity() {
             detail={
               <>
                 <span className="row wrap soft" style={{ gap: '.1rem .9rem', fontSize: '.92rem' }}>
-                  <span>{t(ROLE_NAME[row.role])}</span>
+                  {row.staffRole && <StaffRoleName role={row.staffRole} />}
                   {row.presence === 'offline' ? <span>{t('Last here {when}', { when: ago(row.lastSeenAt) })}</span> : <Presence state={row.presence} />}
                 </span>
                 <span className="soft num" style={{ display: 'block', fontSize: '.92rem' }}>

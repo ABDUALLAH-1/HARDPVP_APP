@@ -15,7 +15,6 @@ import type {
   StaffName,
   Warning,
   reportInputSchema,
-  Role,
 } from '@hardpvp/shared';
 import type { Filter } from 'mongodb';
 import type { z } from 'zod';
@@ -297,11 +296,12 @@ export class Files {
   }
 
   /** What each member of staff did in the last 30 days. */
-  async activity(staffRobloxIds: string[], staffDiscordIds: readonly string[]): Promise<StaffActivityRow[]> {
+  /** `staff` are Discord accounts, highest first. */
+  async activity(staff: readonly string[]): Promise<StaffActivityRow[]> {
     const { store, people, now } = this.#d;
     const since = now() - 30 * DAY;
     const docs = await store.players
-      .find({ $or: [{ 'roblox.id': { $in: staffRobloxIds } }, { 'discord.id': { $in: [...staffDiscordIds] } }] })
+      .find({ 'discord.id': { $in: [...staff] }, roblox: { $ne: null } })
       .toArray();
     type Count = { _id: string; n: number };
     const tally = (rows: Count[]) => new Map(rows.map((r) => [r._id, r.n]));
@@ -312,19 +312,19 @@ export class Files {
       store.serverLog.aggregate<Count>([{ $match: { kind: 'command' } }, { $group: { _id: '$robloxId', n: { $sum: 1 } } }]).toArray(),
     ]);
     const [a, r, w, c] = [tally(actions), tally(reports), tally(warnings), tally(commands)];
-    const rank: Role[] = ['owner', 'admin', 'moderator', 'helper', 'player'];
+    const place = new Map(staff.map((id, i) => [id, i]));
     return docs
+      .sort((x, y) => place.get(x.discord.id)! - place.get(y.discord.id)!)
       .map((doc) => ({
         player: people.card(doc),
-        role: people.role(doc),
+        staffRole: people.staffRole(doc),
         presence: this.#d.presence(doc._id),
         lastSeenAt: doc.lastSeenAt,
         actions: a.get(doc._id) ?? 0,
         reports: r.get(doc._id) ?? 0,
         warnings: w.get(doc._id) ?? 0,
         commands: c.get(doc.roblox?.id ?? '') ?? 0,
-      }))
-      .sort((x, y) => rank.indexOf(x.role) - rank.indexOf(y.role) || y.actions - x.actions);
+      }));
   }
 }
 

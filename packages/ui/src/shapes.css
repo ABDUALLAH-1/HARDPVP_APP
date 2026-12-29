@@ -609,6 +609,14 @@
     gap: 2rem;
     align-items: start;
   }
+  /* Stays in sight under a long list of choices. */
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    padding: 0.8rem 0;
+    background: var(--background);
+    border-top: 1px solid var(--line);
+  }
   .fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

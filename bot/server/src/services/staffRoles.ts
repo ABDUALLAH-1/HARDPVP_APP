@@ -17,14 +17,17 @@ function rolesOf(client: Client<true>) {
     .sort((a, b) => b.position - a.position)
     .map(({ id, name, hexColor }) => ({ id, name, color: hexColor === '#000000' ? '' : hexColor }));
   const members: Record<string, string[]> = {};
+  const names: Record<string, string> = {};
   for (const guild of guilds) {
     for (const id of watched) {
       for (const member of guild.roles.cache.get(id)?.members.values() ?? []) {
-        if (!member.user.bot) (members[member.id] ??= []).push(id);
+        if (member.user.bot) continue;
+        (members[member.id] ??= []).push(id);
+        names[member.id] = member.displayName;
       }
     }
   }
-  return { roles, members };
+  return { roles, members, names };
 }
 
 /**

@@ -49,7 +49,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | | Owner | Who uses it |
 |---|---|---|
 | Accounts, and which Discord and Roblox accounts belong together | Backend | App, bot |
-| Bars, Ranks, Matches, Clans, Events, Game Bans, Warnings, Reports, Staff Roles | Backend | App, dashboard, bot |
+| Bars, Ranks, Matches, Clans, Events, Game Bans, Warnings, Reports, Staff Access | Backend | App, dashboard, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
 | The roles it gave, saved messages, Custom Commands and settings of the Discord server | Bot | Dashboard |
 | Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |
@@ -82,7 +82,7 @@ The bot takes away only roles it gave. When one side is down, the other keeps wo
 
 The staff pages exist once, in `packages/ui/src/staff`. In the app they ask the backend directly. On the dashboard they ask the bot, which passes the question to `/bot/staff` with the Discord account of whoever is signed in. The backend decides by their Staff Access in both cases, so nothing about the game is allowed or refused by the bot. See [ADR 0011](adr/0011-one-staff-panel-for-the-app-and-the-dashboard.md).
 
-Which Discord role opens what is kept by the backend. Who has those roles is only known to the bot, which tells it through `/bot/roles` every 15 seconds. When the bot falls silent, only owners get in until it is back. See [ADR 0012](adr/0012-staff-access-from-discord-roles.md).
+Which Discord role opens what is kept by the backend. Who has those roles is only known to the bot, which tells it through `/bot/roles` every 15 seconds. When the bot falls silent, only owners get in until it is back, while who counts as staff stays as last heard. See [ADR 0012](adr/0012-staff-access-from-discord-roles.md) and [ADR 0023](adr/0023-nothing-comes-from-er-lc-roles.md).
 
 ## Where a change belongs
 
