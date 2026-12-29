@@ -37,6 +37,7 @@ import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
 import { attempt, go, isStaff, openProfile, useApp, type Page } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
+import { PrivateInvites } from '../ui/PrivateMatch.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
 import { StarBalance } from '../ui/stars.tsx';
 import { LinkRoblox, SignIn } from './SignIn.tsx';
@@ -293,6 +294,7 @@ function Side() {
           </div>
         ))}
       </div>
+      <PrivateInvites />
       <Challenges />
       <Invites />
       <div>

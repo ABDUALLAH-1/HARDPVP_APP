@@ -139,6 +139,14 @@ _Avoid_: Duel, request
 A 1v1 without a score that goes on until either Player ends it. It starts from a Challenge and counts for nothing.
 _Avoid_: Training, warmup
 
+**Private Match**:
+A Match between Players who came together by an invite or a code. Everybody picks their own Team, and it never changes a Rank.
+_Avoid_: Custom game, lobby, scrim
+
+**Host**:
+Who runs a Private Match: picks the Arena, the Mode and the Rounds to win, and can pause it, repeat or give away a Round, or end it.
+_Avoid_: Match admin, owner, leader (of a Party or Clan)
+
 **Rematch**:
 The same Teams playing again right after a Match, once everyone in it asks for it. It never changes a Rank.
 _Avoid_: Replay (staff repeating one Round)

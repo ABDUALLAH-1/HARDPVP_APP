@@ -132,11 +132,39 @@ export interface QueueView {
   holding: boolean;
 }
 
+export interface PartyMember extends PlayerCard {
+  presence: PresenceState;
+}
 export interface PartyView {
   id: string;
   leaderId: string;
-  members: (PlayerCard & { presence: PresenceState })[];
+  members: PartyMember[];
   invited: PlayerCard[];
+}
+
+/** The room of a Private Match, as its members see it. */
+export interface PrivateMatchView {
+  /** Whoever has it can join. */
+  code: string;
+  /** Chooses the Arena and runs the Match. */
+  hostId: string;
+  mode: Mode;
+  arenaId: string | null;
+  arenas: ArenaCard[];
+  roundsToWin: number;
+  maxRounds: number;
+  /** Without a Team they watch from the room. */
+  members: (PartyMember & { team: TeamIndex | null })[];
+  invited: PlayerCard[];
+  /** The host started it, and it waits for its Arena. */
+  starting: boolean;
+  running: { phase: MatchPhase; round: number; score: [number, number]; pausedUntil: number | null } | null;
+}
+export interface PrivateInvite {
+  code: string;
+  mode: Mode;
+  from: PlayerCard;
+  at: number;
 }
 
 export interface FriendView extends PlayerCard {
@@ -234,6 +262,10 @@ export interface MatchView {
   friendly: boolean;
   /** Without a score, until either Player ends it. */
   practice: boolean;
+  /** Who runs a Private Match. null for every other Match. */
+  hostId: string | null;
+  /** The host stopped it, and it goes on by itself then. During a Round it stops once the Round is over. */
+  pausedUntil: number | null;
   result: MatchResultView | null;
 }
 
@@ -290,6 +322,7 @@ export type ServerMessage =
   | { t: 'party'; party: PartyView | null; invites: PartyInvite[] }
   | { t: 'friends'; friends: FriendsView }
   | { t: 'match'; match: MatchView | null }
+  | { t: 'private'; room: PrivateMatchView | null; invites: PrivateInvite[] }
   | { t: 'challenges'; received: ChallengeView[]; sent: ChallengeView | null }
   /** Something about the Clan wars of the Player changed. */
   | { t: 'clan' }
@@ -335,6 +368,17 @@ export const clientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('party.decline'), id: z.number(), partyId: id }),
   z.object({ t: z.literal('party.leave'), id: z.number() }),
   z.object({ t: z.literal('party.kick'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('private.open'), id: z.number(), mode: z.enum(MODES) }),
+  z.object({ t: z.literal('private.join'), id: z.number(), code: z.string().trim().min(1).max(20) }),
+  z.object({ t: z.literal('private.decline'), id: z.number(), code: z.string().max(20) }),
+  z.object({ t: z.literal('private.invite'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('private.kick'), id: z.number(), playerId: id }),
+  z.object({ t: z.literal('private.leave'), id: z.number() }),
+  z.object({ t: z.literal('private.team'), id: z.number(), team: z.union([z.literal(0), z.literal(1), z.null()]) }),
+  z.object({ t: z.literal('private.set'), id: z.number(), mode: z.enum(MODES).optional(), arenaId: id.optional(), roundsToWin: z.number().int().min(1).max(99).optional() }),
+  z.object({ t: z.literal('private.start'), id: z.number() }),
+  /** What the host does with the running Match. */
+  z.object({ t: z.literal('private.run'), id: z.number(), what: z.enum(['replay', 'team1', 'team2', 'pause', 'resume', 'end']) }),
   z.object({ t: z.literal('friend.add'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('friend.accept'), id: z.number(), playerId: id }),
   z.object({ t: z.literal('friend.remove'), id: z.number(), playerId: id }),
@@ -489,7 +533,7 @@ export interface TeleportCheckResult {
 }
 
 /** What a Match counts for. */
-export type MatchKind = 'ranked' | 'casual' | 'friendly' | 'event' | 'war' | 'practice';
+export type MatchKind = 'ranked' | 'casual' | 'friendly' | 'event' | 'war' | 'practice' | 'private';
 /** A Match being played, as everybody can follow it. It never has a position in it. */
 export interface LiveMatch extends Pick<MatchView, 'id' | 'mode' | 'phase' | 'round' | 'score' | 'roundsToWin' | 'liveSince'> {
   kind: MatchKind;

@@ -417,6 +417,11 @@ export const ar: Texts = {
   'Seconds the result stays on screen': 'ثواني بقاء النتيجة على الشاشة',
   'Minutes without a kill before staff are told': 'الدقائق بلا Kill قبل تنبيه الطاقم',
   'Seconds a match between friends waits for a free map': 'ثواني انتظار مباراة الأصدقاء لخريطة شاغرة',
+  'Most rounds to win in a private match': 'أقصى عدد جولات للفوز في المباراة الخاصة',
+  'Players in a private match': 'عدد لاعبي المباراة الخاصة',
+  'With those who only watch.': 'مع من يشاهد فقط.',
+  'Minutes a host can pause a private match': 'أقصى دقائق لإيقاف المضيف للمباراة الخاصة',
+  'Private matches': 'المباريات الخاصة',
   'Skill two sides can be apart': 'فرق الـ Skill المسموح بين الطرفين',
   'At the start of a search. New players have 1500, and 200 more wins about 3 of 4 matches.':
     'عند بداية البحث. اللاعب الجديد لديه 1500، ومن يزيد 200 يفوز بنحو 3 من كل 4 مباريات.',

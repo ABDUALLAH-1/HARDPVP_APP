@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
-import { attempt, useApp } from '../state.ts';
+import { attempt, go, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { ShareMatch } from '../share/ShareMatch.tsx';
 import { BARS_WHY, RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
@@ -74,7 +74,7 @@ function Accept({ match: m }: { match: MatchView }) {
       <div className="head land">
         <span className="verdict">{t('Match found')}</span>
         <span>
-          {m.kind === 'war' || m.kind === 'event' ? facts(m.mode, m.kind === 'war' ? t('Clan war') : t('Event')) : m.practice ? t('{mode} practice', { mode: m.mode }) : m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
+          {m.kind === 'war' || m.kind === 'event' ? facts(m.mode, m.kind === 'war' ? t('Clan war') : t('Event')) : m.kind === 'private' ? t('{mode} private match', { mode: m.mode }) : m.practice ? t('{mode} practice', { mode: m.mode }) : m.friendly ? t('{mode} between friends', { mode: m.mode }) : m.ranked ? t('{mode} ranked', { mode: m.mode }) : t('{mode} unranked', { mode: m.mode })}
         </span>
       </div>
       <div className="foot">
@@ -307,7 +307,8 @@ function Scoreboard({ match: m }: { match: MatchView }) {
   const myId = useApp((s) => s.me?.id);
   const connected = useApp((s) => s.connected);
   const me = m.players.find((p) => p.id === myId);
-  const gone = m.resuming ? [] : m.players.filter((p) => p.returnBy !== null);
+  // During a pause nobody loses the Match for being away.
+  const gone = m.resuming || (m.pausedUntil !== null && m.phase === 'waiting') ? [] : m.players.filter((p) => p.returnBy !== null);
   const back = m.players.find((p) => p.returnBy !== null)?.returnBy;
   const side = (team: TeamIndex, place: 'left' | 'right') => {
     const players = teamOf(m, team);
@@ -350,6 +351,12 @@ function Scoreboard({ match: m }: { match: MatchView }) {
           <span className="score">{clockText(back - now)}</span>
         </div>
       )}
+      {m.pausedUntil !== null && (
+        <div className="banner shear">
+          {m.phase === 'live' ? t('The host pauses after this round') : t('Paused by the host')}
+          {m.phase !== 'live' && <span className="score">{clockText(Math.max(0, m.pausedUntil - now))}</span>}
+        </div>
+      )}
       {m.replayVotes.length > 0 && m.phase === 'live' && (
         <div className="banner shear">
           {m.replayVotes.includes(myId ?? '') ? t('You asked to replay this round') : t('Someone asked to replay this round. Answer in the menu.')}
@@ -374,6 +381,12 @@ function Result({ match: m }: { match: MatchView }) {
     if (!(await close())) return;
     const saved = JSON.parse(localStorage.getItem('search') ?? '{}') as { modes?: MatchView['mode'][]; ranked?: boolean };
     await attempt(live.ask({ t: 'queue.join', modes: saved.modes ?? [m.mode], ranked: saved.ranked ?? m.ranked }));
+  };
+  const room = useApp((s) => s.room !== null);
+  const back = async () => {
+    if (!(await close())) return;
+    go('play');
+    useApp.setState({ open: 'menu' });
   };
   const leader = useApp((s) => !s.party || s.party.leaderId === s.me?.id);
   const why = {
@@ -445,8 +458,9 @@ function Result({ match: m }: { match: MatchView }) {
               {t('Rematch')} <span className="num">{t('{n} of {all}', { n: rematch.length, all: m.players.length })}</span>
             </Action>
           )}
-          {leader && !rematch && <Action onClick={() => void again()}>{t('Search again')}</Action>}
-          {leader && rematch && <Quiet onClick={() => void again()}>{t('Search again')}</Quiet>}
+          {room && <Action onClick={() => void back()}>{t('Back to the private match')}</Action>}
+          {!room && leader && !rematch && <Action onClick={() => void again()}>{t('Search again')}</Action>}
+          {!room && leader && rematch && <Quiet onClick={() => void again()}>{t('Search again')}</Quiet>}
           <Quiet onClick={() => void close()}>{t('Close')}</Quiet>
           {!cancelled && <ShareMatch id={m.id} />}
           <Quiet bare onClick={() => setReporting(true)}>

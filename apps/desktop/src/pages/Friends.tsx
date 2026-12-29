@@ -6,9 +6,10 @@ import { api } from '../net/api.ts';
 import { live } from '../net/live.ts';
 import { attempt, openProfile, useApp } from '../state.ts';
 import { ChallengeButton, Challenges } from '../ui/Challenges.tsx';
+import { PrivateInvites } from '../ui/PrivateMatch.tsx';
 
 export function Friends() {
-  const { friends, invites, challenges, me } = useApp();
+  const { friends, invites, privateInvites, challenges, me } = useApp();
   const [text, setText] = useState('');
   const query = useSettled(text.trim(), 250);
   const found = useLoad(query, async () =>
@@ -80,6 +81,7 @@ export function Friends() {
             </div>
           </section>
           <section className="stack" style={{ gap: '1.5rem' }}>
+            <PrivateInvites />
             <Challenges />
             <Invites />
             {friends.received.length > 0 && (
@@ -138,7 +140,7 @@ export function Friends() {
                 </div>
               </div>
             )}
-            {invites.length + friends.received.length + friends.sent.length + challenges.received.length === 0 && !challenges.sent && (
+            {invites.length + privateInvites.length + friends.received.length + friends.sent.length + challenges.received.length === 0 && !challenges.sent && (
               <p className="faint">{t('Party invites, challenges and friend requests show up here.')}</p>
             )}
           </section>

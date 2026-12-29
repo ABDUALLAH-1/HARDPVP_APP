@@ -10,6 +10,8 @@ import {
   type Notice,
   type PartyInvite,
   type PartyView,
+  type PrivateInvite,
+  type PrivateMatchView,
   type QueueView,
   type ServerMessage,
   type VoicePlan,
@@ -34,6 +36,9 @@ interface State {
   invites: PartyInvite[];
   friends: FriendsView;
   challenges: { received: ChallengeView[]; sent: ChallengeView | null };
+  /** The Private Match they are in, from before it starts until they leave it. */
+  room: PrivateMatchView | null;
+  privateInvites: PrivateInvite[];
   match: MatchView | null;
   feed: KillFeedItem[];
   voice: VoicePlan;
@@ -63,6 +68,8 @@ const empty = {
   invites: [],
   friends: { friends: [], received: [], sent: [], blocked: [] },
   challenges: { received: [], sent: null },
+  room: null,
+  privateInvites: [],
   match: null,
   feed: [],
   voice: { room: null, kind: 'off' as const, peers: [] },
@@ -108,6 +115,8 @@ function receive(message: ServerMessage): void {
       return set({ friends: message.friends });
     case 'challenges':
       return set({ challenges: { received: message.received, sent: message.sent } });
+    case 'private':
+      return set({ room: message.room, privateInvites: message.invites });
     case 'match':
       return set({ match: message.match });
     case 'feed':

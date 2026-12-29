@@ -32,6 +32,8 @@ async function bot(name: string, robloxId: string): Promise<void> {
   let id = 0;
   let match: MatchView | null = null;
   let queued = false;
+  /** In somebody's Private Match, so they search for nothing. */
+  let waiting = false;
   let inServer = false;
   let handled = '';
   const ask = (message: object) => socket.send(JSON.stringify({ ...message, id: ++id }));
@@ -41,6 +43,12 @@ async function bot(name: string, robloxId: string): Promise<void> {
     if (m.t === 'hello' || m.t === 'me') inServer = m.me.inServer;
     if (m.t === 'queue') queued = m.queue !== null;
     if (m.t === 'party') for (const i of m.invites) ask({ t: 'party.accept', partyId: i.partyId });
+    if (m.t === 'private') {
+      for (const i of m.invites) ask({ t: 'private.join', code: i.code });
+      const seats = [0, 1].map((team) => m.room?.members.filter((p) => p.team === team).length ?? 0);
+      waiting = m.room !== null;
+      if (m.room?.members.find((p) => p.id === me.id)?.team === null) ask({ t: 'private.team', team: seats[1]! <= seats[0]! ? 1 : 0 });
+    }
     if (m.t === 'friends') for (const f of m.friends.received) ask({ t: 'friend.accept', playerId: f.id });
     if (m.t === 'match') void play((match = m.match));
   });
@@ -67,7 +75,7 @@ async function bot(name: string, robloxId: string): Promise<void> {
     }
   };
   setInterval(() => {
-    if (!inServer || queued || match || Math.random() > 0.5) return;
+    if (!inServer || queued || waiting || match || Math.random() > 0.5) return;
     const modes = Math.random() < 0.6 ? ['1v1'] : ['1v1', '2v2'];
     ask({ t: 'queue.join', modes, ranked: true });
   }, 3_000);

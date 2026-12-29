@@ -56,6 +56,7 @@ import { Gate } from './services/gate.ts';
 import { LinkCodes } from './services/link-codes.ts';
 import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
+import { PrivateMatches } from './services/private-matches.ts';
 import { LiveMatches } from './services/live-matches.ts';
 import { Results } from './services/results.ts';
 import { StarBook, checkStarSettings } from './services/stars.ts';
@@ -104,6 +105,7 @@ export class Backend {
   readonly clans: Clans;
   readonly events: Events;
   readonly challenges: Challenges;
+  readonly privates: PrivateMatches;
   readonly clanWars: ClanWars;
   readonly #arranged = new WeakMap<Match, 'event' | 'war'>();
   readonly bestWeek: BestWeek;
@@ -309,8 +311,19 @@ export class Backend {
         this.#playable(['1v1']);
         for (const id of ids) this.#ready(id, askerId);
       },
-      start: (from, to, practice) => this.#arrangeFriendly('1v1', [[from], [to]], practice),
+      start: (from, to, practice) => this.#arrangeFriendly('1v1', [[from], [to]], { practice }),
       onChange: (id) => this.#sendChallenges(id),
+    });
+    this.privates = new PrivateMatches({
+      now,
+      arenas: (mode) => this.arenas.filter((a) => a.enabled && a.modes.includes(mode) && a.spawns.every((spawns) => spawns.length > 0)),
+      blocks: this.people.blocks,
+      member: (id) => {
+        const doc = this.people.cached(id);
+        return doc ? { ...this.people.card(doc), presence: this.presence(id) } : null;
+      },
+      callOff: (match) => this.director.callOff(match),
+      onChange: (ids) => new Set(ids).forEach((id) => this.#sendPrivate(id)),
     });
     this.serverLog = new ServerLog({
       now,
@@ -450,6 +463,7 @@ export class Backend {
     this.commands.tick();
     for (const match of this.#dirtyMatches) {
       this.#sendMatch(match);
+      if (match.hostId !== null) this.privates.heard(match);
       const saving = this.liveMatches.note(match);
       if (saving) this.#later(saving);
     }
@@ -459,6 +473,7 @@ export class Backend {
     const beat = this.liveMatches.beat();
     if (beat) this.#later(beat);
     this.parties.tick();
+    this.privates.tick();
     this.challenges.tick();
     this.clanWars.tick();
     const week = this.bestWeek.tick();
@@ -676,6 +691,7 @@ export class Backend {
     // An empty server is asked rarely. Someone opening the app is a reason to look now.
     this.poller?.hurry();
     this.parties.setAway(playerId, false);
+    this.privates.setAway(playerId, false);
     if (connection.surface === 'overlay') this.director.matchOf(playerId)?.setConnected(playerId, true);
     const current = this.people.cached(playerId) ?? doc;
     connection.send({ t: 'hello', now: this.now(), me: this.people.me(current), voiceEnabled: this.#voice !== null, links: this.links, rules: publicRules(this.settings) });
@@ -683,6 +699,7 @@ export class Backend {
     this.#sendQueue(playerId);
     this.#sendParty(playerId);
     this.#sendChallenges(playerId);
+    this.#sendPrivate(playerId);
     const match = this.director.matchOf(playerId);
     connection.send({ t: 'match', match: match ? this.#matchView(match, match.fighter(playerId)!.team) : null });
     if (connection.surface === 'overlay') {
@@ -707,6 +724,7 @@ export class Backend {
     }
     if (this.sockets.online(playerId)) return;
     this.parties.setAway(playerId, true);
+    this.privates.setAway(playerId, true);
     this.#updatePresence();
     this.friends.forget(playerId);
     this.#presence.delete(playerId);
@@ -737,6 +755,7 @@ export class Backend {
       for (const friend of this.friends.friendIds(id)) if (this.sockets.online(friend)) this.#dirtyFriends.add(friend);
       const party = this.parties.of(id);
       if (party) for (const member of party.members) this.#sendParty(member);
+      for (const member of this.privates.of(id)?.members.keys() ?? []) this.#sendPrivate(member);
     }
   }
 
@@ -785,7 +804,8 @@ export class Backend {
         const old = match();
         if (!old.voteRematch(playerId)) return;
         const side = (team: 0 | 1) => old.team(team).map((f) => f.playerId);
-        return this.#arrangeFriendly(old.mode, [side(0), side(1)]);
+        this.#arrangeFriendly(old.mode, [side(0), side(1)]);
+        return;
       }
       case 'challenge.send': {
         await this.#mayAsk(playerId, message.playerId);
@@ -806,10 +826,7 @@ export class Backend {
         return;
       }
       case 'party.invite': {
-        await this.#mayAsk(playerId, message.playerId);
-        if (!this.sockets.online(message.playerId)) throw new UserError('offline', 'They are not online.');
-        const target = this.people.cached(message.playerId);
-        if (!target?.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
+        await this.#mayInvite(playerId, message.playerId);
         this.parties.invite(playerId, message.playerId);
         const from = this.people.cached(playerId)!;
         this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a party` });
@@ -823,6 +840,35 @@ export class Backend {
         return this.parties.leave(playerId);
       case 'party.kick':
         return this.parties.kick(playerId, message.playerId);
+      case 'private.open':
+        this.#mayEnter(playerId);
+        this.#leaveQueue(playerId);
+        return this.privates.open(playerId, message.mode);
+      case 'private.join':
+        this.#mayEnter(playerId);
+        this.privates.join(playerId, message.code);
+        return this.#leaveQueue(playerId);
+      case 'private.decline':
+        return this.privates.decline(playerId, message.code);
+      case 'private.invite': {
+        await this.#mayInvite(playerId, message.playerId);
+        this.privates.invite(playerId, message.playerId);
+        const from = this.people.cached(playerId)!;
+        this.#notifyFrom(playerId, message.playerId, { tone: 'info', title: `${this.people.card(from).name} invited you to a private match` });
+        return;
+      }
+      case 'private.kick':
+        return this.privates.kick(playerId, message.playerId);
+      case 'private.leave':
+        return this.privates.leave(playerId);
+      case 'private.team':
+        return this.privates.pick(playerId, message.team);
+      case 'private.set':
+        return this.privates.set(playerId, message);
+      case 'private.start':
+        return this.#startPrivate(playerId);
+      case 'private.run':
+        return this.#runPrivate(playerId, message.what);
       case 'friend.add': {
         await this.#mayAsk(playerId, message.playerId);
         this.#friendsChanged(await this.friends.add(playerId, message.playerId));
@@ -846,7 +892,13 @@ export class Backend {
     else this.#friendsChanged([playerId]);
     this.#sendChallenges(playerId);
     this.#sendParty(playerId);
+    this.#sendPrivate(playerId);
     this.#updateVoice();
+  }
+  async #mayInvite(playerId: string, target: string): Promise<void> {
+    await this.#mayAsk(playerId, target);
+    if (!this.sockets.online(target)) throw new UserError('offline', 'They are not online.');
+    if (!this.people.cached(target)?.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
   }
   async #mayAsk(playerId: string, target: string): Promise<void> {
     if (!this.people.blocks(playerId, target)) return;
@@ -885,20 +937,60 @@ export class Backend {
     if (playable.length === 0) throw new UserError('no_arena', 'There is no map ready for that mode yet.');
     return playable;
   }
-  #arrangeFriendly(mode: Mode, teams: [string[], string[]], practice = false): void {
-    this.director.arrange({
+  #arrangeFriendly(mode: Mode, teams: [string[], string[]], more: Omit<Partial<Arranged>, 'mode' | 'teams' | 'friendly'> = {}): Arranged {
+    const match: Arranged = {
+      ...more,
       mode,
       friendly: true,
-      practice,
       teams,
       onDropped: (declined) => {
+        more.onDropped?.(declined);
         const names = declined.flatMap((id) => {
           const doc = this.people.cached(id);
           return doc ? [this.people.card(doc).name] : [];
         });
-        for (const id of teams.flat()) this.notify(id, { tone: 'info', title: 'The match did not start', body: whyDropped(names) });
+        const asked = new Set([...teams.flat(), ...(more.hostId ? [more.hostId] : [])]);
+        for (const id of asked) this.notify(id, { tone: 'info', title: 'The match did not start', body: whyDropped(names) });
       },
+    };
+    this.director.arrange(match);
+    return match;
+  }
+
+  #mayEnter(playerId: string): void {
+    if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
+    const doc = this.people.cached(playerId);
+    if (!doc?.roblox) throw new UserError('no_roblox', 'You still need to link Roblox.');
+    if (this.people.isBanned(doc)) throw new UserError('banned', 'You are banned.');
+    if (this.director.busyWith(playerId)) throw new UserError('in_match', 'You are still in a match.');
+  }
+  #startPrivate(playerId: string): void {
+    if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
+    if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
+    const { room, arena, teams } = this.privates.ready(playerId);
+    for (const id of teams.flat()) this.#ready(id, playerId);
+    const match = this.#arrangeFriendly(room.mode, teams, {
+      arenaId: arena.id,
+      roundsToWin: room.roundsToWin,
+      hostId: playerId,
+      onStart: (started) => this.privates.started(room, started),
+      onDropped: () => this.privates.dropped(room),
     });
+    this.privates.starting(room, match);
+  }
+  #runPrivate(playerId: string, what: Extract<ClientMessage, { t: 'private.run' }>['what']): void {
+    // Not through the room, which is gone after a restart while the Match goes on.
+    const match = this.director.liveMatches.find((m) => m.hostId === playerId);
+    if (!match) throw new UserError('private_none', 'You are not running a private match.');
+    if (what === 'replay') match.replayRound();
+    else if (what === 'team1') match.awardRound(0);
+    else if (what === 'team2') match.awardRound(1);
+    else if (what === 'pause') match.pause();
+    else if (what === 'resume') match.resume();
+    else match.void();
+  }
+  #sendPrivate(playerId: string): void {
+    this.sockets.send(playerId, { t: 'private', room: this.privates.view(playerId), invites: this.privates.invitesFor(playerId) });
   }
   #sendChallenges(playerId: string): void {
     this.sockets.send(playerId, { t: 'challenges', ...this.challenges.view(playerId) });
@@ -927,6 +1019,11 @@ export class Backend {
       }
       return doc;
     });
+    const hidden = docs.find((d) => this.privates.of(d._id));
+    if (hidden) {
+      const { name } = this.people.card(hidden);
+      throw new UserError('in_private', hidden._id === playerId ? 'Leave the private match first.' : `${name} is in a private match.`);
+    }
     const playable = this.#playable(fitting);
     for (const id of ids) this.director.queue.leave(id);
     const ratings = (ladder: Ladder) => docs.map((d) => (d.ladders[ladder].skill ?? NEW_SKILL).rating);
@@ -1021,7 +1118,7 @@ export class Backend {
         phase: m.phase,
         round: m.round,
         score: [...m.score],
-        roundsToWin: this.settings.roundsToWin,
+        roundsToWin: m.roundsToWin,
         liveSince: m.liveSince,
         arenaName: m.arena?.name ?? null,
         startedAt: m.startedAt,
@@ -1031,6 +1128,7 @@ export class Backend {
   #kindOf(match: Match): MatchKind {
     if (match.ranked) return 'ranked';
     if (match.practice) return 'practice';
+    if (match.hostId !== null) return 'private';
     if (match.friendly) return 'friendly';
     // The services forget a Match as soon as it has a winner, but its result is still on the screen.
     const known = this.#arranged.get(match) ?? (this.events.holds(match.id) ? 'event' : this.clanWars.holds(match.id) ? 'war' : null);

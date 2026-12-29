@@ -18,6 +18,9 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **A place for each Player** in an Arena is off until owners turn it on for that Arena. ER:LC moves a whole Team with one command and separate places with one each, so every Round starts later.
 - **The Loading film** always runs to its end, also when everything is there earlier, and repeats a part when it is not. It stops for a Match, so nobody loses a Round to it.
 - **Practice** never keeps anybody waiting: every other Match goes first, and a Practice ends when a Match needs its Arena, because ER:LC takes only one command every few seconds. Nothing of it is kept.
+- **Private Matches** are Friendly Matches with a Host, because a Host who gives away Rounds could otherwise give away Ranks. They wait for their Arena like any other Friendly Match.
+- **A pause** by the Host begins after the Round, because nothing in ER:LC can stop a fight. It ends by itself, so that nobody holds an Arena, and leaving during it costs nothing.
+- **The room** of a Private Match is only in memory. A restart ends the room, while the Match itself goes on and keeps its Host.
 
 ## Ranks
 

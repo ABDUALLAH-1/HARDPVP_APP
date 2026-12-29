@@ -79,6 +79,12 @@ export const NUMBERS = {
   stallMinutes: [8, 2, 60],
   /** How long both Teams of a Friendly or Event Match have to be free. */
   arrangedSeconds: [90, 30, 600],
+  /** The most Rounds to win a host can ask for, so that one Private Match does not hold an Arena for hours. */
+  privateRounds: [7, 1, 15],
+  /** Players in one Private Match, with those who only watch. */
+  privateSize: [8, 2, 20],
+  /** How long a host can stop a Private Match before it goes on by itself. */
+  pauseMinutes: [5, 1, 30],
   // Finding a Match
   /** In Skill, like the costs below. Not the names from before Skill, whose saved values counted Bars. */
   skillGap: [100, 10, 2000],
@@ -190,6 +196,7 @@ export const settingsSchema = z.object({
   queueOpen: z.boolean().default(true),
   rankedOpen: z.boolean().default(true),
   challengesOpen: z.boolean().default(true),
+  privateOpen: z.boolean().default(true),
   clansOpen: z.boolean().default(true),
   requireApp: z.boolean().default(false),
   /** The app looks for cheats on the computers of Players. Off until owners have announced the new privacy policy. */

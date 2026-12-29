@@ -21,6 +21,9 @@ const GAME: Group[] = [
       ['resultSeconds', mark('Seconds the result stays on screen'), ''],
       ['stallMinutes', mark('Minutes without a kill before staff are told'), ''],
       ['arrangedSeconds', mark('Seconds a match between friends waits for a free map'), ''],
+      ['privateRounds', mark('Most rounds to win in a private match'), ''],
+      ['privateSize', mark('Players in a private match'), mark('With those who only watch.')],
+      ['pauseMinutes', mark('Minutes a host can pause a private match'), ''],
     ],
   ],
   [
@@ -208,6 +211,7 @@ export const GameRules = () => (
     switches={(value, now) => (
       <>
         <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
+        <Toggle label={t('Private matches')} on={value.privateOpen} onChange={(privateOpen) => now({ privateOpen })} />
         <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
         <Toggle
           label={t('Kick players without the app')}

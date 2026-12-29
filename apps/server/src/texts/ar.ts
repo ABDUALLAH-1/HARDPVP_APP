@@ -114,6 +114,22 @@ export const ar: Readonly<Record<string, string>> = {
   'That challenge is no longer open.': 'هذا التحدي لم يعد متاحًا.',
   '{name} challenges you to a 1v1': '{name} يتحداك في 1v1',
 
+  // Private Matches
+  '{name} invited you to a private match': 'دعاك {name} إلى مباراة خاصة',
+  'Private matches are closed right now.': 'المباريات الخاصة مغلقة الآن.',
+  'You are not running a private match.': 'أنت لا تدير مباراة خاصة الآن.',
+  'Leave the private match first.': 'غادر المباراة الخاصة أولًا.',
+  '{name} is in a private match.': '{name} في مباراة خاصة.',
+  'There is no private match with that code.': 'لا توجد مباراة خاصة بهذا الكود.',
+  'That private match is full.': 'هذه المباراة الخاصة ممتلئة.',
+  'They are already in your private match.': 'هذا اللاعب في مباراتك الخاصة بالفعل.',
+  'Only the host can do that.': 'المضيف فقط يمكنه فعل ذلك.',
+  'That team is full.': 'هذا الفريق ممتلئ.',
+  'That map cannot be played right now.': 'لا يمكن اللعب على هذه الخريطة الآن.',
+  'This private match has already started.': 'بدأت هذه المباراة الخاصة بالفعل.',
+  'Both teams need at least one player.': 'يحتاج كل فريق إلى لاعب واحد على الأقل.',
+  'You are not in a private match.': 'أنت لست في مباراة خاصة.',
+
   // Friends, Party and voice
   'They are not online.': 'هذا اللاعب غير متصل.',
   'They have not linked Roblox yet.': 'لم يربط هذا اللاعب حساب Roblox بعد.',
