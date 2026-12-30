@@ -25,6 +25,8 @@ export interface EventsDeps {
   stars: StarBook;
   /** Throws unless all of them could play right now. */
   check: (playerIds: string[]) => void;
+  /** Throws when this account may not sign up, saying why. */
+  account: (doc: PlayerDoc | undefined) => void;
   arrange: (match: Arranged) => void;
   notify: (playerIds: string[], title: string, body?: string) => void;
   alert: (text: string) => void;
@@ -117,13 +119,12 @@ export class Events {
       const players = playerIds.map((playerId) => {
         const doc = docs.get(playerId);
         const name = doc ? this.#d.people.card(doc).name : 'Someone';
-        if (!doc?.roblox) throw new UserError('no_roblox', `${name} has not linked Roblox yet.`);
-        if (this.#d.people.isBanned(doc)) throw new UserError('banned', `${name} is banned.`);
+        this.#d.account(doc);
         if (play.teams.some((t) => t.players.some((p) => p.id === playerId))) {
           throw new UserError('signed_up', `${name} is already signed up.`, 409);
         }
-        this.#checkRank(event, doc, name);
-        return { id: playerId, name, avatarUrl: doc.discord.avatarUrl };
+        this.#checkRank(event, doc!, name);
+        return { id: playerId, name, avatarUrl: doc!.discord.avatarUrl };
       });
       if (play.teams.length >= event.maxTeams) throw new UserError('event_full', 'This event is full.');
       play.teams.push({ id: randomUUID().slice(0, 8), name: players[0]!.name, players });

@@ -312,7 +312,7 @@ export class Admin {
       const { points: total, banHours } = await this.#b.files.warn(playerId, actor, why, points, links);
       this.#post('warn', { who: this.#name(target), by: this.#name(actor), reason: why, points: String(points), evidence: links.join('\n') });
       const limit = this.#b.settings.warningLimit;
-      this.#b.notify(playerId, { tone: 'bad', title: 'You got a warning', body: `${why} (${Math.min(total, limit)} of ${limit} points)` });
+      this.#b.updates.notify(playerId, { tone: 'bad', title: 'You got a warning', body: `${why} (${Math.min(total, limit)} of ${limit} points)` });
       const until = target.ban?.until;
       const longer = this.#b.people.isBanned(target) && (until === null || until! > this.#b.now() + (banHours ?? 0) * 3_600_000);
       if (banHours !== null && !longer) await this.#ban(target, banHours, `Too many warnings. The last one: ${why}`.slice(0, 160), actor);
@@ -345,7 +345,7 @@ export class Admin {
       if (report.banner) await this.#b.cosmetics.tidy(report.banner.split('/').at(-1)!);
       if (report.from) {
         const title = outcome === 'acted' ? `Staff acted on your report about ${about}` : `Staff looked at your report about ${about}`;
-        this.#b.notify(report.from.id, { tone: 'info', title, ...(text ? { body: text } : {}) });
+        this.#b.updates.notify(report.from.id, { tone: 'info', title, ...(text ? { body: text } : {}) });
       }
       return { detail: `${about}: ${outcome === 'acted' ? 'acted on' : 'nothing to do'}` };
     },
@@ -356,7 +356,7 @@ export class Admin {
       const doc = await this.#b.people.must(player.id);
       // They may have been banned again since they wrote it.
       if (accepted && doc.ban?.at === ban.at) await this.#unban(player.id, actor);
-      this.#b.notify(player.id, {
+      this.#b.updates.notify(player.id, {
         tone: accepted ? 'good' : 'bad',
         title: accepted ? 'Your appeal was accepted' : 'Your appeal was refused',
         ...(text ? { body: text } : {}),
@@ -365,7 +365,7 @@ export class Admin {
     },
     deleteClan: async ({ id }) => ({ detail: await this.#b.clans.remove(id) }),
     announce: async ({ text, inGame }) => {
-      for (const id of this.#b.sockets.players) this.#b.notify(id, { tone: 'info', title: text });
+      for (const id of this.#b.sockets.players) this.#b.updates.notify(id, { tone: 'info', title: text });
       if (inGame) {
         this.#b.commands.add({
           command: commands.message(text),
@@ -411,19 +411,19 @@ export class Admin {
     giveCosmetic: async ({ playerId, id, reason: why }, actor) => {
       const target = await this.#target(playerId, actor);
       const { name } = await this.#b.cosmetics.give(playerId, id);
-      this.#b.notify(playerId, { tone: 'good', title: `Staff gave you ${name}`, body: 'Find it on your profile.' });
+      this.#b.updates.notify(playerId, { tone: 'good', title: `Staff gave you ${name}`, body: 'Find it on your profile.' });
       return { detail: `${this.#name(target)}, ${name}: ${why}` };
     },
     takeCosmetic: async ({ playerId, id, reason: why }, actor) => {
       const target = await this.#target(playerId, actor);
       const { name } = await this.#b.cosmetics.take(playerId, id);
-      this.#b.notify(playerId, { tone: 'info', title: `Staff took ${name} back`, body: why });
+      this.#b.updates.notify(playerId, { tone: 'info', title: `Staff took ${name} back`, body: why });
       return { detail: `${this.#name(target)}, ${name}: ${why}` };
     },
     removeBanner: async ({ playerId, stop, reason: why }, actor) => {
       const target = await this.#target(playerId, actor);
       const had = await this.#b.cosmetics.moderate(playerId, stop);
-      if (had) this.#b.notify(playerId, { tone: 'bad', title: 'Staff removed your profile banner', body: why });
+      if (had) this.#b.updates.notify(playerId, { tone: 'bad', title: 'Staff removed your profile banner', body: why });
       return { detail: `${this.#name(target)}, ${stop ? 'uploads stopped' : 'uploads allowed'}: ${why}` };
     },
     setHub: async (where) => {
@@ -513,7 +513,7 @@ export class Admin {
         },
       ] as never);
       await this.#b.people.refreshBest();
-      this.#b.sendMe(playerId);
+      this.#b.updates.me(playerId);
       return { detail: `${this.#name(doc)} ${ladder === 'solo' ? '1v1' : 'teams'}: ${this.#b.people.rank(doc, ladder).label}` };
     },
     linkRoblox: async ({ robloxId: id, number }, actor) => {
@@ -524,7 +524,7 @@ export class Admin {
     unlinkRoblox: async ({ playerId }, actor) => {
       if (this.#b.director.busyWith(playerId)) throw new UserError('in_match', 'They are in a match.');
       const doc = await this.#target(playerId, actor);
-      this.#b.director.queue.leave(playerId);
+      this.#b.search.stop(playerId);
       await this.#b.people.update(playerId, { $set: { roblox: null } });
       this.#b.readStaff();
       return { detail: this.#name(doc) };

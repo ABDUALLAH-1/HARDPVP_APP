@@ -105,6 +105,9 @@ export class People {
     for (const doc of this.#cache.values()) if (doc.roblox?.id === robloxId) return doc;
     return undefined;
   }
+  async byRoblox(robloxId: string): Promise<PlayerDoc | null> {
+    return this.cachedByRoblox(robloxId) ?? (await this.#store.players.findOne({ 'roblox.id': robloxId }));
+  }
   async hold(id: string): Promise<PlayerDoc | null> {
     const existing = this.#cache.get(id);
     if (existing) return existing;

@@ -222,20 +222,20 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     await backend.acceptLegal(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
     return { ok: true };
   });
-  app.get('/v1/programs', async (request) => ({ programs: backend.programsAsked(await signedIn(request)) }));
+  app.get('/v1/programs', async (request) => ({ programs: backend.cheats.programsAsked(await signedIn(request)) }));
   app.post('/v1/programs', async (request) => {
     const doc = await signedIn(request);
-    await backend.programsFound(doc, z.object({ found: z.array(foundSchema).max(50) }).parse(request.body).found);
+    await backend.cheats.programs(doc, z.object({ found: z.array(foundSchema).max(50) }).parse(request.body).found);
     return { ok: true };
   });
   app.post('/v1/clicks', async (request) => {
     const doc = await signedIn(request);
-    await backend.clicksFound(doc, clickingSchema.parse(request.body));
+    await backend.cheats.clicks(doc, clickingSchema.parse(request.body));
     return { ok: true };
   });
   app.post('/v1/device', async (request) => {
     const doc = await signedIn(request);
-    await backend.deviceSeen(doc, z.object({ code: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.body).code);
+    await backend.cheats.device(doc, z.object({ code: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.body).code);
     return { ok: true };
   });
   app.get<{ Params: { board: string } }>('/v1/leaderboard/:board', async (request) => {
@@ -281,9 +281,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   const playing = async (request: FastifyRequest): Promise<PlayerDoc> => {
     const doc = await signedIn(request);
-    if (!doc.roblox) throw new UserError('no_roblox', 'Link your Roblox account first.');
-    if (backend.people.isBanned(doc)) throw new UserError('banned', 'You are banned.', 403);
-    return doc;
+    return backend.eligibility.account(doc, doc._id);
   };
   app.post('/v1/reports', async (request) => {
     const doc = await playing(request);
@@ -365,7 +363,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     invite: async (doc, body) => {
       const { playerId } = theirId.parse(body);
       const { name } = await backend.clans.invite(doc._id, playerId);
-      backend.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
+      backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
     },
     accept: (doc, body) => backend.clans.accept(doc._id, clanId.parse(body).clanId),
     decline: (doc, body) => backend.clans.decline(doc._id, clanId.parse(body).clanId),
