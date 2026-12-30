@@ -15,6 +15,7 @@ export const STAFF_TABS = [
   { menu: 'staff', id: 'log', label: mark('Log'), rights: ['log'] },
   { menu: 'settings', id: 'game', label: mark('Game'), rights: ['settings'] },
   { menu: 'settings', id: 'server', label: mark('Game server'), rights: ['settings'] },
+  { menu: 'settings', id: 'anti-cheat', label: mark('Anti-cheat and auto clickers'), rights: ['settings'] },
   { menu: 'settings', id: 'team-rules', label: mark('Staff and Discord'), rights: ['settings'] },
   { menu: 'settings', id: 'matchmaking', label: mark('Matchmaking and ranks'), rights: ['settings'] },
   { menu: 'settings', id: 'fight-rules', label: mark('Fight rules'), rights: ['owner'] },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LEVELS } from './levels.ts';
 import type { Bracket } from './brackets.ts';
-import { START_PROGRAMS, programSchema } from './programs.ts';
+import { PROGRAMS_VERSION, START_PROGRAMS, programSchema } from './programs.ts';
 import { careSettings } from './server-care.ts';
 import { START_BUNDLES, START_TABS, bundleSchema, madeItemSchema, storeTabSchema } from './store.ts';
 
@@ -152,6 +152,12 @@ export const NUMBERS = {
   burstSeconds1: [3, 1, 60],
   burstKills2: [15, 2, 200],
   burstSeconds2: [60, 1, 60],
+  /** Outside Matches: kills in a row without dying once, within these minutes. */
+  runKills: [30, 5, 500],
+  runMinutes: [30, 1, 240],
+  /** Outside Matches: this many kills from at least this far, within ten minutes. Positions come late, so one means nothing. */
+  farKills: [3, 2, 50],
+  farDistance: [1500, 300, 5000],
   /** Faster than any car, and at least this far, is a move nobody can make. Distances are those of ER:LC's positions. */
   moveSpeed: [400, 100, 5000],
   moveDistance: [1000, 200, 5000],
@@ -219,6 +225,10 @@ export const settingsSchema = z.object({
   /** The app looks for cheats on the computers of Players. Off until owners have announced the new privacy policy. */
   antiCheat: z.boolean().default(false),
   programs: z.array(programSchema).max(200).default(START_PROGRAMS),
+  /** Which programs the saved list has had a chance to hold. */
+  programsVersion: z.number().int().default(PROGRAMS_VERSION),
+  /** Clicks no hand can make ban at once. Off, they only open a Report. */
+  clickBan: z.boolean().default(false),
   ...careSettings,
   shopOpen: z.boolean().default(true),
   /** When the sale ends. null keeps it until somebody ends it. */

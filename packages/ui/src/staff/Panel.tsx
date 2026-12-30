@@ -16,7 +16,7 @@ import { Maps } from './Maps.tsx';
 import { PlayerFilePage } from './PlayerFile.tsx';
 import { Found, Players } from './Players.tsx';
 import { Reports } from './Reports.tsx';
-import { GameRules, MatchRules } from './Rules.tsx';
+import { AntiCheatRules, GameRules, MatchRules } from './Rules.tsx';
 import { ServerRules, TeamRules } from './ServerRules.tsx';
 import { SetupCheck } from './SetupCheck.tsx';
 import { Shop } from './Shop.tsx';
@@ -32,6 +32,7 @@ const PAGES: Record<StaffTab, () => ReactNode> = {
   log: Logs,
   game: GameRules,
   server: ServerRules,
+  'anti-cheat': AntiCheatRules,
   'team-rules': TeamRules,
   matchmaking: MatchRules,
   'fight-rules': FightRulesEditor,

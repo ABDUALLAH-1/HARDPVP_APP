@@ -66,8 +66,6 @@ const GAME: Group[] = [
   [
     mark('The game server'),
     [
-      ['requireAppSeconds', mark('Seconds before a kick without the app'), ''],
-      ['appWarnSeconds', mark('Seconds before a message about the app'), ''],
       ['chatPerMinute', mark('Chat commands a player can use in a minute'), ''],
       ['callMinutes', mark('Minutes a call for a moderator stays'), ''],
       ['settleSeconds', mark('Seconds for a teleport to land'), ''],
@@ -89,14 +87,38 @@ const GAME: Group[] = [
     [
       ['tradeMatches', mark('Matches between the same two players'), mark('This many before giving wins away is suspected.')],
       ['tradePercent', mark('Percent of them without a fight'), ''],
-      ['burstKills1', mark('Kills in a short burst'), ''],
-      ['burstSeconds1', mark('Seconds of the short burst'), ''],
-      ['burstKills2', mark('Kills in a long burst'), ''],
-      ['burstSeconds2', mark('Seconds of the long burst'), ''],
+    ],
+  ],
+];
+const ANTI_CHEAT: Group[] = [
+  [
+    mark('Impossible moves'),
+    [
       ['moveTimes', mark('Impossible moves before a ban'), mark('Teleporting or flying, each time to another place.')],
       ['moveMinutes', mark('Minutes those moves count'), ''],
       ['moveSpeed', mark('Speed that is impossible'), mark('Distance in the game per second.')],
       ['moveDistance', mark('Shortest impossible move'), mark('Distance in the game.')],
+    ],
+  ],
+  [
+    mark('Suspicious kills'),
+    [
+      ['burstKills1', mark('Kills in a short burst'), ''],
+      ['burstSeconds1', mark('Seconds of the short burst'), ''],
+      ['burstKills2', mark('Kills in a long burst'), ''],
+      ['burstSeconds2', mark('Seconds of the long burst'), ''],
+      ['runKills', mark('Kills in a row without dying'), mark('Outside matches. It only opens a report.')],
+      ['runMinutes', mark('Minutes those kills count'), ''],
+      ['farKills', mark('Kills from too far away'), mark('Outside matches, within 10 minutes. It only opens a report.')],
+      ['farDistance', mark('How far is too far'), mark('Distance in the game.')],
+    ],
+    mark('These never ban. They only open a report.'),
+  ],
+  [
+    mark('Playing without the app'),
+    [
+      ['requireAppSeconds', mark('Seconds before a kick without the app'), ''],
+      ['appWarnSeconds', mark('Seconds before a message about the app'), ''],
     ],
   ],
 ];
@@ -213,23 +235,10 @@ export const GameRules = () => (
         <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
         <Toggle label={t('Private matches')} on={value.privateOpen} onChange={(privateOpen) => now({ privateOpen })} />
         <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
-        <Toggle
-          label={t('Kick players without the app')}
-          hint={t('Turn this on once your players have the app. Staff are never kicked.')}
-          on={value.requireApp}
-          onChange={(requireApp) => now({ requireApp })}
-        />
-        <Toggle
-          label={t('Ban cheaters by itself')}
-          hint={t('Announce the new terms and privacy policy on Discord first. Players accept them before their next match. Every ban opens a report.')}
-          on={value.antiCheat}
-          onChange={(antiCheat) => now({ antiCheat })}
-        />
       </>
     )}
     rest={({ value, change, fits }) => (
       <>
-        {fits(t('Forbidden programs'), ...value.programs.map((p) => p.name)) && <Programs value={value.programs} onChange={(programs) => change({ programs })} />}
         {fits(t('Weekly missions')) && <MissionRules value={value.missions} onChange={(missions) => change({ missions })} />}
         {fits(t('Links'), t('Join link'), t('Discord invite')) && (
           <section className="stack">
@@ -256,6 +265,38 @@ export const GameRules = () => (
         )}
       </>
     )}
+  />
+);
+
+/** Everything against cheats and auto clickers. The app never tells players about it: only the terms and the privacy policy do. */
+export const AntiCheatRules = () => (
+  <Rules
+    groups={ANTI_CHEAT}
+    switches={(value, now) => (
+      <>
+        <Toggle
+          label={t('Kick players without the app')}
+          hint={t('Turn this on once your players have the app. Staff are never kicked.')}
+          on={value.requireApp}
+          onChange={(requireApp) => now({ requireApp })}
+        />
+        <Toggle
+          label={t('Ban cheaters by itself')}
+          hint={t('Announce the new terms and privacy policy on Discord first. Players accept them before their next match. Every ban opens a report.')}
+          on={value.antiCheat}
+          onChange={(antiCheat) => now({ antiCheat })}
+        />
+        <Toggle
+          label={t('Ban for clicks no hand can make')}
+          hint={t('Needs the switch above. Leave this off until the first reports turned out to be right. Without it you only get a report.')}
+          on={value.clickBan}
+          onChange={(clickBan) => now({ clickBan })}
+        />
+      </>
+    )}
+    rest={({ value, change, fits }) =>
+      fits(t('Forbidden programs'), ...value.programs.map((p) => p.name)) && <Programs value={value.programs} onChange={(programs) => change({ programs })} />
+    }
   />
 );
 

@@ -3,10 +3,12 @@ import {
   LADDERS,
   LEVELS,
   NEW_ID_DIGITS,
+  PROGRAMS_VERSION,
   barsAt,
   defaultSettings,
   rules,
   settingsSchema,
+  withLater,
   type AccessRules,
   type Arena,
   type Appeal,
@@ -26,6 +28,7 @@ import {
   type MatchResultView,
   type Mode,
   type PlayerStats,
+  type Program,
   type Infraction,
   type Leave,
   type Punishment,
@@ -651,6 +654,10 @@ export class Store {
       for (const [key, value] of Object.entries(OLD_STARS)) saved[key] ??= value;
       saved.shopOpen = false;
     }
+    if (Array.isArray(saved.programs)) {
+      saved.programs = withLater(saved.programs as Program[], Number(saved.programsVersion ?? 1));
+    }
+    saved.programsVersion = PROGRAMS_VERSION;
     const parsed = settingsSchema.safeParse(saved);
     if (parsed.success) return parsed.data;
     // One value that no longer fits must not undo all the others.

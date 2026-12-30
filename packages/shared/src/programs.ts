@@ -33,7 +33,7 @@ export type Program = z.infer<typeof programSchema>;
 export const INJECTOR = 'Script injector';
 
 const cheat = (name: string, words: string[], unsure = false): Program => ({ name, words, exact: unsure, reportOnly: unsure });
-export const START_PROGRAMS: Program[] = [
+const FIRST_PROGRAMS: Program[] = [
   cheat('JJSploit', ['jjsploit']),
   cheat('Synapse', ['synapsez', 'synapsex', 'synapselauncher']),
   cheat('KRNL', ['krnlss', 'krnlbootstrapper']),
@@ -49,6 +49,29 @@ export const START_PROGRAMS: Program[] = [
   cheat('Auto clicker', ['autoclick']),
   cheat('TinyTask', ['tinytask']),
 ];
+/** Came after the first list. A server that saved its own list gets each of these once, and keeps it off when an owner deletes it. */
+const LATER_PROGRAMS: Program[] = [
+  cheat('Roblox cheat', [
+    'robloxexecutor', 'robloxexploit', 'robloxinjector', 'robloxcheat', 'robloxhack', 'robloxaimbot', 'robloxesp', 'robloxexternal',
+    'rblxexecutor', 'rblxexploit', 'rblxcheat', 'rblxhack', 'erlchack', 'erlccheat', 'erlcexploit', 'erlcscript',
+  ]),
+  cheat('Volt executor', ['voltexecutor', 'voltbootstrapper', 'voltbz']),
+  cheat('Other executors', [
+    'seliware', 'sirhurt', 'arceusx', 'trigonevo', 'dx9ware', 'fluxusexecutor', 'celeryexecutor', 'hydrogenexecutor',
+    'evonexecutor', 'deltaexecutor', 'swiftexecutor', 'velocityexecutor', 'xenoexecutor', 'ronixexecutor', 'potassiumexecutor', 'madiumexecutor',
+  ]),
+  cheat('Volt', ['volt'], true),
+  cheat('Executors with ordinary names', ['fluxus', 'nihon', 'nezur', 'zorara', 'bunni', 'volcano', 'matcha', 'severe', 'evon', 'velocity'], true),
+  cheat('Mouse clicker', ['automouseclick', 'mouseautoclick', 'autoclicktyper', 'speedclicker', 'fastclicker', 'rapidclicker', 'clickermann']),
+  // Many people have these for something else.
+  { name: 'Cheat Engine', words: ['cheatengine'], exact: false, reportOnly: true },
+  { name: 'Macro recorder', words: ['macrorecorder', 'minimousemacro', 'macrocreator', 'mouserecorder', 'jitbit'], exact: false, reportOnly: true },
+];
+export const START_PROGRAMS: Program[] = [...FIRST_PROGRAMS, ...LATER_PROGRAMS];
+/** The list a server saved, with what came later. `version` is the one it was saved with. */
+export const PROGRAMS_VERSION = 2;
+export const withLater = (saved: Program[], version: number): Program[] =>
+  version >= PROGRAMS_VERSION ? saved : [...saved, ...LATER_PROGRAMS.filter((p) => !saved.some(({ name }) => name === p.name))].slice(0, 200);
 
 /** One thing the app found on a computer. */
 export const foundSchema = z.object({
@@ -56,9 +79,20 @@ export const foundSchema = z.object({
   /** Where, from the folder the app looked in. Never the name of the Windows account. */
   file: z.string().max(300),
   running: z.boolean(),
+  /** Windows remembers that it was opened once. It may be gone since. */
+  before: z.boolean().default(false),
   hash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
 });
 export type Found = z.infer<typeof foundSchema>;
 
+/** Clicks no hand can make, whatever makes them. */
+export const clickingSchema = z.object({
+  clicks: z.number().int().min(1).max(10_000),
+  perSecond: z.number().int().min(0).max(10_000),
+  /** Made by a program, and not by a mouse that repeats clicks itself. */
+  software: z.boolean(),
+});
+export type Clicking = z.infer<typeof clickingSchema>;
+
 /** Goes up with an important change of the terms or the privacy policy. Then everybody accepts them again. */
-export const LEGAL_VERSION = 1;
+export const LEGAL_VERSION = 2;
