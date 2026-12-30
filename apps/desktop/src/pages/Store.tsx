@@ -318,10 +318,10 @@ export function Buy({ price, label = t('Buy'), full = 0, onBuy }: { price: numbe
   );
 }
 export const buyWare = (ware: Ware): Promise<boolean> =>
-  attempt(api.post(ware.bundle ? '/v1/bundles/buy' : '/v1/cosmetics/buy', { id: ware.id, price: ware.price }), t('{name} is yours', { name: ware.name }));
+  attempt(api.post(ware.bundle ? '/v1/bundles/buy' : '/v1/cosmetics/buy', { body: { id: ware.id, price: ware.price! } }), t('{name} is yours', { name: ware.name }));
 export async function applyWare(ware: Ware, on: boolean): Promise<void> {
   const put = async () => {
-    for (const { id, part } of ware.items) if (part !== 'upload') await api.post('/v1/cosmetics/wear', { part, id: on ? id : null });
+    for (const { id, part } of ware.items) if (part !== 'upload') await api.post('/v1/cosmetics/wear', { body: { part, id: on ? id : null } });
   };
   await attempt(put(), on ? t('Your profile shows {name}', { name: ware.name }) : t('Taken off'));
 }
@@ -418,7 +418,7 @@ function Draw({ note, wardrobe }: { note: string; wardrobe: Wardrobe }) {
                       label={t('Draw')}
                       onBuy={() =>
                         attempt(
-                          api.post<{ number: number }>('/v1/stars/number', { length, price }).then(({ number }) => setDrawn({ length, number, rolling: !light })),
+                          api.post('/v1/stars/number', { body: { length, price } }).then(({ number }) => setDrawn({ length, number, rolling: !light })),
                         )
                       }
                     />
@@ -472,7 +472,7 @@ function Memberships({ note, wardrobe: { member } }: { note: string; wardrobe: W
                     <Buy
                       price={price}
                       label={active ? count(rules.memberDays, 'Add {n} day', 'Add {n} days') : t('Join')}
-                      onBuy={() => attempt(api.post('/v1/member', { tier, price }), t('Welcome to {name}', { name: MEMBER_NAME[tier] }))}
+                      onBuy={() => attempt(api.post('/v1/member', { body: { tier, price } }), t('Welcome to {name}', { name: MEMBER_NAME[tier] }))}
                     />
                   </div>
                 )}

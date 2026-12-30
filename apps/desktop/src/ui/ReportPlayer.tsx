@@ -21,7 +21,7 @@ export function ReportPlayer({ players, matchId, picture = false, onClose }: {
       title={players.length === 1 ? t('Report {name}', { name: players[0]!.name }) : t('Report a player')}
       button={t('Send report')}
       ready={!!playerId && !!kind}
-      onSend={() => attempt(api.post('/v1/reports', { playerId, matchId, kind, text, video: video.trim() || null }), t('Report sent to the staff'))}
+      onSend={() => attempt(api.post('/v1/reports', { body: { playerId: playerId!, matchId, kind: kind!, text, video: video.trim() || null } }), t('Report sent to the staff'))}
       onClose={onClose}
     >
       {players.length > 1 && (

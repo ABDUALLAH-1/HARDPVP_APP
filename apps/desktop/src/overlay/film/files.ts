@@ -64,12 +64,12 @@ export function loadFiles(tell: (files: Files) => void): void {
   const arenas = mark('Loading the arenas');
   add(
     arenas,
-    api.get<{ arenas: ArenaCard[] }>('/v1/arenas').then((data) => data.arenas.forEach((arena) => arena.imageUrl && add(arenas, picture(arena.imageUrl)))),
+    api.get('/v1/arenas').then((data) => data.arenas.forEach((arena) => arena.imageUrl && add(arenas, picture(arena.imageUrl)))),
   );
   const map = mark('Loading the map');
   add(
     map,
-    api.get<{ county: CountyMap }>('/v1/map').then(({ county }) => {
+    api.get('/v1/map').then(({ county }) => {
       // The first three levels: the whole county, sharp enough for the pages that show it.
       MAP_LEVELS.slice(0, 3).forEach((count, level) => {
         for (let i = 0; i < count * count; i++) add(map, picture(`${county.tiles}${level}/${i % count}_${Math.floor(i / count)}.webp`));

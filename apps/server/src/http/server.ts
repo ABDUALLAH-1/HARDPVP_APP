@@ -1,6 +1,19 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { appealInputSchema, arenaOnMap, buyBundleSchema, buyCosmeticSchema, buyMemberSchema, clanInputSchema, clanWarInputSchema, clickingSchema, clientMessageSchema, deskQuestionSchema, feedbackInputSchema, discordRolesSchema, drawNumberSchema, foundSchema, reportInputSchema, PICTURES, wearSchema, type Board, type LivePage, type ServerMessage } from '@hardpvp/shared';
-import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import {
+  arenaOnMap,
+  clientMessageSchema,
+  deskQuestionSchema,
+  discordRolesSchema,
+  PICTURES,
+  type Board,
+  type ServerMessage,
+  appApi,
+  type AppBody,
+  type AppQuery,
+  type AppReply,
+  type AppRoute,
+} from '@hardpvp/shared';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z, ZodError } from 'zod';
 import type { Backend } from '../backend.ts';
@@ -23,8 +36,6 @@ const HEARTBEAT_MS = 25_000;
 const SPEAKING = new Set<ServerMessage['t']>(['notice', 'me']);
 const said = <T>(language: Language, answer: T): T => (language === 'ar' ? inArabic(answer) : answer);
 
-const beginInput = z.object({ challenge: z.string().length(43), port: z.number().int().min(1024).max(65535) });
-const claimInput = z.object({ attemptId: z.string().max(64), code: z.string().max(64), verifier: z.string().min(43).max(128) });
 const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.string().max(64).optional() });
 
 /** The address of the map's pictures. */
@@ -96,6 +107,26 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     return doc;
   };
 
+  /**
+   * One of the app's requests, as packages/shared lists them. `body` and `query` read what was sent, and are called
+   * after it is known who asks, so that a stranger is not told what was wrong with it.
+   */
+  const on = <K extends AppRoute>(
+    route: K,
+    handler: (request: FastifyRequest<{ Params: Record<string, string> }>, read: { body: () => AppBody<K>; query: () => AppQuery<K> }, reply: FastifyReply) => Promise<AppReply<K> | void>,
+    options: { bodyLimit?: number } = {},
+  ): void => {
+    const [method, url] = route.split(' ') as ['GET' | 'POST' | 'PATCH', string];
+    const asked = appApi[route] as { body?: z.ZodType; query?: z.ZodType };
+    app.route<{ Params: Record<string, string> }>({
+      ...options,
+      method,
+      url,
+      handler: (request, reply) =>
+        handler(request, { body: () => asked.body!.parse(request.body) as AppBody<K>, query: () => asked.query!.parse(request.query) as AppQuery<K> }, reply),
+    });
+  };
+
   // ------------------------------------------------------------ website
 
   const html = (body: string) => ({ type: 'text/html; charset=utf-8', body });
@@ -147,16 +178,16 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
 
   // ------------------------------------------------------------ signing in
 
-  app.get('/v1/info', async () => ({ status: backend.status(), providers: backend.auth.providers }));
+  on('GET /v1/info', async () => ({ status: backend.status(), providers: backend.auth.providers }));
 
-  app.post('/v1/auth/discord', async (request) => {
+  on('POST /v1/auth/discord', async (request, { body }) => {
     if (!signInLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
-    return backend.auth.begin('discord', beginInput.parse(request.body), null);
+    return backend.auth.begin('discord', body(), null);
   });
-  app.post('/v1/auth/roblox', async (request) => {
+  on('POST /v1/auth/roblox', async (request, { body }) => {
     const doc = await signedIn(request);
     if (doc.roblox) throw new UserError('already_linked', 'Your Roblox account is already linked.');
-    return backend.auth.begin('roblox', beginInput.parse(request.body), doc._id);
+    return backend.auth.begin('roblox', body(), doc._id);
   });
   for (const provider of ['discord', 'roblox'] as const) {
     app.get(`/auth/${provider}/callback`, async (request, reply) => {
@@ -168,28 +199,27 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       }
     });
   }
-  app.post('/v1/auth/claim', async (request) => {
+  on('POST /v1/auth/claim', async (request, { body }) => {
     if (!signInLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
-    const result = await backend.auth.claim(claimInput.parse(request.body));
+    const result = await backend.auth.claim(body());
     const doc = backend.people.cached(result.me.id);
     if (doc) backend.linked(doc);
     return result;
   });
-  app.post('/v1/auth/code/begin', async (request) => {
+  on('POST /v1/auth/code/begin', async (request, { body }) => {
     const doc = await signedIn(request);
     if (doc.roblox) throw new UserError('already_linked', 'Your Roblox account is already linked.');
-    const { username } = z.object({ username: z.string().trim().min(3).max(20) }).parse(request.body);
-    return backend.linkCodes.begin(doc._id, username);
+    return backend.linkCodes.begin(doc._id, body().username);
   });
-  app.post('/v1/auth/code/finish', async (request) => {
+  on('POST /v1/auth/code/finish', async (request, { body }) => {
     const doc = await signedIn(request);
     if (doc.roblox) return { me: backend.people.me(doc) };
-    const { code } = z.object({ code: z.string().max(80) }).parse(request.body);
+    const { code } = body();
     const linked = await backend.auth.link(doc._id, await backend.auth.named(backend.linkCodes.finish(doc._id, code)));
     backend.linked(linked);
     return { me: backend.people.me(linked) };
   });
-  app.post('/v1/auth/out', async (request) => {
+  on('POST /v1/auth/out', async (request) => {
     await backend.auth.signOut(tokenOf(request));
     return { ok: true };
   });
@@ -201,44 +231,44 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
 
   // ------------------------------------------------------------ pages in the app
 
-  app.get('/v1/me', async (request) => ({ me: backend.people.me(await signedIn(request)) }));
-  app.patch('/v1/me', async (request) => {
+  on('GET /v1/me', async (request) => ({ me: backend.people.me(await signedIn(request)) }));
+  on('PATCH /v1/me', async (request, { body }) => {
     const doc = await signedIn(request);
-    const { bio } = z.object({ bio: z.string().trim().max(160) }).parse(request.body);
+    const { bio } = body();
     const me = backend.people.me(await backend.people.update(doc._id, { $set: { bio } }));
     return { me };
   });
-  app.get('/v1/fight-rules', async (request) => {
+  on('GET /v1/fight-rules', async (request) => {
     await signedIn(request);
     return { rules: backend.fightRules.current };
   });
-  app.post('/v1/fight-rules/accept', async (request) => {
+  on('POST /v1/fight-rules/accept', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.acceptFightRules(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
+    await backend.acceptFightRules(doc._id, body().version);
     return { ok: true };
   });
-  app.post('/v1/legal/accept', async (request) => {
+  on('POST /v1/legal/accept', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.acceptLegal(doc._id, z.object({ version: z.number().int() }).parse(request.body).version);
+    await backend.acceptLegal(doc._id, body().version);
     return { ok: true };
   });
-  app.get('/v1/programs', async (request) => ({ programs: backend.cheats.programsAsked(await signedIn(request)) }));
-  app.post('/v1/programs', async (request) => {
+  on('GET /v1/programs', async (request) => ({ programs: backend.cheats.programsAsked(await signedIn(request)) }));
+  on('POST /v1/programs', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.cheats.programs(doc, z.object({ found: z.array(foundSchema).max(50) }).parse(request.body).found);
+    await backend.cheats.programs(doc, body().found);
     return { ok: true };
   });
-  app.post('/v1/clicks', async (request) => {
+  on('POST /v1/clicks', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.cheats.clicks(doc, clickingSchema.parse(request.body));
+    await backend.cheats.clicks(doc, body());
     return { ok: true };
   });
-  app.post('/v1/device', async (request) => {
+  on('POST /v1/device', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.cheats.device(doc, z.object({ code: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.body).code);
+    await backend.cheats.device(doc, body().code);
     return { ok: true };
   });
-  app.get<{ Params: { board: string } }>('/v1/leaderboard/:board', async (request) => {
+  on('GET /v1/leaderboard/:board', async (request) => {
     const doc = await signedIn(request);
     const page = await backend.people.leaderboard(request.params.board as Board, doc._id);
     // The first three stand there with their whole avatar, whether or not they played lately.
@@ -246,90 +276,90 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     for (const best of podium.values()) backend.freshen(best);
     return page;
   });
-  app.get('/v1/players', async (request) => {
+  on('GET /v1/players', async (request, { query }) => {
     const viewer = await signedIn(request);
-    const { q } = z.object({ q: z.string().max(40).default('') }).parse(request.query);
+    const { q } = query();
     return { players: await backend.people.search(q, viewer) };
   });
-  app.get<{ Params: { id: string } }>('/v1/players/:id', async (request) => {
+  on('GET /v1/players/:id', async (request) => {
     const viewer = await signedIn(request);
-    const doc = await backend.people.must(request.params.id);
+    const doc = await backend.people.must(request.params.id!);
     backend.freshen(doc);
     return { profile: await backend.people.profile(doc, viewer, backend.presence(doc._id)) };
   });
-  app.get<{ Params: { id: string } }>('/v1/players/:id/matches', async (request) => {
+  on('GET /v1/players/:id/matches', async (request, { query }) => {
     await signedIn(request);
-    const { before } = z.object({ before: z.coerce.number().optional() }).parse(request.query);
-    return { matches: await backend.people.history(request.params.id, before ?? null) };
+    const { before } = query();
+    return { matches: await backend.people.history(request.params.id!, before ?? null) };
   });
-  app.get<{ Params: { id: string } }>('/v1/matches/:id', async (request) => {
+  on('GET /v1/matches/:id', async (request) => {
     await signedIn(request);
-    return { match: await backend.people.match(request.params.id, (id) => backend.arenas.find((a) => a.id === id)?.imageUrl ?? null) };
+    return { match: await backend.people.match(request.params.id!, (id) => backend.arenas.find((a) => a.id === id)?.imageUrl ?? null) };
   });
-  app.get<{ Params: { id: string } }>('/v1/players/:id/trends', async (request) => {
+  on('GET /v1/players/:id/trends', async (request) => {
     const viewer = await signedIn(request);
-    return { trends: await backend.people.trends(await backend.people.must(request.params.id), viewer._id) };
+    return { trends: await backend.people.trends(await backend.people.must(request.params.id!), viewer._id) };
   });
-  app.get('/v1/missions', async (request) => backend.people.missions(await signedIn(request)));
+  on('GET /v1/missions', async (request) => backend.people.missions(await signedIn(request)));
 
   // Somebody who is banned can still read why and ask to come back.
-  app.get('/v1/record', async (request) => backend.files.own(await signedIn(request)));
-  app.post('/v1/appeals', async (request) => {
+  on('GET /v1/record', async (request) => backend.files.own(await signedIn(request)));
+  on('POST /v1/appeals', async (request, { body }) => {
     const doc = await signedIn(request);
-    await backend.files.appeal(doc, appealInputSchema.parse(request.body).text);
+    await backend.files.appeal(doc, body().text);
     return { ok: true };
   });
   const playing = async (request: FastifyRequest): Promise<PlayerDoc> => {
     const doc = await signedIn(request);
     return backend.eligibility.account(doc, doc._id);
   };
-  app.post('/v1/reports', async (request) => {
+  on('POST /v1/reports', async (request, { body }) => {
     const doc = await playing(request);
-    await backend.files.report(doc, reportInputSchema.parse(request.body), 'app');
+    await backend.files.report(doc, body(), 'app');
     return { ok: true };
   });
 
-  app.post('/v1/feedback', async (request) => {
+  on('POST /v1/feedback', async (request, { body }) => {
     const doc = await playing(request);
-    await backend.team.rate(doc, feedbackInputSchema.parse(request.body));
+    await backend.team.rate(doc, body());
     return { ok: true };
   });
 
-  app.get('/v1/clans', async (request) => backend.clans.page((await signedIn(request))._id));
-  app.get<{ Params: { id: string } }>('/v1/clans/:id', async (request) => ({
-    clan: await backend.clans.view(request.params.id, (await signedIn(request))._id),
+  on('GET /v1/clans', async (request) => backend.clans.page((await signedIn(request))._id));
+  on('GET /v1/clans/:id', async (request) => ({
+    clan: await backend.clans.view(request.params.id!, (await signedIn(request))._id),
   }));
-  app.get('/v1/stars', async (request) => backend.stars.page(await signedIn(request)));
-  app.post('/v1/stars/number', async (request) => {
+  on('GET /v1/stars', async (request) => backend.stars.page(await signedIn(request)));
+  on('POST /v1/stars/number', async (request, { body }) => {
     const doc = await playing(request);
-    const { length, price } = drawNumberSchema.parse(request.body);
+    const { length, price } = body();
     return { number: await backend.stars.drawNumber(doc._id, length, price, backend.cosmetics.off(doc)) };
   });
-  app.post('/v1/bundles/buy', async (request) => {
+  on('POST /v1/bundles/buy', async (request, { body }) => {
     const doc = await playing(request);
-    const { id, price } = buyBundleSchema.parse(request.body);
+    const { id, price } = body();
     await backend.cosmetics.buyBundle(doc._id, id, price);
     return { ok: true };
   });
-  app.post('/v1/member', async (request) => {
+  on('POST /v1/member', async (request, { body }) => {
     const doc = await playing(request);
-    const { tier, price } = buyMemberSchema.parse(request.body);
+    const { tier, price } = body();
     await backend.cosmetics.join(doc._id, tier, price);
     return { ok: true };
   });
-  app.post('/v1/cosmetics/buy', async (request) => {
+  on('POST /v1/cosmetics/buy', async (request, { body }) => {
     const doc = await playing(request);
-    const { id, price } = buyCosmeticSchema.parse(request.body);
+    const { id, price } = body();
     await backend.cosmetics.buy(doc._id, id, price);
     return { ok: true };
   });
-  app.post('/v1/cosmetics/wear', async (request) => {
+  on('POST /v1/cosmetics/wear', async (request, { body }) => {
     const doc = await playing(request);
-    const { part, id } = wearSchema.parse(request.body);
+    const { part, id } = body();
     await backend.cosmetics.wear(doc._id, part, id);
     return { ok: true };
   });
-  app.post('/v1/banner/remove', async (request) => {
+  on('POST /v1/banner/remove', async (request) => {
     await backend.cosmetics.remove((await signedIn(request))._id);
     return { ok: true };
   });
@@ -351,42 +381,36 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       return { ok: true };
     });
   });
-  app.post('/v1/clans', async (request) => {
+  on('POST /v1/clans', async (request, { body }) => {
     const doc = await playing(request);
-    return { clan: await backend.clans.create(doc._id, clanInputSchema.parse(request.body)) };
+    return { clan: await backend.clans.create(doc._id, body()) };
   });
-  const theirId = z.object({ playerId: z.string().max(64) });
-  const clanId = z.object({ clanId: z.string().max(64) });
-  const warId = z.object({ warId: z.string().max(64) });
-  const warTeam = warId.extend({ playerIds: z.array(z.string().max(64)).min(1).max(3) });
-  const clanSteps: Record<string, (doc: PlayerDoc, body: unknown) => Promise<unknown>> = {
-    invite: async (doc, body) => {
-      const { playerId } = theirId.parse(body);
-      const { name } = await backend.clans.invite(doc._id, playerId);
-      backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
-    },
-    accept: (doc, body) => backend.clans.accept(doc._id, clanId.parse(body).clanId),
-    decline: (doc, body) => backend.clans.decline(doc._id, clanId.parse(body).clanId),
-    kick: (doc, body) => backend.clans.kick(doc._id, theirId.parse(body).playerId),
-    lead: (doc, body) => backend.clans.lead(doc._id, theirId.parse(body).playerId),
-    leave: (doc) => backend.clans.leave(doc._id),
-    war: (doc, body) => backend.clanWars.ask(doc._id, clanWarInputSchema.parse(body)),
-    warAccept: (doc, body) => backend.clanWars.accept(doc._id, warId.parse(body).warId),
-    warOff: (doc, body) => backend.clanWars.off(doc._id, warId.parse(body).warId),
-    warTeam: (doc, body) => {
-      const { warId: id, playerIds } = warTeam.parse(body);
-      return backend.clanWars.lineup(doc._id, id, playerIds);
-    },
-  };
-  app.post<{ Params: { step: string } }>('/v1/clan/:step', async (request, reply) => {
-    const doc = await playing(request);
-    const { step } = request.params;
-    if (!Object.hasOwn(clanSteps, step)) return reply.callNotFound();
-    await clanSteps[step]!(doc, request.body);
-    return backend.clans.page(doc._id);
+  /** Something done in a Clan, answered with the Clan page as it is then. */
+  const clanStep = <K extends Extract<AppRoute, `POST /v1/clan/${string}`>>(route: K, step: (doc: PlayerDoc, body: () => AppBody<K>) => unknown) =>
+    on(route, async (request, { body }) => {
+      const doc = await playing(request);
+      await step(doc, body);
+      return (await backend.clans.page(doc._id)) as AppReply<K>;
+    });
+  clanStep('POST /v1/clan/invite', async (doc, body) => {
+    const { playerId } = body();
+    const { name } = await backend.clans.invite(doc._id, playerId);
+    backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
+  });
+  clanStep('POST /v1/clan/accept', (doc, body) => backend.clans.accept(doc._id, body().clanId));
+  clanStep('POST /v1/clan/decline', (doc, body) => backend.clans.decline(doc._id, body().clanId));
+  clanStep('POST /v1/clan/kick', (doc, body) => backend.clans.kick(doc._id, body().playerId));
+  clanStep('POST /v1/clan/lead', (doc, body) => backend.clans.lead(doc._id, body().playerId));
+  clanStep('POST /v1/clan/leave', (doc) => backend.clans.leave(doc._id));
+  clanStep('POST /v1/clan/war', (doc, body) => backend.clanWars.ask(doc._id, body()));
+  clanStep('POST /v1/clan/warAccept', (doc, body) => backend.clanWars.accept(doc._id, body().warId));
+  clanStep('POST /v1/clan/warOff', (doc, body) => backend.clanWars.off(doc._id, body().warId));
+  clanStep('POST /v1/clan/warTeam', (doc, body) => {
+    const { warId, playerIds } = body();
+    return backend.clanWars.lineup(doc._id, warId, playerIds);
   });
 
-  app.get('/v1/arenas', async (request) => {
+  on('GET /v1/arenas', async (request) => {
     await signedIn(request);
     return {
       arenas: backend.arenas
@@ -395,35 +419,35 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     };
   });
   /** What a Player sees of the map: no zones of the staff, and nobody's position. */
-  app.get('/v1/map', async (request) => {
+  on('GET /v1/map', async (request) => {
     await signedIn(request);
     const arenas = backend.arenas.flatMap((a) => (a.enabled && arenaOnMap(a, backend.settings.mapSize)) || []);
     return { county: await admin.county(), spots: { arenas, hub: null, marks: [], zones: backend.safeZones.zones.filter((zone) => zone.on) } };
   });
-  app.get('/v1/live', async (request): Promise<LivePage> => {
+  on('GET /v1/live', async (request) => {
     await signedIn(request);
     return { matches: backend.live() };
   });
-  app.get('/v1/week', async (request) => {
+  on('GET /v1/week', async (request) => {
     await signedIn(request);
     return backend.bestWeek.page();
   });
-  app.get('/v1/events', async (request) => {
+  on('GET /v1/events', async (request) => {
     await signedIn(request);
     return { events: await backend.events.list(false) };
   });
-  app.post<{ Params: { id: string } }>('/v1/events/:id/join', async (request) => {
+  on('POST /v1/events/:id/join', async (request) => {
     const doc = await playing(request);
     const party = backend.parties.of(doc._id);
     if (party && party.leaderId !== doc._id) throw new UserError('party_leader', 'Only the party leader can sign the team up.');
-    await backend.events.join(request.params.id, party ? [doc._id, ...party.members.filter((id) => id !== doc._id)] : [doc._id]);
+    await backend.events.join(request.params.id!, party ? [doc._id, ...party.members.filter((id) => id !== doc._id)] : [doc._id]);
     return { events: await backend.events.list(false) };
   });
-  app.post<{ Params: { id: string } }>('/v1/events/:id/leave', async (request) => {
-    await backend.events.leave(request.params.id, (await signedIn(request))._id);
+  on('POST /v1/events/:id/leave', async (request) => {
+    await backend.events.leave(request.params.id!, (await signedIn(request))._id);
     return { events: await backend.events.list(false) };
   });
-  app.post('/v1/voice', async (request) => backend.voiceAccess((await signedIn(request))._id));
+  on('POST /v1/voice', async (request) => backend.voiceAccess((await signedIn(request))._id));
 
   // ------------------------------------------------------------ RockHard Bot
 

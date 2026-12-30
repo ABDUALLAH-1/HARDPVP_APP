@@ -23,7 +23,7 @@ import { BannerPicture, Cover } from '../ui/look.tsx';
 import { pictureToSend } from '../ui/picture.ts';
 import { Buy, buyWare, kindOf, wareOf } from './Store.tsx';
 
-const wear = (part: LookPart, id: string | null) => api.post('/v1/cosmetics/wear', { part, id });
+const wear = (part: LookPart, id: string | null) => api.post('/v1/cosmetics/wear', { body: { part, id } });
 
 /** What a Player's profile shows, with something from the Store over it that they only try. */
 export function dressed(card: PlayerCard, wardrobe: Wardrobe, trying: readonly Cosmetic[] = []): { card: PlayerCard; panel: string | null; banner: ProfileBanner | null } {
@@ -169,7 +169,7 @@ function OwnPicture({ me, wardrobe }: { me: Me; wardrobe: Wardrobe }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
-          if (file) run(pictureToSend(file, mayMove).then((blob) => api.upload('/v1/banner', blob)), t('Your profile shows your picture'));
+          if (file) run(pictureToSend(file, mayMove).then((blob) => api.upload(blob)), t('Your profile shows your picture'));
         }}
       />
       {may && !stopped && rules.bannerMb > 0 && (

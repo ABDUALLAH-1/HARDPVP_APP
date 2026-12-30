@@ -165,7 +165,7 @@ export function AskForWar({ clan, take, onClose }: { clan: ClanCard; take: Take;
       title={t('Clan war against {name}', { name: clan.name })}
       button={t('Send challenge')}
       ready={Number.isFinite(startsAt)}
-      onSend={() => take('war', { clanId: clan.id, mode, matches: Number(matches), startsAt }, t('Challenge sent to {name}', { name: clan.name }))}
+      onSend={() => take('war', { clanId: clan.id, mode, matches: Number(matches) as 3 | 5, startsAt }, t('Challenge sent to {name}', { name: clan.name }))}
       onClose={onClose}
     >
       <p className="soft">

@@ -1,3 +1,4 @@
+import type { AppArgs, AppPath, AppReply, AppRoute } from '@hardpvp/shared';
 import { language, mark, t } from '@hardpvp/ui';
 import { platform, type Obstacle } from '../platform.ts';
 
@@ -43,12 +44,28 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   throw new ApiError(response.status, data?.code ?? 'error', data?.message ?? t('Something went wrong. Try again.'));
 }
 
+/** What a request is given besides its path: nothing may be left out that the backend needs. */
+type Args<K extends AppRoute> = object extends AppArgs<K> ? [args?: AppArgs<K>] : [args: AppArgs<K>];
+interface Given {
+  params?: Record<string, string>;
+  query?: Record<string, string | undefined>;
+  body?: unknown;
+}
+const call = <K extends AppRoute>(method: string, path: string, [args]: Args<K>): Promise<AppReply<K>> => {
+  const { params = {}, query = {}, body } = (args ?? {}) as Given;
+  const filled = path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(params[name]!));
+  const narrowed = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+  return request(method, narrowed ? `${filled}?${narrowed}` : filled, method === 'GET' ? undefined : (body ?? {}));
+};
+
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  get: <P extends AppPath<'GET'>>(path: P, ...args: Args<`GET ${P}` & AppRoute>) => call<`GET ${P}` & AppRoute>('GET', path, args),
+  post: <P extends AppPath<'POST'>>(path: P, ...args: Args<`POST ${P}` & AppRoute>) => call<`POST ${P}` & AppRoute>('POST', path, args),
+  patch: <P extends AppPath<'PATCH'>>(path: P, ...args: Args<`PATCH ${P}` & AppRoute>) => call<`PATCH ${P}` & AppRoute>('PATCH', path, args),
   /** A picture, sent as it is. */
-  upload: <T>(path: string, file: Blob) => request<T>('POST', path, file),
-  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  upload: (file: Blob) => request<{ ok: true }>('POST', '/v1/banner', file),
+  /** A staff view. */
+  see: <T>(view: string, query?: Record<string, string>) => request<T>('GET', `/v1/admin/see/${view}?${new URLSearchParams(query)}`),
   /** A staff action. */
   staff: <T = unknown>(action: string, body: unknown) => request<T>('POST', `/v1/admin/do/${action}`, body),
 };

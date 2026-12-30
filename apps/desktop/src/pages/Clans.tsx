@@ -1,4 +1,4 @@
-import { clanPrice, memberOff, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
+import { type AppArgs, type AppPath, clanPrice, memberOff, rules, type ClanCard, type ClanView, type ClansPage, type PlayerCard } from '@hardpvp/shared';
 import { Action, Ask, Empty, Person, Presence, Quiet, TextBox, bigNumber, count, facts, t, useLoad, useSettled } from '@hardpvp/ui';
 import { Swords } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -7,12 +7,12 @@ import { attempt, openProfile, useApp } from '../state.ts';
 import { StarAmount } from '../ui/stars.tsx';
 import { AskForWar, ClanWars } from './ClanWars.tsx';
 
-export type Step = 'invite' | 'accept' | 'decline' | 'kick' | 'lead' | 'leave' | 'war' | 'warAccept' | 'warOff' | 'warTeam';
-/** Does something with a clan and shows the page as it is afterwards. */
-export type Take = (step: Step, body: Record<string, unknown>, done: string) => Promise<boolean>;
+export type Step = Extract<AppPath<'POST'>, `/v1/clan/${string}`> extends `/v1/clan/${infer Name}` ? Name : never;
+type StepBody<S extends Step> = AppArgs<`POST /v1/clan/${S}`> extends { body: infer Body } ? Body : Record<string, never>;
+export type Take = <S extends Step>(step: S, body: StepBody<S>, done: string) => Promise<boolean>;
 
 export function Clans() {
-  const { data, error, reload } = useLoad('clans', () => api.get<ClansPage>('/v1/clans'), 15_000);
+  const { data, error, reload } = useLoad('clans', () => api.get('/v1/clans'), 15_000);
   const news = useApp((s) => s.clanNews);
   // The first load is already on its way when the page opens.
   const seen = useRef(news);
@@ -24,7 +24,7 @@ export function Clans() {
   const [against, setAgainst] = useState<ClanCard | null>(null);
   const me = useApp((s) => s.me);
   const take: Take = async (step, body, done) => {
-    const ok = await attempt(api.post(`/v1/clan/${step}`, body), done);
+    const ok = await attempt(api.post(`/v1/clan/${step}`, { body } as never), done);
     if (ok) reload();
     return ok;
   };
@@ -133,7 +133,7 @@ function ClanRow({ clan, own, open, onOpen, onWar }: { clan: ClanCard; own: bool
 }
 
 function Members({ id }: { id: string }) {
-  const { data, error } = useLoad(id, async () => (await api.get<{ clan: ClanView }>(`/v1/clans/${id}`)).clan);
+  const { data, error } = useLoad(id, async () => (await api.get('/v1/clans/:id', { params: { id } })).clan);
   if (!data) return <p className="soft">{error ?? t('Loading')}</p>;
   return (
     <div className="list" style={{ paddingInlineStart: '3rem' }}>
@@ -251,7 +251,7 @@ function InviteToClan({ clan, take }: { clan: ClanView; take: Take }) {
   const [text, setText] = useState('');
   const query = useSettled(text.trim(), 250);
   const found = useLoad(query, async () =>
-    query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
+    query ? (await api.get('/v1/players', { query: { q: query } })).players : [],
   );
   const inside = new Set([...clan.players, ...clan.invited].map((p) => p.id));
   return (
@@ -289,7 +289,7 @@ export function NewClan({ onMade }: { onMade: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        void attempt(api.post('/v1/clans', { name, tag, price }), t('Your clan is ready')).then((ok) => {
+        void attempt(api.post('/v1/clans', { body: { name, tag, price } }), t('Your clan is ready')).then((ok) => {
           setBusy(false);
           if (ok) onMade();
         });

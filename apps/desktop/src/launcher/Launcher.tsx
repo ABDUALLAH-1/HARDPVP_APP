@@ -249,7 +249,7 @@ function JoinServer() {
           <span>{t('Read and accept our terms and privacy policy to play.')}</span>
           <Quiet onClick={() => void attempt(platform.openUrl(new URL('/terms', links.website).href))}>{t('Terms')}</Quiet>
           <Quiet onClick={() => void attempt(platform.openUrl(new URL('/privacy', links.website).href))}>{t('Privacy policy')}</Quiet>
-          <Action size="small" onClick={() => void attempt(api.post('/v1/legal/accept', { version: LEGAL_VERSION }))}>{t('I accept both')}</Action>
+          <Action size="small" onClick={() => void attempt(api.post('/v1/legal/accept', { body: { version: LEGAL_VERSION } }))}>{t('I accept both')}</Action>
         </div>
       )}
       {me!.rulesDue && (

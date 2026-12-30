@@ -14,7 +14,7 @@ const MISSION: Record<MissionView['counts'], (goal: number) => string> = {
 };
 
 export function Missions() {
-  const { data } = useLoad('missions', () => api.get<MissionsPage>('/v1/missions'), 60_000);
+  const { data } = useLoad('missions', () => api.get('/v1/missions'), 60_000);
   if (!data) return null;
   const days = Math.max(1, Math.ceil((data.endsAt - Date.now()) / 86_400_000));
   return (

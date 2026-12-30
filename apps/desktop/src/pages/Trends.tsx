@@ -7,7 +7,7 @@ const share = (won: number, played: number): string => `${Math.round((won / play
 
 /** How somebody's rank went, where they win most, and how they do against you. */
 export function Trends({ playerId, mine }: { playerId: string; mine: boolean }) {
-  const { data } = useLoad(playerId, async () => (await api.get<{ trends: PlayerTrends }>(`/v1/players/${playerId}/trends`)).trends);
+  const { data } = useLoad(playerId, async () => (await api.get('/v1/players/:id/trends', { params: { id: playerId } })).trends);
   if (!data) return null;
   const ladders = (['solo', 'team'] as const satisfies Ladder[]).filter((key) => data.bars[key].length >= 3);
   const maps = data.arenas.filter((a) => a.played >= 3).sort((a, b) => b.wins / b.played - a.wins / a.played || b.played - a.played);

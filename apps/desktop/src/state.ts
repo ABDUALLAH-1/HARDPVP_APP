@@ -145,7 +145,7 @@ async function sayDevice(): Promise<void> {
   sentFor = token;
   try {
     const code = await platform.deviceCode();
-    if (code) await api.post('/v1/device', { code });
+    if (code) await api.post('/v1/device', { body: { code } });
   } catch {
     // The next connection tries again.
     sentFor = null;
@@ -160,7 +160,7 @@ let folders: { token: string; at: number } | null = null;
 async function sendPrograms(token: string, found: Found[]): Promise<void> {
   const key = (f: Found) => `${token}:${f.program}:${f.running}:${f.before}`;
   const fresh = found.filter((f) => !sentPrograms.has(key(f)));
-  for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { found: fresh.slice(i, i + 50) });
+  for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { body: { found: fresh.slice(i, i + 50) } });
   for (const f of fresh) sentPrograms.add(key(f));
 }
 /** Going through the folders can take minutes, and what runs is looked at meanwhile. */
@@ -179,10 +179,10 @@ async function lookForPrograms(): Promise<void> {
   const token = getToken();
   try {
     const { programs } =
-      token && useApp.getState().session === 'in' ? await api.get<{ programs: Program[] | null }>('/v1/programs') : { programs: null };
+      token && useApp.getState().session === 'in' ? await api.get('/v1/programs') : { programs: null };
     const clicking = await platform.watchClicks(programs !== null);
     if (token && programs) {
-      for (const clicks of clicking) await api.post('/v1/clicks', clicks);
+      for (const clicks of clicking) await api.post('/v1/clicks', { body: clicks });
       void lookInFolders(token, programs);
       await sendPrograms(token, await platform.findPrograms(programs, false));
     }
@@ -218,7 +218,7 @@ function begin(token: string, me: Me | null = null): void {
   setToken(token);
   set({ session: 'in', me });
   if (!me) {
-    void api.get<{ me: Me }>('/v1/me').then(
+    void api.get('/v1/me').then(
       (answer) => set((s) => (s.session === 'in' && !s.me ? { me: answer.me } : s)),
       () => {},
     );

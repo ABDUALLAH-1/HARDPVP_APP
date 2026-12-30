@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '../net/api.ts';
 import { attempt } from '../state.ts';
 
-const useRecord = () => useLoad('record', () => api.get<OwnRecord>('/v1/record'), 30_000);
+const useRecord = () => useLoad('record', () => api.get('/v1/record'), 30_000);
 
 /** The warnings of the player who is signed in. Says nothing when there are none. */
 export function OwnWarnings() {
@@ -48,7 +48,7 @@ export function OwnAppeal() {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        void attempt(api.post('/v1/appeals', { text }), t('Appeal sent')).then((ok) => {
+        void attempt(api.post('/v1/appeals', { body: { text } }), t('Appeal sent')).then((ok) => {
           setBusy(false);
           if (ok) reload();
         });

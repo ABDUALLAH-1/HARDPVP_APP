@@ -12,7 +12,7 @@ export default function Staff({ end }: { end?: ReactNode }) {
   const host: StaffHost = {
     access: me.access,
     robloxId: me.roblox?.id ?? null,
-    see: (view, query) => api.get(`/v1/admin/see/${view}?${new URLSearchParams(query)}`),
+    see: (view, query) => api.see(view, query),
     run: (action, input) => api.staff(action, input),
     notify: (tone, title) => notify({ tone, title }),
     openLink: (url) => void attempt(platform.openUrl(url)),

@@ -23,7 +23,7 @@ export function ShareMatch({ id }: { id: string }) {
 function Card({ id, onClose }: { id: string; onClose: () => void }) {
   const myId = useApp((s) => s.me?.id ?? null);
   const { data, error, reload } = useLoad(id, async () => {
-    const { match } = await api.get<{ match: MatchDetail }>(`/v1/matches/${id}`);
+    const { match } = await api.get('/v1/matches/:id', { params: { id } });
     return { match, png: await drawCard(match, myId) };
   });
   const [url, setUrl] = useState<string | null>(null);
