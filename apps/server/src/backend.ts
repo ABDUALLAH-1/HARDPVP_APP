@@ -10,8 +10,6 @@ import {
   type ClientMessage,
   type GameServerStatus,
   type LiveMatch,
-  type MatchKind,
-  type MatchView,
   type TeamIndex,
   publicRules,
   setRules,
@@ -120,7 +118,6 @@ export class Backend {
   readonly challenges: Challenges;
   readonly privates: PrivateMatches;
   readonly clanWars: ClanWars;
-  readonly #arranged = new WeakMap<Match, 'event' | 'war'>();
   readonly bestWeek: BestWeek;
   readonly serverLog: ServerLog;
   readonly watch: Watch;
@@ -306,7 +303,7 @@ export class Backend {
         if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
         for (const id of ids) this.eligibility.play(id, askerId);
       },
-      arrange: (match) => this.#arrangeAs('war', match),
+      arrange: (match) => this.director.arrange(match),
       notify: (ids, title, body) => {
         for (const id of ids) this.updates.notify(id, { tone: 'info', title, ...(body ? { body } : {}) });
       },
@@ -326,7 +323,7 @@ export class Backend {
       stars: this.stars,
       check: (ids) => ids.forEach((id) => this.eligibility.play(id, null)),
       account: (doc) => this.eligibility.account(doc, null),
-      arrange: (match) => this.#arrangeAs('event', match),
+      arrange: (match) => this.director.arrange(match),
       notify: (ids, title, body) => {
         for (const id of ids) this.updates.notify(id, { tone: 'good', title, ...(body ? { body } : {}) });
       },
@@ -583,7 +580,8 @@ export class Backend {
       if (expired) restored.void();
       else running.add(match.id);
     }
-    await Promise.all([this.events.open(running), this.clanWars.open(running)]);
+    const purposes = (await Promise.all([this.events.open(running), this.clanWars.open(running)])).flat();
+    for (const [matchId, purpose] of purposes) this.director.matches.get(matchId)!.purpose = purpose;
     if (saved.length > 0) this.log(`${running.size} of ${saved.length} matches go on after the restart`);
   }
 
@@ -930,7 +928,7 @@ export class Backend {
     this.updates.challenges(playerId);
     this.updates.private(playerId);
     const match = this.director.matchOf(playerId);
-    connection.send({ t: 'match', match: match ? this.#matchView(match, match.fighter(playerId)!.team) : null });
+    connection.send({ t: 'match', match: match ? match.view(match.fighter(playerId)!.team) : null });
     if (connection.surface === 'overlay') {
       this.#plans.delete(playerId);
       this.#updateVoice();
@@ -1195,7 +1193,7 @@ export class Backend {
       .map((m) => ({
         id: m.id,
         mode: m.mode,
-        kind: this.#kindOf(m),
+        kind: m.kind,
         phase: m.phase,
         round: m.round,
         score: [...m.score],
@@ -1206,35 +1204,10 @@ export class Backend {
         players: m.fighters.map(({ card, team, alive, forfeited, kills, deaths }) => ({ ...card, team, alive, forfeited, kills, deaths })),
       }));
   }
-  #kindOf(match: Match): MatchKind {
-    if (match.ranked) return 'ranked';
-    if (match.practice) return 'practice';
-    if (match.hostId !== null) return 'private';
-    if (match.friendly) return 'friendly';
-    // The services forget a Match as soon as it has a winner, but its result is still on the screen.
-    const known = this.#arranged.get(match) ?? (this.events.holds(match.id) ? 'event' : this.clanWars.holds(match.id) ? 'war' : null);
-    if (known) this.#arranged.set(match, known);
-    return known ?? 'casual';
-  }
-
-  #arrangeAs(kind: 'event' | 'war', match: Arranged): void {
-    this.director.arrange({
-      ...match,
-      onStart: (started) => {
-        this.#arranged.set(started, kind);
-        match.onStart?.(started);
-      },
-    });
-  }
-
-  #matchView(match: Match, team: TeamIndex): MatchView {
-    return { ...match.view(team), kind: this.#kindOf(match) };
-  }
-
   #sendMatch(match: Match): void {
     for (const fighter of match.fighters) {
       if (this.director.matchOf(fighter.playerId) === match) {
-        this.sockets.send(fighter.playerId, { t: 'match', match: this.#matchView(match, fighter.team) });
+        this.sockets.send(fighter.playerId, { t: 'match', match: match.view(fighter.team) });
       } else if (match.phase === 'cancelled' || fighter.forfeited) {
         this.sockets.send(fighter.playerId, { t: 'match', match: null });
       }
@@ -1243,7 +1216,9 @@ export class Backend {
 
   #finished(match: Match, winner: 0 | 1 | null, reason: 'score' | 'forfeit' | 'admin' | 'void'): void {
     match.result = this.results.settle(match, winner, reason);
-    if (winner !== null) this.#later(Promise.all([this.events.finished(match.id, winner, [...match.score]), this.clanWars.finished(match.id, winner)]));
+    const { purpose } = match;
+    if (winner !== null && purpose?.kind === 'event') this.#later(this.events.finished(purpose, winner, [...match.score]));
+    if (winner !== null && purpose?.kind === 'war') this.#later(this.clanWars.finished(match.id, purpose.warId, winner));
     this.#later(
       this.results.save(match, match.result).then(async (doc) => {
         match.fighters.forEach((f) => this.updates.me(f.playerId));
@@ -1254,8 +1229,8 @@ export class Backend {
   }
 
   #matchGone(match: Match): void {
-    this.events.gone(match.id);
-    this.clanWars.gone(match.id);
+    if (match.purpose?.kind === 'event') this.events.gone(match.id, match.purpose);
+    if (match.purpose?.kind === 'war') this.clanWars.gone(match.id, match.purpose.warId);
     for (const { playerId } of match.fighters) {
       this.#pinned.delete(playerId);
       if (!this.director.matchOf(playerId)) this.sockets.send(playerId, { t: 'match', match: null });

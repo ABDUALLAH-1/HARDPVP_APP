@@ -55,6 +55,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a restart of the backend', () =>
     await a.until(() => a.match === null);
   });
 
+  it('keeps a Private Match paused', async () => {
+    await a.ask({ t: 'private.open', mode: '1v1' });
+    await a.until(() => !!a.last('private')?.room);
+    await b.ask({ t: 'private.join', code: a.last('private')!.room!.code });
+    await a.ask({ t: 'private.team', team: 0 });
+    await b.ask({ t: 'private.team', team: 1 });
+    expect(await a.ask({ t: 'private.start' })).toEqual({ ok: true });
+    await toSecondRound();
+    await a.ask({ t: 'private.run', what: 'pause' });
+    await expect.poll(() => stage.backend.store.liveMatches.countDocuments({ 'match.paused': true })).toBe(1);
+    await stage.restart();
+    await comeBack();
+    await a.until(() => a.match?.phase === 'waiting' && a.match.resuming === false);
+    expect(a.match!.pausedUntil).toEqual(expect.any(Number));
+    await a.ask({ t: 'private.run', what: 'resume' });
+    await a.until(() => a.match?.phase === 'live');
+    await a.ask({ t: 'private.run', what: 'end' });
+    await a.until(() => a.match?.phase === 'finished');
+    for (const p of [a, b]) {
+      await p.ask({ t: 'match.close' });
+      await p.ask({ t: 'private.leave' });
+    }
+    await a.until(() => a.match === null);
+  });
+
   it('cancels a match when the backend was away for too long', async () => {
     await a.ask({ t: 'challenge.send', playerId: b.id });
     await b.until(() => (b.last('challenges')?.received.length ?? 0) > 0);

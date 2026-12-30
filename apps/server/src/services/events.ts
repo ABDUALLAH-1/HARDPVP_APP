@@ -1,3 +1,4 @@
+import type { MatchPurpose } from '../engine/match.ts';
 import { randomUUID } from 'node:crypto';
 import {
   champion,
@@ -38,6 +39,7 @@ const BEFORE_SIGN_UPS = { signUp: false, maxTeams: 16, prize: '', prizeStars: 0 
 const BEFORE_LOOKS = { importance: 'normal', imageUrl: '', color: '', minRank: null, maxRank: null } as const;
 const WAITING = 'waiting';
 const slot = (round: number, index: number) => `${round}:${index}`;
+type EventMatch = Extract<MatchPurpose, { kind: 'event' }>;
 const nothing = (id: string): EventPlayDoc => ({ _id: id, teams: [], bracket: null, playing: {} });
 
 /** Events: sign-ups, the bracket and the Matches in it. */
@@ -45,28 +47,27 @@ export class Events {
   readonly #d: EventsDeps;
   /** Changes to one Event happen one after another, or two Teams could take the last place. */
   readonly #line = new Map<string, Promise<unknown>>();
-  readonly #matches = new Map<string, { id: string; round: number; index: number }>();
 
   constructor(deps: EventsDeps) {
     this.#d = deps;
   }
 
-  /** Whether a Match belongs to an Event. */
-  holds(matchId: string): boolean {
-    return this.#matches.has(matchId);
-  }
-
-  /** Follows the Matches that go on after a restart. Any other one that was being played is open again. */
-  async open(running: ReadonlySet<string>): Promise<void> {
+  /**
+   * After a restart: what the Matches that go on were arranged for, by Match.
+   * Any other one that was being played is open again.
+   */
+  async open(running: ReadonlySet<string>): Promise<[string, MatchPurpose][]> {
     const { eventPlay } = this.#d.store;
-    for (const { _id: id, playing } of await eventPlay.find({ playing: { $ne: {} } }).toArray()) {
+    const found: [string, MatchPurpose][] = [];
+    for (const { _id: eventId, playing } of await eventPlay.find({ playing: { $ne: {} } }).toArray()) {
       const still = Object.entries(playing).filter(([, matchId]) => running.has(matchId));
       for (const [at, matchId] of still) {
         const [round, index] = at.split(':').map(Number) as [number, number];
-        this.#matches.set(matchId, { id, round, index });
+        found.push([matchId, { kind: 'event', eventId, round, index }]);
       }
-      if (still.length < Object.keys(playing).length) await eventPlay.updateOne({ _id: id }, { $set: { playing: Object.fromEntries(still) } });
+      if (still.length < Object.keys(playing).length) await eventPlay.updateOne({ _id: eventId }, { $set: { playing: Object.fromEntries(still) } });
     }
+    return found;
   }
 
   async list(includeDrafts: boolean): Promise<CommunityEvent[]> {
@@ -203,8 +204,8 @@ export class Events {
         mode: event.mode,
         friendly: false,
         teams: ids,
+        purpose: { kind: 'event', eventId: id, round, index },
         onStart: (match) => {
-          this.#matches.set(match.id, { id, round, index });
           this.#background(this.#change(id, (_e, p) => void (p.playing[at] = match.id)));
         },
         onDropped: (declined) => {
@@ -233,23 +234,18 @@ export class Events {
   // ------------------------------------------------------------ results
 
   /** A Match in a bracket ended with a winner. */
-  async finished(matchId: string, winner: TeamIndex, score: [number, number]): Promise<void> {
-    const at = this.#matches.get(matchId);
-    if (!at) return;
-    this.#matches.delete(matchId);
-    await this.#change(at.id, async (event, play) => {
-      delete play.playing[slot(at.round, at.index)];
-      const teamId = play.bracket?.[at.round]?.[at.index]?.teams[winner];
-      if (teamId) await this.#settle(event, play, at.round, at.index, teamId, score);
+  async finished({ eventId, round, index }: EventMatch, winner: TeamIndex, score: [number, number]): Promise<void> {
+    await this.#change(eventId, async (event, play) => {
+      delete play.playing[slot(round, index)];
+      const teamId = play.bracket?.[round]?.[index]?.teams[winner];
+      if (teamId) await this.#settle(event, play, round, index, teamId, score);
     });
   }
-  /** A Match that ended without a winner can be played again. */
-  gone(matchId: string): void {
-    const at = this.#matches.get(matchId);
-    if (!at) return;
-    this.#matches.delete(matchId);
-    // Staff can delete the Event while its last Match is still closing.
-    this.#clear(at.id, slot(at.round, at.index));
+  /** A Match that ended without a winner can be played again. Staff can delete the Event while its last Match is still closing. */
+  gone(matchId: string, { eventId, round, index }: EventMatch): void {
+    this.#background(this.#change(eventId, (_event, play) => {
+      if (play.playing[slot(round, index)] === matchId) delete play.playing[slot(round, index)];
+    }));
   }
 
   async #settle(event: EventInput, play: EventPlayDoc, round: number, index: number, teamId: string, score: [number, number] | null): Promise<void> {
