@@ -74,6 +74,14 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found' }));
 
+  // Cloudflare says how the visitor came. The address the host sees is the same either way.
+  const secure = backend.config.PUBLIC_URL.startsWith('https://') ? backend.config.PUBLIC_URL.replace(/\/$/, '') : null;
+  app.addHook('onRequest', async (request, reply) => {
+    if (!secure) return;
+    if (String(request.headers['cf-visitor']).includes('"scheme":"http"')) return reply.redirect(secure + request.url, 308);
+    reply.header('strict-transport-security', 'max-age=15552000');
+  });
+
   const tokenOf = (request: FastifyRequest): string => {
     const header = request.headers.authorization ?? '';
     return header.startsWith('Bearer ') ? header.slice(7) : '';

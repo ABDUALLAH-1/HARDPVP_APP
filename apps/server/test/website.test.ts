@@ -118,7 +118,7 @@ describe('the legal pages', () => {
 describe('the files of the website', () => {
   let app: FastifyInstance;
   beforeEach(async () => {
-    app = await createServer({ config: {}, status: () => online, links, log: () => undefined } as unknown as Backend);
+    app = await createServer({ config: { PUBLIC_URL: 'http://localhost' }, status: () => online, links, log: () => undefined } as unknown as Backend);
   });
   afterEach(() => app.close());
 

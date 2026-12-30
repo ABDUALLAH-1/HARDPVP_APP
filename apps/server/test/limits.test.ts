@@ -57,6 +57,20 @@ describe('one person against everybody', () => {
   });
 });
 
+describe('a visit without encryption', () => {
+  it('is sent to https, and browsers are told to stay there', async () => {
+    const config = loadConfig({ MONGODB_URI: 'unused', PUBLIC_URL: 'https://hardpvp.example' });
+    const secure = await createServer({ config, status: () => ({ state: 'empty' }), log: () => {} } as unknown as Backend);
+    const visit = (scheme: string) => secure.inject({ url: '/health?a=1', headers: { 'cf-visitor': JSON.stringify({ scheme }) } });
+    const plain = await visit('http');
+    expect([plain.statusCode, plain.headers.location]).toEqual([308, 'https://hardpvp.example/health?a=1']);
+    const encrypted = await visit('https');
+    expect(encrypted.statusCode).toBe(200);
+    expect(encrypted.headers['strict-transport-security']).toBe('max-age=15552000');
+    await secure.close();
+  });
+});
+
 describe('the list of open sign-ins', () => {
   it('is never filled by one address', () => {
     const config = loadConfig({ MONGODB_URI: 'unused', DISCORD_CLIENT_ID: 'x', DISCORD_CLIENT_SECRET: 'y' });
