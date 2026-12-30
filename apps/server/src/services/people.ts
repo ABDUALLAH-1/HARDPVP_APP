@@ -53,7 +53,18 @@ const boardQuery = (): Record<Board, { value: Document; filter: Filter<PlayerDoc
 
 const MAX_BLOCKED = 200;
 
-/** Loads, caches and describes players. */
+/** What describing a Player needs to know from elsewhere. */
+export interface PeopleWorld {
+  inServer: (robloxId: string) => boolean;
+  /** Since when they are in the Game Server, or null. */
+  inServerSince: (robloxId: string) => number | null;
+  clanOf: (playerId: string) => { id: string; tag: string } | null;
+  rulesDue: (doc: PlayerDoc) => boolean;
+  wardrobeOf: (doc: PlayerDoc) => Wardrobe;
+  bannerUrl: (file: string) => string;
+}
+
+/** Loads, caches, writes and describes players. */
 export class People {
   readonly #store: Store;
   readonly #now: () => number;
@@ -64,24 +75,21 @@ export class People {
   #best: Record<Ladder, { id: string; bars: number }[]> = { solo: [], team: [] };
   /** Goes up whenever a player or a rank may have changed, so readers know when to look again. */
   revision = 0;
-  /** Set by the backend, which knows who is in the Game Server. */
-  inServer: (robloxId: string) => boolean = () => false;
-  /** Set by the backend. Since when they are in it, or null. */
-  inServerSince: (robloxId: string) => number | null = () => null;
-  /** Set by the backend, which knows the Clans. */
-  clanOf: (playerId: string) => { id: string; tag: string } | null = () => null;
-  /** Set by the backend, which knows the Fight Rules. */
-  rulesDue: (doc: PlayerDoc) => boolean = () => false;
+  readonly #world: PeopleWorld;
+  readonly #listeners: ((doc: PlayerDoc) => void)[] = [];
 
-  /** Set by the backend. */
-  wardrobeOf: (doc: PlayerDoc) => Wardrobe = () => ({ owned: [], wearing: {}, picture: null, stopped: false, member: null });
-  /** Set by the backend, which knows its own address. */
-  bannerUrl: (file: string) => string = (file) => file;
-
-  constructor(store: Store, now: () => number, access: StaffAccess) {
+  constructor(store: Store, now: () => number, access: StaffAccess, world: PeopleWorld) {
     this.#store = store;
     this.#now = now;
     this.#access = access;
+    this.#world = world;
+  }
+
+  inServer(robloxId: string): boolean {
+    return this.#world.inServer(robloxId);
+  }
+  bannerUrl(file: string): string {
+    return this.#world.bannerUrl(file);
   }
 
   async open(): Promise<void> {
@@ -144,20 +152,46 @@ export class People {
     return found;
   }
 
-  async update(id: string, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc> {
-    const doc = await this.#store.players.findOneAndUpdate({ _id: id }, change, { returnDocument: 'after' });
-    if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
-    if (this.#cache.has(id)) this.#cache.set(id, doc);
-    this.revision++;
-    return doc;
-  }
+  // ------------------------------------------------------------ writing
 
+  /** Is told about every Player as they are after a change. */
+  onWrite(listener: (doc: PlayerDoc) => void): void {
+    this.#listeners.push(listener);
+  }
+  async add(doc: PlayerDoc): Promise<void> {
+    await this.#store.playerWrites.insertOne(doc);
+    this.#written(doc);
+  }
+  async update(id: string, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc> {
+    const doc = await this.#store.playerWrites.findOneAndUpdate({ _id: id }, change, { returnDocument: 'after' });
+    if (!doc) throw new UserError('no_player', 'That player does not exist.', 404);
+    return this.#written(doc);
+  }
   /** Like `update`, but only when the Player still is as `filter` says. Returns null when they are not. */
   async updateIf(id: string, filter: Filter<PlayerDoc>, change: UpdateFilter<PlayerDoc>): Promise<PlayerDoc | null> {
-    const doc = await this.#store.players.findOneAndUpdate({ ...filter, _id: id }, change, { returnDocument: 'after' });
-    if (!doc) return null;
-    if (this.#cache.has(id)) this.#cache.set(id, doc);
+    const doc = await this.#store.playerWrites.findOneAndUpdate({ ...filter, _id: id }, change, { returnDocument: 'after' });
+    return doc && this.#written(doc);
+  }
+  /** A Street Kill, which is told by Roblox accounts. Either may have no HARDPVP account. */
+  async streetKill(killerRobloxId: string, victimRobloxId: string): Promise<void> {
+    await Promise.all(
+      ([[killerRobloxId, 'stats.streetKills'], [victimRobloxId, 'stats.streetDeaths']] as const).map(async ([robloxId, stat]) => {
+        const doc = await this.#store.playerWrites.findOneAndUpdate({ 'roblox.id': robloxId }, { $inc: { [stat]: 1 } }, { returnDocument: 'after' });
+        if (doc) this.#written(doc);
+      }),
+    );
+  }
+  /** When their app was last open. Nothing shows differently to anybody for it. */
+  async seen(id: string): Promise<void> {
+    const at = this.#now();
+    await this.#store.playerWrites.updateOne({ _id: id }, { $set: { lastSeenAt: at } });
+    const held = this.#cache.get(id);
+    if (held) held.lastSeenAt = at;
+  }
+  #written(doc: PlayerDoc): PlayerDoc {
+    if (this.#cache.has(doc._id)) this.#cache.set(doc._id, doc);
     this.revision++;
+    for (const listener of this.#listeners) listener(doc);
     return doc;
   }
 
@@ -188,7 +222,7 @@ export class People {
 
   card(doc: PlayerDoc): PlayerCard {
     const { font, color, frame: worn } = doc.cosmetics?.wearing ?? {};
-    const wardrobe = this.wardrobeOf(doc);
+    const wardrobe = this.#world.wardrobeOf(doc);
     const frame = worn && mayWear(worn, wardrobe) ? worn : null;
     const member = wardrobe.member?.tier;
     return {
@@ -199,21 +233,21 @@ export class People {
       avatarUrl: doc.discord.avatarUrl,
       bodyUrl: doc.roblox?.bodyUrl ?? '',
       ranks: { solo: this.rank(doc, 'solo'), team: this.rank(doc, 'team') },
-      clan: this.clanOf(doc._id)?.tag ?? null,
+      clan: this.#world.clanOf(doc._id)?.tag ?? null,
       ...(font || color || frame || member ? { look: { ...(font && { font }), ...(color && { color }), ...(frame && { frame }), ...(member && { member }) } } : {}),
     };
   }
 
   banner(doc: PlayerDoc): ProfileBanner | null {
     const { wearing, picture } = doc.cosmetics ?? {};
-    if (wearing?.banner !== OWN_BANNER) return wearing?.banner && mayWear(wearing.banner, this.wardrobeOf(doc)) ? { id: wearing.banner } : null;
-    return picture ? { url: this.bannerUrl(picture.file), moving: picture.moving } : null;
+    if (wearing?.banner !== OWN_BANNER) return wearing?.banner && mayWear(wearing.banner, this.#world.wardrobeOf(doc)) ? { id: wearing.banner } : null;
+    return picture ? { url: this.#world.bannerUrl(picture.file), moving: picture.moving } : null;
   }
 
   /** What Elite lent is gone from the profile once it ran out, and back when they join again. */
   panel(doc: PlayerDoc): string | null {
     const panel = doc.cosmetics?.wearing?.panel;
-    return panel && mayWear(panel, this.wardrobeOf(doc)) ? panel : null;
+    return panel && mayWear(panel, this.#world.wardrobeOf(doc)) ? panel : null;
   }
 
   me(doc: PlayerDoc): Me {
@@ -231,11 +265,11 @@ export class People {
       banned: this.isBanned(doc) ? { until: ban!.until, reason: ban!.reason } : null,
       cooldownUntil: penalty.until > now ? penalty.until : null,
       stars: { balance: doc.stars?.balance ?? 0, total: doc.stars?.total ?? 0 },
-      wardrobe: this.wardrobeOf(doc),
+      wardrobe: this.#world.wardrobeOf(doc),
       card: roblox ? this.card(doc) : null,
-      inServer: roblox !== null && this.inServer(roblox.id),
-      inServerSince: roblox && this.inServerSince(roblox.id),
-      rulesDue: this.rulesDue(doc),
+      inServer: roblox !== null && this.#world.inServer(roblox.id),
+      inServerSince: roblox && this.#world.inServerSince(roblox.id),
+      rulesDue: this.#world.rulesDue(doc),
       legalDue: this.legalDue(doc),
     };
   }
@@ -298,7 +332,7 @@ export class People {
       stats: doc.stats,
       relation,
       badges: badgesOf({ stats: doc.stats, ladders: doc.ladders, weeksDone: doc.weeksDone ?? 0, titles: doc.titles ?? 0, bestWeeks: doc.bestWeeks?.length ?? 0 }),
-      clanId: this.clanOf(doc._id)?.id ?? null,
+      clanId: this.#world.clanOf(doc._id)?.id ?? null,
       bannedUntil: this.isBanned(doc) ? (doc.ban!.until ?? Number.MAX_SAFE_INTEGER) : null,
       discord:
         viewerId === doc._id || this.seesDiscord(viewer) ? { id: doc.discord.id, username: doc.discord.username } : null,

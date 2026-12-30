@@ -258,7 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
 
   it('links Roblox when the code is typed in the game', async () => {
     const c = await new TestPlayer(stage.base, 'Newcomer', '300').signIn();
-    await stage.backend.store.players.updateOne({ _id: c.id }, { $set: { roblox: null } });
+    await stage.backend.store.playerWrites.updateOne({ _id: c.id }, { $set: { roblox: null } });
     world.join('300', 'Newcomer');
     const { chat } = await c.post('/v1/auth/code/begin', { username: 'Newcomer' });
     expect(chat).toMatch(/^;link \d{4}$/);

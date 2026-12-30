@@ -253,7 +253,7 @@ export class Auth {
       if (existing) return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
       const doc = newPlayer(randomUUID(), await this.#store.newNumber(), discord, now);
       try {
-        await this.#store.players.insertOne(doc);
+        await this.#people.add(doc);
         return doc;
       } catch (error) {
         // Somebody else drew the same ID in the same moment, or this account signed in twice at once.

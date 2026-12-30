@@ -206,7 +206,6 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     const doc = await signedIn(request);
     const { bio } = z.object({ bio: z.string().trim().max(160) }).parse(request.body);
     const me = backend.people.me(await backend.people.update(doc._id, { $set: { bio } }));
-    backend.sendMe(doc._id);
     return { me };
   });
   app.get('/v1/fight-rules', async (request) => {

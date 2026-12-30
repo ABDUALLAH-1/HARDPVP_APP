@@ -149,6 +149,8 @@ export class Backend {
   readonly #currentPlans = new Map<string, VoicePlan>();
   readonly #dirtyMatches = new Set<Match>();
   readonly #dirtyFriends = new Set<string>();
+  /** Players whose app is about to be told how they are now. */
+  readonly #unsent = new Set<string>();
   readonly #presence = new Map<string, PresenceState>();
   readonly #pinned = new Set<string>();
   /** When everybody in the Game Server was first seen there, by Roblox id. */
@@ -186,26 +188,28 @@ export class Backend {
         return [...limits.flatMap((limit) => limit.roles), ...staffRanks, ...Object.keys(quotas)];
       },
     });
-    this.people = new People(this.store, now, this.access);
+    this.people = new People(this.store, now, this.access, {
+      inServer: (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId),
+      inServerSince: (robloxId) => this.#arrivals.get(robloxId) ?? null,
+      clanOf: (playerId) => this.clans.of(playerId),
+      rulesDue: (doc) => this.fightRules.due(doc),
+      wardrobeOf: (doc) => this.cosmetics.wardrobe(doc),
+      bannerUrl: (file) => new URL(BANNERS + file, config.PUBLIC_URL).href,
+    });
+    this.people.onWrite((doc) => this.#changed(doc._id));
     this.fightRules = new FightRulesBook(this.store);
     this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
-    this.people.inServerSince = (robloxId) => this.#arrivals.get(robloxId) ?? null;
-    this.people.rulesDue = (doc) => this.fightRules.due(doc);
     this.#devices = new Devices(this.store, now);
-    this.people.clanOf = (playerId) => this.clans.of(playerId);
-    this.people.inServer = (robloxId) => !!this.poller?.latest?.players.some((p) => p.id === robloxId);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
-    this.stars = new StarBook({ now, store: this.store, people: this.people, sendMe: (id) => this.sendMe(id) });
-    this.cosmetics = new Cosmetics({ now, store: this.store, people: this.people, stars: this.stars, sendMe: (id) => this.sendMe(id), folder: config.BANNER_FOLDER });
+    this.stars = new StarBook({ now, store: this.store, people: this.people });
+    this.cosmetics = new Cosmetics({ now, store: this.store, people: this.people, stars: this.stars, folder: config.BANNER_FOLDER });
     this.pictures = new Pictures({
       now,
       folder: config.PICTURE_FOLDER,
       urlOf: (file) => new URL(PICTURES + file, config.PUBLIC_URL).href,
       usedIn: () => JSON.stringify([this.arenas, this.settings]),
     });
-    this.people.wardrobeOf = (doc) => this.cosmetics.wardrobe(doc);
-    this.people.bannerUrl = (file) => new URL(BANNERS + file, config.PUBLIC_URL).href;
     this.results = new Results(this.people, this.store, this.stars, now);
     this.liveMatches = new LiveMatches(this.store, now);
     this.roster = new Roster(this.store, this.people);
@@ -251,13 +255,13 @@ export class Backend {
       onMatchGone: (match) => this.#matchGone(match),
       onFinish: (match, winner, reason) => this.#finished(match, winner, reason),
       onDeclined: (ids) => {
-        for (const id of ids) this.#later(this.results.delayDecliner(id).then(() => this.sendMe(id)));
+        for (const id of ids) this.#later(this.results.delayDecliner(id));
       },
       onForfeit: (match, fighter) => {
         if (match.friendly) return;
         // Giving up a 1v1 hurts nobody else. Leaving a match, or a team, does.
         if (match.mode === '1v1' && fighter.inGame && fighter.connected) return;
-        this.#later(this.results.punishLeaver(fighter.playerId).then(() => this.sendMe(fighter.playerId)));
+        this.#later(this.results.punishLeaver(fighter.playerId));
       },
       onStreetKill: (kill) => this.#streetKill(kill),
       onMatchKill: (kill, match) => this.#feed(kill, match),
@@ -732,7 +736,6 @@ export class Backend {
     const doc = await this.people.update(_id, { $set: { ban } });
     await this.files.banned(_id, ban, byId, evidence);
     if (doc.roblox) this.gate.ban(doc.roblox.id);
-    this.sendMe(_id);
     this.desk.post('punishment', 'ban', { who: this.people.card(doc).name, by, reason, until: ban.until === null ? '' : String(ban.until), evidence: evidence.join('\n') });
   }
   /** Which of these somebody is looking for. */
@@ -947,7 +950,7 @@ export class Backend {
     this.friends.forget(playerId);
     this.#presence.delete(playerId);
     this.#releaseIfUnused(playerId);
-    this.#later(this.store.players.updateOne({ _id: playerId }, { $set: { lastSeenAt: this.now() } }));
+    this.#later(this.people.seen(playerId));
   }
 
   #releaseIfUnused(playerId: string): void {
@@ -988,6 +991,15 @@ export class Backend {
     this.#later(this.#boloToBan(doc));
     this.sendMe(doc._id);
     this.freshen(doc);
+  }
+  /** A Player was written to, so their own app hears how they are now. Changes that come together make one message. */
+  #changed(playerId: string): void {
+    if (this.#unsent.has(playerId) || !this.sockets.online(playerId)) return;
+    this.#unsent.add(playerId);
+    queueMicrotask(() => {
+      this.#unsent.delete(playerId);
+      this.sendMe(playerId);
+    });
   }
   sendMe(playerId: string): void {
     const doc = this.people.cached(playerId);
@@ -1491,7 +1503,6 @@ export class Backend {
   async acceptFightRules(playerId: string, version: number): Promise<void> {
     this.fightRules.check(version);
     await this.people.update(playerId, { $set: { rulesAccepted: version } });
-    this.sendMe(playerId);
   }
   /** A Match that is running or being searched for goes on. The new rules are asked for before the next one. */
   async saveFightRules(input: Parameters<FightRulesBook['save']>[0]): Promise<void> {
@@ -1502,7 +1513,6 @@ export class Backend {
   async acceptLegal(playerId: string, version: number): Promise<void> {
     if (version !== LEGAL_VERSION) throw new UserError('legal_changed', 'The terms changed just now. Update the app and read them again.', 409);
     await this.people.update(playerId, { $set: { legalAccepted: version } });
-    this.sendMe(playerId);
   }
 
   /** What the app looks for on this Player's computer. null means it does not look, which is so until they accepted the privacy policy. */

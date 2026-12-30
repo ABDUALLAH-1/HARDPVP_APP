@@ -343,10 +343,15 @@ export const newPlayer = (
   };
 };
 
+export type PlayerReads = Pick<Collection<PlayerDoc>, 'find' | 'findOne' | 'countDocuments' | 'aggregate' | 'distinct'>;
+
 export class Store {
   readonly #client: MongoClient;
   readonly db: Db;
-  readonly players: Collection<PlayerDoc>;
+  /** For reading. A Player is only written through `People`, which keeps its copy right and says what changed. */
+  readonly players: PlayerReads;
+  /** For `People`, and for the changes this file makes before anybody is loaded. */
+  readonly playerWrites: Collection<PlayerDoc>;
   readonly sessions: Collection<SessionDoc>;
   readonly matches: Collection<MatchDoc>;
   readonly friends: Collection<FriendDoc>;
@@ -390,7 +395,8 @@ export class Store {
       serverSelectionTimeoutMS: 10_000,
     });
     this.db = this.#client.db(name);
-    this.players = this.db.collection('players');
+    this.playerWrites = this.db.collection('players');
+    this.players = this.playerWrites;
     this.sessions = this.db.collection('sessions');
     this.matches = this.db.collection('matches');
     this.friends = this.db.collection('friends');
@@ -430,7 +436,7 @@ export class Store {
     await this.#findOldStars();
     await this.#randomIds();
     await Promise.all([
-      this.players.createIndexes([
+      this.playerWrites.createIndexes([
         { key: { number: 1 }, unique: true },
         { key: { oldNumbers: 1 }, sparse: true },
         { key: { 'discord.id': 1 }, unique: true },
@@ -493,7 +499,7 @@ export class Store {
         const { rating, peak, played, wins, losses } = doc.ladders[ladder] as LadderDoc & { rating: number };
         if (played > 0) ladders[ladder] = { bars: tierOf(rating), peak: tierOf(peak), streak: 0, played, wins, losses };
       }
-      await this.players.updateOne({ _id: doc._id }, { $set: { ladders } });
+      await this.playerWrites.updateOne({ _id: doc._id }, { $set: { ladders } });
     }
   }
 
@@ -508,7 +514,7 @@ export class Store {
         update: { $set: Object.fromEntries(Object.entries(own).map(([ladder, skill]) => [`ladders.${ladder}.skill`, skill])) },
       },
     }));
-    if (writes.length > 0) await this.players.bulkWrite(writes, { ordered: false });
+    if (writes.length > 0) await this.playerWrites.bulkWrite(writes, { ordered: false });
     await this.state.insertOne({ _id: 'skills', at: Date.now() });
   }
 
@@ -551,7 +557,7 @@ export class Store {
         some.map(({ _id, number }) => ({ updateOne: { filter: { _id }, update: { $setOnInsert: { number, at } }, upsert: true } })),
         { ordered: false },
       );
-      await this.players.bulkWrite(
+      await this.playerWrites.bulkWrite(
         some.map(({ _id, number }) => ({
           updateOne: {
             filter: { _id, number },
@@ -582,7 +588,7 @@ export class Store {
       ])
       .toArray();
     const quarter = (key: string) => ({ $floor: { $divide: [{ $ifNull: [`$stars.${key}`, 0] }, 4] } });
-    const { modifiedCount } = await this.players.updateMany({ starsDivided: { $exists: false }, 'stars.total': { $exists: true } }, [
+    const { modifiedCount } = await this.playerWrites.updateMany({ starsDivided: { $exists: false }, 'stars.total': { $exists: true } }, [
       { $set: { 'stars.balance': quarter('balance'), 'stars.total': quarter('total'), 'stars.today': quarter('today'), starsDivided: true } },
     ]);
     this.oldStars = false;
@@ -610,7 +616,7 @@ export class Store {
 
   /** Versions up to 0.1.3 kept the shown name as the username and never saw the real one. */
   async #splitDiscordNames(): Promise<void> {
-    await this.players.updateMany({ 'discord.name': { $exists: false } }, [
+    await this.playerWrites.updateMany({ 'discord.name': { $exists: false } }, [
       { $set: { 'discord.name': '$discord.username', 'discord.username': '', 'discord.checkedAt': 0 } },
     ]);
   }

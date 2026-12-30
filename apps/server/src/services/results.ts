@@ -251,11 +251,7 @@ export class Results {
   }
 
   async streetKill(killerRobloxId: string, victimRobloxId: string): Promise<void> {
-    const { players } = this.#store;
-    await Promise.all([
-      players.updateOne({ 'roblox.id': killerRobloxId }, { $inc: { 'stats.streetKills': 1 } }),
-      players.updateOne({ 'roblox.id': victimRobloxId }, { $inc: { 'stats.streetDeaths': 1 } }),
-    ]);
+    await this.#people.streetKill(killerRobloxId, victimRobloxId);
   }
 }
 

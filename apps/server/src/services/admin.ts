@@ -354,7 +354,6 @@ export class Admin {
     clearPenalty: async ({ playerId }, actor) => {
       await this.#target(playerId, actor);
       const doc = await this.#b.people.update(playerId, { $set: { penalty: { level: 0, lastAt: 0, until: 0 } } });
-      this.#b.sendMe(playerId);
       return { detail: this.#name(doc) };
     },
     voidMatch: async ({ matchId }) => {
@@ -705,7 +704,6 @@ export class Admin {
       this.#b.director.queue.leave(playerId);
       await this.#b.people.update(playerId, { $set: { roblox: null } });
       this.#b.readStaff();
-      this.#b.sendMe(playerId);
       return { detail: this.#name(doc) };
     },
     adjustStats: async ({ playerId, stat, amount, reason: why }, actor) => {
@@ -722,7 +720,6 @@ export class Admin {
         throw new UserError('number_taken', `ID ${number} belongs to somebody already.`, 409);
       }
       const doc = await this.#b.people.update(playerId, { $set: { number }, $addToSet: { oldNumbers: target.number } });
-      this.#b.sendMe(playerId);
       return { detail: `${this.#name(doc)}, ${target.number} to ${number}: ${why}` };
     },
     saveFightRules: async (input) => {
@@ -860,7 +857,6 @@ export class Admin {
     const doc = await this.#b.people.update(playerId, { $set: { ban: null } });
     await this.#b.files.unbanned(playerId, this.#name(actor), why);
     if (doc.roblox) this.#b.gate.unban(doc.roblox.id);
-    this.#b.sendMe(playerId);
     this.#post('unban', { who: this.#name(doc), by: this.#name(actor), reason: why });
     return this.#name(doc);
   }
