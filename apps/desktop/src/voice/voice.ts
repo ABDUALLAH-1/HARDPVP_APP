@@ -1,5 +1,5 @@
 import type { VoicePlan } from '@hardpvp/shared';
-import type { RemoteParticipant, RemoteTrackPublication, Room } from 'livekit-client';
+import type { RemoteParticipant, RemoteTrack, RemoteTrackPublication, Room } from 'livekit-client';
 import { create } from 'zustand';
 import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
@@ -99,6 +99,9 @@ class Voice {
     room
       .on(RoomEvent.TrackPublished, () => this.#subscribe())
       .on(RoomEvent.ParticipantConnected, () => this.#subscribe())
+      // LiveKit only receives a voice. Nothing is heard until it is attached.
+      .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => void track.attach())
+      .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => void track.detach())
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) =>
         useVoice.setState({ speaking: speakers.map((s) => s.identity).filter((id) => id !== room.localParticipant.identity) }),
       )
