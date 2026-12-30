@@ -25,6 +25,7 @@ import { UserError } from '../services/errors.ts';
 import type { Connection } from '../services/sockets.ts';
 import { arabic, inArabic, languageOf, type Language } from '../texts/arabic.ts';
 import { dashboardForward, isDashboard } from './dashboard.ts';
+import { addressOf } from './caller.ts';
 import { Limiter } from './limiter.ts';
 import { SITE_FILES, siteFile } from './website/files.ts';
 import { homePage } from './website/home.ts';
@@ -42,11 +43,15 @@ const oauthQuery = z.object({ code: z.string().max(4000).optional(), state: z.st
 export const MAP_TILES = '/map/';
 /** Room for a picture in base64. The dashboard takes no more either. */
 const STAFF_BODY = 1024 * 1024;
+/** What a sign-in token looks like. Anything else is counted by address, and never kept. */
+const TOKEN = /^[\w-]{43}$/;
 export async function createServer(backend: Backend): Promise<FastifyInstance> {
   const app = Fastify({ trustProxy: true, bodyLimit: 64 * 1024, logger: false, forceCloseConnections: true });
   const admin = new Admin(backend);
   const signInLimit = new Limiter(30, 30);
   const requestLimit = new Limiter(80, 300);
+  /** Everything from one address, since anyone can make up tokens. Several players may share one. */
+  const addressLimit = new Limiter(400, 1_500);
   /** Everyone together, for a flood that keeps changing its address or token. */
   const totalLimit = new Limiter(1_000, 12_000);
 
@@ -68,6 +73,14 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     return reply.status(status).send({ code, message });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found' }));
+
+  // Cloudflare says how the visitor came. The address the host sees is the same either way.
+  const secure = backend.config.PUBLIC_URL.startsWith('https://') ? backend.config.PUBLIC_URL.replace(/\/$/, '') : null;
+  app.addHook('onRequest', async (request, reply) => {
+    if (!secure) return;
+    if (String(request.headers['cf-visitor']).includes('"scheme":"http"')) return reply.redirect(secure + request.url, 308);
+    reply.header('strict-transport-security', 'max-age=15552000');
+  });
 
   const tokenOf = (request: FastifyRequest): string => {
     const header = request.headers.authorization ?? '';
@@ -96,8 +109,12 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     if (request.url.startsWith(SITE_FILES) || request.url.startsWith(MAP_TILES) || request.url.startsWith(BANNERS)) return;
     // The dashboard counts its own visitors.
     if (request.url.startsWith('/bot/') && isBot(request)) return;
-    // Players behind the host's proxy may share an address, so a signed-in one is counted by token.
-    if (!totalLimit.allow('all') || !requestLimit.allow(tokenOf(request) || request.ip)) throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
+    // Players may share an address, so a signed-in one is also counted by token.
+    const address = addressOf(request.headers, request.ip);
+    const token = tokenOf(request);
+    // The shared allowance comes last, so that whoever is refused takes nothing from the others.
+    if (!addressLimit.allow(address) || !requestLimit.allow(TOKEN.test(token) ? token : address) || !totalLimit.allow('all'))
+      throw new UserError('slow_down', 'Too many requests. Wait a moment.', 429);
   });
 
   const signedIn = async (request: FastifyRequest): Promise<PlayerDoc> => {
@@ -181,13 +198,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   on('GET /v1/info', async () => ({ status: backend.status(), providers: backend.auth.providers }));
 
   on('POST /v1/auth/discord', async (request, { body }) => {
-    if (!signInLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
-    return backend.auth.begin('discord', body(), null);
+    if (!signInLimit.allow(addressOf(request.headers, request.ip))) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
+    return backend.auth.begin('discord', body(), null, addressOf(request.headers, request.ip));
   });
   on('POST /v1/auth/roblox', async (request, { body }) => {
     const doc = await signedIn(request);
     if (doc.roblox) throw new UserError('already_linked', 'Your Roblox account is already linked.');
-    return backend.auth.begin('roblox', body(), doc._id);
+    return backend.auth.begin('roblox', body(), doc._id, addressOf(request.headers, request.ip));
   });
   for (const provider of ['discord', 'roblox'] as const) {
     app.get(`/auth/${provider}/callback`, async (request, reply) => {
@@ -200,7 +217,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     });
   }
   on('POST /v1/auth/claim', async (request, { body }) => {
-    if (!signInLimit.allow(request.ip)) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
+    if (!signInLimit.allow(addressOf(request.headers, request.ip))) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
     const result = await backend.auth.claim(body());
     const doc = backend.people.cached(result.me.id);
     if (doc) backend.linked(doc);

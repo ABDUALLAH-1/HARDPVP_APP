@@ -256,6 +256,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('staff and the game server', () =
     expect(stage.logged.at(-1)).toContain('{something: [string]}');
   });
 
+  it('does not listen to another server, whose webhooks ER:LC signs with the same key', async () => {
+    await hook({ player: 'Stranger:999', command: ';rank' });
+    await hook({ player: 'Alpha:101', command: ';rank brav' });
+    await told(a, /^Bravo: 1v1/);
+    expect(stage.backend.commands.recent.map((job) => job.label)).not.toContain('Answer Stranger');
+  });
+
   it('links Roblox when the code is typed in the game', async () => {
     const c = await new TestPlayer(stage.base, 'Newcomer', '300').signIn();
     await stage.backend.store.playerWrites.updateOne({ _id: c.id }, { $set: { roblox: null } });

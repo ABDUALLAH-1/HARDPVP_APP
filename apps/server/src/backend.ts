@@ -862,7 +862,19 @@ export class Backend {
     }
     const messages = chatIn(payload);
     if (messages.length === 0) this.log(`ER:LC sent an event nobody uses: ${shapeOf(payload)}`);
-    for (const { player, text } of messages.slice(0, 20)) this.#later(this.chat.hear(player, text));
+    for (const { player, text } of messages.slice(0, 20)) this.#later(this.#hearFromWebhook(player, text));
+  }
+
+  /** ER:LC signs for every private server with one key, so only who is in ours is listened to. */
+  async #hearFromWebhook(player: PlayerRef, text: string): Promise<void> {
+    const here = () => this.poller?.latest?.players.some((p) => p.id === player.id);
+    // While ER:LC is silent nobody can tell, and players still want an answer.
+    if (this.poller && this.poller.silentFor(this.now()) < 60_000 && !here()) {
+      // They may have joined a second ago.
+      await this.#freshSnapshot();
+      if (!here()) return;
+    }
+    await this.chat.hear(player, text);
   }
 
   async #chatPlayer(player: PlayerRef): Promise<PlayerDoc> {
