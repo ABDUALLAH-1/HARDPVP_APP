@@ -105,7 +105,7 @@ function Crop({ image, shape, onDone, onClose }: { image: ImageBitmap; shape: Pi
   const save = async () => {
     setBusy(true);
     try {
-      const { url } = await host.run<{ url: string }>('uploadPicture', { shape, data: await packed(canvas.current!) });
+      const { url } = await host.run('uploadPicture', { shape, data: await packed(canvas.current!) });
       onDone(url);
     } catch (failure) {
       host.notify('bad', (failure as Error).message);

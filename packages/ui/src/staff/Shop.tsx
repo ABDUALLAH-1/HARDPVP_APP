@@ -107,7 +107,7 @@ interface Part {
 /** Everything about the Store and Hard Stars: what is sold and how it is laid out, what playing gives, and what came of it. */
 export function Shop() {
   const { data, act, can } = useStaff();
-  const { data: page, error, reload } = useView<ShopPage>('shop', undefined, 15_000);
+  const { data: page, error, reload } = useView('shop', undefined, 15_000);
   const [draft, setDraft] = useState<Partial<Settings>>({});
   const [at, setAt] = useState<Page>('overview');
   const value: Settings = { ...data.settings, ...draft };

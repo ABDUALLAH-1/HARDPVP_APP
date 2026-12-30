@@ -7,7 +7,7 @@ import { useStaff, useView } from './host.ts';
 
 export function Clans() {
   const { can, act } = useStaff();
-  const { data, error, reload } = useView<{ clans: ClanCard[] }>('clans', undefined, 15_000);
+  const { data, error, reload } = useView('clans', undefined, 15_000);
   const [removing, setRemoving] = useState<ClanCard | null>(null);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (data?.clans.length === 0) return <Empty title={t('No clans yet')}>{t('Players start them in the app.')}</Empty>;

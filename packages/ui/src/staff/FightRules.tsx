@@ -9,7 +9,7 @@ import { SaveBar } from './numbers.tsx';
 /** What Players accept before their first Match. Only owners change it. */
 export function FightRulesEditor() {
   const { act } = useStaff();
-  const { data, reload } = useView<FightRules>('fightRules');
+  const { data, reload } = useView('fightRules');
   const [draft, setDraft] = useState<Partial<Pick<FightRules, 'en' | 'ar'>>>({});
   const [important, setImportant] = useState(false);
   if (!data) return null;

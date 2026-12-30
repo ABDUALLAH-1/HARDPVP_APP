@@ -37,8 +37,8 @@ export function Maps() {
   const [spot, setSpot] = useState<Point | null>(null);
   const [marking, setMarking] = useState<{ id: string | null; mark: MapMarkInput } | null>(null);
   const [zone, setZone] = useState<{ id: string | null; zone: SafeZoneInput } | null>(null);
-  const list = useView<{ arenas: Arena[] }>('arenas');
-  const sides = useView<{ sides: Record<string, [number, number]> }>('arenaSides');
+  const list = useView('arenas');
+  const sides = useView('arenaSides');
   const [editing, setEditing] = useState<{ id: string | null; arena: ArenaInput } | null>(null);
   if (editing) {
     return (
@@ -92,7 +92,7 @@ export function Maps() {
             at={spot}
             postal={postalAt(map.county.places, spot)}
             mapSize={data.settings.mapSize}
-            onHub={() => void act('setHub', { position: toMapPosition(spot, data.settings.mapSize) }, t('Hub saved')).then(map.reload)}
+            onHub={() => void act('setHub', { position: toMapPosition(spot, data.settings.mapSize)! }, t('Hub saved')).then(map.reload)}
             onMark={() => setMarking({ id: null, mark: { ...blankMark, points: [spot] } })}
           />
         ) : (
@@ -348,7 +348,7 @@ function HubSpot({ onSaved }: { onSaved: () => void }) {
         <p className="soft">{hub ? t('Players return here after a match.') : t('Not set. Players stay where they are after a match.')}</p>
       </div>
       {can('saveArena') && (
-        <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId }, t('Hub saved')).then(onSaved)}>
+        <Quiet disabled={!host.robloxId} onClick={() => void act('setHub', { robloxId: host.robloxId! }, t('Hub saved')).then(onSaved)}>
           <MapPin size="1.1rem" /> {t('Use where I am standing')}
         </Quiet>
       )}
@@ -408,7 +408,7 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
   const [toOpen] = useState(middle);
   const capture = async (team: 0 | 1, index: number) => {
     try {
-      const { position } = await host.see<{ position: Position }>('capture', { robloxId: who });
+      const { position } = await host.see('capture', { robloxId: who });
       setSpawn(team, index, position);
       host.notify('good', t('Position saved in this form'));
     } catch (failure) {

@@ -1,4 +1,4 @@
-import type { Access, AdminOverview } from '@hardpvp/shared';
+import type { Access, AdminAction, AdminInput, AdminOverview, AdminQuery, AdminResult, AdminView, AdminViewResults } from '@hardpvp/shared';
 import { createContext, useContext } from 'react';
 import { useLoad, type Loaded } from '../useLoad.ts';
 
@@ -7,8 +7,8 @@ export interface StaffHost {
   access: Access;
   /** The Roblox account of whoever is looking, for "where I am standing". */
   robloxId: string | null;
-  see: <T>(view: string, query?: Record<string, string>) => Promise<T>;
-  run: <T>(action: string, input: unknown) => Promise<T>;
+  see: <V extends AdminView>(view: V, query?: AdminQuery<V>) => Promise<AdminViewResults[V]>;
+  run: <A extends AdminAction>(action: A, input: AdminInput<A>) => Promise<AdminResult<A>>;
   notify: (tone: 'good' | 'bad', title: string) => void;
   /** Opens a link in the browser. */
   openLink: (url: string) => void;
@@ -21,7 +21,7 @@ export interface Staff {
   data: AdminOverview;
   can: (right: Access[number]) => boolean;
   /** Runs a staff action, says how it went and refreshes the screen. */
-  act: (action: string, input: unknown, done?: string) => Promise<boolean>;
+  act: <A extends AdminAction>(action: A, input: AdminInput<A>, done?: string) => Promise<boolean>;
   openFile: (playerId: string) => void;
 }
 
@@ -33,7 +33,7 @@ export function useStaff(): Staff {
 }
 
 /** One of the backend's staff views, kept up to date while it is on screen. */
-export function useView<T>(view: string, query?: Record<string, string>, everyMs?: number): Loaded<T> {
+export function useView<V extends AdminView>(view: V, query?: AdminQuery<V>, everyMs?: number): Loaded<AdminViewResults[V]> {
   const { host } = useStaff();
-  return useLoad(`${view} ${JSON.stringify(query ?? {})}`, () => host.see<T>(view, query), everyMs);
+  return useLoad(`${view} ${JSON.stringify(query ?? {})}`, () => host.see(view, query), everyMs);
 }

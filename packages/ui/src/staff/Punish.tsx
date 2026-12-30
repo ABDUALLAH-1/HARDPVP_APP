@@ -84,7 +84,7 @@ function NewBolo({ onClose }: { onClose: () => void }) {
 
 /** Bans waiting for Roblox accounts that never used HARDPVP. */
 export function Bolos() {
-  const { data, reload } = useView<{ bolos: Punishment[] }>('bolos', undefined, 15_000);
+  const { data, reload } = useView('bolos', undefined, 15_000);
   const [adding, setAdding] = useState(false);
   return (
     <section className="stack">
@@ -184,8 +184,8 @@ export function PunishMany({ players, onClose }: { players: readonly { id: strin
   const [hours, setHours] = useState('24');
   const send = async (): Promise<boolean> => {
     try {
-      const { done, failed } = await host.run<{ done: string[]; failed: { name: string; why: string }[] }>('punishMany', {
-        kind, playerIds: players.map((p) => p.id), reason, evidence: linksIn(links), points, hours: hoursOf(hours),
+      const { done, failed } = await host.run('punishMany', {
+        kind: kind!, playerIds: players.map((p) => p.id), reason, evidence: linksIn(links), points, hours: hoursOf(hours),
       });
       for (const { name, why } of failed) host.notify('bad', `${name}: ${why}`);
       if (done.length > 0) host.notify('good', t('Done for {n} of {all} players', { n: done.length, all: players.length }));

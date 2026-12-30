@@ -100,7 +100,7 @@ const same = (a: readonly Right[], b: readonly Right[]) => a.length === b.length
 /** Which Discord role may do what. Only owners see this page. */
 export function Access() {
   const { act } = useStaff();
-  const { data, error, reload } = useView<AccessPage>('access', undefined, 15_000);
+  const { data, error, reload } = useView('access', undefined, 15_000);
   const [editing, setEditing] = useState<DiscordRole | null>(null);
   const [removing, setRemoving] = useState<DiscordRole | null>(null);
   if (!data) return error ? <p className="alarm">{error}</p> : <Empty title={t('Loading')} />;

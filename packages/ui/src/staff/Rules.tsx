@@ -179,7 +179,7 @@ type Rest = (rules: { value: Settings; change: (part: Partial<Settings>) => void
 /** Numbers that wait for the button. Switches work at once, so matchmaking can be closed without looking for one. */
 export function Rules({ groups, switches, rest }: { groups: Group[]; switches: (value: Settings, now: (part: Partial<Settings>) => void) => ReactNode; rest?: Rest }) {
   const { data, act } = useStaff();
-  const last = useView<{ changes: SettingChanges }>('settingChanges');
+  const last = useView('settingChanges');
   const [draft, setDraft] = useState<Partial<Settings>>({});
   const [find, setFind] = useState('');
   const value = { ...data.settings, ...draft };

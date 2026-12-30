@@ -53,7 +53,7 @@ export function StaffPanel({ host, tab: fixed, end }: { host: StaffHost; tab?: S
   const [file, setFile] = useState<{ tab: StaffTab; playerId: string } | null>(null);
   const [text, setText] = useState('');
   const query = useSettled(text.trim(), 250);
-  const { data, error, reload } = useLoad('overview', () => host.see<AdminOverview>('overview'), 2_000);
+  const { data, error, reload } = useLoad('overview', () => host.see('overview'), 2_000);
   const can: Staff['can'] = (right) => host.access.includes(right);
   const open = (next: StaffTab) => {
     setPicked(next);

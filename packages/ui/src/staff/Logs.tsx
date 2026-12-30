@@ -39,7 +39,7 @@ function GameLog() {
   const { host } = useStaff();
   const [kind, setKind] = useState<LogKind | 'all'>('all');
   const query: Record<string, string> = kind === 'all' ? {} : { kind };
-  const { data, error } = useView<{ rows: ServerLogRow[] }>('log', query, 5_000);
+  const { data, error } = useView('log', query, 5_000);
   const [older, setOlder] = useState<ServerLogRow[]>([]);
   const [more, setMore] = useState(true);
   useEffect(() => {
@@ -49,7 +49,7 @@ function GameLog() {
   const rows = [...(data?.rows ?? []), ...older.filter((row) => !data?.rows.some((fresh) => fresh.id === row.id))];
   const load = async () => {
     try {
-      const { rows: next } = await host.see<{ rows: ServerLogRow[] }>('log', { ...query, before: String(rows.at(-1)!.at) });
+      const { rows: next } = await host.see('log', { ...query, before: String(rows.at(-1)!.at) });
       setOlder((old) => [...old, ...next]);
       setMore(next.length >= 100);
     } catch (failure) {
@@ -148,7 +148,7 @@ const ACTIONS: Record<string, string> = {
 
 function StaffLog() {
   const { openFile } = useStaff();
-  const { data, error } = useView<{ rows: AuditRow[] }>('audit', undefined, 10_000);
+  const { data, error } = useView('audit', undefined, 10_000);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (data?.rows.length === 0) return <Empty title={t('Nothing has been done yet')} />;
   return (
@@ -170,7 +170,7 @@ function StaffLog() {
 
 function Activity() {
   const { openFile } = useStaff();
-  const { data, error } = useView<{ rows: StaffActivityRow[] }>('activity', undefined, 30_000);
+  const { data, error } = useView('activity', undefined, 30_000);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (data?.rows.length === 0) return <Empty title={t('No staff member has signed in to the app yet')} />;
   return (

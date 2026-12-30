@@ -10,7 +10,7 @@ export function SetupCheck() {
   const [first, setFirst] = useState<string | null>(host.robloxId);
   const [second, setSecond] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const last = useView<{ lastCheck: TeleportCheckResult | null }>('arenas');
+  const last = useView('arenas');
   const [result, setResult] = useState<TeleportCheckResult | null>(null);
   const shown = result ?? last.data?.lastCheck ?? null;
   const people = data.players.map((p) => ({ value: p.robloxId, label: p.robloxName }));
@@ -32,7 +32,7 @@ export function SetupCheck() {
   const run = async () => {
     setBusy(true);
     try {
-      setResult(await host.run<TeleportCheckResult>('teleportCheck', { robloxIds: [first, second].filter(Boolean) }));
+      setResult(await host.run('teleportCheck', { robloxIds: [first, second].filter((id): id is string => !!id) }));
     } catch (failure) {
       host.notify('bad', (failure as Error).message);
     }
