@@ -24,13 +24,12 @@ import { create } from 'zustand';
 import { api, getToken, setToken, whenSignedOut } from './net/api.ts';
 import { live } from './net/live.ts';
 import { platform, type GameState } from './platform.ts';
+import { mustClose, pressPanelKey, type Panel, type Screen } from './screen.ts';
 
 export type Page = 'home' | 'play' | 'ranks' | 'profile' | 'friends' | 'clans' | 'events' | 'live' | 'store' | 'stars' | 'rules' | 'settings' | 'staff';
 
-interface State {
-  session: 'loading' | 'out' | 'in';
+interface State extends Screen {
   connected: boolean;
-  me: Me | null;
   server: GameServerStatus | null;
   queue: QueueView | null;
   party: PartyView | null;
@@ -40,7 +39,6 @@ interface State {
   /** The Private Match they are in, from before it starts until they leave it. */
   room: PrivateMatchView | null;
   privateInvites: PrivateInvite[];
-  match: MatchView | null;
   /** The Safe Zone they are in. `seenAt` is when this window heard of it, because kills arrive a few seconds late. */
   zone: (ZoneNotice & { seenAt: number }) | null;
   feed: KillFeedItem[];
@@ -60,8 +58,6 @@ interface State {
   store: { tab: string | null; item: string | null };
   /** Their own profile shows what they can put on it. `trying` is something from the Store that is not theirs yet. */
   dressing: { trying: string | null } | null;
-  /** What covers the game. The staff page is apart from the menu, so that the menu never shows there is one. */
-  open: 'menu' | 'staff' | null;
 }
 
 const empty = {
@@ -97,6 +93,9 @@ export const useApp = create<State>(() => ({
   open: null,
 }));
 const set = useApp.setState;
+useApp.subscribe((now, before) => {
+  if (mustClose(now, before)) set({ open: null });
+});
 
 function receive(message: ServerMessage): void {
   switch (message.t) {
@@ -261,8 +260,6 @@ export const session = {
   },
 };
 
-export const isStaff = (me: Me | null): boolean => !!me && me.access.length > 0;
-
 export const go = (page: Page, profileId: string | null = null): void => set({ page, profileId, matchId: null, dressing: null });
 export const openMatch = (matchId: string | null): void => set({ matchId });
 /** The Store, on one of its things or where they left it. */
@@ -275,3 +272,15 @@ export const dress = (trying: string | null = null): void => {
   set({ dressing: { trying } });
 };
 export const openProfile = (id: string): void => go('profile', id);
+export const showWare = (item: string | null): void => set((s) => ({ store: { ...s.store, item } }));
+export const showStoreTab = (tab: string): void => set({ store: { tab, item: null } });
+
+export const closePanel = (): void => set({ open: null });
+/** The menu, where it already was. */
+export const openMenu = (): void => set({ open: 'menu' });
+export const panelKey = (panel: Panel): void => set({ open: pressPanelKey(useApp.getState(), panel) });
+
+/** What the app learns from a reply before the live connection says the same. */
+export const setMe = (me: Me): void => set({ me });
+export const acceptedRules = (): void => set((s) => (s.me ? { me: { ...s.me, rulesDue: false } } : s));
+export const setGame = (game: GameState): void => set({ game });

@@ -4,7 +4,7 @@ import { Action, Quiet, Rich, TextBox, mark, t, useLoad } from '@hardpvp/ui';
 import { useRef, useState } from 'react';
 import { api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
-import { attempt, session, useApp } from '../state.ts';
+import { attempt, session, useApp, setMe } from '../state.ts';
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -43,7 +43,7 @@ function useBrowserSignIn(provider: Provider) {
     try {
       const { token, me } = await throughBrowser(provider, (c) => (cancel.current = c), setPage);
       if (token) await session.start(token, me);
-      else useApp.setState({ me });
+      else setMe(me);
     } catch (error) {
       if ((error as Error).message !== 'cancelled') await attempt(Promise.reject(error));
     } finally {
@@ -152,7 +152,7 @@ function LinkWithCode({ back }: { back?: () => void }) {
       setSent(answer);
     });
   const finish = (typed: string) =>
-    run(async () => useApp.setState({ me: (await insist(() => api.post('/v1/auth/code/finish', { body: { code: typed } }))).me }));
+    run(async () => setMe((await insist(() => api.post('/v1/auth/code/finish', { body: { code: typed } }))).me));
 
   const again = (
     <div className="row" style={{ gap: '1.6rem' }}>

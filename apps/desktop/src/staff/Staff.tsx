@@ -3,7 +3,7 @@ import { StaffPanel, type StaffHost } from '@hardpvp/ui/staff';
 import { api } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import type { ReactNode } from 'react';
-import { attempt, notify, openProfile, useApp } from '../state.ts';
+import { attempt, notify, openMenu, openProfile, useApp } from '../state.ts';
 
 /** The staff panel, asking the backend as the player who is signed in here. */
 export default function Staff({ end }: { end?: ReactNode }) {
@@ -19,7 +19,7 @@ export default function Staff({ end }: { end?: ReactNode }) {
     openProfile: (id) => {
       openProfile(id);
       // In the overlay, profiles are in the menu.
-      if (platform.surface === 'overlay') useApp.setState({ open: 'menu' });
+      if (platform.surface === 'overlay') openMenu();
     },
   };
   return (

@@ -3,25 +3,15 @@ import { Action, Avatar, Body, PlayerName, Quiet, clockText, count, facts, rankT
 import { Crown, Plus, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { live } from '../net/live.ts';
-import { attempt, openProfile, useApp } from '../state.ts';
+import { saveChoice, savedChoice, type SearchChoice } from '../searchChoice.ts';
+import { attempt, closePanel, openProfile, useApp } from '../state.ts';
 import { Challenges } from '../ui/Challenges.tsx';
 import { InviteFriend } from '../ui/InviteFriend.tsx';
 import { HostControls, PrivateButton, PrivateInvites, PrivateRoom } from '../ui/PrivateMatch.tsx';
 import { RankIcon } from '../ui/ranks.tsx';
 import { useNow } from '../ui/clock.ts';
 
-const KEY = 'search';
-interface Choice {
-  modes: Mode[];
-  ranked: boolean;
-}
-function lastChoice(): Choice {
-  try {
-    return { modes: ['1v1'], ranked: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-  } catch {
-    return { modes: ['1v1'], ranked: true };
-  }
-}
+const lastChoice = (): SearchChoice => ({ modes: ['1v1'], ranked: true, ...savedChoice() });
 
 export function Play() {
   const { queue, me, party, server, match, room } = useApp();
@@ -31,7 +21,7 @@ export function Play() {
   const shown = queue ?? choice;
   const locked = queue !== null || !leader;
 
-  useEffect(() => localStorage.setItem(KEY, JSON.stringify(choice)), [choice]);
+  useEffect(() => saveChoice(choice), [choice]);
 
   const toggle = (mode: Mode) =>
     setChoice((c) => {
@@ -136,7 +126,7 @@ function PracticeControls({ match: m }: { match: MatchView }) {
         <p className="soft">{t('Nothing counts here, and either of you can end it. It also ends by itself when another match needs the map.')}</p>
         <Quiet
           onClick={() => {
-            useApp.setState({ open: null });
+            closePanel();
             void attempt(live.ask({ t: 'match.forfeit' }));
           }}
         >
@@ -185,7 +175,7 @@ function MatchWays({ match: m }: { match: MatchView }) {
               <Quiet
                 danger
                 onClick={() => {
-                  useApp.setState({ open: null });
+                  closePanel();
                   void attempt(live.ask({ t: 'match.forfeit' }));
                 }}
               >

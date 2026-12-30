@@ -1,7 +1,8 @@
 import { MAP_LEVELS, rules, type ArenaCard, type CountyMap } from '@hardpvp/shared';
 import { mark } from '@hardpvp/ui';
 import { api } from '../../net/api.ts';
-import { isStaff, useApp } from '../../state.ts';
+import { isStaff } from '../../screen.ts';
+import { useApp } from '../../state.ts';
 
 export interface Files {
   done: number;

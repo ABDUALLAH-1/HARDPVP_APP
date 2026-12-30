@@ -27,7 +27,7 @@ import { AlarmClock } from 'lucide-react';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../net/api.ts';
 import { usePreferences } from '../preferences.ts';
-import { attempt, dress, go, useApp } from '../state.ts';
+import { attempt, dress, go, useApp, showStoreTab, showWare } from '../state.ts';
 import { Art, Backdrop, BundleArt, MEMBERS_FIRST, MEMBER_NAME, PART_NAME, toneKey } from '../ui/art.tsx';
 import { useNow } from '../ui/clock.ts';
 import { StarAmount, StarIcon } from '../ui/stars.tsx';
@@ -103,12 +103,12 @@ export function Store() {
     <div className="store">
       <header className="store-bar">
         {ware ? (
-          <Quiet onClick={() => useApp.setState((s) => ({ store: { ...s.store, item: null } }))}>{t('Back')}</Quiet>
+          <Quiet onClick={() => showWare(null)}>{t('Back')}</Quiet>
         ) : (
           <div className="store-tabs" role="tablist" aria-label={t('Store')}>
             {rules.shopOpen &&
               tabs.map((entry) => (
-                <button type="button" role="tab" className="shear" key={entry.id} aria-selected={entry === open} onClick={() => useApp.setState({ store: { tab: entry.id, item: null } })}>
+                <button type="button" role="tab" className="shear" key={entry.id} aria-selected={entry === open} onClick={() => showStoreTab(entry.id)}>
                   <bdi>{t(entry.name)}</bdi>
                 </button>
               ))}
@@ -281,7 +281,7 @@ export function Card({ ware, size }: { ware: Ware | null; size: Shelf['size'] })
     </>
   );
   return (
-    <button type="button" className={`card ${size}`} onClick={() => useApp.setState((s) => ({ store: { ...s.store, item: ware.id } }))}>
+    <button type="button" className={`card ${size}`} onClick={() => showWare(ware.id)}>
       {ware.bundle ? <BundleArt bundle={ware.bundle} /> : <Art item={ware.item!} />}
       <span className="words">
         {size === 'hero' && ware.until !== null && <Left until={ware.until} />}

@@ -3,7 +3,7 @@ import { Wordmark } from '@hardpvp/brand/logo';
 import { Action, CountyMap, Quiet, RulesText, t, useLanguage, useLoad } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
-import { attempt, useApp } from '../state.ts';
+import { attempt, useApp, acceptedRules } from '../state.ts';
 
 const useRules = () => useLoad('fight-rules', () => api.get('/v1/fight-rules'));
 
@@ -35,7 +35,7 @@ export function Welcome() {
     setBusy(false);
     // Owners may have changed them while this page was open.
     if (!ok) return reload();
-    useApp.setState((s) => (s.me ? { me: { ...s.me, rulesDue: false } } : s));
+    acceptedRules();
   };
   return (
     <div className="welcome-page">
