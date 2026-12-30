@@ -22,7 +22,8 @@ export function createRateLimiter(name: string, max: number, windowMs: number) {
   sweep.unref?.();
 
   return async function rateLimitHandler(req: FastifyRequest, reply: FastifyReply) {
-    const key = `${name}:${req.ip}`;
+    // Cloudflare names the caller. `req.ip` starts with whatever the caller put in X-Forwarded-For.
+    const key = `${name}:${req.headers['cf-connecting-ip'] ?? req.ip}`;
     const now = Date.now();
     let bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {

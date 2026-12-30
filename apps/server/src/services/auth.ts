@@ -7,6 +7,8 @@ import { UserError } from './errors.ts';
 import type { People } from './people.ts';
 
 const ATTEMPT_MS = 10 * 60_000;
+/** Open sign-ins of one address, so that nobody fills the list for everyone. Several players may share one. */
+const ATTEMPTS_PER_ADDRESS = 30;
 const SESSION_MS = 60 * 86_400_000;
 const LOOKS_MS = 86_400_000;
 const LOOKS_RETRY_MS = 5 * 60_000;
@@ -26,6 +28,8 @@ interface Attempt {
   port: number;
   /** Set when an already signed-in player links Roblox. */
   playerId: string | null;
+  /** The address it was asked from. */
+  from: string;
   /** Roblox wants proof that the request and the answer belong together. */
   verifier: string;
   startedAt: number;
@@ -113,15 +117,18 @@ export class Auth {
    * Starts a sign-in in the player's browser. The answer goes back to a port on their own computer,
    * so a sign-in link sent to somebody else is worth nothing to the sender.
    */
-  begin(provider: Provider, input: { challenge: string; port: number }, playerId: string | null): { attemptId: string; url: string } {
+  begin(provider: Provider, input: { challenge: string; port: number }, playerId: string | null, from: string): { attemptId: string; url: string } {
     if (!this.providers[provider]) {
       const name = provider === 'discord' ? 'Discord' : 'Roblox';
       throw new UserError('provider_off', `Signing in with ${name} is not set up yet.`, 503);
     }
     const now = this.#now();
     for (const [id, attempt] of this.#attempts) if (now - attempt.startedAt > ATTEMPT_MS) this.#attempts.delete(id);
+    const theirs = [...this.#attempts.values()].filter((attempt) => attempt.from === from);
+    // The oldest makes room, so that players who share an address are not turned away.
+    if (theirs.length >= ATTEMPTS_PER_ADDRESS) this.#attempts.delete(theirs[0]!.id);
     if (this.#attempts.size > 2_000) throw new UserError('busy', 'Too many people are signing in. Try again in a minute.', 503);
-    const attempt: Attempt = { id: secret(), provider, ...input, playerId, verifier: secret(), startedAt: now, outcome: null };
+    const attempt: Attempt = { id: secret(), provider, ...input, playerId, from, verifier: secret(), startedAt: now, outcome: null };
     this.#attempts.set(attempt.id, attempt);
     const c = this.#config;
     const url =
