@@ -17,6 +17,20 @@ use tauri::{AppHandle, Manager};
 const INJECTOR: &str = "Script injector";
 const INJECTOR_FOLDERS: [&str; 2] = ["autoexec", "workspace"];
 const DEPTH: usize = 4;
+/// Folders right inside a drive that are gone through on their own, or belong to Windows.
+const NOT_IN_DRIVES: [&str; 9] = [
+    "windows",
+    "windows.old",
+    "users",
+    "program files",
+    "program files (x86)",
+    "$recycle.bin",
+    "system volume information",
+    "recovery",
+    "$windows.~bt",
+];
+/// The same inside the folder of the Windows account.
+const NOT_IN_HOME: [&str; 3] = ["appdata", "downloads", "desktop"];
 /// Enough for any normal computer, so a strange one never keeps the disk busy.
 const MOST_ENTRIES: usize = 150_000;
 const LARGEST_FILE: u64 = 300 * 1024 * 1024;
@@ -33,6 +47,8 @@ pub struct Found {
     program: String,
     file: String,
     running: bool,
+    /// Windows remembers that it was opened once. It may be gone since.
+    before: bool,
     hash: Option<String>,
 }
 
@@ -63,11 +79,21 @@ pub async fn find_programs(
             roots.extend(std::env::var_os(variable).map(|path| (name, PathBuf::from(path))));
         }
     }
+    let home = paths.home_dir().ok().filter(|_| folders);
     tauri::async_runtime::spawn_blocking(move || {
         let list = List::new(&programs);
-        let mut found = running(&list);
+        let _quiet = folders.then(Background::begin);
+        let mut found = if folders { Vec::new() } else { running(&list) };
         for (name, path) in roots {
-            look_through(&list, name, &path, &mut found);
+            look_through(&list, name, &path, &[], &mut found);
+        }
+        if let Some(home) = home {
+            look_through(&list, "User folder", &home, &NOT_IN_HOME, &mut found);
+            for drive in drives() {
+                let root = PathBuf::from(format!("{drive}\\"));
+                look_through(&list, &drive, &root, &NOT_IN_DRIVES, &mut found);
+            }
+            opened_before(&list, &mut found);
         }
         found
     })
@@ -121,6 +147,9 @@ impl List {
     /// The program a file is, by its name, by what its maker wrote inside it, or by its content.
     fn identify(&self, path: &Path) -> Option<(String, Option<String>)> {
         let stem = path.file_stem()?.to_string_lossy();
+        if in_the_cloud(path) {
+            return self.named(&stem).map(|program| (program.to_owned(), None));
+        }
         let named = self.named(&stem).map(str::to_owned).or_else(|| {
             details(path)
                 .iter()
@@ -154,7 +183,7 @@ fn hash(path: &Path) -> Option<String> {
     Some(sha.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn look_through(list: &List, name: &str, root: &Path, found: &mut Vec<Found>) {
+fn look_through(list: &List, name: &str, root: &Path, leave_out: &[&str], found: &mut Vec<Found>) {
     let mut left = MOST_ENTRIES;
     let mut open = vec![(root.to_path_buf(), 0)];
     while let Some((folder, depth)) = open.pop() {
@@ -173,8 +202,10 @@ fn look_through(list: &List, name: &str, root: &Path, found: &mut Vec<Found>) {
             };
             let path = entry.path();
             if kind.is_dir() {
-                inside.insert(entry.file_name().to_string_lossy().to_ascii_lowercase());
-                if depth < DEPTH {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                let left_out = depth == 0 && leave_out.contains(&name.as_str());
+                inside.insert(name);
+                if depth < DEPTH && !left_out {
                     open.push((path, depth + 1));
                 }
             } else if kind.is_file()
@@ -187,6 +218,7 @@ fn look_through(list: &List, name: &str, root: &Path, found: &mut Vec<Found>) {
                     program,
                     file: place(name, root, &path),
                     running: false,
+                    before: false,
                     hash,
                 });
             }
@@ -199,6 +231,7 @@ fn look_through(list: &List, name: &str, root: &Path, found: &mut Vec<Found>) {
                 program: INJECTOR.into(),
                 file: place(name, root, &folder),
                 running: false,
+                before: false,
                 hash: None,
             });
         }
@@ -238,6 +271,7 @@ fn running(list: &List) -> Vec<Found> {
                 program,
                 file: name.chars().take(200).collect(),
                 running: true,
+                before: false,
                 hash,
             });
         }
@@ -247,11 +281,185 @@ fn running(list: &List) -> Vec<Found> {
                 program: INJECTOR.into(),
                 file: name.chars().take(200).collect(),
                 running: true,
+                before: false,
                 hash: None,
             });
         }
     }
     found
+}
+
+/// While it lives, this thread uses the disk and the processor only when nobody else wants them.
+struct Background;
+impl Background {
+    fn begin() -> Self {
+        set_background(true);
+        Self
+    }
+}
+impl Drop for Background {
+    fn drop(&mut self) {
+        set_background(false);
+    }
+}
+#[cfg(windows)]
+fn set_background(on: bool) {
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
+        THREAD_MODE_BACKGROUND_END,
+    };
+    let mode = if on {
+        THREAD_MODE_BACKGROUND_BEGIN
+    } else {
+        THREAD_MODE_BACKGROUND_END
+    };
+    // SAFETY: changes this thread only.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), mode) };
+}
+#[cfg(not(windows))]
+fn set_background(_: bool) {}
+
+/// Programs that Windows remembers from when they were opened. Only their file names, never where they were.
+fn opened_before(list: &List, found: &mut Vec<Found>) {
+    for (path, details) in remembered() {
+        let file = path.rsplit('\\').next().unwrap_or_default();
+        let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+        let Some(program) = list.named(stem).or_else(|| list.named(&details)) else {
+            continue;
+        };
+        if !found.iter().any(|f| f.program == program) {
+            found.push(Found {
+                program: program.to_owned(),
+                file: file.chars().take(200).collect(),
+                running: false,
+                before: true,
+                hash: None,
+            });
+        }
+    }
+}
+
+/// Opening a file that only OneDrive has would download it.
+#[cfg(windows)]
+fn in_the_cloud(path: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    fs::symlink_metadata(path).is_ok_and(|file| {
+        file.file_attributes() & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
+    })
+}
+#[cfg(not(windows))]
+fn in_the_cloud(_: &Path) -> bool {
+    false
+}
+
+/// The disks and sticks of this computer, such as "D:". Never a network drive.
+#[cfg(windows)]
+fn drives() -> Vec<String> {
+    use windows::{
+        Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
+        core::HSTRING,
+    };
+    const REMOVABLE: u32 = 2;
+    const FIXED: u32 = 3;
+    // SAFETY: plain questions, one with a text that outlives it.
+    let all = unsafe { GetLogicalDrives() };
+    (b'A'..=b'Z')
+        .enumerate()
+        .filter(|(i, _)| all & (1 << i) != 0)
+        .map(|(_, letter)| format!("{}:", char::from(letter)))
+        .filter(|drive| {
+            let kind = unsafe { GetDriveTypeW(&HSTRING::from(format!("{drive}\\"))) };
+            [REMOVABLE, FIXED].contains(&kind)
+        })
+        .collect()
+}
+#[cfg(not(windows))]
+fn drives() -> Vec<String> {
+    Vec::new()
+}
+
+/// Paths of programs this Windows account opened, with the name Windows shows for them.
+#[cfg(windows)]
+fn remembered() -> Vec<(String, String)> {
+    use windows::{
+        Win32::{
+            Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS},
+            System::Registry::{
+                HKEY, HKEY_CURRENT_USER, KEY_READ, REG_SZ, RegCloseKey, RegEnumValueW,
+                RegOpenKeyExW,
+            },
+        },
+        core::{PCWSTR, PWSTR, w},
+    };
+    const LISTS: [PCWSTR; 2] = [
+        w!("Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache"),
+        w!(
+            "Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Store"
+        ),
+    ];
+    let mut all = Vec::new();
+    for list in LISTS {
+        let mut key = HKEY::default();
+        // SAFETY: opens a key for reading. It is closed below.
+        if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, list, None, KEY_READ, &mut key) }.is_err() {
+            continue;
+        }
+        for index in 0.. {
+            let (mut name, mut data) = (vec![0u16; 16_384], vec![0u16; 1_024]);
+            let mut name_length = name.len() as u32;
+            let mut data_bytes = (data.len() * 2) as u32;
+            let mut kind = 0u32;
+            // SAFETY: every length is that of the buffer it goes with, and all of them outlive the call.
+            let result = unsafe {
+                RegEnumValueW(
+                    key,
+                    index,
+                    Some(PWSTR(name.as_mut_ptr())),
+                    &mut name_length,
+                    None,
+                    Some(&mut kind),
+                    Some(data.as_mut_ptr().cast()),
+                    Some(&mut data_bytes),
+                )
+            };
+            if result == ERROR_MORE_DATA {
+                continue;
+            }
+            if result != ERROR_SUCCESS {
+                break;
+            }
+            let name = String::from_utf16_lossy(&name[..name_length as usize]);
+            let details = if kind == REG_SZ.0 {
+                let length = (data_bytes as usize / 2).min(data.len());
+                String::from_utf16_lossy(&data[..length])
+                    .trim_end_matches('\0')
+                    .to_owned()
+            } else {
+                String::new()
+            };
+            // The first list adds what it knows to the path. The name of the maker says nothing about the program.
+            if name.ends_with(".ApplicationCompany") {
+                continue;
+            }
+            let path = name.strip_suffix(".FriendlyAppName").unwrap_or(&name);
+            if path
+                .get(path.len().saturating_sub(4)..)
+                .is_some_and(|end| end.eq_ignore_ascii_case(".exe"))
+            {
+                all.push((path.to_owned(), details));
+            }
+        }
+        // SAFETY: opened above and not used again.
+        let _ = unsafe { RegCloseKey(key) };
+    }
+    all
+}
+#[cfg(not(windows))]
+fn remembered() -> Vec<(String, String)> {
+    Vec::new()
 }
 
 /// The file name of everything that runs, and where it is.
@@ -416,11 +624,12 @@ mod tests {
     #[test]
     fn finds_programs_and_folders_of_injectors_and_nothing_else() {
         let root = std::env::temp_dir().join(format!("hardpvp-programs-{}", std::process::id()));
-        for folder in ["a/AutoExec", "a/Workspace", "b/workspace", "c"] {
+        for folder in ["a/AutoExec", "a/Workspace", "b/workspace", "c", "Left Out"] {
             fs::create_dir_all(root.join(folder)).unwrap();
         }
         fs::write(root.join("c/Auto Clicker.exe"), "one").unwrap();
         fs::write(root.join("c/renamed.exe"), "two").unwrap();
+        fs::write(root.join("Left Out/Auto Clicker.exe"), "one").unwrap();
         fs::write(root.join("c/auto clicker.txt"), "notes").unwrap();
         let two = hash(&root.join("c/renamed.exe")).unwrap();
         let mut found = Vec::new();
@@ -428,6 +637,7 @@ mod tests {
             &list(&["autoclick", &two], false),
             "Downloads",
             &root,
+            &["left out"],
             &mut found,
         );
         fs::remove_dir_all(&root).unwrap();
@@ -444,6 +654,15 @@ mod tests {
                 ("Tool", "Downloads\\c\\renamed.exe"),
             ]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_names_its_drives_and_what_was_opened() {
+        assert!(drives().contains(&"C:".to_owned()));
+        for (path, _) in remembered() {
+            assert!(path.to_lowercase().ends_with(".exe"), "{path}");
+        }
     }
 
     #[cfg(windows)]

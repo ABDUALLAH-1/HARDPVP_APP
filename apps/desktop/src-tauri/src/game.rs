@@ -53,6 +53,12 @@ impl Watcher {
         platform::watch(app, overlay, watcher.state.clone(), watcher.wishes.clone())?;
         Ok(watcher)
     }
+
+    /// Answers whether the game is in front, from any thread.
+    pub fn focus(&self) -> impl Fn() -> bool + Send + 'static {
+        let state = self.state.clone();
+        move || state.lock().unwrap().focused
+    }
 }
 
 #[tauri::command]

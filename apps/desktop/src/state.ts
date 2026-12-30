@@ -153,26 +153,41 @@ async function sayDevice(): Promise<void> {
 }
 
 const LOOK_EVERY = 60_000;
-/** What was already sent, and for whom the folders were gone through. */
+const FOLDERS_EVERY = 3 * 60 * 60_000;
+/** What was already sent, and for whom the folders were gone through, and when. */
 const sentPrograms = new Set<string>();
-let foldersFor: string | null = null;
-/** Looks for forbidden programs. The backend names none before the player accepted the privacy policy. */
+let folders: { token: string; at: number } | null = null;
+async function sendPrograms(token: string, found: Found[]): Promise<void> {
+  const key = (f: Found) => `${token}:${f.program}:${f.running}:${f.before}`;
+  const fresh = found.filter((f) => !sentPrograms.has(key(f)));
+  for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { found: fresh.slice(i, i + 50) });
+  for (const f of fresh) sentPrograms.add(key(f));
+}
+/** Going through the folders can take minutes, and what runs is looked at meanwhile. */
+async function lookInFolders(token: string, programs: Program[]): Promise<void> {
+  if (folders?.token === token && Date.now() - folders.at < FOLDERS_EVERY) return;
+  folders = { token, at: Date.now() };
+  try {
+    await sendPrograms(token, await platform.findPrograms(programs, true));
+  } catch {
+    // The next turn tries again.
+    folders = null;
+  }
+}
+/** Looks for forbidden programs and clicks no hand can make. The backend asks for neither before the player accepted the privacy policy. */
 async function lookForPrograms(): Promise<void> {
   const token = getToken();
-  if (token && useApp.getState().session === 'in') {
-    try {
-      const { programs } = await api.get<{ programs: Program[] | null }>('/v1/programs');
-      if (programs) {
-        const found = await platform.findPrograms(programs, foldersFor !== token);
-        const key = (f: Found) => `${token}:${f.program}:${f.running}`;
-        const fresh = found.filter((f) => !sentPrograms.has(key(f)));
-        for (let i = 0; i < fresh.length; i += 50) await api.post('/v1/programs', { found: fresh.slice(i, i + 50) });
-        for (const f of fresh) sentPrograms.add(key(f));
-        foldersFor = token;
-      }
-    } catch {
-      // The next turn tries again.
+  try {
+    const { programs } =
+      token && useApp.getState().session === 'in' ? await api.get<{ programs: Program[] | null }>('/v1/programs') : { programs: null };
+    const clicking = await platform.watchClicks(programs !== null);
+    if (token && programs) {
+      for (const clicks of clicking) await api.post('/v1/clicks', clicks);
+      void lookInFolders(token, programs);
+      await sendPrograms(token, await platform.findPrograms(programs, false));
     }
+  } catch {
+    // The next turn tries again.
   }
   setTimeout(() => void lookForPrograms(), LOOK_EVERY);
 }

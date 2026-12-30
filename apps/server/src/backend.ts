@@ -10,6 +10,7 @@ import {
   defaultSettings,
   settingsSchema,
   type Arena,
+  type Clicking,
   type Found,
   type Program,
   type ClientMessage,
@@ -75,6 +76,10 @@ import { Sockets, type Connection } from './services/sockets.ts';
 import { OFF, VoicePlanner, voiceToken, type Listener, type VoiceConfig } from './services/voice.ts';
 import { Moves } from './services/moves.ts';
 import { Watch } from './services/watch.ts';
+
+const DAY_MS = 86_400_000;
+/** Long enough for a computer that sleeps or loses the connection for a while. */
+const SILENT_MS = 15 * 60_000;
 
 export interface Alert {
   id: string;
@@ -148,6 +153,8 @@ export class Backend {
   readonly #pinned = new Set<string>();
   /** When everybody in the Game Server was first seen there, by Roblox id. */
   readonly #arrivals = new Map<string, number>();
+  /** When the app of everybody in the Game Server last asked what to look for. */
+  readonly #asked = new Map<string, number>();
   #chatHeard = false;
   /** Kept so players can still join while the server is empty and says nothing about itself. */
   #joinKey = '';
@@ -419,14 +426,12 @@ export class Backend {
         return doc && this.files.name(doc);
       },
       alert: (text) => this.alert(text, null),
+      excused: (robloxId) => this.#inMatch(robloxId),
     });
     this.moves = new Moves({
       now,
       // A Match teleports its Players all the time.
-      excused: (robloxId) => {
-        const doc = this.people.cachedByRoblox(robloxId);
-        return this.isStaffAccount(robloxId) || (!!doc && this.director.busyWith(doc._id) !== null);
-      },
+      excused: (robloxId) => this.isStaffAccount(robloxId) || this.#inMatch(robloxId),
       onImpossible: (player, times, minutes) => this.#later(this.#movedImpossibly(player, times, minutes)),
     });
     this.chat = new Chat({
@@ -651,10 +656,36 @@ export class Backend {
     this.#later(this.team.onSnapshot(snapshot));
     this.#later(this.serverLog.onSnapshot(snapshot));
     if (kills.length > 0) this.#later(this.watch.kills(kills));
+    this.watch.onSnapshot(snapshot);
     if (this.settings.antiCheat) this.moves.onSnapshot(snapshot);
+    this.#noteSilentApps(snapshot);
     this.#dropAbsentFromQueue();
     this.#updatePresence();
     this.#updateVoice();
+  }
+
+  #inMatch(robloxId: string): boolean {
+    const doc = this.people.cachedByRoblox(robloxId);
+    return !!doc && this.director.busyWith(doc._id) !== null;
+  }
+
+  /** The app asks every minute what to look for. One that is open and never does was changed. */
+  #noteSilentApps({ players }: Snapshot): void {
+    const now = this.now();
+    const expected = new Set<string>();
+    for (const { id } of players) {
+      const doc = this.people.cachedByRoblox(id);
+      if (doc && this.sockets.hasOverlay(doc._id) && this.programsFor(doc)) expected.add(doc._id);
+    }
+    for (const id of this.#asked.keys()) if (!expected.has(id)) this.#asked.delete(id);
+    for (const id of expected) {
+      const since = this.#asked.get(id);
+      if (since === undefined) this.#asked.set(id, now);
+      else if (now - since >= SILENT_MS) {
+        this.#asked.set(id, now);
+        this.#later(this.#caught(id, `silent:${id}:${Math.floor(now / DAY_MS)}`, `The app has not asked what to look for in ${SILENT_MS / 60_000} minutes. It may have been changed.`, true));
+      }
+    }
   }
 
   #noteArrivals({ players, currentPlayers }: Snapshot): void {
@@ -1478,21 +1509,42 @@ export class Backend {
   programsFor(doc: PlayerDoc): Program[] | null {
     return this.settings.antiCheat && !this.people.legalDue(doc) ? this.settings.programs : null;
   }
+  /** The same for the app itself, which has to keep asking. */
+  programsAsked(doc: PlayerDoc): Program[] | null {
+    this.#asked.set(doc._id, this.now());
+    return this.programsFor(doc);
+  }
+  /** Clicks no hand can make. What the app calls so was never tried on many mice, so only owners decide whether it bans. */
+  async clicksFound(doc: PlayerDoc, { clicks, perSecond, software }: Clicking): Promise<void> {
+    if (!this.programsFor(doc)) return;
+    const text = software
+      ? `A program clicked for them: ${clicks} clicks, up to ${perSecond} a second.`
+      : `Their mouse clicked like a machine: ${clicks} clicks, up to ${perSecond} a second.`;
+    // One ban at most. After staff lifted it there are only Reports, one a day.
+    const once = `clicks:${doc._id}`;
+    if (this.settings.clickBan && !(await this.files.known(once))) await this.#caught(doc._id, once, text, false);
+    else await this.#caught(doc._id, `${once}:${Math.floor(this.now() / DAY_MS)}`, text, true);
+  }
   async programsFound(doc: PlayerDoc, found: Found[]): Promise<void> {
     if (!this.programsFor(doc)) return;
     // What runs is the stronger proof, and only the first Report about a program is kept.
-    for (const { program, file, running, hash } of [...found].sort((a, b) => Number(b.running) - Number(a.running))) {
+    for (const { program, file, running, before, hash } of [...found].sort((a, b) => Number(b.running) - Number(a.running) || Number(a.before) - Number(b.before))) {
       const known = this.settings.programs.find((p) => p.name === program);
       if (!known && program !== INJECTOR) continue;
       const proof = hash ? `${file} (SHA-256 ${hash})` : file;
-      const text = running ? `${program} was running on their computer: ${proof}` : `${program} is on their computer: ${proof}`;
-      await this.#caught(doc._id, `program:${doc._id}:${program}`, text, known?.reportOnly ?? false);
+      const text = running
+        ? `${program} was running on their computer: ${proof}`
+        : before
+          ? `${program} was opened on their computer before, and may be gone: ${proof}`
+          : `${program} is on their computer: ${proof}`;
+      // The trace of a program is no reason for a ban, and must not keep the program itself from being one.
+      await this.#caught(doc._id, `program:${doc._id}:${program}${before ? ':before' : ''}`, text, before || (known?.reportOnly ?? false));
     }
   }
   async #movedImpossibly(player: PlayerRef, times: number, minutes: number): Promise<void> {
     const text = `${times} moves faster than any car in ${minutes} minutes.`;
     const doc = await this.#byRoblox(player.id);
-    if (doc) await this.#caught(doc._id, `moves:${doc._id}:${Math.floor(this.now() / 86_400_000)}`, text, false);
+    if (doc) await this.#caught(doc._id, `moves:${doc._id}:${Math.floor(this.now() / DAY_MS)}`, text, false);
     else this.alert(`${player.name}: ${text}`, null);
   }
   /** A Game Ban for good, and a Report so that staff look at it. Once they lifted it, the same finding never bans again. */

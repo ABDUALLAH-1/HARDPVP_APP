@@ -93,6 +93,10 @@ const GAME: Group[] = [
       ['burstSeconds1', mark('Seconds of the short burst'), ''],
       ['burstKills2', mark('Kills in a long burst'), ''],
       ['burstSeconds2', mark('Seconds of the long burst'), ''],
+      ['runKills', mark('Kills in a row without dying'), mark('Outside matches. It only opens a report.')],
+      ['runMinutes', mark('Minutes those kills count'), ''],
+      ['farKills', mark('Kills from too far away'), mark('Outside matches, within 10 minutes. It only opens a report.')],
+      ['farDistance', mark('How far is too far'), mark('Distance in the game.')],
       ['moveTimes', mark('Impossible moves before a ban'), mark('Teleporting or flying, each time to another place.')],
       ['moveMinutes', mark('Minutes those moves count'), ''],
       ['moveSpeed', mark('Speed that is impossible'), mark('Distance in the game per second.')],
@@ -224,6 +228,12 @@ export const GameRules = () => (
           hint={t('Announce the new terms and privacy policy on Discord first. Players accept them before their next match. Every ban opens a report.')}
           on={value.antiCheat}
           onChange={(antiCheat) => now({ antiCheat })}
+        />
+        <Toggle
+          label={t('Ban for clicks no hand can make')}
+          hint={t('Needs the switch above. Leave this off until the first reports turned out to be right. Without it you only get a report.')}
+          on={value.clickBan}
+          onChange={(clickBan) => now({ clickBan })}
         />
       </>
     )}
