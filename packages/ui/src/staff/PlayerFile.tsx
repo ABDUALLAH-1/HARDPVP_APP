@@ -1,4 +1,4 @@
-import { OWN_BANNER, allCosmetics, type Cosmetic } from '@hardpvp/shared';
+import { OWN_BANNER, allCosmetics, type Cosmetic, type AdminAction, type AdminInput } from '@hardpvp/shared';
 import type { BanRecord, MatchSummary, PlayerFile, Punishment, ServerLogRow, StaffNote, StarEntry, Warning } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ import { EvidenceLinks } from './Why.tsx';
 
 /** Everything staff know about one player. */
 export function PlayerFilePage({ playerId, onBack }: { playerId: string; onBack: () => void }) {
-  const { data: file, error, reload } = useView<PlayerFile>('file', { playerId }, 10_000);
+  const { data: file, error, reload } = useView('file', { playerId }, 10_000);
   return (
     <div className="stack" style={{ gap: '1.8rem' }}>
       <div>
@@ -40,7 +40,7 @@ function File({ file, reload }: { file: PlayerFile; reload: () => void }) {
     setAsking(null);
     reload();
   };
-  const run = (action: string, input: unknown, done: string) => () => void act(action, input, done).then(reload);
+  const run = <A extends AdminAction>(action: A, input: AdminInput<A>, done: string) => () => void act(action, input, done).then(reload);
   const here = data.players.find((row) => row.playerId === p.id);
   const playerId = p.id;
   return (

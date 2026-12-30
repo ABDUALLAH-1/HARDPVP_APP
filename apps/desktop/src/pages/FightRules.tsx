@@ -3,9 +3,9 @@ import { Wordmark } from '@hardpvp/brand/logo';
 import { Action, CountyMap, Quiet, RulesText, t, useLanguage, useLoad } from '@hardpvp/ui';
 import { useState } from 'react';
 import { api } from '../net/api.ts';
-import { attempt, useApp } from '../state.ts';
+import { attempt, useApp, acceptedRules } from '../state.ts';
 
-const useRules = () => useLoad('fight-rules', () => api.get<{ rules: Rules }>('/v1/fight-rules'));
+const useRules = () => useLoad('fight-rules', () => api.get('/v1/fight-rules'));
 
 /** What is allowed in a fight, to read any time. */
 export function FightRules() {
@@ -31,11 +31,11 @@ export function Welcome() {
   const { data, error, reload } = useRules();
   const accept = async () => {
     setBusy(true);
-    const ok = await attempt(api.post('/v1/fight-rules/accept', { version: data!.rules.version }), t('Good luck in your matches'));
+    const ok = await attempt(api.post('/v1/fight-rules/accept', { body: { version: data!.rules.version } }), t('Good luck in your matches'));
     setBusy(false);
     // Owners may have changed them while this page was open.
     if (!ok) return reload();
-    useApp.setState((s) => (s.me ? { me: { ...s.me, rulesDue: false } } : s));
+    acceptedRules();
   };
   return (
     <div className="welcome-page">
@@ -60,7 +60,7 @@ export function Welcome() {
 
 /** Only the Arenas. Where players are right now is for staff alone, or it would be a wallhack. */
 function WhereYouFight() {
-  const { data } = useLoad('map', () => api.get<{ county: County; spots: MapSpots }>('/v1/map'));
+  const { data } = useLoad('map', () => api.get('/v1/map'));
   if (!data || data.spots.arenas.length === 0) return null;
   return (
     <section className="stack" style={{ marginTop: '1.8rem' }}>

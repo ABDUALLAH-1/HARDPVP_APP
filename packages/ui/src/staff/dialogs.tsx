@@ -1,4 +1,4 @@
-import { LEVELS, LEVEL_LABEL, allCosmetics, type PlayerProfile, type StarChange, type Wardrobe } from '@hardpvp/shared';
+import { LEVELS, LEVEL_LABEL, allCosmetics, type PlayerProfile, type StarChange, type Wardrobe, type AdminInput } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Ask } from '../ask.tsx';
 import { Quiet } from '../bits.tsx';
@@ -41,7 +41,7 @@ const RANKS = LEVELS.flatMap((level) =>
 /** To put a wrong result right. HARDINET is missing because only the leaderboard hands it out. */
 export function SetRank({ playerId, name, onClose }: { playerId: string; name: string; onClose: () => void }) {
   const { act } = useStaff();
-  const [ladder, setLadder] = useState('solo');
+  const [ladder, setLadder] = useState<AdminInput<'setRank'>['ladder']>('solo');
   const [rank, setRank] = useState<string | null>(null);
   const [level, tier] = (rank ?? '').split(' ');
   return (
@@ -49,7 +49,7 @@ export function SetRank({ playerId, name, onClose }: { playerId: string; name: s
       title={t('Set the rank of {name}', { name })}
       button={t('Set rank')}
       ready={rank !== null}
-      onSend={() => act('setRank', { playerId, ladder, level, tier: Number(tier) }, t('{name} has a new rank', { name }))}
+      onSend={() => act('setRank', { playerId, ladder, level: level as AdminInput<'setRank'>['level'], tier: Number(tier) as AdminInput<'setRank'>['tier'] }, t('{name} has a new rank', { name }))}
       onClose={onClose}
     >
       <Choice label={t('Ladder')} value={ladder} onChange={setLadder} options={[{ value: 'solo', label: '1v1' }, { value: 'team', label: t('2v2 and 3v3') }]} />
@@ -182,7 +182,7 @@ export function GiveCosmetic({ playerId, name, owned, onClose }: { playerId: str
       button={take ? t('Take back') : t('Give')}
       danger={take}
       ready={id !== null && reason.trim().length >= 2}
-      onSend={() => act(take ? 'takeCosmetic' : 'giveCosmetic', { playerId, id, reason }, take ? t('Taken back') : t('Given'))}
+      onSend={() => act(take ? 'takeCosmetic' : 'giveCosmetic', { playerId, id: id!, reason }, take ? t('Taken back') : t('Given'))}
       onClose={onClose}
     >
       <Choice

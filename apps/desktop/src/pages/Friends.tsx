@@ -13,7 +13,7 @@ export function Friends() {
   const [text, setText] = useState('');
   const query = useSettled(text.trim(), 250);
   const found = useLoad(query, async () =>
-    query ? (await api.get<{ players: PlayerCard[] }>(`/v1/players?q=${encodeURIComponent(query)}`)).players : [],
+    query ? (await api.get('/v1/players', { query: { q: query } })).players : [],
   );
   const known = new Set([...friends.blocked, ...friends.friends, ...friends.sent, ...friends.received].map((p) => p.id));
 

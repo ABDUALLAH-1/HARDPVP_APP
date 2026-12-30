@@ -18,7 +18,6 @@ export interface CosmeticsDeps {
   store: Store;
   people: People;
   stars: StarBook;
-  sendMe: (playerId: string) => void;
   folder: string;
 }
 
@@ -121,7 +120,6 @@ export class Cosmetics {
       );
       if (!done) throw new UserError('not_owned', 'You do not have that.');
     }
-    this.#d.sendMe(playerId);
   }
 
   /** Staff give without Hard Stars. */
@@ -129,7 +127,6 @@ export class Cosmetics {
     const known = this.#known(id);
     const done = await this.#d.people.updateIf(playerId, { 'cosmetics.owned': { $ne: id } }, { $push: { 'cosmetics.owned': id } });
     if (!done) throw new UserError('owned', 'They have that already.', 409);
-    this.#d.sendMe(playerId);
     return known;
   }
 
@@ -144,7 +141,6 @@ export class Cosmetics {
       const at = `cosmetics.wearing.${part}` as const;
       await this.#d.people.updateIf(playerId, { [at]: id }, { $unset: { [at]: '' } });
     }
-    this.#d.sendMe(playerId);
     return known;
   }
 
@@ -170,7 +166,6 @@ export class Cosmetics {
     } finally {
       this.#uploading.delete(playerId);
     }
-    this.#d.sendMe(playerId);
   }
 
   async #upload(doc: PlayerDoc, bytes: Buffer): Promise<void> {
@@ -218,14 +213,12 @@ export class Cosmetics {
   /** A Player takes their own picture down. */
   async remove(playerId: string): Promise<void> {
     await this.#removePicture(await this.#d.people.must(playerId));
-    this.#d.sendMe(playerId);
   }
 
   /** Staff take the picture down, and stop new ones or allow them again. Says whether there was a picture. */
   async moderate(playerId: string, stop: boolean): Promise<boolean> {
     const doc = await this.#d.people.update(playerId, stop ? { $set: { 'cosmetics.stopped': true } } : { $unset: { 'cosmetics.stopped': '' } });
     await this.#removePicture(doc);
-    this.#d.sendMe(playerId);
     return !!doc.cosmetics?.picture;
   }
 

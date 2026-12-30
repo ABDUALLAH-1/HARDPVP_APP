@@ -10,8 +10,8 @@ import { InServer, appState } from './Players.tsx';
 
 /** The map with everything that lies on it. Its pictures and places never change while the panel is open. */
 export function useCounty() {
-  const county = useView<County>('county');
-  const spots = useView<MapSpots>('spots', undefined, 30_000);
+  const county = useView('county');
+  const spots = useView('spots', undefined, 30_000);
   return { county: county.data, spots: spots.data, error: county.error, reload: spots.reload };
 }
 

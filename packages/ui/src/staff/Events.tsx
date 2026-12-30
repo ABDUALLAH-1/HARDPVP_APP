@@ -1,4 +1,4 @@
-import { IMPORTANCE, LEVELS, LEVEL_LABEL, MODES, champion, type CommunityEvent, type EventInput, type Importance, type Level } from '@hardpvp/shared';
+import { IMPORTANCE, LEVELS, LEVEL_LABEL, MODES, champion, type CommunityEvent, type EventInput, type Importance, type Level, type AdminAction, type AdminInput } from '@hardpvp/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Action, Empty, Quiet } from '../bits.tsx';
@@ -33,7 +33,7 @@ const IMPORTANT: Record<Importance, string> = { low: mark('Low'), normal: mark('
 
 export function Events() {
   const { can } = useStaff();
-  const list = useView<{ events: CommunityEvent[] }>('events', undefined, 5_000);
+  const list = useView('events', undefined, 5_000);
   const [editing, setEditing] = useState<{ id: string | null; event: EventInput } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   if (editing) {
@@ -85,7 +85,7 @@ export function Events() {
 function Running({ event, reload, onBack, onEdit }: { event: CommunityEvent; reload: () => void; onBack: () => void; onEdit: () => void }) {
   const { can, act } = useStaff();
   const [asking, setAsking] = useState<'start' | 'delete' | null>(null);
-  const run = (action: string, input: object, done: string) => () => void act(action, { id: event.id, ...input }, done).then(reload);
+  const run = <A extends AdminAction>(action: A, input: Omit<AdminInput<A>, 'id'>, done: string) => () => void act(action, { id: event.id, ...input } as AdminInput<A>, done).then(reload);
   const names = new Map(event.teams.map((team) => [team.id, team.name]));
   const winner = event.bracket && champion(event.bracket);
   return (

@@ -50,8 +50,8 @@ function PlayerPage() {
   const { me, profileId, dressing } = useApp();
   const id = profileId ?? me?.id ?? '';
   const mine = id === me?.id;
-  const profile = useLoad(id, () => api.get<{ profile: PlayerProfile }>(`/v1/players/${id}`), 15_000);
-  const history = useLoad(id, () => api.get<{ matches: MatchSummary[] }>(`/v1/players/${id}/matches`));
+  const profile = useLoad(id, () => api.get('/v1/players/:id', { params: { id } }), 15_000);
+  const history = useLoad(id, () => api.get('/v1/players/:id/matches', { params: { id } }));
   const p = profile.data?.profile;
 
   if (!p) {
@@ -237,7 +237,7 @@ function Bio({ text, editable, onSaved }: { text: string; editable: boolean; onS
   const [draft, setDraft] = useState<string | null>(null);
   if (draft !== null) {
     const save = async () => {
-      if (await attempt(api.patch('/v1/me', { bio: draft }), t('Saved'))) {
+      if (await attempt(api.patch('/v1/me', { body: { bio: draft } }), t('Saved'))) {
         setDraft(null);
         onSaved();
       }

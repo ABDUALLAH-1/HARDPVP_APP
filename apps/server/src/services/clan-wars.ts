@@ -1,3 +1,4 @@
+import type { MatchPurpose } from '../engine/match.ts';
 import { randomUUID } from 'node:crypto';
 import {
   CLAN_WAR_AHEAD_DAYS,
@@ -45,18 +46,19 @@ export class ClanWars {
     this.#d = deps;
   }
 
-  /** Follows the Matches that go on after a restart. Any other one that was being played is open again. */
-  async open(running: ReadonlySet<string>): Promise<void> {
+  /**
+   * After a restart: what the Matches that go on were arranged for, by Match.
+   * Any other one that was being played is open again.
+   */
+  async open(running: ReadonlySet<string>): Promise<[string, MatchPurpose][]> {
     const recent = { endedAt: { $gt: this.#d.now() - SHOWN_MS } };
+    const found: [string, MatchPurpose][] = [];
     for (const war of await this.#d.store.clanWars.find({ $or: [{ endedAt: null }, recent] }).toArray()) {
       this.#wars.set(war._id, war);
-      if (war.playing && !running.has(war.playing)) await this.#save(war, { playing: null, lineups: [[], []] });
+      if (war.playing && running.has(war.playing)) found.push([war.playing, { kind: 'war', warId: war._id }]);
+      else if (war.playing) await this.#save(war, { playing: null, lineups: [[], []] });
     }
-  }
-
-  /** Whether a Match belongs to a war. */
-  holds(matchId: string): boolean {
-    return [...this.#wars.values()].some((w) => w.playing === matchId);
+    return found;
   }
 
   view(clanId: string, viewerId: string): ClanWarView[] {
@@ -211,6 +213,7 @@ export class ClanWars {
       mode,
       friendly: false,
       teams,
+      purpose: { kind: 'war', warId: id },
       onStart: (match) => this.#background(async () => {
         const war = this.#wars.get(id);
         if (war?.playing === WAITING) await this.#save(war, { playing: match.id });
@@ -227,10 +230,10 @@ export class ClanWars {
 
   // ------------------------------------------------------------ results
 
-  finished(matchId: string, winner: TeamIndex): Promise<void> {
+  finished(matchId: string, warId: string, winner: TeamIndex): Promise<void> {
     return this.#next(async () => {
-      const war = [...this.#wars.values()].find((w) => w.playing === matchId);
-      if (!war) return;
+      const war = this.#wars.get(warId);
+      if (war?.playing !== matchId) return;
       const score: [number, number] = [...war.score];
       score[winner] += 1;
       const next = await this.#save(war, { score, playing: null, lineups: [[], []] });
@@ -239,10 +242,10 @@ export class ClanWars {
     });
   }
   /** A Match that ended without a winner is played again. */
-  gone(matchId: string): void {
+  gone(matchId: string, warId: string): void {
     this.#background(async () => {
-      const war = [...this.#wars.values()].find((w) => w.playing === matchId);
-      if (war) await this.#save(war, { playing: null, lineups: [[], []] });
+      const war = this.#wars.get(warId);
+      if (war?.playing === matchId) await this.#save(war, { playing: null, lineups: [[], []] });
     });
   }
 

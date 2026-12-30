@@ -19,7 +19,7 @@ const STEP_NAME: Record<StarStep, string> = {
 export function Stars() {
   const me = useApp((s) => s.me);
   // The balance in the key: whatever changes it also changes what this page shows.
-  const { data, error } = useLoad(`stars:${me?.stars.balance}`, () => api.get<StarsPage>('/v1/stars'), 60_000);
+  const { data, error } = useLoad(`stars:${me?.stars.balance}`, () => api.get('/v1/stars'), 60_000);
   if (!me) return null;
   const { balance, total } = me.stars;
   const steps = starSteps();

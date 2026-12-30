@@ -182,7 +182,7 @@ function Calls() {
             {can('teleport') && here(host.robloxId) && here(caller.robloxId) && host.robloxId !== caller.robloxId && (
               <Quiet
                 onClick={() =>
-                  void act('teleport', { robloxId: host.robloxId, to: { kind: 'player', robloxId: caller.robloxId } }, t('Teleport is waiting in line'))
+                  void act('teleport', { robloxId: host.robloxId!, to: { kind: 'player', robloxId: caller.robloxId } }, t('Teleport is waiting in line'))
                 }
               >
                 {t('Go to them')}

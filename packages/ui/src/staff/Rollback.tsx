@@ -16,7 +16,7 @@ export function Rollback() {
   const look = async () => {
     try {
       const query = { username: username.trim(), minutes };
-      const { rows } = await host.see<{ rows: RollbackRow[] }>('raid', { username: query.username, minutes: String(minutes) });
+      const { rows } = await host.see('raid', { username: query.username, minutes: String(minutes) });
       setFound({ ...query, rows });
       setLeft([]);
     } catch (error) {

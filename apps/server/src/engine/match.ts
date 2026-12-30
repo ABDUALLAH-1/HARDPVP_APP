@@ -12,6 +12,7 @@ import {
   type MatchPhase,
   type MatchResultView,
   type MatchView,
+  type MatchKind,
   type Mode,
   type PlayerCard,
   type Point,
@@ -92,12 +93,19 @@ export interface SavedMatch {
   /** Not in Matches saved before there were Private Matches. */
   roundsToWin?: number | null;
   hostId?: string | null;
+  /** Not in Matches saved before a restart kept a pause. */
+  paused?: boolean;
   fighters: (FighterInput & Pick<Fighter, 'slot' | 'kills' | 'deaths' | 'forfeited'>)[];
 }
 /** After a restart everybody has to open the app again, so this is longer than coming back after leaving. */
 const REGROUP_MS = 120_000;
 
+/** What a Match was arranged for, and so who is waiting for its result. */
+export type MatchPurpose = { kind: 'event'; eventId: string; round: number; index: number } | { kind: 'war'; warId: string };
+
 export class Match {
+  /** Null for one the Queue found or Players arranged among themselves. */
+  purpose: MatchPurpose | null = null;
   readonly id: string;
   readonly mode: Mode;
   readonly ranked: boolean;
@@ -191,6 +199,14 @@ export class Match {
   }
 
   /** null when there is nothing to go on with: before everybody accepted, once it is over, and for Practice. */
+  get kind(): MatchKind {
+    if (this.ranked) return 'ranked';
+    if (this.practice) return 'practice';
+    if (this.hostId !== null) return 'private';
+    if (this.friendly) return 'friendly';
+    return this.purpose?.kind ?? 'casual';
+  }
+
   save(): SavedMatch | null {
     if (this.over || this.phase === 'accept' || this.practice) return null;
     const { id, mode, ranked, friendly, startedAt, options, arena, score, round, rounds } = this;
@@ -199,6 +215,7 @@ export class Match {
       lastWinner: this.#lastWinner,
       roundsToWin: this.#roundsToWin,
       hostId: this.hostId,
+      paused: this.#pausedUntil !== null,
       fighters: this.fighters.map(({ playerId, robloxId, robloxName, card, team, slot, forfeited }) => ({
         playerId, robloxId, robloxName, card, team, slot, forfeited,
         ...(this.#before.get(playerId) ?? { kills: 0, deaths: 0 }),
@@ -218,6 +235,7 @@ export class Match {
     match.#regroupBy = deps.now() + REGROUP_MS;
     match.phase = 'waiting';
     match.endsAt = null;
+    if (saved.paused) match.#pausedUntil = match.#pauseEnds();
     for (const [i, fighter] of match.fighters.entries()) {
       const { slot, kills, deaths, forfeited } = saved.fighters[i]!;
       const away = { inGame: false, connected: false, returnBy: forfeited ? null : match.#regroupBy };
@@ -415,6 +433,11 @@ export class Match {
       this.#startTransition();
       this.#changed();
       return;
+    }
+    // A paused Match has nothing to start once everybody is back, so only the pause counts from then on.
+    if (this.#regroupBy !== null && this.#pausedUntil !== null && this.fighters.every((f) => f.forfeited || this.#present(f))) {
+      this.#regroupBy = null;
+      this.#changed();
     }
     if (this.#regroupBy !== null) {
       if (now >= this.#regroupBy) this.void();
@@ -840,12 +863,13 @@ export class Match {
     this.#deps.onChange(this);
   }
 
-  view(yourTeam: TeamIndex): Omit<MatchView, 'kind'> {
+  view(yourTeam: TeamIndex): MatchView {
     const card = (a: Arena): ArenaCard => ({ id: a.id, name: a.name, imageUrl: a.imageUrl });
     const voting = this.phase === 'vote' || (this.phase === 'transition' && this.round === 1 && this.#picks.size > 0);
     return {
       id: this.id,
       mode: this.mode,
+      kind: this.kind,
       ranked: this.ranked,
       phase: this.phase,
       yourTeam,

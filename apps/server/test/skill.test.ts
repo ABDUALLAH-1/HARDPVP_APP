@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Store, newPlayer, type MatchDoc } from '../src/db/store.ts';
 import { StaffAccess } from '../src/services/access.ts';
 import { People } from '../src/services/people.ts';
+import { nowhere } from './nowhere.ts';
 import { simulate } from '../src/sim/ranks.ts';
 
 describe('ranks after weeks of fights between invented players', () => {
@@ -22,7 +23,7 @@ describe.skipIf(!uri)('skill from matches already played', () => {
   beforeAll(async () => {
     const player = (id: string, number: number) =>
       newPlayer(id, number, { id: `d${id}`, username: id, name: id, avatarUrl: '', checkedAt: 0 }, 0);
-    await store.players.insertMany(
+    await store.playerWrites.insertMany(
       ['a', 'b', 'c'].map((id, i) => {
         const doc = player(id, i + 1);
         return { ...doc, ladders: { ...doc.ladders, solo: { ...doc.ladders.solo, bars: 30, peak: 33, played: 9 } } };
@@ -47,13 +48,13 @@ describe.skipIf(!uri)('skill from matches already played', () => {
     expect(b!.ladders.solo.skill!.rating).toBeLessThan(1400);
     expect(c!.ladders.solo.skill).toBeUndefined();
     expect([a, b, c].map((p) => p!.ladders.solo.bars)).toEqual([30, 30, 30]);
-    await store.players.updateOne({ _id: 'a' }, { $set: { 'ladders.solo.skill.rating': 1 } });
+    await store.playerWrites.updateOne({ _id: 'a' }, { $set: { 'ladders.solo.skill.rating': 1 } });
     await store.open();
     expect((await store.players.findOne({ _id: 'a' }))!.ladders.solo.skill!.rating).toBe(1);
   });
 
   it('knows who somebody fought lately', async () => {
-    const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {}, alsoWatched: () => [] }));
+    const people = new People(store, Date.now, new StaffAccess({ now: Date.now, store, ownerDiscordIds: [], onChange: () => {}, alsoWatched: () => [] }), nowhere);
     const { lately, before } = await people.metLately(['a']);
     expect([[...lately], [...before]]).toEqual([['b'], ['b']]);
   });

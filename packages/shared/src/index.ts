@@ -17,3 +17,5 @@ export * from './staff.ts';
 export * from './stars.ts';
 export * from './store.ts';
 export * from './server-care.ts';
+export * from './staff-api.ts';
+export * from './app-api.ts';

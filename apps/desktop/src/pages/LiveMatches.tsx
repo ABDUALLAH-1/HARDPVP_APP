@@ -16,7 +16,7 @@ const KIND: Record<MatchKind, string> = {
 
 /** Every Match that is running, with its score. Never where somebody is: that would help the other Team. */
 export function LiveMatches() {
-  const { data, error, reload } = useLoad('live', () => api.get<LivePage>('/v1/live'), 5_000);
+  const { data, error, reload } = useLoad('live', () => api.get('/v1/live'), 5_000);
   return (
     <div className="page">
       <h1>{t('Live matches')}</h1>

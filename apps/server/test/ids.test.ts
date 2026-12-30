@@ -6,7 +6,7 @@ const uri = process.env.TEST_MONGODB_URI;
 describe.skipIf(!uri)('Random IDs', () => {
   const store = new Store(uri ?? 'mongodb://127.0.0.1', `ids-${Date.now()}`);
   const add = (id: string, number: number, oldNumbers?: number[]) =>
-    store.players.insertOne({ ...newPlayer(id, number, { id, username: id, name: id, avatarUrl: '', checkedAt: 0 } as never, 0), ...(oldNumbers && { oldNumbers }) });
+    store.playerWrites.insertOne({ ...newPlayer(id, number, { id, username: id, name: id, avatarUrl: '', checkedAt: 0 } as never, 0), ...(oldNumbers && { oldNumbers }) });
   const all = async () => new Map((await store.players.find().toArray()).map((p) => [p._id, p]));
   const again = async () => {
     await store.state.deleteOne({ _id: 'randomIds' });
@@ -49,7 +49,7 @@ describe.skipIf(!uri)('Random IDs', () => {
   it('goes on after a crash without changing anybody twice', async () => {
     // Written down, but not changed yet.
     const before = await all();
-    await store.players.updateOne({ _id: 'early' }, { $set: { number: 7 } });
+    await store.playerWrites.updateOne({ _id: 'early' }, { $set: { number: 7 } });
     await again();
     const after = await all();
     expect(after.get('early')!.number).toBeGreaterThan(1000);
@@ -61,8 +61,8 @@ describe.skipIf(!uri)('Random IDs', () => {
 
   it('gives new Players 5 digits only when no 4 are left', async () => {
     expect(String(await store.newNumber())).toHaveLength(4);
-    await store.players.updateOne({ _id: 'late' }, { $set: { oldNumbers: Array.from({ length: 9000 }, (_, i) => 1000 + i).filter((n) => n !== 4242) } });
-    await store.players.updateMany({ number: 4242 }, { $set: { number: 99_999 } });
+    await store.playerWrites.updateOne({ _id: 'late' }, { $set: { oldNumbers: Array.from({ length: 9000 }, (_, i) => 1000 + i).filter((n) => n !== 4242) } });
+    await store.playerWrites.updateMany({ number: 4242 }, { $set: { number: 99_999 } });
     expect(await store.newNumber()).toBe(4242);
     await add('last', 4242);
     expect(String(await store.newNumber())).toHaveLength(5);

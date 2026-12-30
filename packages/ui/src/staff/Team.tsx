@@ -1,4 +1,4 @@
-import { INFRACTION_KINDS, type Infraction, type InfractionKind, type Leave, type QuotaState, type Shift, type TeamMember, type TeamPage } from '@hardpvp/shared';
+import { INFRACTION_KINDS, type Infraction, type InfractionKind, type Leave, type QuotaState, type Shift, type TeamMember, type TeamPage, type AdminAction, type AdminInput } from '@hardpvp/shared';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Ask } from '../ask.tsx';
@@ -37,12 +37,12 @@ type Asking = { kind: 'infract' | 'promote' | 'recommend'; member: TeamMember } 
 export function Team() {
   const { can, act, openFile } = useStaff();
   const [back, setBack] = useState(0);
-  const { data, error, reload } = useView<TeamPage>('team', { back: String(back) }, 10_000);
+  const { data, error, reload } = useView('team', { back: String(back) }, 10_000);
   const [tab, setTab] = useState<Tab>('shifts');
   const [asking, setAsking] = useState<Asking | null>(null);
   if (!data) return error ? <p className="alarm">{error}</p> : <Empty title={t('Loading')} />;
   const { me, wave, members, leaves, infractions, promotions, feedback, former, ranks } = data;
-  const run = (action: string, input: unknown, done: string) => () => void act(action, input, done).then(reload);
+  const run = <A extends AdminAction>(action: A, input: AdminInput<A>, done: string) => () => void act(action, input, done).then(reload);
   const close = () => {
     setAsking(null);
     reload();
@@ -304,7 +304,7 @@ function Promote({ member: { player, rankIndex }, ranks, onClose }: { member: Te
       title={t('Promote {name}', { name: player.name })}
       button={t('Promote')}
       ready={to !== null && reason.trim().length >= 2}
-      onSend={() => act('promote', { playerId: player.id, to, reason }, t('{name} was promoted', { name: player.name }))}
+      onSend={() => act('promote', { playerId: player.id, to: to!, reason }, t('{name} was promoted', { name: player.name }))}
       onClose={onClose}
     >
       <Choice label={t('New Staff Rank')} value={to} onChange={setTo} options={higher.map(({ id, name }) => ({ value: id, label: name }))} />

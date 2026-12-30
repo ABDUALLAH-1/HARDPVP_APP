@@ -18,7 +18,7 @@ const ENDED: Record<MatchDetail['reason'], string | null> = {
 /** One Match that is over: who played, what happened in each Round, and a way to report somebody with proof. */
 export function MatchPage({ id }: { id: string }) {
   const myId = useApp((s) => s.me?.id);
-  const { data, error, reload } = useLoad(id, () => api.get<{ match: MatchDetail }>(`/v1/matches/${id}`));
+  const { data, error, reload } = useLoad(id, () => api.get('/v1/matches/:id', { params: { id } }));
   const [reporting, setReporting] = useState<Pick<PlayerCard, 'id' | 'name'> | null>(null);
   const m = data?.match;
   const back = (

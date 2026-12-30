@@ -91,7 +91,7 @@ describe.skipIf(!uri)('the whole backend', () => {
   });
 
   it('links Roblox with a code sent inside the game', async () => {
-    await backend.store.players.updateOne({ 'discord.id': '777' }, { $set: { roblox: null } });
+    await backend.store.playerWrites.updateOne({ 'discord.id': '777' }, { $set: { roblox: null } });
     const { body } = await (await signIn('discord')).claim();
     const call = async (path: string, data: unknown) => {
       const response = await fetch(base + path, {
@@ -156,7 +156,7 @@ describe.skipIf(!uri)('the whole backend', () => {
   it('lets only owners link an account without a code', async () => {
     const [owner, guest] = [people.get('HardOwner')!, people.get('Guesty')!];
     const { body } = await (await signIn('discord')).claim();
-    await backend.store.players.updateOne({ _id: body.me.id }, { $set: { roblox: null } });
+    await backend.store.playerWrites.updateOne({ _id: body.me.id }, { $set: { roblox: null } });
     const { number } = body.me;
     await expect(guest.do('linkByName', { username: 'FarAway', number })).rejects.toMatchObject({ status: 403 });
     await expect(owner.do('linkByName', { username: 'NoSuchOne', number })).rejects.toMatchObject({ code: 'roblox_missing' });
@@ -316,7 +316,7 @@ describe.skipIf(!uri)('the whole backend', () => {
     const old = { id: '777', username: 'Old Name', avatarUrl: '' };
     const { _id: id, number } = (await backend.store.players.findOne({ 'discord.id': '777' }))!;
     // Written by an older version, which mistook the shown name for the username.
-    await backend.store.players.updateOne({ _id: id }, { $set: { discord: old as never } });
+    await backend.store.playerWrites.updateOne({ _id: id }, { $set: { discord: old as never } });
     await backend.store.open();
     expect((await backend.store.players.findOne({ _id: id }))!.discord).toMatchObject({ username: '', name: 'Old Name' });
 

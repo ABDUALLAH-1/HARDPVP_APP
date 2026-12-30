@@ -1,3 +1,4 @@
+import { type AdminInput } from '@hardpvp/shared';
 import type { AdminPlayerRow, StaffFilter, StaffPlayer, StaffPlayers } from '@hardpvp/shared';
 import { useState } from 'react';
 import { Empty, Person, Quiet, StaffRoleName, Tabs, ago, clockText } from '../bits.tsx';
@@ -71,7 +72,7 @@ type Picker = { ids: string[]; toggle: (player: Picked) => void } | null;
 const PAGE = 40;
 
 function PlayerPage({ filter, skip, pick, onMore }: { filter: StaffFilter; skip: number; pick: Picker; onMore?: () => void }) {
-  const { data, error } = useView<StaffPlayers>('players', { filter, skip: String(skip) }, 10_000);
+  const { data, error } = useView('players', { filter, skip: String(skip) }, 10_000);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (!data) return <p className="soft">{t('Loading')}</p>;
   if (skip === 0 && data.players.length === 0) return <Empty title={t('Nobody here right now')} />;
@@ -92,7 +93,7 @@ function PlayerPage({ filter, skip, pick, onMore }: { filter: StaffFilter; skip:
 /** Whoever fits a search, wherever they are. Somebody in the server who never linked an account is found by name too. */
 export function Found({ query }: { query: string }) {
   const { data: panel } = useStaff();
-  const { data, error } = useView<StaffPlayers>('players', { q: query }, 10_000);
+  const { data, error } = useView('players', { q: query }, 10_000);
   const wanted = query.toLowerCase();
   const strangers = panel.players.filter((p) => !p.playerId && (p.robloxId === query || p.robloxName.toLowerCase().includes(wanted)));
   if (error && !data) return <p className="alarm">{error}</p>;
@@ -152,13 +153,13 @@ export function InServer({ player: p, onKick, onLink }: { player: AdminPlayerRow
   const { data, can, act, host } = useStaff();
   const { robloxId } = p;
   const goTo = can('teleport') && data.players.some((other) => other.robloxId === host.robloxId) && host.robloxId !== robloxId;
-  const move = (who: string | null, to: unknown) => void act('teleport', { robloxId: who, to }, t('Teleport is waiting in line'));
+  const move = (who: string, to: AdminInput<'teleport'>['to']) => void act('teleport', { robloxId: who, to }, t('Teleport is waiting in line'));
   return (
     <span className="deeds-row">
       {onLink && can('linkRoblox') && !p.playerId && <Quiet onClick={onLink}>{t('Link')}</Quiet>}
       {can('heal') && <Quiet onClick={() => void act('heal', { robloxId }, t('Refresh is waiting in line'))}>{t('Refresh')}</Quiet>}
       {can('teleport') && data.settings.hub && !p.inMatch && <Quiet onClick={() => move(robloxId, { kind: 'hub' })}>{t('To the hub')}</Quiet>}
-      {goTo && <Quiet onClick={() => move(host.robloxId, { kind: 'player', robloxId })}>{t('Go to them')}</Quiet>}
+      {goTo && <Quiet onClick={() => move(host.robloxId!, { kind: 'player', robloxId })}>{t('Go to them')}</Quiet>}
       {can('kick') && (
         <Quiet danger onClick={onKick}>
           {t('Kick')}

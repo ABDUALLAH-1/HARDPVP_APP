@@ -9,7 +9,7 @@ import { StarAmount } from '../ui/stars.tsx';
 const when = (at: number) => dateText(at, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 export function Events() {
-  const { data, error, reload } = useLoad('events', () => api.get<EventsPage>('/v1/events'), 20_000);
+  const { data, error, reload } = useLoad('events', () => api.get('/v1/events'), 20_000);
   return (
     <div className="page">
       <h1>{t('Events')}</h1>
@@ -41,7 +41,7 @@ function Event({ event: e, reload }: { event: CommunityEvent; reload: () => void
   const own = e.teams.find((team) => team.players.some((p) => p.id === me?.id));
   const step = async (name: 'join' | 'leave', done: string) => {
     setBusy(true);
-    if (await attempt(api.post(`/v1/events/${e.id}/${name}`), done)) reload();
+    if (await attempt(api.post(`/v1/events/:id/${name}`, { params: { id: e.id } }), done)) reload();
     setBusy(false);
   };
   const size = Number(e.mode[0]);

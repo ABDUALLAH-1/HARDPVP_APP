@@ -85,7 +85,7 @@ class Voice {
     useVoice.setState({ status: 'connecting' });
     const [{ Room, RoomEvent }, access] = await Promise.all([
       import('livekit-client'),
-      api.post<{ url: string; token: string; room: string }>('/v1/voice'),
+      api.post('/v1/voice'),
     ]);
     // The plan moved on while we asked. The next step picks up the new room.
     if (access.room !== name) return;

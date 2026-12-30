@@ -18,7 +18,6 @@ export interface StarsDeps {
   now: () => number;
   store: Store;
   people: People;
-  sendMe: (playerId: string) => void;
 }
 
 /** Hard Stars: every change of a balance, and the book it is written in. */
@@ -56,7 +55,6 @@ export class StarBook {
   async change(playerId: string, amount: number, kind: StarKind, note: string, by: StarDoc['by'] = null): Promise<PlayerDoc> {
     const doc = await this.#d.people.update(playerId, { $inc: { 'stars.balance': amount, 'stars.total': amount } });
     await this.#write(doc, kind, amount, note, by);
-    this.#d.sendMe(playerId);
     return doc;
   }
 
@@ -94,11 +92,9 @@ export class StarBook {
     );
     if (!doc) throw new UserError('few_stars', 'You do not have enough Hard Stars.');
     const row = await this.#write(doc, kind, -price, note);
-    this.#d.sendMe(playerId);
     return async () => {
       await this.#d.people.update(playerId, { $inc: { 'stars.balance': price } });
       await this.#d.store.stars.deleteOne({ _id: row });
-      this.#d.sendMe(playerId);
     };
   }
 

@@ -59,8 +59,8 @@ export function Ranks() {
   const [board, setBoard] = useState<Board>('solo');
   const [guide, setGuide] = useState(false);
   const [week, setWeek] = useState(false);
-  const best = useLoad('week', () => api.get<BestWeekPage>('/v1/week'), 60_000).data;
-  const { data, error, reload } = useLoad(board, () => api.get<LeaderboardPage>(`/v1/leaderboard/${board}`), 20_000);
+  const best = useLoad('week', () => api.get('/v1/week'), 60_000).data;
+  const { data, error, reload } = useLoad(board, () => api.get('/v1/leaderboard/:board', { params: { board } }), 20_000);
   const ladder = board === 'team' ? 'team' : 'solo';
   const outside = data?.you && !data.rows.some((r) => r.player.id === data.you!.player.id) ? data.you : null;
 

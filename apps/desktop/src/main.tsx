@@ -16,7 +16,7 @@ import { Overlay } from './overlay/Overlay.tsx';
 import { live } from './net/live.ts';
 import { platform } from './platform.ts';
 import { preferences } from './preferences.ts';
-import { session, useApp } from './state.ts';
+import { session, setGame } from './state.ts';
 import { Notices } from './ui/Notices.tsx';
 
 const root = document.documentElement;
@@ -39,7 +39,7 @@ function applyPreferences(): void {
 preferences.subscribe(applyPreferences);
 applyPreferences();
 
-platform.onGame((game) => useApp.setState({ game }));
+platform.onGame(setGame);
 void session.restore();
 
 if (platform.native) {

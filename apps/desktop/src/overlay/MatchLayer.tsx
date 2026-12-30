@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { live } from '../net/live.ts';
 import { usePreferences } from '../preferences.ts';
 import { sound } from '../sound.ts';
-import { attempt, go, useApp } from '../state.ts';
+import { savedChoice } from '../searchChoice.ts';
+import { attempt, go, openMenu, useApp } from '../state.ts';
 import { ReportPlayer } from '../ui/ReportPlayer.tsx';
 import { ShareMatch } from '../share/ShareMatch.tsx';
 import { BARS_WHY, RankBars, RankIcon, Star, nextRankText } from '../ui/ranks.tsx';
@@ -379,14 +380,14 @@ function Result({ match: m }: { match: MatchView }) {
   const close = () => attempt(live.ask({ t: 'match.close' }));
   const again = async () => {
     if (!(await close())) return;
-    const saved = JSON.parse(localStorage.getItem('search') ?? '{}') as { modes?: MatchView['mode'][]; ranked?: boolean };
+    const saved = savedChoice();
     await attempt(live.ask({ t: 'queue.join', modes: saved.modes ?? [m.mode], ranked: saved.ranked ?? m.ranked }));
   };
   const room = useApp((s) => s.room !== null);
   const back = async () => {
     if (!(await close())) return;
     go('play');
-    useApp.setState({ open: 'menu' });
+    openMenu();
   };
   const leader = useApp((s) => !s.party || s.party.leaderId === s.me?.id);
   const why = {

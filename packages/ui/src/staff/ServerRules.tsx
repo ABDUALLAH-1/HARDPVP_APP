@@ -85,7 +85,7 @@ const GIVEN: Record<GivenRole, string> = {
 type Part = { value: Settings; change: (part: Partial<Settings>) => void };
 /** Channels and roles as Discord has them. A deleted one stays visible as its number. */
 function useDesk() {
-  const { data } = useView<DeskPage>('desk', undefined, 30_000);
+  const { data } = useView('desk', undefined, 30_000);
   const options = (list: { id: string; name: string }[] = [], sign: string, chosen?: string) => [
     ...list.map(({ id, name }) => ({ value: id, label: `${sign}${name}` })),
     ...(chosen && !list.some(({ id }) => id === chosen) ? [{ value: chosen, label: chosen }] : []),

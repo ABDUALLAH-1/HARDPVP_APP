@@ -27,7 +27,7 @@ import { AlarmClock } from 'lucide-react';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../net/api.ts';
 import { usePreferences } from '../preferences.ts';
-import { attempt, dress, go, useApp } from '../state.ts';
+import { attempt, dress, go, useApp, showStoreTab, showWare } from '../state.ts';
 import { Art, Backdrop, BundleArt, MEMBERS_FIRST, MEMBER_NAME, PART_NAME, toneKey } from '../ui/art.tsx';
 import { useNow } from '../ui/clock.ts';
 import { StarAmount, StarIcon } from '../ui/stars.tsx';
@@ -103,12 +103,12 @@ export function Store() {
     <div className="store">
       <header className="store-bar">
         {ware ? (
-          <Quiet onClick={() => useApp.setState((s) => ({ store: { ...s.store, item: null } }))}>{t('Back')}</Quiet>
+          <Quiet onClick={() => showWare(null)}>{t('Back')}</Quiet>
         ) : (
           <div className="store-tabs" role="tablist" aria-label={t('Store')}>
             {rules.shopOpen &&
               tabs.map((entry) => (
-                <button type="button" role="tab" className="shear" key={entry.id} aria-selected={entry === open} onClick={() => useApp.setState({ store: { tab: entry.id, item: null } })}>
+                <button type="button" role="tab" className="shear" key={entry.id} aria-selected={entry === open} onClick={() => showStoreTab(entry.id)}>
                   <bdi>{t(entry.name)}</bdi>
                 </button>
               ))}
@@ -281,7 +281,7 @@ export function Card({ ware, size }: { ware: Ware | null; size: Shelf['size'] })
     </>
   );
   return (
-    <button type="button" className={`card ${size}`} onClick={() => useApp.setState((s) => ({ store: { ...s.store, item: ware.id } }))}>
+    <button type="button" className={`card ${size}`} onClick={() => showWare(ware.id)}>
       {ware.bundle ? <BundleArt bundle={ware.bundle} /> : <Art item={ware.item!} />}
       <span className="words">
         {size === 'hero' && ware.until !== null && <Left until={ware.until} />}
@@ -318,10 +318,10 @@ export function Buy({ price, label = t('Buy'), full = 0, onBuy }: { price: numbe
   );
 }
 export const buyWare = (ware: Ware): Promise<boolean> =>
-  attempt(api.post(ware.bundle ? '/v1/bundles/buy' : '/v1/cosmetics/buy', { id: ware.id, price: ware.price }), t('{name} is yours', { name: ware.name }));
+  attempt(api.post(ware.bundle ? '/v1/bundles/buy' : '/v1/cosmetics/buy', { body: { id: ware.id, price: ware.price! } }), t('{name} is yours', { name: ware.name }));
 export async function applyWare(ware: Ware, on: boolean): Promise<void> {
   const put = async () => {
-    for (const { id, part } of ware.items) if (part !== 'upload') await api.post('/v1/cosmetics/wear', { part, id: on ? id : null });
+    for (const { id, part } of ware.items) if (part !== 'upload') await api.post('/v1/cosmetics/wear', { body: { part, id: on ? id : null } });
   };
   await attempt(put(), on ? t('Your profile shows {name}', { name: ware.name }) : t('Taken off'));
 }
@@ -418,7 +418,7 @@ function Draw({ note, wardrobe }: { note: string; wardrobe: Wardrobe }) {
                       label={t('Draw')}
                       onBuy={() =>
                         attempt(
-                          api.post<{ number: number }>('/v1/stars/number', { length, price }).then(({ number }) => setDrawn({ length, number, rolling: !light })),
+                          api.post('/v1/stars/number', { body: { length, price } }).then(({ number }) => setDrawn({ length, number, rolling: !light })),
                         )
                       }
                     />
@@ -472,7 +472,7 @@ function Memberships({ note, wardrobe: { member } }: { note: string; wardrobe: W
                     <Buy
                       price={price}
                       label={active ? count(rules.memberDays, 'Add {n} day', 'Add {n} days') : t('Join')}
-                      onBuy={() => attempt(api.post('/v1/member', { tier, price }), t('Welcome to {name}', { name: MEMBER_NAME[tier] }))}
+                      onBuy={() => attempt(api.post('/v1/member', { body: { tier, price } }), t('Welcome to {name}', { name: MEMBER_NAME[tier] }))}
                     />
                   </div>
                 )}

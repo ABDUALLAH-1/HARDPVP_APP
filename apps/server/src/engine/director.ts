@@ -1,7 +1,7 @@
 import { rules, teamSize, type Arena, type Mode, type Settings, type TeamIndex } from '@hardpvp/shared';
 import type { KillLog, Snapshot } from '../erlc/client.ts';
 import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
-import { Match, type Fighter, type FighterInput, type FinishReason, type MatchDeps, type SavedMatch } from './match.ts';
+import { Match, type Fighter, type FighterInput, type FinishReason, type MatchDeps, type MatchPurpose, type SavedMatch } from './match.ts';
 import { Matchmaker, type Pairing, type QueueEntry } from './matchmaker.ts';
 
 export interface DirectorDeps {
@@ -40,6 +40,7 @@ export interface Arranged {
   hostId?: string;
   /** Player ids. */
   teams: [string[], string[]];
+  purpose?: MatchPurpose;
   onStart?: (match: Match) => void;
   /** It never started: there was no room, or these players did not accept. */
   onDropped?: (declined: string[]) => void;
@@ -207,7 +208,7 @@ export class Director {
     if (match) this.#entries.set(match.id, pairing.teams.flat());
   }
 
-  #create({ mode, ranked }: Pick<Pairing, 'mode' | 'ranked'>, teams: [string[], string[]], { friendly = false, practice = false, arenaId, roundsToWin, hostId }: Omit<Partial<Arranged>, 'teams'> = {}): Match | null {
+  #create({ mode, ranked }: Pick<Pairing, 'mode' | 'ranked'>, teams: [string[], string[]], { friendly = false, practice = false, arenaId, roundsToWin, hostId, purpose }: Omit<Partial<Arranged>, 'teams'> = {}): Match | null {
     const { random, newId } = this.#deps;
     const fighters: FighterInput[] = [];
     for (const team of [0, 1] as const) {
@@ -230,6 +231,7 @@ export class Director {
       { id, mode, ranked, friendly, practice, roundsToWin, hostId, fighters, arenas: free.slice(0, practice ? 1 : 3) },
       this.#matchDeps(),
     );
+    match.purpose = purpose ?? null;
     this.matches.set(id, match);
     this.#deps.onMatchChange(match);
     return match;

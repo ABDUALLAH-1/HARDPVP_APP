@@ -35,7 +35,8 @@ import { Stars } from '../pages/Stars.tsx';
 import { Store } from '../pages/Store.tsx';
 import { platform, type Update } from '../platform.ts';
 import { usePreferences } from '../preferences.ts';
-import { attempt, go, isStaff, openProfile, useApp, type Page } from '../state.ts';
+import { attempt, go, openProfile, useApp, type Page } from '../state.ts';
+import { isStaff, mustAccept } from '../screen.ts';
 import { Challenges } from '../ui/Challenges.tsx';
 import { PrivateInvites } from '../ui/PrivateMatch.tsx';
 import { RankBars, RankIcon, nextRankText } from '../ui/ranks.tsx';
@@ -203,6 +204,7 @@ function JoinServer() {
   const { me, server, game, match, links } = useApp();
   const { menuKey } = usePreferences();
   const now = useNow(1_000);
+  const toAccept = useApp(mustAccept);
   if (me!.banned) {
     return (
       <div className="stack">
@@ -219,7 +221,7 @@ function JoinServer() {
   }
   return (
     <div className="stack" style={{ gap: '1rem', justifyItems: 'start' }}>
-      {match?.phase === 'accept' && !match.players.find((p) => p.id === me!.id)?.accepted && (
+      {toAccept && (
         <Action size="big" brand onClick={() => void attempt(live.ask({ t: 'match.accept' }))}>
           {t('Match found, accept')}
         </Action>
@@ -249,7 +251,7 @@ function JoinServer() {
           <span>{t('Read and accept our terms and privacy policy to play.')}</span>
           <Quiet onClick={() => void attempt(platform.openUrl(new URL('/terms', links.website).href))}>{t('Terms')}</Quiet>
           <Quiet onClick={() => void attempt(platform.openUrl(new URL('/privacy', links.website).href))}>{t('Privacy policy')}</Quiet>
-          <Action size="small" onClick={() => void attempt(api.post('/v1/legal/accept', { version: LEGAL_VERSION }))}>{t('I accept both')}</Action>
+          <Action size="small" onClick={() => void attempt(api.post('/v1/legal/accept', { body: { version: LEGAL_VERSION } }))}>{t('I accept both')}</Action>
         </div>
       )}
       {me!.rulesDue && (

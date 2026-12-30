@@ -1,9 +1,10 @@
+import type { AppReply } from '@hardpvp/shared';
 import type { Me } from '@hardpvp/shared';
 import { Action, Quiet, Rich, TextBox, mark, t, useLoad } from '@hardpvp/ui';
 import { useRef, useState } from 'react';
 import { api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
-import { attempt, session, useApp } from '../state.ts';
+import { attempt, session, useApp, setMe } from '../state.ts';
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -19,7 +20,7 @@ async function throughBrowser(provider: Provider, onCancel: (cancel: () => void)
   const { port, answer, cancel } = await platform.waitForBrowser();
   onCancel(cancel);
   const challenge = base64url(new Uint8Array(digest));
-  const begun = insist(() => api.post<{ attemptId: string; url: string }>(`/v1/auth/${provider}`, { challenge, port }));
+  const begun = insist(() => api.post(`/v1/auth/${provider}`, { body: { challenge, port } }));
   // Cancelling already counts here, so no browser opens for a sign-in nobody wants any more.
   const { attemptId, url } = await Promise.race([begun, answer.then(() => begun)]);
   // The link works in every browser on this computer, so one that does not open is not the end.
@@ -29,7 +30,7 @@ async function throughBrowser(provider: Provider, onCancel: (cancel: () => void)
   );
   onPage({ url, opened });
   const code = await answer;
-  return insist(() => api.post<{ token: string | null; me: Me }>('/v1/auth/claim', { attemptId, code, verifier }));
+  return insist(() => api.post('/v1/auth/claim', { body: { attemptId, code, verifier } }));
 }
 
 function useBrowserSignIn(provider: Provider) {
@@ -42,7 +43,7 @@ function useBrowserSignIn(provider: Provider) {
     try {
       const { token, me } = await throughBrowser(provider, (c) => (cancel.current = c), setPage);
       if (token) await session.start(token, me);
-      else useApp.setState({ me });
+      else setMe(me);
     } catch (error) {
       if ((error as Error).message !== 'cancelled') await attempt(Promise.reject(error));
     } finally {
@@ -102,7 +103,7 @@ export function SignIn() {
 export function LinkRoblox() {
   const roblox = useBrowserSignIn('roblox');
   const [other, setOther] = useState(false);
-  const { data, error } = useLoad('providers', () => insist(() => api.get<{ providers: { roblox: boolean } }>('/v1/info')));
+  const { data, error } = useLoad('providers', () => insist(() => api.get('/v1/info')));
   if (!data && !error) return <p className="soft">{t('Loading')}</p>;
   if (!data?.providers.roblox) return <LinkWithCode />;
   if (other) return <LinkWithCode back={() => setOther(false)} />;
@@ -131,11 +132,7 @@ export function LinkRoblox() {
 }
 
 /** `chat` is a message that links the account when it is written in the game. `delivered` is false when nobody by that name was in the server. */
-interface SentCode {
-  username: string;
-  chat: string | null;
-  delivered: boolean;
-}
+type SentCode = AppReply<'POST /v1/auth/code/begin'>;
 
 function LinkWithCode({ back }: { back?: () => void }) {
   const { server, me } = useApp();
@@ -150,12 +147,12 @@ function LinkWithCode({ back }: { back?: () => void }) {
   };
   const send = (name: string) =>
     run(async () => {
-      const answer = await api.post<SentCode>('/v1/auth/code/begin', { username: name });
+      const answer = await api.post('/v1/auth/code/begin', { body: { username: name } });
       setCode('');
       setSent(answer);
     });
   const finish = (typed: string) =>
-    run(async () => useApp.setState({ me: (await insist(() => api.post<{ me: Me }>('/v1/auth/code/finish', { code: typed }))).me }));
+    run(async () => setMe((await insist(() => api.post('/v1/auth/code/finish', { body: { code: typed } }))).me));
 
   const again = (
     <div className="row" style={{ gap: '1.6rem' }}>

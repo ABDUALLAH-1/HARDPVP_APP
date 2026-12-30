@@ -2,7 +2,8 @@ import { Choice, Quiet, Slide, Toggle, t, type Language } from '@hardpvp/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { platform } from '../platform.ts';
 import { preferences, usePreferences } from '../preferences.ts';
-import { attempt, go, isStaff, session, useApp } from '../state.ts';
+import { attempt, go, session, useApp } from '../state.ts';
+import { isStaff } from '../screen.ts';
 import { sound } from '../sound.ts';
 
 /** Each in its own language, so that everybody finds theirs. */

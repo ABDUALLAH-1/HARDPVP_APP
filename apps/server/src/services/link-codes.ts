@@ -1,3 +1,4 @@
+import type { AppReply } from '@hardpvp/shared';
 import { randomInt } from 'node:crypto';
 import type { SnapshotPlayer } from '../erlc/client.ts';
 import { PRIORITY, type CommandQueue } from '../erlc/command-queue.ts';
@@ -26,12 +27,7 @@ interface Pending {
   tries: number;
 }
 
-export interface LinkStart {
-  username: string;
-  /** What to type in the game instead of reading the message. null while ER:LC does not pass that on. */
-  chat: string | null;
-  delivered: boolean;
-}
+export type LinkStart = AppReply<'POST /v1/auth/code/begin'>;
 
 const VALID_MS = 10 * 60_000;
 const AGAIN_MS = 20_000;

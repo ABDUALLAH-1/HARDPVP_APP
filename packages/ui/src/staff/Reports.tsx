@@ -32,7 +32,7 @@ export function Reports() {
 
 function ReportList({ open }: { open: boolean }) {
   const { openFile } = useStaff();
-  const { data, error, reload } = useView<{ reports: Report[] }>('reports', { open: String(open) }, 5_000);
+  const { data, error, reload } = useView('reports', { open: String(open) }, 5_000);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (data?.reports.length === 0) return <Empty title={open ? t('No report is waiting') : t('No report has been closed yet')} />;
   return (
@@ -111,7 +111,7 @@ function ReportedMatch({ match: m }: { match: NonNullable<Report['match']> }) {
 
 function AppealList({ open }: { open: boolean }) {
   const { openFile } = useStaff();
-  const { data, error, reload } = useView<{ appeals: Appeal[] }>('appeals', { open: String(open) }, 5_000);
+  const { data, error, reload } = useView('appeals', { open: String(open) }, 5_000);
   if (error && !data) return <p className="alarm">{error}</p>;
   if (data?.appeals.length === 0) return <Empty title={open ? t('No appeal is waiting') : t('No appeal has been closed yet')} />;
   return (
