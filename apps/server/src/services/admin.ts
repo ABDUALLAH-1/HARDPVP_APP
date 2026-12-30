@@ -417,14 +417,12 @@ export class Admin {
         return { detail: `${found.username}: ${why}`, result: { banned: true } };
       }
       if (this.#b.isStaffAccount(found.id)) throw new UserError('staff_target', 'Only owners can do that to staff.', 403);
-      await this.#b.punishments.bolo({ id: found.id, name: found.username }, hours, { reason: why, evidence: links, by });
-      if (this.#b.people.inServer(found.id)) this.#b.gate.ban(found.id);
+      await this.#b.sanctions.bolo({ id: found.id, name: found.username }, hours, { reason: why, evidence: links, by });
       this.#post('bolo', { who: found.username, by, reason: why, until: this.#until(hours), evidence: links.join('\n') });
       return { detail: `${found.username}: ${why}`, result: { banned: false } };
     },
     undoPunishment: async ({ id, reason: why }, actor) => {
-      const { name, kind, robloxId: about } = await this.#b.punishments.undo(id, this.#name(actor), why);
-      if (kind === 'bolo') this.#b.gate.unban(about);
+      const { name, kind } = await this.#b.punishments.undo(id, this.#name(actor), why);
       this.#post('undone', { who: name, by: this.#name(actor), reason: why, kind });
       return { detail: `${kind}, ${name}: ${why}` };
     },
@@ -840,7 +838,7 @@ export class Admin {
     }
   }
   #ban(target: PlayerDoc, hours: number | null, why: string, actor: PlayerDoc, links: string[] = []): Promise<void> {
-    return this.#b.ban(target, { hours, reason: why, by: this.#name(actor), byId: actor._id, evidence: links });
+    return this.#b.sanctions.ban(target, { hours, reason: why, by: this.#name(actor), byId: actor._id, evidence: links });
   }
   #post(text: DeskText, data: Record<string, string>): void {
     this.#b.desk.post('punishment', text, data);
@@ -854,11 +852,7 @@ export class Admin {
     return { found, rows: await this.#b.punishments.raid(doc, found.id, minutes) };
   }
   async #unban(playerId: string, actor: PlayerDoc, why = ''): Promise<string> {
-    const doc = await this.#b.people.update(playerId, { $set: { ban: null } });
-    await this.#b.files.unbanned(playerId, this.#name(actor), why);
-    if (doc.roblox) this.#b.gate.unban(doc.roblox.id);
-    this.#post('unban', { who: this.#name(doc), by: this.#name(actor), reason: why });
-    return this.#name(doc);
+    return this.#name(await this.#b.sanctions.unban(playerId, this.#name(actor), why));
   }
   async #link(number: number, roblox: RobloxAccount, actor: PlayerDoc): Promise<Outcome> {
     const doc = await this.#b.store.byNumber(number);

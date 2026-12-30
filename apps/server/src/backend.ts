@@ -65,6 +65,7 @@ import { Parties } from './services/parties.ts';
 import { People } from './services/people.ts';
 import { PrivateMatches } from './services/private-matches.ts';
 import { Punishments } from './services/punishments.ts';
+import { Sanctions } from './services/sanctions.ts';
 import { SafeZones } from './services/safe-zones.ts';
 import { Team } from './services/team.ts';
 import { LiveMatches } from './services/live-matches.ts';
@@ -128,6 +129,7 @@ export class Backend {
   readonly moves: Moves;
   readonly desk: Desk;
   readonly punishments: Punishments;
+  readonly sanctions: Sanctions;
   readonly safeZones: SafeZones;
   readonly care: Care;
   readonly team: Team;
@@ -365,6 +367,15 @@ export class Backend {
     const isStaff = (robloxId: string): boolean => this.isStaffAccount(robloxId);
     this.desk = new Desk(() => this.settings, now);
     this.punishments = new Punishments({ now, store: this.store, playerId: (id) => this.#accounts.get(id)?.playerId ?? null });
+    this.sanctions = new Sanctions({
+      now,
+      store: this.store,
+      people: this.people,
+      files: this.files,
+      punishments: this.punishments,
+      desk: this.desk,
+      alert: (text) => this.alert(text, null),
+    });
     this.safeZones = new SafeZones({
       now,
       store: this.store,
@@ -491,12 +502,8 @@ export class Backend {
         const doc = this.people.cachedByRoblox(robloxId);
         return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
       },
-      findBanned: async (robloxIds) => {
-        const docs = await this.store.players
-          .find({ 'roblox.id': { $in: robloxIds }, ban: { $ne: null } })
-          .toArray();
-        return [...docs.filter((doc) => this.people.isBanned(doc)).map((doc) => doc.roblox!.id), ...(await this.#meetBolos(robloxIds))];
-      },
+      keepsOut: (robloxId) => this.sanctions.keepsOut(robloxId),
+      arrived: (robloxIds) => this.sanctions.arrived(robloxIds),
     });
     this.poller = client
       ? new Poller({
@@ -519,7 +526,7 @@ export class Backend {
     await this.fightRules.open();
     if (this.config.OWNER_DISCORD_IDS.length === 0) this.log('OWNER_DISCORD_IDS is empty, so nobody can hand out Staff Access');
     this.#chatHeard = await this.store.loadChatSeen();
-    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.bestWeek.open(), this.safeZones.open(), this.punishments.open(), this.team.open()]);
+    await Promise.all([this.people.open(), this.reloadArenas(), this.files.open(), this.clans.open(), this.bestWeek.open(), this.safeZones.open(), this.punishments.open(), this.sanctions.open(), this.team.open()]);
     await this.#restoreMatches();
     this.#timer = setInterval(() => this.tick(), 100);
   }
@@ -718,11 +725,10 @@ export class Backend {
   async #punish(player: PlayerRef, action: 'kick' | 'ban', reason: string): Promise<void> {
     const doc = await this.#byRoblox(player.id);
     // A Game Ban needs a HARDPVP account. Without one a Bolo does the same.
-    if (action === 'ban' && doc) return this.ban(doc, { hours: this.settings.zoneBanHours, reason, by: 'HARDPVP', byId: null, evidence: [] });
+    if (action === 'ban' && doc) return this.sanctions.ban(doc, { hours: this.settings.zoneBanHours, reason, by: 'HARDPVP', byId: null, evidence: [] });
     if (action === 'ban') {
       if (this.punishments.boloOf(player.id)) return;
-      await this.punishments.bolo(player, this.settings.zoneBanHours, { reason, by: 'HARDPVP' });
-      return this.gate.ban(player.id);
+      return this.sanctions.bolo(player, this.settings.zoneBanHours, { reason, by: 'HARDPVP' });
     }
     this.kick(player, reason);
     await this.punishments.kicked(player, { reason, by: 'HARDPVP' });
@@ -730,33 +736,6 @@ export class Backend {
   kick(player: PlayerRef, reason: string): void {
     this.commands.add({ command: kickCommand(player.name, reason), label: `Kick ${player.name}`, priority: PRIORITY.kick });
   }
-  async ban({ _id }: PlayerDoc, { hours, reason, by, byId, evidence }: { hours: number | null; reason: string; by: string; byId: string | null; evidence: string[] }): Promise<void> {
-    const at = this.now();
-    const ban = { until: hours === null ? null : at + hours * 3_600_000, reason, by, at };
-    const doc = await this.people.update(_id, { $set: { ban } });
-    await this.files.banned(_id, ban, byId, evidence);
-    if (doc.roblox) this.gate.ban(doc.roblox.id);
-    this.desk.post('punishment', 'ban', { who: this.people.card(doc).name, by, reason, until: ban.until === null ? '' : String(ban.until), evidence: evidence.join('\n') });
-  }
-  /** Which of these somebody is looking for. */
-  async #meetBolos(robloxIds: readonly string[]): Promise<string[]> {
-    const found = robloxIds.flatMap((id) => this.punishments.boloOf(id) ?? []);
-    for (const { id, name, reason } of found) {
-      if (!(await this.punishments.met(id))) continue;
-      this.alert(`${name} was found by a Bolo: ${reason}`, null);
-      this.desk.post('punishment', 'boloFound', { who: name, reason });
-    }
-    return found.map((bolo) => bolo.robloxId);
-  }
-  /** Somebody linked the account a Bolo is about, so it becomes a Game Ban that they can appeal. */
-  async #boloToBan(doc: PlayerDoc): Promise<void> {
-    const bolo = doc.roblox && this.punishments.boloOf(doc.roblox.id);
-    if (!bolo) return;
-    await this.punishments.undo(bolo.id, 'HARDPVP', 'It became a Game Ban');
-    const hours = bolo.until === null ? null : (bolo.until - this.now()) / 3_600_000;
-    await this.ban(doc, { hours, reason: bolo.reason, by: bolo.by, byId: null, evidence: bolo.evidence });
-  }
-
   async #freshSnapshot(): Promise<void> {
     const asked = this.now();
     this.poller?.hurry();
@@ -988,7 +967,7 @@ export class Backend {
   linked(doc: PlayerDoc): void {
     if (this.people.isStaff(doc)) this.readStaff();
     if (doc.roblox && this.#accounts.has(doc.roblox.id)) this.#know(doc.roblox.id, doc);
-    this.#later(this.#boloToBan(doc));
+    this.#later(this.sanctions.linked(doc));
     this.sendMe(doc._id);
     this.freshen(doc);
   }
@@ -1562,7 +1541,7 @@ export class Backend {
     const doc = await this.people.must(playerId);
     if (this.people.isBanned(doc) || (await this.files.known(key))) return;
     // Staff are punished only by owners.
-    if (!reportOnly && !this.people.isStaff(doc)) await this.ban(doc, { hours: null, reason: 'Cheating', by: 'HARDPVP', byId: null, evidence: [] });
+    if (!reportOnly && !this.people.isStaff(doc)) await this.sanctions.ban(doc, { hours: null, reason: 'Cheating', by: 'HARDPVP', byId: null, evidence: [] });
     await this.files.suspect(key, 'cheating', text, [this.files.name(doc)], null);
   }
 

@@ -10,8 +10,10 @@ export interface GateDeps {
   site: string;
   isStaff: (robloxId: string) => boolean;
   hasApp: (robloxId: string) => boolean;
-  /** Which of these players are banned from HARDPVP. */
-  findBanned: (robloxIds: string[]) => Promise<string[]>;
+  /** Whether a Game Ban or Bolo holds for them now. */
+  keepsOut: (robloxId: string) => boolean;
+  /** Told once about everybody who comes in. */
+  arrived: (robloxIds: string[]) => Promise<void>;
 }
 
 const warnAfterMs = () => rules.appWarnSeconds * 1000;
@@ -23,7 +25,6 @@ export class Gate {
   readonly #deps: GateDeps;
   readonly #withoutApp = new Map<string, { since: number; warned: boolean }>();
   readonly #kicked = new Map<string, number>();
-  readonly #banned = new Set<string>();
   #known = new Set<string>();
 
   constructor(deps: GateDeps) {
@@ -34,13 +35,6 @@ export class Gate {
     const entry = this.#withoutApp.get(robloxId);
     return entry ? entry.since + this.#deps.settings().requireAppSeconds * 1000 : null;
   }
-  ban(robloxId: string): void {
-    this.#banned.add(robloxId);
-  }
-  unban(robloxId: string): void {
-    this.#banned.delete(robloxId);
-  }
-
   onSnapshot(snapshot: Snapshot): void {
     const { now, settings, isStaff, hasApp } = this.#deps;
     const { requireApp, requireAppSeconds } = settings();
@@ -50,10 +44,7 @@ export class Gate {
     const arrived = [...here].filter((id) => !this.#known.has(id));
     this.#known = here;
     if (arrived.length > 0) {
-      this.#deps.findBanned(arrived).then(
-        (ids) => ids.forEach((id) => this.#banned.add(id)),
-        () => arrived.forEach((id) => this.#known.delete(id)),
-      );
+      this.#deps.arrived(arrived).catch(() => arrived.forEach((id) => this.#known.delete(id)));
     }
     for (const id of this.#withoutApp.keys()) if (!here.has(id)) this.#withoutApp.delete(id);
     for (const id of this.#kicked.keys()) if (!here.has(id)) this.#kicked.delete(id);
@@ -63,7 +54,7 @@ export class Gate {
         this.#withoutApp.delete(player.id);
         continue;
       }
-      if (this.#banned.has(player.id)) {
+      if (this.#deps.keepsOut(player.id)) {
         this.#kick(player, 'You are banned from HARDPVP.');
         continue;
       }
