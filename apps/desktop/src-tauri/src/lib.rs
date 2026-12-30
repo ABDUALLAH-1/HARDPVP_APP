@@ -3,6 +3,7 @@
 
 mod browser;
 mod callback;
+mod clicks;
 mod device;
 mod discord;
 mod game;
@@ -36,6 +37,7 @@ pub fn run() {
         }))
         .manage(browser::Waiting::default())
         .manage(discord::Profile::start())
+        .manage(clicks::Clicks::default())
         .invoke_handler(tauri::generate_handler![
             app_version,
             quit,
@@ -44,6 +46,7 @@ pub fn run() {
             browser::open_url,
             browser::browser_wait,
             browser::why_offline,
+            clicks::watch_clicks,
             device::device_code,
             discord::set_activity,
             game::game_state,

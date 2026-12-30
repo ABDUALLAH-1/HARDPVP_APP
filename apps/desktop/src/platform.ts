@@ -1,4 +1,4 @@
-import type { Found, Program } from '@hardpvp/shared';
+import type { Clicking, Found, Program } from '@hardpvp/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -51,8 +51,10 @@ export interface Platform {
   whyOffline(url: string): Promise<Obstacle>;
   /** A code for this computer that says nothing about it. null when Windows does not give one. */
   deviceCode(): Promise<string | null>;
-  /** Which of these programs run here or, with `folders`, lie where programs usually do. */
+  /** Which of these programs run here or, with `folders`, lie on this computer or were opened on it before. */
   findPrograms(programs: Program[], folders: boolean): Promise<Found[]>;
+  /** Watches for clicks no hand can make, or stops. Gives what was noticed since the last call. */
+  watchClicks(on: boolean): Promise<Clicking[]>;
   onGame(handler: (state: GameState) => void): void;
   onMenuKey(handler: () => void): void;
   onStaffKey(handler: () => void): void;
@@ -97,6 +99,7 @@ function tauriPlatform(): Platform {
     whyOffline: (url) => invoke('why_offline', { url }),
     deviceCode: () => invoke('device_code'),
     findPrograms: (programs, folders) => invoke('find_programs', { programs, folders }),
+    watchClicks: (on) => invoke('watch_clicks', { on }),
     onGame: (handler) => {
       void listen<GameState>('game', ({ payload }) => handler(payload));
       void invoke<GameState>('game_state').then(handler);
@@ -141,6 +144,7 @@ function browserPlatform(): Platform {
     whyOffline: async () => 'blocked',
     deviceCode: async () => null,
     findPrograms: async () => [],
+    watchClicks: async () => [],
     onGame: (handler) => handler({ running: true, focused: true }),
     onMenuKey: (handler) => onPress('menu', handler),
     onStaffKey: (handler) => onPress('staff', handler),
