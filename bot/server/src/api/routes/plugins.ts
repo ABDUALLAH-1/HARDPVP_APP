@@ -132,7 +132,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     async (req) => {
       const { section } = req.params as { section: string };
       const cfg = req.guildConfig as unknown as Record<string, unknown>;
-      return { section, data: cfg[section] };
+      // A section saved before a setting existed lacks it, so the defaults fill it in.
+      return { section, data: { ...(defaultSections()[section] as object), ...(cfg[section] as object) } };
     }
   );
 

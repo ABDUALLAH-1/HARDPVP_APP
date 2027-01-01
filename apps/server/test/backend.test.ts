@@ -244,6 +244,7 @@ describe.skipIf(!uri)('the whole backend', () => {
       number: expect.any(Number),
       robloxId: '101',
       robloxName: 'Alpha',
+      tag: null,
       ranks: {
         solo: { level: null, tier: null, label: 'Not placed yet', placementsLeft: 4 },
         team: { level: 'platinum', tier: 2, label: 'Platinum II', placementsLeft: 0 },

@@ -6,6 +6,11 @@ const optionalSnowflake = snowflake.or(z.literal('')).nullable().optional();
 export const PlayersConfigSchema = z.strictObject({
   linkedRoleId: optionalSnowflake,
   syncNames: z.boolean(),
+  nameFormat: z.string().trim().min(1).max(64).includes('{name}'),
+  nameFormatNoTag: z.string().trim().min(1).max(64).includes('{name}'),
+  memberRoleId: optionalSnowflake,
+  memberRoleExisting: z.boolean(),
+  memberRoleAfterRules: z.boolean(),
 });
 
 const gameLevel = z.enum(GAME_LEVELS.map((level) => level.id));

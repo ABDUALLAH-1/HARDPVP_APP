@@ -444,8 +444,15 @@ export const UI_ARABIC = {
   'Given to everyone who signed in to the app with this Discord account and linked Roblox.':
     'تُعطى لكل من سجّل الدخول إلى التطبيق بحساب Discord هذا وربط حساب Roblox.',
   'Use the Roblox Name': 'استخدام اسم Roblox',
-  'The name in this server becomes the Roblox name, so staff see who is who.':
-    'يصبح الاسم في هذا السيرفر هو اسم Roblox، لتعرف الإدارة من هو كل لاعب.',
+  'The name in this server is made from the Roblox name, so staff see who is who.':
+    'يُكوَّن الاسم في هذا السيرفر من اسم Roblox، ليعرف الستاف من هو من.',
+  'Name in a Clan': 'اسم من في Clan',
+  'Name without a Clan': 'اسم من ليس في Clan',
+  'These are filled in:': 'تُملأ هذه تلقائيًا:',
+  'Role for New Members': 'رتبة الأعضاء الجدد',
+  'Given to everyone who joins the server.': 'تُعطى لكل من ينضم إلى السيرفر.',
+  'Only after the rules are accepted': 'بعد الموافقة على القوانين فقط',
+  'Also give it to members already here': 'إعطاؤها أيضًا للأعضاء الموجودين',
   'Loading Ranks...': 'جارٍ تحميل الـ Ranks...',
   'Role of Each Level': 'رتبة كل Level',
   'A Player has the role of the higher of their two Ranks, 1v1 or team. Nobody has one before their Placement Matches are done.':

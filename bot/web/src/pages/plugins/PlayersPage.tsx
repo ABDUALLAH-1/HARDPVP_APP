@@ -1,4 +1,4 @@
-import { Card, Label } from '@heroui/react';
+import { Card, Input, Label } from '@heroui/react';
 import type { PlayersConfig } from '@rockhard/shared';
 import { SwitchField } from '../../components/common/fields.js';
 import { GameLink } from '../../components/common/GameLink.js';
@@ -24,6 +24,30 @@ export function PlayersPage() {
           <Card className="overflow-visible">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
+                <Label>{tx('Role for New Members')}</Label>
+                <SingleRolePicker
+                  value={data.memberRoleId}
+                  onChange={(memberRoleId) => setData({ ...data, memberRoleId })}
+                />
+                <p className="mt-1 text-xs text-muted">{tx('Given to everyone who joins the server.')}</p>
+              </div>
+              <div className="space-y-3">
+                <SwitchField
+                  label={tx('Only after the rules are accepted')}
+                  value={data.memberRoleAfterRules ?? true}
+                  onChange={(memberRoleAfterRules) => setData({ ...data, memberRoleAfterRules })}
+                />
+                <SwitchField
+                  label={tx('Also give it to members already here')}
+                  value={data.memberRoleExisting ?? false}
+                  onChange={(memberRoleExisting) => setData({ ...data, memberRoleExisting })}
+                />
+              </div>
+            </Card.Content>
+          </Card>
+          <Card className="overflow-visible">
+            <Card.Content className="grid gap-4 sm:grid-cols-2">
+              <div>
                 <Label>{tx('Role for Linked Accounts')}</Label>
                 <SingleRolePicker
                   value={data.linkedRoleId}
@@ -35,10 +59,31 @@ export function PlayersPage() {
               </div>
               <SwitchField
                 label={tx('Use the Roblox Name')}
-                hint={tx('The name in this server becomes the Roblox name, so staff see who is who.')}
+                hint={tx('The name in this server is made from the Roblox name, so staff see who is who.')}
                 value={data.syncNames}
                 onChange={(syncNames) => setData({ ...data, syncNames })}
               />
+              {(
+                [
+                  ['nameFormat', tx('Name in a Clan')],
+                  ['nameFormatNoTag', tx('Name without a Clan')],
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key}>
+                  <Label htmlFor={key}>{label}</Label>
+                  <Input
+                    id={key}
+                    dir="ltr"
+                    className="w-full"
+                    maxLength={64}
+                    value={data[key] ?? ''}
+                    onChange={(e) => setData({ ...data, [key]: e.target.value })}
+                  />
+                </div>
+              ))}
+              <p className="text-xs text-muted sm:col-span-2">
+                {tx('These are filled in:')} <span dir="ltr">{'{name} {tag} {id}'}</span>
+              </p>
             </Card.Content>
           </Card>
         </div>

@@ -143,6 +143,16 @@ export interface PlayersConfig {
   linkedRoleId?: string;
   /** Uses the Roblox name as the name in this server. */
   syncNames: boolean;
+  /** The name of a Player in a Clan: `{tag}`, `{name}` and `{id}` are filled in. */
+  nameFormat?: string;
+  /** The name of a Player without a Clan. */
+  nameFormatNoTag?: string;
+  /** Given to everyone who joins the server. */
+  memberRoleId?: string;
+  /** Also to those who were here before. */
+  memberRoleExisting?: boolean;
+  /** Only once the server rules are accepted, where Discord asks for that. */
+  memberRoleAfterRules?: boolean;
 }
 
 export interface RanksConfig {

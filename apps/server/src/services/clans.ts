@@ -35,6 +35,8 @@ export class Clans {
   readonly #d: ClansDeps;
   readonly #clans = new Map<string, ClanDoc>();
   readonly #of = new Map<string, ClanDoc>();
+  /** Goes up whenever somebody's tag may have changed. */
+  revision = 0;
   /** Changes happen one after another, or two Players could join on the same last place. */
   #line: Promise<unknown> = Promise.resolve();
 
@@ -51,6 +53,7 @@ export class Clans {
     for (const id of doc.members) this.#of.set(id, doc);
   }
   #forget(id: string): void {
+    this.revision++;
     for (const member of this.#clans.get(id)?.members ?? []) this.#of.delete(member);
     this.#clans.delete(id);
   }

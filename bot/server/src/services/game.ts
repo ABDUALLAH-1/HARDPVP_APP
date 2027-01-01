@@ -13,6 +13,7 @@ const Roster = z.object({
         discordId: z.string(),
         number: z.number(),
         robloxName: z.string(),
+        tag: z.string().nullable().default(null),
         ranks: z.object({ solo: rank, team: rank }),
         level,
       })

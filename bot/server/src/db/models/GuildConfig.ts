@@ -68,7 +68,16 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         honeypot: { enabled: false, channelId: null },
       }),
     },
-    players: { type: Schema.Types.Mixed, default: () => ({ syncNames: true }) },
+    players: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        syncNames: true,
+        nameFormat: '[{tag}] {name} #{id}',
+        nameFormatNoTag: '{name} #{id}',
+        memberRoleExisting: false,
+        memberRoleAfterRules: true,
+      }),
+    },
     ranks: { type: Schema.Types.Mixed, default: () => ({ roles: {} }) },
   },
   { timestamps: true, collection: 'guild_configs' }

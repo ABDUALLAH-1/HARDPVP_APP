@@ -206,7 +206,6 @@ export class Backend {
     });
     this.results = new Results(this.people, this.store, this.stars, now);
     this.liveMatches = new LiveMatches(this.store, now);
-    this.roster = new Roster(this.store, this.people);
     this.parties = new Parties({ now, newId, blocks: this.people.blocks, onChange: (ids, regrouped) => this.#partyChanged(ids, regrouped) });
     this.#voice =
       config.LIVEKIT_URL && config.LIVEKIT_API_KEY && config.LIVEKIT_API_SECRET
@@ -294,6 +293,7 @@ export class Backend {
       wars: (clanId, viewerId) => this.clanWars.view(clanId, viewerId),
       onChange: (ids) => ids.forEach((id) => this.updates.me(id)),
     });
+    this.roster = new Roster(this.store, this.people, this.clans);
     this.clanWars = new ClanWars({
       now,
       store: this.store,

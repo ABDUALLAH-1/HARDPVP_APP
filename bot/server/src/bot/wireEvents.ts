@@ -1,7 +1,7 @@
 import { Events, type Client } from 'discord.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
-import { welcomePlayer } from '../services/playerSync.js';
+import { giveMemberRole, welcomePlayer } from '../services/playerSync.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
 import { leaveIfStranger } from './homeServer.js';
 import { routeInteraction } from './interactionRouter.js';
@@ -22,7 +22,19 @@ export function wireBotEvents(client: Client): void {
 
   client.on(
     Events.GuildMemberAdd,
-    safeListener('GuildMemberAdd', async (member) => welcomePlayer(member, await getGuildConfig(member.guild.id)))
+    safeListener('GuildMemberAdd', async (member) => {
+      const cfg = await getGuildConfig(member.guild.id);
+      await giveMemberRole(member, cfg);
+      await welcomePlayer(member, cfg);
+    })
+  );
+
+  // Accepting the server rules ends "pending".
+  client.on(
+    Events.GuildMemberUpdate,
+    safeListener('GuildMemberUpdate', async (before, member) => {
+      if (before.pending && !member.pending) await giveMemberRole(member, await getGuildConfig(member.guild.id));
+    })
   );
 
   client.on(
