@@ -31,9 +31,9 @@ export function Clans() {
   if (!data) {
     return (
       <div className="page">
-        <h1>{t('Clans')}</h1>
+        <h1>{t('Gangs')}</h1>
         {error && (
-          <Empty title={t('Clans did not load')}>
+          <Empty title={t('Gangs did not load')}>
             <span>{error}</span>
             <Quiet onClick={reload}>{t('Try again')}</Quiet>
           </Empty>
@@ -43,15 +43,15 @@ export function Clans() {
   }
   return (
     <div className="page">
-      <h1>{t('Clans')}</h1>
+      <h1>{t('Gangs')}</h1>
       <div className="scroll halves">
         <section>
           <h2>{t('Leaderboard')}</h2>
           <p className="soft">
-            {t('A ranked win gives your clan {win} point, and {more} when somebody from another clan was on the other side.', { win: rules.clanWin, more: rules.clanWinOverClan })}
+            {t('A ranked win gives your gang {win} point, and {more} when somebody from another gang was on the other side.', { win: rules.clanWin, more: rules.clanWinOverClan })}
           </p>
           {data.clans.length === 0 && (
-            <Empty title={t('No clans yet')}>
+            <Empty title={t('No gangs yet')}>
               <span>{t('Make the first one.')}</span>
             </Empty>
           )}
@@ -71,7 +71,7 @@ export function Clans() {
         <section className="stack" style={{ gap: '1.5rem' }}>
           {data.invites.length > 0 && (
             <div>
-              <h2>{t('Clan invites')}</h2>
+              <h2>{t('Gang invites')}</h2>
               <div className="list">
                 {data.invites.map((clan) => (
                   <div className="row" key={clan.id} style={{ padding: '.6rem .4rem' }}>
@@ -115,16 +115,16 @@ function ClanName({ clan }: { clan: ClanCard }) {
 function ClanRow({ clan, own, open, onOpen, onWar }: { clan: ClanCard; own: boolean; open: boolean; onOpen: () => void; onWar: (() => void) | null }) {
   return (
     <div>
-      <button type="button" className="row clan" aria-expanded={open} onClick={onOpen}>
+      <button type="button" className="row gang" aria-expanded={open} onClick={onOpen}>
         <span className="score num" style={{ minWidth: '2.2rem' }}>
           {clan.place}
         </span>
         <ClanName clan={clan} />
-        {own && <span className="tag">{t('Your clan')}</span>}
+        {own && <span className="tag">{t('Your gang')}</span>}
       </button>
       {open && onWar && (
         <Quiet style={{ marginInlineStart: '3rem' }} onClick={onWar}>
-          <Swords size="1.1rem" /> {t('Challenge to a clan war')}
+          <Swords size="1.1rem" /> {t('Challenge to a gang war')}
         </Quiet>
       )}
       {open && <Members id={clan.id} />}
@@ -159,7 +159,7 @@ function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
           </bdi>
         </h2>
         <Quiet bare onClick={() => setAsking({ step: 'leave' })}>
-          {alone ? t('Close clan') : t('Leave')}
+          {alone ? t('Close gang') : t('Leave')}
         </Quiet>
       </div>
       <p className="soft num">{facts(t('Place {n}', { n: clan.place }), standing(clan))}</p>
@@ -210,23 +210,23 @@ function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
       {asking?.step === 'leave' && (
         <Ask
           title={alone ? t('Close {name}?', { name: clan.name }) : t('Leave {name}?', { name: clan.name })}
-          button={alone ? t('Close clan') : t('Leave clan')}
+          button={alone ? t('Close gang') : t('Leave gang')}
           danger
-          onSend={() => take('leave', {}, alone ? t('Clan closed') : t('You left the clan'))}
+          onSend={() => take('leave', {}, alone ? t('Gang closed') : t('You left the gang'))}
           onClose={close}
         >
           <p className="soft">
             {alone
-              ? t('You are the only member, so the clan and its points are gone for good.')
+              ? t('You are the only member, so the gang and its points are gone for good.')
               : leads
-                ? t('Somebody else in the clan becomes the leader.')
+                ? t('Somebody else in the gang becomes the leader.')
                 : t('You need a new invite to come back.')}
           </p>
         </Ask>
       )}
       {asking?.step === 'kick' && (
         <Ask
-          title={t('Remove {name} from the clan?', { name: asking.player.name })}
+          title={t('Remove {name} from the gang?', { name: asking.player.name })}
           button={t('Remove')}
           danger
           onSend={() => take('kick', { playerId: asking.player.id }, t('Removed {name}', { name: asking.player.name }))}
@@ -237,10 +237,10 @@ function OwnClan({ clan, take }: { clan: ClanView; take: Take }) {
         <Ask
           title={t('Make {name} the leader?', { name: asking.player.name })}
           button={t('Make leader')}
-          onSend={() => take('lead', { playerId: asking.player.id }, t('{name} leads the clan now', { name: asking.player.name }))}
+          onSend={() => take('lead', { playerId: asking.player.id }, t('{name} leads the gang now', { name: asking.player.name }))}
           onClose={close}
         >
-          <p className="soft">{t('You stay in the clan as a member.')}</p>
+          <p className="soft">{t('You stay in the gang as a member.')}</p>
         </Ask>
       )}
     </div>
@@ -289,13 +289,13 @@ export function NewClan({ onMade }: { onMade: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        void attempt(api.post('/v1/clans', { body: { name, tag, price } }), t('Your clan is ready')).then((ok) => {
+        void attempt(api.post('/v1/clans', { body: { name, tag, price } }), t('Your gang is ready')).then((ok) => {
           setBusy(false);
           if (ok) onMade();
         });
       }}
     >
-      <h2>{t('Make a clan')}</h2>
+      <h2>{t('Make a gang')}</h2>
       <p className="soft">{t('Up to {n} players. The tag shows in front of your name.', { n: rules.clanSize })}</p>
       <TextBox label={t('Name')} value={name} maxLength={24} onChange={setName} />
       <TextBox
@@ -310,12 +310,12 @@ export function NewClan({ onMade }: { onMade: () => void }) {
         <div>
           <StarAmount amount={price} />
           <p className="soft">
-            {missing > 0 ? t('You need {n} more Hard Stars.', { n: bigNumber(missing) }) : t('They are not given back when the clan closes.')}
+            {missing > 0 ? t('You need {n} more Hard Stars.', { n: bigNumber(missing) }) : t('They are not given back when the gang closes.')}
           </p>
         </div>
       )}
       <Action size="small" type="submit" disabled={busy || missing > 0 || name.trim().length < 3 || tag.length < 2}>
-        {t('Make clan')}
+        {t('Make gang')}
       </Action>
     </form>
   );

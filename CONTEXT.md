@@ -149,7 +149,7 @@ _Avoid_: Custom game, lobby, scrim
 
 **Host**:
 Who runs a Private Match: picks the Arena, the Mode and the Rounds to win, and can pause it, repeat or give away a Round, or end it.
-_Avoid_: Match admin, owner, leader (of a Party or Clan)
+_Avoid_: Match admin, owner, leader (of a Party or Gang)
 
 **Rematch**:
 The same Teams playing again right after a Match, once everyone in it asks for it. It never changes a Rank.
@@ -161,13 +161,13 @@ _Avoid_: Replay (staff repeating one Round)
 One Player not wanting to hear from another: no Challenges, Party invites, friend requests or voice from them. They can still meet in a Match.
 _Avoid_: Mute, ban
 
-**Clan**:
+**Gang**:
 A lasting group of Players with a name, a tag and one leader. It earns points from the Ranked wins of its Players. Creating one costs Hard Stars.
-_Avoid_: Gang, Team, Party, guild (Discord's word for a server)
+_Avoid_: Clan (the code still says `clan`, but nobody reads that), Team, Party, guild (Discord's word for a server)
 
-**Clan war**:
-One Clan against another on an agreed date, over three or five Matches. The leaders choose who plays each one.
-_Avoid_: Clan battle, scrim
+**Gang war**:
+One Gang against another on an agreed date, over three or five Matches. The leaders choose who plays each one.
+_Avoid_: Gang battle, scrim
 
 **Player of the Week**:
 Whoever won the most Bars from Monday to Monday. It comes with a Badge.
@@ -193,7 +193,7 @@ _Avoid_: Achievement, role
 
 **Hard Stars**:
 HARDPVP's own currency, with the same name in Arabic. Players buy them, and earn a few by playing. They never turn back into money and never pass between Players.
-_Avoid_: Coins, money, cash, credits, stars (Roblox and Discord have some), Clan points
+_Avoid_: Coins, money, cash, credits, stars (Roblox and Discord have some), Gang points
 
 **Icon of Hard Stars**:
 The picture next to a balance: Spark, Bright Star, Pile, Chest, Vault or Shooting Star. It follows everything a Player ever collected, not what is left.

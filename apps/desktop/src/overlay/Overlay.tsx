@@ -143,7 +143,7 @@ function Menu() {
     ['ranks', t('Leaderboard'), ChartNoAxesColumn],
     ['profile', t('Profile'), User],
     ['friends', t('Friends'), Users],
-    ['clans', t('Clans'), Tent],
+    ['clans', t('Gangs'), Tent],
     ['events', t('Events'), CalendarDays],
     ['store', t('Store'), ShoppingBag],
     ['settings', t('Settings'), Cog],

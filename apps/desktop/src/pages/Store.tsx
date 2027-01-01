@@ -490,7 +490,7 @@ function ClanTab({ note }: { note: string }) {
   const price = clanPrice(Date.now(), memberOff(me.wardrobe?.member?.tier));
   const [making, setMaking] = useState(false);
   let inside: ReactNode;
-  if (me.card?.clan) inside = <Quiet onClick={() => go('clans')}>{t('Open your clan')}</Quiet>;
+  if (me.card?.clan) inside = <Quiet onClick={() => go('clans')}>{t('Open your gang')}</Quiet>;
   else if (making) inside = <NewClan onMade={() => go('clans')} />;
   else
     inside = (
@@ -501,13 +501,13 @@ function ClanTab({ note }: { note: string }) {
     );
   return (
     <>
-      <Section title={t('Clan')} note={note} />
+      <Section title={t('Gang')} note={note} />
       <div className="card member">
         <Backdrop tone="blue" pattern="chevron" />
         <div className="words">
           {!making && (
             <>
-              <h1>{me.card?.clan ? t('You are in a clan') : t('Start your own clan')}</h1>
+              <h1>{me.card?.clan ? t('You are in a gang') : t('Start your own gang')}</h1>
               <p>{t('Up to {n} players. The tag shows in front of your name.', { n: rules.clanSize })}</p>
             </>
           )}

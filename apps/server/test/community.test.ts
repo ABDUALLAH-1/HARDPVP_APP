@@ -107,7 +107,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Practice, Clan wars, Events and 
       const { id: warId } = (await wars(b)).find((w: any) => w.state === 'asked');
       await step(b, 'warAccept', { warId });
       const war = async (p = a) => (await wars(p)).find((w: any) => w.id === warId);
-      await expect.poll(() => a.log.some((m) => m.t === 'notice' && m.notice.title === 'Clan war: AAA against BBB' && m.notice.body?.startsWith('It starts now')), { timeout: 5_000 }).toBe(true);
+      await expect.poll(() => a.log.some((m) => m.t === 'notice' && m.notice.title === 'Gang war: AAA against BBB' && m.notice.body?.startsWith('It starts now')), { timeout: 5_000 }).toBe(true);
       await expect(step(a, 'warOff', { warId })).rejects.toMatchObject({ code: 'war_started' });
       await expect(step(a, 'warTeam', { warId, playerIds: [b.id] })).rejects.toMatchObject({ code: 'clan_member' });
 

@@ -49,7 +49,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | | Owner | Who uses it |
 |---|---|---|
 | Accounts, and which Discord and Roblox accounts belong together | Backend | App, bot |
-| Bars, Ranks, Matches, Clans, Events, Game Bans, Warnings, Reports, Staff Access | Backend | App, dashboard, bot |
+| Bars, Ranks, Matches, Gangs, Events, Game Bans, Warnings, Reports, Staff Access | Backend | App, dashboard, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
 | The roles it gave, saved messages, Custom Commands and settings of the Discord server | Bot | Dashboard |
 | Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |

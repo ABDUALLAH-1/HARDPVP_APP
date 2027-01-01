@@ -167,7 +167,7 @@ export const privacyPage = (contact: Contact): string =>
             ['A code for your computer', 'Each time the app starts, it sends a scrambled code made from the ID of your Windows installation. The ID itself never leaves your computer, and the code cannot be turned back into it. If a banned player used the same computer, staff get a report to look at. Nobody is banned by this alone, because people share computers.'],
             ['Cheats found on your computer', 'If the app finds a cheat, a script injector or an auto clicker: which one, the name of its file, the folder it is in, a fingerprint of the file, and whether it is running, lies on the computer or was opened there before. If it finds none, nothing about your programs or files is sent.'],
             ['Clicks no hand can make', 'If the left mouse button is clicked like a machine while you play: how many clicks, how fast, and whether a program or the mouse made them. Ordinary clicks are never sent.'],
-            ['Clans, events, missions and badges', 'The clan you are in or were invited to, its points and clan wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
+            ['Gangs, events, missions and badges', 'The gang you are in or were invited to, its points and gang wars, the events you signed up for, your progress in the missions of the week, and whether you were Player of the Week.'],
             ['Hard Stars', 'Your balance, what you earned, bought and spent, and what staff added or took back with their reason or order number. HARDPVP never sees your card or payment details.'],
             ['Fair play', 'Queue delays, warnings, kicks and bans with their reason, length, links to evidence and the staff member who gave them, kills in places where killing is not allowed, notes that staff write about a player, and a log of what staff did.'],
             ['Reports and appeals', 'Who sent it, who it is about, what was written, a link to a video if you add one, the match it is about and what staff decided. HARDPVP also makes a report by itself when results or kills look unusual, or when the app on your computer seems to have been changed. It punishes nobody for that: staff look at it and decide. The exceptions are cheats found on your computer, clicks no hand can make and moves in the game that nobody can make, which <a href="#automatic-bans">ban automatically</a>.'],
@@ -249,7 +249,7 @@ export const privacyPage = (contact: Contact): string =>
       {
         id: 'who-sees',
         title: 'Who can see your data',
-        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
+        body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, gang, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
 <h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log. RockHard Bot can also write what happens in the game server, such as kills, calls for staff, commands and punishments, in channels of our Discord server that the owner chooses. Staff see the work times and days away of the whole staff team.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
@@ -274,7 +274,7 @@ export const privacyPage = (contact: Contact): string =>
         body: `${table(
           ['Data', 'Kept'],
           [
-            ['Account, ranks, matches, friends, clan, events', 'Until you ask us to delete your account.'],
+            ['Account, ranks, matches, friends, gang, events', 'Until you ask us to delete your account.'],
             ['Hard Stars', 'Your balance and what you bought, spent or were given: until your account is deleted. Single amounts earned by playing: 180 days.'],
             ['Banner picture you upload', 'Until you delete or replace it, or staff remove it. One that was reported stays until staff have looked at the report.'],
             ['Kill records', '30 days. The totals in your statistics stay with your account.'],
@@ -403,14 +403,14 @@ export const termsPage = (contact: Contact): string =>
         id: 'no-money',
         title: 'Free to play, Hard Stars and money',
         body: `<p>HARDPVP and RockHard Bot are free to use. Ranks, bars, statistics and roles are not property, have no cash value, and cannot be bought, sold or exchanged. Betting on matches, with money, Robux, Hard Stars or items, is not allowed. If an event has a prize worth money, its own terms will be shown first.</p>
-<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a clan, drawing a shorter ID, a membership or changing how your profile looks, and never for ranks, wins or kills.</p>
+<p>Hard Stars are the currency inside HARDPVP. You earn them by playing, and you can buy more with money if you want to. They pay for things inside HARDPVP, such as creating a gang, drawing a shorter ID, a membership or changing how your profile looks, and never for ranks, wins or kills.</p>
 ${list(
   'Hard Stars are not money. They cannot be paid out, sold or passed to another player.',
   'You pay in a separate store with its own terms and its own refunds. If you are under 18, ask a parent or guardian before you pay.',
   'Staff add what you bought after they check the order. If it does not arrive, contact us with the order number.',
   'If a payment is returned to you, we take the Hard Stars back, even if that brings your balance below zero. Until it is above zero, you cannot buy anything with them.',
   'A membership lasts the number of days shown when you get it and never renews by itself.',
-  'Hard Stars you spent are not given back, for example when a clan closes. The rights that the law gives you as a buyer stay as they are.',
+  'Hard Stars you spent are not given back, for example when a gang closes. The rights that the law gives you as a buyer stay as they are.',
   'We may change prices and what playing gives. That never changes what you already bought.',
 )}`,
       },
@@ -485,7 +485,7 @@ export const deleteDataPage = (contact: Contact): string =>
           'Your HARDPVP account: your Discord and Roblox details, profile text, ranks and statistics, the players you blocked and the codes for your computers.',
           'What you have from the store and the banner picture you uploaded.',
           'Your Hard Stars and their history. They cannot be paid out or brought back.',
-          'Your friends list, friend requests, clan membership, event sign-ups and sign-ins.',
+          'Your friends list, friend requests, gang membership, event sign-ups and sign-ins.',
           'Warnings, kicks and notes about you, and your reports and appeals.',
           'If you were on the staff team: your work times, days away, staff ranks and marks. Feedback you gave or got.',
           'Your name, picture and account ID in saved matches. The result stays in the history of the others who played.',

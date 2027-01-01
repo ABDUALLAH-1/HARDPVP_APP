@@ -308,7 +308,7 @@ export class Backend {
         for (const id of ids) this.updates.notify(id, { tone: 'info', title, ...(body ? { body } : {}) });
       },
       onChange: (ids) => ids.forEach((id) => this.sockets.send(id, { t: 'clan' })),
-      onError: (error) => this.log('A clan war could not go on', error),
+      onError: (error) => this.log('A gang war could not go on', error),
     });
     this.bestWeek = new BestWeek({
       now,

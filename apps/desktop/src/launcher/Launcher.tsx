@@ -59,7 +59,7 @@ export function Launcher() {
     ['ranks', t('Leaderboard')],
     ['profile', t('Profile')],
     ['friends', t('Friends')],
-    ['clans', t('Clans')],
+    ['clans', t('Gangs')],
     ['events', t('Events')],
     ['store', t('Store')],
     ['settings', t('Settings')],

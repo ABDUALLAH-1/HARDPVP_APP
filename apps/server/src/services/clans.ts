@@ -107,13 +107,13 @@ export class Clans {
   /** Throws when it does not exist. */
   must(id: string): ClanDoc {
     const clan = this.#clans.get(id);
-    if (!clan) throw new UserError('no_clan', 'That clan does not exist any more.', 404);
+    if (!clan) throw new UserError('no_clan', 'That gang does not exist any more.', 404);
     return clan;
   }
   /** The Clan this Player leads. Throws when they lead none. */
   led(playerId: string): ClanDoc {
     const clan = this.#of.get(playerId);
-    if (clan?.leaderId !== playerId) throw new UserError('clan_leader', 'Only the leader of a clan can do that.', 403);
+    if (clan?.leaderId !== playerId) throw new UserError('clan_leader', 'Only the leader of a gang can do that.', 403);
     return clan;
   }
   async #save(clan: ClanDoc, change: Partial<ClanDoc>, touched: string[]): Promise<void> {
@@ -127,12 +127,12 @@ export class Clans {
     return this.#next(() => this.#create(playerId, input));
   }
   async #create(playerId: string, { name, tag, price: agreed }: z.output<typeof clanInputSchema>): Promise<ClanView> {
-    if (!rules.clansOpen) throw new UserError('clans_closed', 'New clans are closed right now.');
-    if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
+    if (!rules.clansOpen) throw new UserError('clans_closed', 'New gangs are closed right now.');
+    if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a gang.');
     const key = name.toLowerCase().replace(/\s+/g, ' ');
     for (const clan of this.#clans.values()) {
-      if (clan.key === key) throw new UserError('clan_name', 'There is already a clan with that name.', 409);
-      if (clan.tag === tag) throw new UserError('clan_tag', 'There is already a clan with that tag.', 409);
+      if (clan.key === key) throw new UserError('clan_name', 'There is already a gang with that name.', 409);
+      if (clan.tag === tag) throw new UserError('clan_tag', 'There is already a gang with that tag.', 409);
     }
     const price = clanPrice(this.#d.now(), this.#d.off(await this.#d.people.must(playerId)));
     if (price !== agreed) throw new UserError('price', 'The price changed. Look again.', 409);
@@ -157,9 +157,9 @@ export class Clans {
     const clan = this.led(playerId);
     const target = await this.#d.people.must(targetId);
     if (!target.roblox) throw new UserError('no_roblox', 'They have not linked Roblox yet.');
-    if (this.#of.has(targetId)) throw new UserError('in_clan', 'They are already in a clan.');
+    if (this.#of.has(targetId)) throw new UserError('in_clan', 'They are already in a gang.');
     if (clan.invited.includes(targetId)) throw new UserError('clan_invited', 'They are already invited.');
-    if (clan.members.length + clan.invited.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
+    if (clan.members.length + clan.invited.length >= rules.clanSize) throw new UserError('clan_full', `A gang holds ${rules.clanSize} players.`);
     await this.#save(clan, { invited: [...clan.invited, targetId] }, [targetId]);
     return clan;
   }
@@ -169,8 +169,8 @@ export class Clans {
   async #accept(playerId: string, clanId: string): Promise<void> {
     const clan = this.must(clanId);
     if (!clan.invited.includes(playerId)) throw new UserError('clan_gone', 'That invite is no longer open.');
-    if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
-    if (clan.members.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
+    if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a gang.');
+    if (clan.members.length >= rules.clanSize) throw new UserError('clan_full', `A gang holds ${rules.clanSize} players.`);
     await this.#save(clan, { members: [...clan.members, playerId], invited: clan.invited.filter((i) => i !== playerId) }, [playerId]);
   }
   decline(playerId: string, clanId: string): Promise<void> {
@@ -186,7 +186,7 @@ export class Clans {
   }
   async #kick(playerId: string, targetId: string): Promise<void> {
     const clan = this.led(playerId);
-    if (targetId === playerId) throw new UserError('clan_self', 'Leave the clan instead.');
+    if (targetId === playerId) throw new UserError('clan_self', 'Leave the gang instead.');
     const without = (list: string[]) => list.filter((i) => i !== targetId);
     await this.#save(clan, { members: without(clan.members), invited: without(clan.invited) }, [targetId]);
   }
@@ -195,7 +195,7 @@ export class Clans {
   }
   async #lead(playerId: string, targetId: string): Promise<void> {
     const clan = this.led(playerId);
-    if (!clan.members.includes(targetId)) throw new UserError('clan_member', 'They are not in your clan.');
+    if (!clan.members.includes(targetId)) throw new UserError('clan_member', 'They are not in your gang.');
     await this.#save(clan, { leaderId: targetId }, [playerId, targetId]);
   }
   /** Whoever has been in it longest leads next. The last one to leave closes the Clan. */
@@ -204,7 +204,7 @@ export class Clans {
   }
   async #leave(playerId: string): Promise<void> {
     const clan = this.#of.get(playerId);
-    if (!clan) throw new UserError('no_clan', 'You are not in a clan.', 404);
+    if (!clan) throw new UserError('no_clan', 'You are not in a gang.', 404);
     const members = clan.members.filter((i) => i !== playerId);
     if (!members[0]) return void (await this.#remove(clan._id));
     await this.#save(clan, { members, leaderId: clan.leaderId === playerId ? members[0] : clan.leaderId }, [playerId]);

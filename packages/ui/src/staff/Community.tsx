@@ -10,7 +10,7 @@ export function Community() {
       {can('events') && <Events />}
       {can('clans') && (
         <section className="stack">
-          <h2>{t('Clans')}</h2>
+          <h2>{t('Gangs')}</h2>
           <Clans />
         </section>
       )}

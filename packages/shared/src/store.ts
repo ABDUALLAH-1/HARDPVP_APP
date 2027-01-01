@@ -86,7 +86,7 @@ export const START_TABS: StoreTab[] = [
   tab('all', 'all', 'All items'),
   tab('ids', 'ids', 'Random ID'),
   tab('members', 'members', 'Membership'),
-  tab('clan', 'clan', 'Clan'),
+  tab('clan', 'clan', 'Gang'),
 ];
 
 const DAY = 86_400_000;

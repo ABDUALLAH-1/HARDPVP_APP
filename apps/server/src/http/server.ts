@@ -412,7 +412,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   clanStep('POST /v1/clan/invite', async (doc, body) => {
     const { playerId } = body();
     const { name } = await backend.clans.invite(doc._id, playerId);
-    backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
+    backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the gang ${name}` });
   });
   clanStep('POST /v1/clan/accept', (doc, body) => backend.clans.accept(doc._id, body().clanId));
   clanStep('POST /v1/clan/decline', (doc, body) => backend.clans.decline(doc._id, body().clanId));

@@ -43,7 +43,7 @@ const EARNING: Group = [
     ['starsFirstMatch', mark('First match'), mark('Once for each player.')],
   ],
 ];
-const CLAN: Group = [mark('Clan'), [['clanPrice', mark('Creating a clan'), mark('0 makes it free.')]]];
+const CLAN: Group = [mark('Gang'), [['clanPrice', mark('Creating a gang'), mark('0 makes it free.')]]];
 const IDS: Group = [
   mark('Random IDs'),
   [
@@ -94,7 +94,7 @@ const PAGES = [
   ['front', mark('Tabs and shelves')],
   ['items', mark('Items')],
   ['bundles', mark('Bundles')],
-  ['prices', mark('IDs, memberships, clan')],
+  ['prices', mark('IDs, memberships, gang')],
   ['earning', mark('Earning')],
   ['history', mark('History')],
 ] as const;
@@ -229,7 +229,7 @@ function Opening({ value, change }: Part) {
     <section className="stack">
       <h2>{t('Store')}</h2>
       <div className="fields">
-        <Toggle label={t('The store is open')} hint={t('Clans can be created either way.')} on={value.shopOpen} onChange={(shopOpen) => void act('saveShop', { shopOpen })} />
+        <Toggle label={t('The store is open')} hint={t('Gangs can be created either way.')} on={value.shopOpen} onChange={(shopOpen) => void act('saveShop', { shopOpen })} />
         <NumberBox label={t('Percent off')} hint={t('For everything bought with Hard Stars. 0 ends the sale.')} min={0} max={90} value={value.salePercent} onChange={(salePercent) => change({ salePercent })} />
         <Until label={t('The sale ends')} hint={t('Leave empty to end it yourself.')} value={value.saleUntil} onChange={(saleUntil) => change({ saleUntil })} />
       </div>
@@ -293,7 +293,7 @@ const TAB_KIND: Record<StoreTab['kind'], string> = {
   all: mark('All items'),
   ids: mark('Random ID'),
   members: mark('Memberships'),
-  clan: mark('Creating a clan'),
+  clan: mark('Creating a gang'),
 };
 const SHELF_SIZE: Record<Shelf['size'], string> = { hero: mark('One across the whole page'), big: mark('Large'), small: mark('Small') };
 
@@ -527,7 +527,7 @@ function History({ page }: { page: ShopPage | null }) {
 function Forecast({ value }: { value: Settings }) {
   return (
     <section className="stack">
-      <h2>{t('How long a clan takes without paying')}</h2>
+      <h2>{t('How long a gang takes without paying')}</h2>
       <p className="soft">{t('A good goal is 3 to 5 weeks for somebody who plays most days. Shorter, and fewer players buy. Longer, and they stop trying.')}</p>
       <div className="list">
         {(Object.keys(STAR_PLAYERS) as StarPlayer[]).map((player) => {

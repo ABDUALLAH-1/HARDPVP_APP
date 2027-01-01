@@ -9,7 +9,7 @@ const KIND: Record<MatchKind, string> = {
   casual: mark('Unranked'),
   friendly: mark('Between friends'),
   event: mark('Event'),
-  war: mark('Clan war'),
+  war: mark('Gang war'),
   practice: mark('Practice'),
   private: mark('Private match'),
 };

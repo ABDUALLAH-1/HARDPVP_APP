@@ -10,7 +10,7 @@ export function Clans() {
   const { data, error, reload } = useView('clans', undefined, 15_000);
   const [removing, setRemoving] = useState<ClanCard | null>(null);
   if (error && !data) return <p className="alarm">{error}</p>;
-  if (data?.clans.length === 0) return <Empty title={t('No clans yet')}>{t('Players start them in the app.')}</Empty>;
+  if (data?.clans.length === 0) return <Empty title={t('No gangs yet')}>{t('Players start them in the app.')}</Empty>;
   return (
     <>
       <div className="list">
@@ -38,15 +38,15 @@ export function Clans() {
       {removing && (
         <Ask
           title={t('Delete {name}?', { name: removing.name })}
-          button={t('Delete clan')}
+          button={t('Delete gang')}
           danger
-          onSend={() => act('deleteClan', { id: removing.id }, t('Clan deleted'))}
+          onSend={() => act('deleteClan', { id: removing.id }, t('Gang deleted'))}
           onClose={() => {
             setRemoving(null);
             reload();
           }}
         >
-          <p className="soft">{t('Its members lose the tag and the clan loses its place. This cannot be undone.')}</p>
+          <p className="soft">{t('Its members lose the tag and the gang loses its place. This cannot be undone.')}</p>
         </Ask>
       )}
     </>

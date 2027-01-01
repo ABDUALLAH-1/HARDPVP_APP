@@ -12,7 +12,7 @@ export const STAR_KIND: Record<StarKind, string> = {
   level: mark('New rank reached'),
   first: mark('First match'),
   event: mark('Event prize'),
-  clan: mark('New clan'),
+  clan: mark('New gang'),
   number: mark('New ID'),
   cosmetic: mark('From the store'),
   bundle: mark('Bundle'),
