@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import { randomUUID } from 'node:crypto';
 import { NEW_SKILL, type Arena, type Ladder, type Mode, type Notice, type Settings } from '@hardpvp/shared';
 import type { Matchmaker } from '../engine/matchmaker.ts';
@@ -9,6 +10,7 @@ import type { People } from './people.ts';
 import type { PrivateMatches } from './private-matches.ts';
 
 export interface SearchDeps {
+  log: Desk['post'];
   now: () => number;
   queue: Matchmaker;
   people: People;
@@ -81,6 +83,7 @@ export class Search {
       holding: false,
     });
     for (const id of ids) changed(id);
+    this.#d.log('search', 'search', { who: docs.map((d) => people.card(d).name).join(', '), modes: playable.join(', ') });
   }
 
   /** Takes them, and whoever searches with them, out. */

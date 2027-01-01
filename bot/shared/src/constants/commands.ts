@@ -28,6 +28,17 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['docs ranks', 'docs variable-reference'],
   },
   {
+    name: 'session',
+    category: 'utility',
+    description: 'Open a session vote, or start or end a session.',
+    defaultAliases: [],
+    defaultPermission: 'everyone',
+    canDisable: true,
+    pluginId: 'status',
+    usages: ['session <vote|start|end>'],
+    examples: ['session vote', 'session end'],
+  },
+  {
     name: 'help',
     category: 'information',
     description: 'View RockHard Bot command categories, command help, or custom commands.',

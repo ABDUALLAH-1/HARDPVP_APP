@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import { randomUUID } from 'node:crypto';
 import {
   STAR_SPENDINGS, dayOf, daysInRow, idPrice, noStars, rules, starSteps,
@@ -15,6 +16,7 @@ const EARNINGS_KEPT = 180 * DAY;
 export const starsOf = (doc: Pick<PlayerDoc, 'stars'>): Stars => ({ ...noStars(), ...doc.stars });
 
 export interface StarsDeps {
+  log?: Desk['post'];
   now: () => number;
   store: Store;
   people: People;
@@ -55,6 +57,7 @@ export class StarBook {
   async change(playerId: string, amount: number, kind: StarKind, note: string, by: StarDoc['by'] = null): Promise<PlayerDoc> {
     const doc = await this.#d.people.update(playerId, { $inc: { 'stars.balance': amount, 'stars.total': amount } });
     await this.#write(doc, kind, amount, note, by);
+    this.#d.log?.('store', 'stars', { who: this.#d.people.card(doc).name, amount: String(amount), by: by?.name ?? 'HARDPVP', reason: note });
     return doc;
   }
 
@@ -92,6 +95,7 @@ export class StarBook {
     );
     if (!doc) throw new UserError('few_stars', 'You do not have enough Hard Stars.');
     const row = await this.#write(doc, kind, -price, note);
+    this.#d.log?.('store', 'bought', { who: this.#d.people.card(doc).name, what: note, price: String(price) });
     return async () => {
       await this.#d.people.update(playerId, { $inc: { 'stars.balance': price } });
       await this.#d.store.stars.deleteOne({ _id: row });

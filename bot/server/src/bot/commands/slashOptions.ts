@@ -52,6 +52,22 @@ const only =
  */
 export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   docs: { options: [text('query', 'What to look for')], toArgs: only('query') },
+  session: {
+    options: [
+      {
+        name: 'action',
+        description: 'What to do',
+        type: 'string',
+        required: true,
+        choices: [
+          { name: 'Open a vote', value: 'vote' },
+          { name: 'Start now', value: 'start' },
+          { name: 'End', value: 'end' },
+        ],
+      },
+    ],
+    toArgs: only('action'),
+  },
   help: { options: [text('command', 'A command, a category, or "custom"')], toArgs: only('command') },
   plugins: {
     options: [

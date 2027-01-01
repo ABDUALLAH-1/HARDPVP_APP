@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import type { MatchPurpose } from '../engine/match.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -20,6 +21,7 @@ import type { People } from './people.ts';
 import type { StarBook } from './stars.ts';
 
 export interface EventsDeps {
+  log: Desk['post'];
   now: () => number;
   store: Store;
   people: People;
@@ -129,6 +131,7 @@ export class Events {
       });
       if (play.teams.length >= event.maxTeams) throw new UserError('event_full', 'This event is full.');
       play.teams.push({ id: randomUUID().slice(0, 8), name: players[0]!.name, players });
+      this.#d.log('event', 'eventJoin', { who: players.map((p) => p.name).join(', '), event: event.title });
     });
   }
   /** With a limit, somebody without a Rank cannot show that they are inside it. */

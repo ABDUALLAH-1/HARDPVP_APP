@@ -1,6 +1,7 @@
 import { GAME_LEVELS, levelIndex } from '@rockhard/shared';
 import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
+import { defaultSections } from '../db/models/GuildConfig.js';
 import { PlayerRecordModel, type PlayerRecordDoc } from '../db/models/Players.js';
 import { tr } from '../i18n/index.js';
 import { allMembers } from './allMembers.js';
@@ -36,6 +37,60 @@ function wanted(member: GuildMember, cfg: GuildConfigDoc, player: Player | undef
   };
 }
 
+/** The longest nickname Discord takes. */
+const NICK_MAX = 32;
+
+/** The name a Player should have here. The Roblox name is shortened where it does not fit, never the tag or the ID. */
+export function playerName(cfg: GuildConfigDoc, player: Player): string {
+  const defaults = defaultSections().players as GuildConfigDoc['players'];
+  const { nameFormat, nameFormatNoTag } = { ...defaults, ...cfg.players };
+  const format = (player.tag ? nameFormat : nameFormatNoTag)!;
+  const fill = (name: string) =>
+    format.replace(/\{(tag|name|id)\}/g, (_, key: string) =>
+      key === 'name' ? name : key === 'tag' ? (player.tag ?? '') : String(player.number)
+    );
+  const over = fill(player.robloxName).length - NICK_MAX;
+  const name = over > 0 ? player.robloxName.slice(0, Math.max(1, player.robloxName.length - over)) : player.robloxName;
+  return fill(name).slice(0, NICK_MAX).trim();
+}
+
+/** Somebody who joined this long ago still gets the member role, if the bot was away when they did. */
+const NEW_MEMBER_MS = 24 * 60 * 60_000;
+/** Members Discord refused to give the role to, and until when they are left alone. */
+const refusedRole = new Map<string, number>();
+
+/** Gives the member role to somebody who should have it. It is never taken back. */
+export async function giveMemberRole(member: GuildMember, cfg: GuildConfigDoc): Promise<boolean> {
+  const { memberRoleId, memberRoleAfterRules = true } = cfg.players;
+  if (!cfg.enabledPlugins.players || member.user.bot || (memberRoleAfterRules && member.pending)) return false;
+  const roleId = giveable(member.guild, memberRoleId);
+  const key = `${member.guild.id}:${member.id}`;
+  if (!roleId || member.roles.cache.has(roleId) || (refusedRole.get(key) ?? 0) > Date.now()) return false;
+  try {
+    await member.roles.add(roleId, tr(cfg, 'HARDPVP app'));
+  } catch (err) {
+    refusedRole.set(key, Date.now() + RECHECK_MS);
+    console.warn(
+      `[RockHard Bot] Could not give the member role to ${member.id}:`,
+      err instanceof Error ? err.message : err
+    );
+  }
+  return true;
+}
+
+/** Catches up on the member role, a few members at a time. */
+async function syncMemberRole(guild: Guild): Promise<void> {
+  const cfg = await getGuildConfig(guild.id);
+  if (!cfg.enabledPlugins.players || !cfg.players.memberRoleId) return;
+  await allMembers(guild);
+  let left = CHANGES_PER_ROUND;
+  for (const member of guild.members.cache.values()) {
+    if (left <= 0) return;
+    const isNew = Date.now() - (member.joinedTimestamp ?? 0) < NEW_MEMBER_MS;
+    if ((cfg.players.memberRoleExisting || isNew) && (await giveMemberRole(member, cfg))) left--;
+  }
+}
+
 /** Brings one member in line with the game: the Linked role, the role of their Level, and their name. */
 async function syncMember(
   member: GuildMember,
@@ -60,7 +115,7 @@ async function syncMember(
     player &&
     cfg.enabledPlugins.players &&
     cfg.players.syncNames &&
-    member.displayName !== player.robloxName &&
+    member.displayName !== playerName(cfg, player) &&
     member.manageable &&
     guild.members.me?.permissions.has(PermissionFlagsBits.ManageNicknames);
   const changesDiscord = give.length > 0 || take.length > 0 || Boolean(rename);
@@ -80,7 +135,7 @@ async function syncMember(
     else if (!record || next.linkedRoleId !== now.linkedRoleId || next.levelRoleId !== now.levelRoleId)
       await save(next);
     if (give.length > 0) await member.roles.add(give, reason);
-    if (rename) await member.setNickname(player.robloxName, reason);
+    if (rename) await member.setNickname(playerName(cfg, player), reason);
   } catch (err) {
     console.warn(`[RockHard Bot] Could not update the Player ${member.id}:`, err instanceof Error ? err.message : err);
     return 'failed';
@@ -154,7 +209,10 @@ export async function syncPlayers(client: Client): Promise<void> {
   running = true;
   try {
     await refreshGame();
-    for (const guild of client.guilds.cache.values()) await syncGuild(guild);
+    for (const guild of client.guilds.cache.values()) {
+      await syncMemberRole(guild);
+      await syncGuild(guild);
+    }
   } finally {
     running = false;
   }

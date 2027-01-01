@@ -153,6 +153,7 @@ export class Admin {
       action,
       detail,
     });
+    this.#b.desk.post('staff', 'staffDid', { by: this.#name(actor), command: action, detail: detail.slice(0, 500) });
     return result ?? { ok: true };
   }
 
