@@ -55,7 +55,7 @@ export const homePage = (status: GameServerStatus, links: Links): string =>
 <section class="hero"><div class="say"><h1>TRY HARD<br>IN ER:LC</h1>
 <p>HARDPVP finds you an opponent, takes you both to the map, counts the rounds and keeps your rank. It is a free app that opens over Roblox.</p>
 <div class="acts">${download}${join(links)}</div></div>
-<div class="squad" aria-hidden="true"><img class="p2" src="${fileUrl('two.webp')}" alt=""><img class="p3" src="${fileUrl('three.webp')}" alt=""><img class="p1" src="${fileUrl('one.webp')}" alt=""></div></section>
+<div class="squad">${[['p2', 'two.webp', 'TESTER 2'], ['p3', 'three.webp', 'TESTER 3'], ['p1', 'one.webp', 'TESTER 1']].map(([place, file, name]) => `<figure class="${place}"><img src="${fileUrl(file!)}" alt=""><figcaption>${name}</figcaption></figure>`).join('')}</div></section>
 <section aria-label="The server right now">${statusBand(status, links)}</section>
 <section class="ranks" id="ranks"><header><h2>Seven levels to climb</h2><p>A win fills a bar and a loss empties one. Play better than your rank, and you climb twice as fast. These are the real rules, for 1v1 and for teams.</p></header>
 ${climb()}</section>
