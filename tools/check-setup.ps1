@@ -1,5 +1,5 @@
 # Runs the real installer the way a player does and the way the app updates itself, without pressing anything.
-param([string]$Setup, [string]$Out)
+param([string]$Setup, [string]$Out, [string]$Published)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 $script:failed = 0
@@ -43,5 +43,18 @@ Check 'the app opens again after an update' (Wait-For { @(Installed | Where-Obje
 Check 'an update leaves the desktop alone' (-not (Test-Path $desktop))
 
 Installed | Stop-Process -Force
+
+# What players have now has to update to this build, also when its version is the lower number (ADR 0026).
+if ($Published) {
+  $wanted = (Get-Content (Join-Path $PSScriptRoot '..\apps\desktop\src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version
+  Start-Process $Published -ArgumentList '/S' -Wait
+  Write-Host "INFO  published version $((Get-Item $app).VersionInfo.ProductVersion)"
+  $update = Start-Process $Setup -ArgumentList '/S', '/R', '/UPDATE' -PassThru
+  Check 'the update over the published version ends' (Wait-For { $update.HasExited } 120)
+  $now = (Get-Item $app).VersionInfo.ProductVersion
+  Check 'the published version is replaced by this one' ($now -eq $wanted) "($now)"
+  Check 'the app opens after that update' (Wait-For { (Installed).Count -gt 0 })
+  Installed | Stop-Process -Force
+}
 Write-Host "$script:failed checks failed"
 exit $script:failed

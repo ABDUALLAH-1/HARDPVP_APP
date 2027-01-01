@@ -12,7 +12,6 @@ const LARGEST: u64 = 200 * 1024 * 1024;
 
 #[derive(Deserialize)]
 struct Release {
-    tag_name: String,
     assets: Vec<Asset>,
 }
 #[derive(Deserialize)]
@@ -41,14 +40,15 @@ fn agent(timeout: Duration) -> ureq::Agent {
 }
 
 fn newer(release: Release, current: &Version) -> Option<Installer> {
-    let version = Version::parse(release.tag_name.trim_start_matches('v')).ok()?;
-    if version <= *current {
-        return None;
-    }
+    // The installer's name carries the app's version. The tag counts releases in a line of its own (ADR 0011).
     let asset = release
         .assets
         .into_iter()
         .find(|a| a.name.ends_with("-setup.exe"))?;
+    let version = Version::parse(asset.name.split('_').nth(1)?).ok()?;
+    if version <= *current {
+        return None;
+    }
     let sha256 = asset.digest?.strip_prefix("sha256:")?.to_ascii_lowercase();
     Some(Installer {
         version,
@@ -114,11 +114,10 @@ fn checksum(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    fn release(tag: &str, digest: Option<&str>) -> Release {
+    fn release(version: &str, digest: Option<&str>) -> Release {
         Release {
-            tag_name: tag.into(),
             assets: vec![Asset {
-                name: "HARDPVP_9_x64-setup.exe".into(),
+                name: format!("HARDPVP_{version}_x64-setup.exe"),
                 browser_download_url: "https://x".into(),
                 digest: digest.map(Into::into),
             }],
@@ -129,11 +128,11 @@ mod tests {
     fn offers_only_newer_versions_with_a_checksum() {
         let current = Version::new(0, 2, 0);
         assert!(
-            newer(release("v0.2.1", Some("sha256:AB")), &current).is_some_and(|i| i.sha256 == "ab")
+            newer(release("0.2.1", Some("sha256:AB")), &current).is_some_and(|i| i.sha256 == "ab")
         );
-        assert!(newer(release("v0.2.0", Some("sha256:AB")), &current).is_none());
-        assert!(newer(release("v0.1.9", Some("sha256:AB")), &current).is_none());
-        assert!(newer(release("v0.3.0", None), &current).is_none());
+        assert!(newer(release("0.2.0", Some("sha256:AB")), &current).is_none());
+        assert!(newer(release("0.1.9", Some("sha256:AB")), &current).is_none());
+        assert!(newer(release("0.3.0", None), &current).is_none());
         assert!(newer(release("nightly", Some("sha256:AB")), &current).is_none());
     }
 

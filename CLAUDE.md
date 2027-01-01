@@ -31,4 +31,4 @@ Root tests that need a database are skipped without `TEST_MONGODB_URI` or `MONGO
 
 ## Releasing
 
-A merge to the default branch publishes only when it raises `version` in `apps/desktop/src-tauri/tauri.conf.json` (with `Cargo.toml` and `Cargo.lock`): the app, the backend, and the bot if `bot/`, `packages/brand/`, `packages/ui/` or `packages/shared/` changed. Without a new version nothing goes out, the bot included. `deploy/index.js` is uploaded to the host by hand.
+A merge to the default branch publishes only when it raises `version` in `apps/desktop/src-tauri/tauri.conf.json` (with `Cargo.toml` and `Cargo.lock`): the app, the backend, and the bot if `bot/`, `packages/brand/`, `packages/ui/` or `packages/shared/` changed. The release tag is one whole number ahead of the version (0.1.0 is `v1.1.0`, ADR 0026). Without a new version nothing goes out, the bot included. `deploy/index.js` is uploaded to the host by hand.
