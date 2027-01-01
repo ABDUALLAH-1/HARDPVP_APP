@@ -130,8 +130,8 @@ function StaffPage() {
 
 const ICON = { size: '1.55rem', strokeWidth: 1.8 } as const;
 
-/** Pages that show whole avatars bring their own shape, and the Store takes the whole screen. Everything else sits on a plain tablet. */
-const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide', store: 'storefront' };
+/** Pages that show whole avatars bring their own shape. Everything else sits on a plain tablet. */
+const SHAPE: Partial<Record<Page | 'match', string>> = { play: 'open', profile: 'tablet wide', ranks: 'tablet wide' };
 
 function Menu() {
   const state = useApp();
@@ -151,7 +151,7 @@ function Menu() {
   if (mustWelcome(state, page)) {
     return (
       <div className="shade">
-        <main data-panel className="storefront welcome">
+        <main data-panel className="welcome">
           <Welcome />
         </main>
       </div>

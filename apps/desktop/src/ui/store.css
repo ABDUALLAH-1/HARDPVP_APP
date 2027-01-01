@@ -439,18 +439,6 @@ button.card:focus-visible {
   line-height: 1.2;
 }
 
-/* In the game the Store takes the whole screen above the dock. */
-.shade:has(> .storefront) {
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-  padding-bottom: 1rem;
-  background: linear-gradient(170deg, #003a96, #001a47 26%, #00060f 62%, #000);
-}
-.shade > .storefront {
-  width: 100%;
-  min-height: 0;
-  padding: 1.3rem 4rem 0;
-}
-
 /* ---------------------------------------------------------------- customizing the profile */
 .dressing {
   display: grid;
@@ -477,9 +465,17 @@ button.card:focus-visible {
 }
 
 /* ---------------------------------------------------------------- the first page in the game */
+.shade:has(> .welcome) {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding-bottom: 1rem;
+  background: linear-gradient(170deg, #003a96, #001a47 26%, #00060f 62%, #000);
+}
 .shade > .welcome {
   grid-row: 1 / -1;
+  width: 100%;
   height: 100%;
+  min-height: 0;
+  padding: 1.3rem 4rem 0;
 }
 .welcome-page {
   height: 100%;
