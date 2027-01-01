@@ -15,6 +15,7 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **A restart** of the backend does not end a Match. The Round that was running is played again once everybody is back. If they are not back in time, the Match counts for nobody and nobody is punished, because it was not their fault.
 - **Friendly Matches:** a Challenge or a Rematch is kept in the history and counts for nothing else: not for Ranks, statistics, Missions or Gangs. Otherwise two friends could farm all of them.
 - **The Boundary** warns first and costs the Round only after some seconds, because positions arrive late. Without a drawn one it is a circle around the middle.
+- **Sides:** the Teams trade their Spawn Slots between Rounds, so neither keeps the better side of an Arena. Owners set for each Arena after how many Rounds, or never.
 - **A place for each Player** in an Arena is off until owners turn it on for that Arena. ER:LC moves a whole Team with one command and separate places with one each, so every Round starts later.
 - **The Loading film** always runs to its end, also when everything is there earlier, and repeats a part when it is not. It stops for a Match, so nobody loses a Round to it.
 - **Practice** never keeps anybody waiting: every other Match goes first, and a Practice ends when a Match needs its Arena, because ER:LC takes only one command every few seconds. Nothing of it is kept.

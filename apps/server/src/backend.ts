@@ -1321,7 +1321,7 @@ export class Backend {
 
   async reloadArenas(): Promise<void> {
     const docs = await this.store.arenas.find().sort({ name: 1 }).toArray();
-    this.arenas = docs.map(({ _id, ...rest }) => ({ id: _id, ...rest, boundary: rest.boundary ?? null, apart: rest.apart ?? false }));
+    this.arenas = docs.map(({ _id, ...rest }) => ({ id: _id, ...rest, boundary: rest.boundary ?? null, apart: rest.apart ?? false, switchEvery: rest.switchEvery ?? 1 }));
     this.#later(this.pictures.tidy());
   }
   /** Everything Players have is worth a quarter from now on, and prices and earnings start from the new ones. */
