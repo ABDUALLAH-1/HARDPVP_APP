@@ -35,4 +35,11 @@ export const SHARED_ARABIC = {
   'Give every Player the role of their Level in the game, and announce who reached a new one.':
     'رتبة لكل لاعب حسب الـ Level الخاص به في اللعبة، وإعلان من وصل إلى Level جديد.',
   'Show the Roblox account and both Ranks of a Player.': 'عرض حساب Roblox للاعب والـ Rank في 1v1 وفي 2v2 و3v3.',
+  'Server Status': 'حالة السيرفر',
+  'One live message about the game server, with session votes and notifications by DM.':
+    'رسالة حية واحدة عن سيرفر اللعبة، مع التصويت على الجلسات والإشعارات في الخاص.',
+  Suggestions: 'الاقتراحات',
+  'Members suggest, everybody votes, and staff say what comes of it.':
+    'يقترح الأعضاء، ويصوّت الجميع، ويقرر الستاف ما يحدث.',
+  'Open a session vote, or start or end a session.': 'فتح تصويت على جلسة، أو بدء جلسة أو إنهاؤها.',
 } as const satisfies Record<string, string>;

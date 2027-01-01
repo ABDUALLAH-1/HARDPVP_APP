@@ -285,7 +285,7 @@ _Avoid_: Rank, Staff Role, Staff Access
 
 **Shift**:
 The time a staff member says they are working, without breaks.
-_Avoid_: Session
+_Avoid_: Session (an announced time to play)
 
 **Wave**:
 The days over which the Quota is counted. The next one starts by itself.
@@ -350,3 +350,7 @@ _Avoid_: Ban on its own
 **Queue Alert**:
 A Discord message telling Members who asked for it that someone is waiting in a Queue. It never puts anyone in the Queue.
 _Avoid_: Queue invite, ping
+
+**Session**:
+A time staff announce as a good one to play. It changes nothing about the Game Server or the Queue.
+_Avoid_: Match, Shift

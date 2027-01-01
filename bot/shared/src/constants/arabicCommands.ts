@@ -13,6 +13,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   docs: ['الشرح', 'شرح'],
   dashboard: ['لوحة-التحكم', 'لوحة', 'داشبورد'],
   poll: ['تصويت', 'استطلاع'],
+  session: ['جلسة'],
   profile: ['بروفايل', 'رانك'],
 };
 

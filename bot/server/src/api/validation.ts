@@ -156,6 +156,8 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   security: { logChannelId: 'snowflake' },
   players: { linkedRoleId: 'snowflake', memberRoleId: 'snowflake' },
   ranks: { channelId: 'snowflake' },
+  status: { channelId: 'snowflake', announceChannelId: 'snowflake', pingRoleId: 'snowflake' },
+  suggestions: { channelId: 'snowflake' },
 };
 
 /**

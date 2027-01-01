@@ -793,6 +793,11 @@ export class Backend {
     return !!doc?.roblox && this.people.inServer(doc.roblox.id);
   }
 
+  /** What is typed in ER:LC to join. Empty until the Game Server has answered once. */
+  get joinCode(): string {
+    return this.#joinKey;
+  }
+
   status(): GameServerStatus {
     const { poller } = this;
     const latest = poller?.latest ?? null;

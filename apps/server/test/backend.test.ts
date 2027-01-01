@@ -258,6 +258,10 @@ describe.skipIf(!uri)('the whole backend', () => {
     expect(shape(example.players[0])).toEqual(shape(players[0]));
 
     expect((await ask('bot-key', version)).body).toEqual({ version, players: null });
+    // The status message of the bot reads these.
+    const status = await fetch(`${base}/bot/status`, { headers: { authorization: 'Bearer bot-key' } });
+    expect(await status.json()).toMatchObject({ code: expect.any(String), events: expect.any(Array), searching: expect.any(Array) });
+    expect((await fetch(`${base}/bot/status`)).status).toBe(401);
     await people.get('HardOwner')!.do('setRank', { playerId: a.id, ladder: 'team', level: 'diamond', tier: 1 });
     const next = (await ask('bot-key', version)).body;
     expect(next.version).not.toBe(version);
