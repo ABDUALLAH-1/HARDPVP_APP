@@ -52,6 +52,7 @@ const game = (change: object = {}) => ({
   liveMatches: 1,
   searching: [] as object[],
   queueOpen: true,
+  serverOpen: true,
   events: [],
   ...change,
 });

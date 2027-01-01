@@ -216,6 +216,8 @@ export const settingsSchema = z.object({
   voiceFullDistance: z.number().positive().default(45),
   voiceEnterDistance: z.number().positive().default(110),
   voiceLeaveDistance: z.number().positive().default(160),
+  /** Off, nobody but staff can be in the Game Server. */
+  serverOpen: z.boolean().default(true),
   queueOpen: z.boolean().default(true),
   rankedOpen: z.boolean().default(true),
   challengesOpen: z.boolean().default(true),

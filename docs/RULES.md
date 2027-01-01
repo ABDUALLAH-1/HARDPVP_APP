@@ -23,6 +23,8 @@ What was decided about how HARDPVP plays, and what the code cannot say about ER:
 - **A pause** by the Host begins after the Round, because nothing in ER:LC can stop a fight. It ends by itself, so that nobody holds an Arena, and leaving during it costs nothing.
 - **The room** of a Private Match is only in memory. A restart ends the room, while the Match itself goes on and keeps its Host.
 
+- **Open and closed:** staff open and close the Queue, Private Matches with Challenges, and the Game Server itself, each on its own, so closing Ranked play does not stop friends from playing each other. ER:LC cannot lock a private server, so a closed one kicks everybody but staff, and lets a running Match finish first.
+
 ## Ranks
 
 - There are no seasons.

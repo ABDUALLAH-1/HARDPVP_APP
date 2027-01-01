@@ -239,7 +239,7 @@ function JoinServer() {
         </div>
       ) : (
         <>
-          <Action size="big" disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
+          <Action size="big" disabled={!server?.joinUrl || server.serverOpen === false} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
             {t('Join server')}
           </Action>
           {game.running && <p className="soft">{t('Roblox is open. The overlay starts by itself once you are in the server.')}</p>}

@@ -12,6 +12,8 @@ export interface GateDeps {
   hasApp: (robloxId: string) => boolean;
   /** Whether a Game Ban or Bolo holds for them now. */
   keepsOut: (robloxId: string) => boolean;
+  /** In a Match, or about to be. */
+  inMatch: (robloxId: string) => boolean;
   /** Told once about everybody who comes in. */
   arrived: (robloxIds: string[]) => Promise<void>;
 }
@@ -20,7 +22,7 @@ const warnAfterMs = () => rules.appWarnSeconds * 1000;
 /** How long to wait for a kick to show before trying again. */
 const REPEAT_MS = 60_000;
 
-/** Keeps out players without the app and players who are banned. */
+/** Keeps out players without the app and players who are banned, and everybody but staff while the server is closed. */
 export class Gate {
   readonly #deps: GateDeps;
   readonly #withoutApp = new Map<string, { since: number; warned: boolean }>();
@@ -37,7 +39,7 @@ export class Gate {
   }
   onSnapshot(snapshot: Snapshot): void {
     const { now, settings, isStaff, hasApp } = this.#deps;
-    const { requireApp, requireAppSeconds } = settings();
+    const { serverOpen, requireApp, requireAppSeconds } = settings();
     const at = now();
     const here = new Set(snapshot.players.map((p) => p.id));
 
@@ -56,6 +58,12 @@ export class Gate {
       }
       if (this.#deps.keepsOut(player.id)) {
         this.#kick(player, 'You are banned from HARDPVP.');
+        continue;
+      }
+      if (!serverOpen) {
+        this.#withoutApp.delete(player.id);
+        // A running Match is played to its end first.
+        if (!this.#deps.inMatch(player.id)) this.#kick(player, 'The HARDPVP server is closed right now.');
         continue;
       }
       if (!requireApp || hasApp(player.id)) {

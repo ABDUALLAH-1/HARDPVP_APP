@@ -346,7 +346,6 @@ export class Backend {
       },
       blocks: this.people.blocks,
       check: (ids, askerId) => {
-        if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
         if (!this.settings.challengesOpen) throw new UserError('challenges_closed', 'Challenges are closed right now.');
         this.search.playable(['1v1']);
         for (const id of ids) this.eligibility.play(id, askerId);
@@ -546,6 +545,10 @@ export class Backend {
         return (!!doc && this.sockets.hasOverlay(doc._id)) || this.linkCodes.isLinking(robloxId);
       },
       keepsOut: (robloxId) => this.sanctions.keepsOut(robloxId),
+      inMatch: (robloxId) => {
+        const doc = this.people.cachedByRoblox(robloxId);
+        return !!doc && (!!this.director.busyWith(doc._id) || this.director.awaits(doc._id));
+      },
       arrived: (robloxIds) => this.sanctions.arrived(robloxIds),
     });
     this.poller = client
@@ -830,6 +833,7 @@ export class Backend {
       searching: this.director.queue.counts(),
       queued: waiting.size,
       queueOpen: this.settings.queueOpen,
+      serverOpen: this.settings.serverOpen,
       updatedAt: latest?.receivedAt ?? 0,
     };
   }
@@ -1048,6 +1052,8 @@ export class Backend {
         return match().surrender(playerId);
       case 'match.rematch': {
         const old = match();
+        // A Rematch counts for nothing, like a Private Match, and closes with it.
+        if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
         if (!old.voteRematch(playerId)) return;
         const side = (team: 0 | 1) => old.team(team).map((f) => f.playerId);
         this.#arrangeFriendly(old.mode, [side(0), side(1)]);
@@ -1178,7 +1184,6 @@ export class Backend {
     this.eligibility.room(playerId);
   }
   #startPrivate(playerId: string): void {
-    if (!this.settings.queueOpen) throw new UserError('queue_closed', 'Matchmaking is closed right now.');
     if (!this.settings.privateOpen) throw new UserError('private_closed', 'Private matches are closed right now.');
     const { room, arena, teams } = this.privates.ready(playerId);
     for (const id of teams.flat()) this.eligibility.play(id, playerId);
@@ -1397,7 +1402,7 @@ export class Backend {
     await this.people.rulesChanged();
     this.sockets.broadcast({ t: 'rules', links: this.links, rules: publicRules(next) });
     this.updates.everyone();
-    if (!next.queueOpen) {
+    if (!next.queueOpen || !next.serverOpen) {
       for (const entry of [...this.director.queue.entries]) this.search.stop(entry.playerIds[0]!);
     }
     return next;

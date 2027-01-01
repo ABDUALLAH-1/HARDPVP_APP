@@ -176,7 +176,7 @@ export class Director {
   tick(): void {
     const now = this.#deps.now();
     this.#startArranged(now);
-    if (this.#deps.settings().queueOpen) {
+    if (this.#deps.settings().queueOpen && this.#deps.settings().serverOpen) {
       const holding = new Map(this.queue.entries.map((e) => [e, e.holding]));
       for (let pairing = this.#next(now); pairing; pairing = this.#next(now)) this.#start(pairing);
       const changed = this.queue.entries.filter((e) => holding.get(e) !== e.holding);

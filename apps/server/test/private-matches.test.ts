@@ -169,6 +169,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Private Match', () => {
     await a.until(() => a.match?.phase === 'accept');
   });
 
+  it('stays open while matchmaking is closed', async () => {
+    await owner.do('settings', { queueOpen: false });
+    expect(await host.ask({ t: 'private.leave' })).toEqual({ ok: true });
+    expect(await host.ask({ t: 'private.open', mode: '1v1' })).toEqual({ ok: true });
+    await owner.do('settings', { queueOpen: true });
+  });
+
   it('can be closed by the owners', async () => {
     await owner.do('settings', { privateOpen: false });
     await b.ask({ t: 'private.leave' });
