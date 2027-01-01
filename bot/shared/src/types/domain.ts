@@ -218,11 +218,11 @@ export interface StatusConfig {
 export const BROADCAST_AUDIENCES = ['all', 'online', 'offline'] as const;
 export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
 
-/** DMs that staff send to the members who signed up. An empty text means the bot's own words. */
+/** DMs that staff send to the members, who can stop them. An empty text means the bot's own words. */
 export interface BroadcastConfig {
   /** May send, besides Administrators. */
   staffRoles: string[];
-  /** The sign-up message. */
+  /** The message with the button that stops these DMs. */
   title: string;
   text: string;
   buttonLabel: string;

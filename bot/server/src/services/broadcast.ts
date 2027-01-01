@@ -17,7 +17,7 @@ import {
   type ModalSubmitInteraction,
 } from 'discord.js';
 import { buildBotEmbed, isMemberAdmin } from '../bot/commands/helpers.js';
-import { BroadcastMemberModel, BroadcastModel, type BroadcastDoc } from '../db/models/Community.js';
+import { BroadcastOptOutModel, BroadcastModel, type BroadcastDoc } from '../db/models/Community.js';
 import { defaultSections, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr, type BotText } from '../i18n/index.js';
 import { allMembers } from './allMembers.js';
@@ -63,15 +63,14 @@ const row = (...buttons: ButtonBuilder[]) => new ActionRowBuilder<ButtonBuilder>
 
 // ------------------------------------------------------------ who gets it
 
-/** The members who signed up, are still here and fit the audience. */
+/** Everyone in the server who fits the audience, without bots and whoever stopped these messages. */
 export async function recipients(guild: Guild, audience: BroadcastAudience): Promise<string[]> {
-  const signedUp = await BroadcastMemberModel.find({ guildId: guild.id }).lean();
+  const stopped = new Set((await BroadcastOptOutModel.find({ guildId: guild.id }).lean()).map((o) => o.userId));
   await allMembers(guild);
-  return signedUp
-    .map(({ userId }) => userId)
+  return [...guild.members.cache.values()]
+    .filter((member) => !member.user.bot && !stopped.has(member.id))
+    .map((member) => member.id)
     .filter((userId) => {
-      const member = guild.members.cache.get(userId);
-      if (!member || member.user.bot) return false;
       if (audience === 'all') return true;
       // Invisible counts as offline: Discord shows them so to everyone.
       const status = guild.presences.cache.get(userId)?.status;
@@ -86,8 +85,8 @@ export async function broadcastPanel(member: GuildMember, cfg: GuildConfigDoc) {
   if (no) return { content: no };
   const { guild } = member;
   const running = await BroadcastModel.findOne({ guildId: guild.id, status: 'sending' }).lean<BroadcastDoc | null>();
-  const signedUp = await BroadcastMemberModel.countDocuments({ guildId: guild.id });
-  const lines = [tr(cfg, 'Who should get it? Members who signed up: **{count}**.', { count: signedUp })];
+  const count = (await recipients(guild, 'all')).length;
+  const lines = [tr(cfg, 'Who should get it? It can reach **{count}** members.', { count })];
   if (!knowsWhoIsOnline(guild))
     lines.push(
       tr(
@@ -108,7 +107,7 @@ export async function broadcastPanel(member: GuildMember, cfg: GuildConfigDoc) {
   return { content: lines.join('\n'), components: [row(...choices)] };
 }
 
-export async function postSignup(member: GuildMember, cfg: GuildConfigDoc, channelId: string): Promise<string> {
+export async function postStopButton(member: GuildMember, cfg: GuildConfigDoc, channelId: string): Promise<string> {
   const no = refusal(member, cfg);
   if (no) return no;
   const channel = member.guild.channels.cache.get(channelId);
@@ -117,12 +116,12 @@ export async function postSignup(member: GuildMember, cfg: GuildConfigDoc, chann
   const embed = buildBotEmbed(
     settings.title || tr(cfg, 'Announcements by DM'),
     settings.text ||
-      tr(cfg, 'Press the button to get announcements from the staff by DM. Press it again to stop them.'),
+      tr(cfg, 'The staff send announcements by DM. Press the button to stop them, and again to get them back.'),
     settings.color
   ).setTimestamp(null);
-  const join = button('bc:join', settings.buttonLabel || tr(cfg, 'Get announcements'), ButtonStyle.Success);
+  const toggle = button('bc:toggle', settings.buttonLabel || tr(cfg, 'Stop or get announcements'));
   const sent = await channel
-    .send({ embeds: [embed], components: [row(join)], allowedMentions: { parse: [] } })
+    .send({ embeds: [embed], components: [row(toggle)], allowedMentions: { parse: [] } })
     .catch(() => null);
   return tr(cfg, sent ? 'Done.' : 'I cannot write in this channel.');
 }
@@ -146,6 +145,14 @@ const finish = (id: unknown, status: 'done' | 'stopped') =>
     { returnDocument: 'after' }
   ).lean<BroadcastDoc | null>();
 
+async function tellAuthor(guild: Guild, authorId: string, words: string): Promise<void> {
+  const author = await guild.members.fetch(authorId).catch(() => null);
+  await author?.send(words).catch(() => null);
+}
+
+const stop = (who: { guildId: string; userId: string }) =>
+  BroadcastOptOutModel.updateOne(who, { $set: who }, { upsert: true });
+
 async function sendRound(guild: Guild, cfg: GuildConfigDoc): Promise<void> {
   const job = await BroadcastModel.findOne({ guildId: guild.id, status: 'sending' }).lean<
     (BroadcastDoc & { _id: unknown }) | null
@@ -160,7 +167,7 @@ async function sendRound(guild: Guild, cfg: GuildConfigDoc): Promise<void> {
     if (!taken.modifiedCount) continue;
     const who = { guildId: guild.id, userId };
     // They may have stopped these messages since it was sent off.
-    if (!(await BroadcastMemberModel.exists(who))) continue;
+    if (await BroadcastOptOutModel.exists(who)) continue;
     const member = await guild.members.fetch(userId).catch(() => null);
     let failure: unknown = member ? null : RESTJSONErrorCodes.UnknownMember;
     await member?.send(dmOf(cfg, guild, job.text)).catch((err: { code?: unknown }) => (failure = err.code ?? err));
@@ -168,24 +175,30 @@ async function sendRound(guild: Guild, cfg: GuildConfigDoc): Promise<void> {
     if (TOO_MUCH.includes(failure)) {
       console.warn('[RockHard Bot] Broadcast stopped, Discord says the bot sends too much:', failure);
       await finish(job._id, 'stopped');
-      break;
+      await tellAuthor(
+        guild,
+        job.authorId,
+        tr(
+          cfg,
+          'Discord says the bot sends too many messages, so the broadcast stopped. Do not send another one today.'
+        )
+      );
+      return;
     }
-    // Someone who left or closed their DMs is not tried again.
-    if (failure === RESTJSONErrorCodes.UnknownMember || failure === RESTJSONErrorCodes.CannotSendMessagesToThisUser)
-      await BroadcastMemberModel.deleteOne(who);
+    // Closed DMs are not tried again: failing over and over also looks like spam.
+    if (failure === RESTJSONErrorCodes.CannotSendMessagesToThisUser) await stop(who);
   }
   const now = await BroadcastModel.findOne({ _id: job._id }).lean<BroadcastDoc | null>();
   if (!now || (now.status === 'sending' && now.pending.length > 0)) return;
   if (now.status === 'sending') await finish(job._id, 'done');
-  const author = await guild.members.fetch(job.authorId).catch(() => null);
-  await author
-    ?.send(
-      tr(cfg, 'Your broadcast ended. Sent: **{sent}**. Not delivered: **{failed}**.', {
-        sent: now.sent,
-        failed: now.failed,
-      })
-    )
-    .catch(() => null);
+  await tellAuthor(
+    guild,
+    job.authorId,
+    tr(cfg, 'Your broadcast ended. Sent: **{sent}**. Not delivered: **{failed}**.', {
+      sent: now.sent,
+      failed: now.failed,
+    })
+  );
 }
 
 let running = false;
@@ -274,18 +287,20 @@ export async function handleBroadcastInteraction(
   const [, action, value] = customId.split(':');
 
   // For every member.
-  if (action === 'join') {
+  if (action === 'toggle') {
     if (!cfg.enabledPlugins.broadcast)
       return void (await interaction.reply({ content: tr(cfg, 'Broadcast is off in this server.'), ...privately }));
     await interaction.deferReply(privately);
     const who = { guildId: guild.id, userId: member.id };
-    if ((await BroadcastMemberModel.deleteOne(who)).deletedCount)
+    if (!(await BroadcastOptOutModel.exists(who))) {
+      await stop(who);
       return void (await interaction.editReply(tr(cfg, 'You will get no more messages.')));
+    }
     // Tried now, so that closed DMs are said at once and not found out later.
     const sent = await member
       .send(tr(cfg, 'Announcements from {server} will reach you here.', { server: guild.name }))
       .catch(() => null);
-    if (sent) await BroadcastMemberModel.updateOne(who, { $set: who }, { upsert: true });
+    if (sent) await BroadcastOptOutModel.deleteOne(who);
     return void (await interaction.editReply(
       tr(
         cfg,
@@ -338,6 +353,6 @@ export async function handleBroadcastInteraction(
 export async function leaveBroadcasts(interaction: ButtonInteraction): Promise<void> {
   const guildId = interaction.customId.split(':')[2] ?? '';
   const cfg = await getGuildConfig(guildId);
-  await BroadcastMemberModel.deleteOne({ guildId, userId: interaction.user.id });
+  await stop({ guildId, userId: interaction.user.id });
   await interaction.reply(tr(cfg, 'You will get no more messages.'));
 }

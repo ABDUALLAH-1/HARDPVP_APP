@@ -41,13 +41,13 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
   {
     name: 'broadcast',
     category: 'utility',
-    description: 'Send a DM to the members who signed up, or post the sign-up message.',
+    description: 'Send a DM to the members, or post the button that stops these DMs.',
     defaultAliases: ['bc'],
     defaultPermission: 'everyone',
     canDisable: true,
     pluginId: 'broadcast',
-    usages: ['broadcast [signup]'],
-    examples: ['broadcast', 'broadcast signup'],
+    usages: ['broadcast [button]'],
+    examples: ['broadcast', 'broadcast button'],
   },
   {
     name: 'help',

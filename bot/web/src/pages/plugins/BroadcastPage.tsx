@@ -39,10 +39,10 @@ export function BroadcastPage() {
           <Card className="overflow-visible">
             <Card.Header>
               <Card.Description>
-                {tx('Staff write one with {command}. Members sign up under the message that {signup} posts.', {
-                  command: '/broadcast',
-                  signup: '/broadcast signup',
-                })}
+                {tx(
+                  'Staff write one with {command}. Members stop them under any of the DMs, or under the message that {button} posts.',
+                  { command: '/broadcast', button: '/broadcast button' }
+                )}
               </Card.Description>
             </Card.Header>
             <Card.Content>
@@ -61,7 +61,7 @@ export function BroadcastPage() {
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               {text('title', 'Title')}
               {text('text', 'Text', true)}
-              {text('buttonLabel', 'Sign-up button')}
+              {text('buttonLabel', 'Stop button')}
               {text('color', 'Color', false, 'ltr')}
               {text('footer', 'Line under every DM', true)}
             </Card.Content>

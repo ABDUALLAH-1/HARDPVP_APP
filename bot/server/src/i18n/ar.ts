@@ -238,16 +238,16 @@ export const BOT_ARABIC = {
   'All members': 'كل الأعضاء',
   'Online members': 'المتصلون',
   'Offline members': 'غير المتصلين',
-  'Who should get it? Members who signed up: **{count}**.': 'لمن تُرسل الرسالة؟ عدد المشتركين: **{count}**.',
+  'Who should get it? It can reach **{count}** members.': 'لمن تُرسل الرسالة؟ يمكن أن تصل إلى **{count}** عضو.',
   'To pick online or offline members, turn on **Presence Intent** in the Discord Developer Portal and restart the bot.':
     'لاختيار المتصلين أو غير المتصلين، فعّلوا **Presence Intent** في Discord Developer Portal ثم أعيدوا تشغيل البوت.',
   'A broadcast is being sent: **{sent}** of {total}.': 'يجري إرسال إذاعة: **{sent}** من {total}.',
   'Stop sending': 'إيقاف الإرسال',
   'I cannot write in this channel.': 'لا أستطيع الكتابة في هذه القناة.',
   'Announcements by DM': 'الإعلانات في الخاص',
-  'Press the button to get announcements from the staff by DM. Press it again to stop them.':
-    'اضغطوا الزر لتصلكم إعلانات الإدارة في الخاص، واضغطوه مرة أخرى لإيقافها.',
-  'Get announcements': 'أرسلوا لي الإعلانات',
+  'The staff send announcements by DM. Press the button to stop them, and again to get them back.':
+    'ترسل الإدارة إعلاناتها في الخاص. اضغطوا الزر لإيقافها، واضغطوه مرة أخرى لاستقبالها من جديد.',
+  'Stop or get announcements': 'إيقاف الإعلانات أو استقبالها',
   'From {server}. Press the button to get no more.': 'من {server}. اضغط الزر لإيقاف هذه الرسائل.',
   'Stop these messages': 'إيقاف هذه الرسائل',
   'Your broadcast ended. Sent: **{sent}**. Not delivered: **{failed}**.':
@@ -265,4 +265,6 @@ export const BOT_ARABIC = {
   'Cancelled.': 'أُلغيت.',
   'Stopped.': 'أُوقف الإرسال.',
   'Nothing is being sent.': 'لا يوجد إرسال جارٍ.',
+  'Discord says the bot sends too many messages, so the broadcast stopped. Do not send another one today.':
+    'يقول Discord إن البوت يرسل رسائل كثيرة، فتوقفت الإذاعة. لا ترسلوا إذاعة أخرى اليوم.',
 } as const satisfies Record<string, string>;

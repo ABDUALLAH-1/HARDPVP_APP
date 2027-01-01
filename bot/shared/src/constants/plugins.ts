@@ -119,7 +119,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.broadcast.name',
     defaultName: 'Broadcast',
     descriptionKey: 'plugins.broadcast.desc',
-    defaultDescription: 'Staff send a DM to all, online or offline members among those who signed up.',
+    defaultDescription: 'Staff send a DM to all, online or offline members. Every member can stop these DMs.',
     category: 'automation',
     hasCreateEditDelete: false,
     defaultEnabled: true,

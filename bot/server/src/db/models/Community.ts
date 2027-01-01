@@ -88,16 +88,16 @@ const panel = new Schema<PanelDoc>(
   { versionKey: false, collection: 'suggestion_panels' }
 );
 
-/** A member who asked for broadcasts. Nobody else is sent one. */
-export interface BroadcastMemberDoc {
+/** A member who gets no broadcasts: they stopped them, or their DMs are closed. */
+export interface BroadcastOptOutDoc {
   guildId: string;
   userId: string;
 }
-const broadcastMember = new Schema<BroadcastMemberDoc>(
+const broadcastOptOut = new Schema<BroadcastOptOutDoc>(
   { guildId: { type: String, required: true }, userId: { type: String, required: true } },
-  { versionKey: false, collection: 'broadcast_members' }
+  { versionKey: false, collection: 'broadcast_opt_outs' }
 );
-broadcastMember.index({ guildId: 1, userId: 1 }, { unique: true });
+broadcastOptOut.index({ guildId: 1, userId: 1 }, { unique: true });
 
 export interface BroadcastDoc {
   guildId: string;
@@ -136,6 +136,6 @@ const model = <T>(name: string, schema: Schema<T>): mongoose.Model<T> =>
 export const StatusStateModel = model('StatusState', statusState);
 export const SubscriptionModel = model('Subscription', subscription);
 export const SuggestionModel = model('Suggestion', suggestion);
-export const BroadcastMemberModel = model('BroadcastMember', broadcastMember);
+export const BroadcastOptOutModel = model('BroadcastOptOut', broadcastOptOut);
 export const BroadcastModel = model('Broadcast', broadcast);
 export const PanelModel = model('SuggestionPanel', panel);

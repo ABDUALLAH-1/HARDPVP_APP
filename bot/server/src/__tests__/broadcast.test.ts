@@ -2,16 +2,15 @@
 import { PermissionsBitField } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ cfg: null as any, members: new Set<string>(), job: null as any }));
+const db = vi.hoisted(() => ({ cfg: null as any, stopped: new Set<string>(), job: null as any }));
 const lean = (value: () => any) => ({ lean: async () => structuredClone(value()) });
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => db.cfg }));
 vi.mock('../services/usageLogService.js', () => ({ recordUsageLog: async () => undefined }));
 vi.mock('../db/models/Community.js', () => ({
-  BroadcastMemberModel: {
-    find: () => lean(() => [...db.members].map((userId) => ({ userId }))),
-    countDocuments: async () => db.members.size,
-    exists: async (q: any) => db.members.has(q.userId),
-    deleteOne: async (q: any) => ({ deletedCount: db.members.delete(q.userId) ? 1 : 0 }),
+  BroadcastOptOutModel: {
+    find: () => lean(() => [...db.stopped].map((userId) => ({ userId }))),
+    exists: async (q: any) => db.stopped.has(q.userId),
+    updateOne: async (q: any) => void db.stopped.add(q.userId),
   },
   BroadcastModel: {
     findOne: (q: any) => lean(() => (db.job && (!q.status || q.status === db.job.status) ? db.job : null)),
@@ -77,7 +76,7 @@ beforeEach(() => {
   db.cfg = structuredClone(defaultSections());
   db.cfg.core.language = 'en';
   db.job = null;
-  db.members = new Set();
+  db.stopped = new Set();
   dms.length = 0;
   refusing.clear();
   cache.clear();
@@ -89,20 +88,19 @@ beforeEach(() => {
 const join = (...ids: string[]) =>
   ids.forEach((id) => {
     cache.set(id, person(id));
-    db.members.add(id);
   });
 
 describe('who a broadcast reaches', () => {
-  it('only members who signed up, by whether they are online', async () => {
-    join('a', 'b', 'c');
-    cache.set('stranger', person('stranger'));
-    db.members.add('left');
+  it('everyone but bots and whoever stopped these messages, by whether they are online', async () => {
+    join('a', 'b', 'c', 'no');
+    cache.set('robot', { ...person('robot'), user: { bot: true } });
+    db.stopped.add('no');
     presences.set('a', { status: 'idle' });
-    presences.set('stranger', { status: 'online' });
+    presences.set('no', { status: 'online' });
     presences.set('c', { status: 'offline' });
-    expect(await recipients(guild, 'all')).toEqual(['a', 'b', 'c']);
+    expect(await recipients(guild, 'all')).toEqual(['boss', 'a', 'b', 'c']);
     expect(await recipients(guild, 'online')).toEqual(['a']);
-    expect(await recipients(guild, 'offline')).toEqual(['b', 'c']);
+    expect(await recipients(guild, 'offline')).toEqual(['boss', 'b', 'c']);
   });
 });
 
@@ -135,14 +133,14 @@ describe('sending', () => {
     expect(dms.at(-1)).toEqual(['boss', 'Your broadcast ended. Sent: **12**. Not delivered: **0**.']);
   });
 
-  it('skips who stopped, and forgets who has closed DMs', async () => {
+  it('skips who stopped, and does not try closed DMs again', async () => {
     join('a', 'b', 'c');
     db.job = job(['a', 'b', 'c']);
-    db.members.delete('a');
+    db.stopped.add('a');
     refusing.set('b', 50007);
     await sendBroadcasts(client);
     expect(dms.filter(([id]) => id !== 'boss').map(([id]) => id)).toEqual(['c']);
-    expect([...db.members]).toEqual(['c']);
+    expect([...db.stopped]).toEqual(['a', 'b']);
     expect(db.job).toMatchObject({ sent: 1, failed: 1 });
   });
 
@@ -153,7 +151,7 @@ describe('sending', () => {
     await sendBroadcasts(client);
     expect(db.job.status).toBe('stopped');
     expect(dms.map(([id]) => id)).toEqual(['boss']);
-    expect([...db.members]).toEqual(['a', 'b']);
+    expect([...db.stopped]).toEqual([]);
   });
 });
 

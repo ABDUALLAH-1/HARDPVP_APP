@@ -74,7 +74,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
         name: 'action',
         description: 'Leave empty to write a broadcast',
         type: 'string',
-        choices: [{ name: 'Post the sign-up message here', value: 'signup' }],
+        choices: [{ name: 'Post the stop button here', value: 'button' }],
       },
     ],
     toArgs: only('action'),
