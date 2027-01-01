@@ -27,7 +27,7 @@ import { useStaff, useView } from './host.ts';
 import { postalAt, useCounty } from './LiveMap.tsx';
 import { PictureBox } from './Picture.tsx';
 
-const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200, boundary: null, apart: false };
+const blank: ArenaInput = { name: '', imageUrl: '', modes: [...MODES], enabled: true, spawns: [[], []], radius: 200, boundary: null, apart: false, switchEvery: 1 };
 /** The Players of one Team in the largest Mode an Arena takes. */
 const largestTeam = (arena: ArenaInput) => Math.max(1, ...arena.modes.map((mode) => Number(mode[0])));
 
@@ -203,7 +203,7 @@ function Sides({ rounds }: { rounds: [number, number] | undefined }) {
   const first = Math.round((rounds[0] / all) * 100);
   return (
     <span className={`num ${all >= 30 && Math.abs(first - 50) > 10 ? 'alarm' : 'faint'}`} style={{ display: 'block' }}>
-      {t('Rounds won: team 1 {one}%, team 2 {two}%, of {n}', { one: first, two: 100 - first, n: all })}
+      {t('Rounds won: side 1 {one}%, side 2 {two}%, of {n}', { one: first, two: 100 - first, n: all })}
     </span>
   );
 }
@@ -432,6 +432,14 @@ function Editor({ start, onDone }: { start: { id: string | null; arena: ArenaInp
         hint={t('Each player is moved alone then, so every round starts later: about 10 seconds in 2v2 and 20 in 3v3.')}
         on={arena.apart}
         onChange={(apart) => change({ apart })}
+      />
+      <NumberBox
+        label={t('Teams switch start positions every how many rounds')}
+        hint={t('1 switches after every round. 0 never switches.')}
+        value={arena.switchEvery}
+        min={0}
+        max={15}
+        onChange={(switchEvery) => change({ switchEvery: Math.round(switchEvery) })}
       />
       <section className="stack">
         <div className="row between wrap">

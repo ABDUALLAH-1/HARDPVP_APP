@@ -40,19 +40,19 @@ const GAME: Group[] = [
     ],
   ],
   [
-    mark('Friends and clans'),
+    mark('Friends and gangs'),
     [
       ['friendLimit', mark('Friends a player can have'), ''],
       ['challengeSeconds', mark('Seconds a challenge stays open'), ''],
       ['inviteSeconds', mark('Seconds a party invite stays open'), ''],
       ['awaySeconds', mark('Seconds offline before leaving the party'), ''],
-      ['clanSize', mark('Players in a clan'), ''],
-      ['clanWin', mark('Clan points for a ranked win'), ''],
-      ['clanWinOverClan', mark('Clan points for beating another clan'), ''],
-      ['clanWarWin', mark('Clan points for a won clan war'), ''],
-      ['clanWarAgainDays', mark('Days before the same two clans fight for points again'), ''],
-      ['clanWarHours', mark('Hours to finish a clan war'), ''],
-      ['clanWarsOpen', mark('Clan wars a clan can have open'), ''],
+      ['clanSize', mark('Players in a gang'), ''],
+      ['clanWin', mark('Gang points for a ranked win'), ''],
+      ['clanWinOverClan', mark('Gang points for beating another gang'), ''],
+      ['clanWarWin', mark('Gang points for a won gang war'), ''],
+      ['clanWarAgainDays', mark('Days before the same two gangs fight for points again'), ''],
+      ['clanWarHours', mark('Hours to finish a gang war'), ''],
+      ['clanWarsOpen', mark('Gang wars a gang can have open'), ''],
     ],
   ],
   [
@@ -234,7 +234,7 @@ export const GameRules = () => (
       <>
         <Toggle label={t('Challenges between players')} on={value.challengesOpen} onChange={(challengesOpen) => now({ challengesOpen })} />
         <Toggle label={t('Private matches')} on={value.privateOpen} onChange={(privateOpen) => now({ privateOpen })} />
-        <Toggle label={t('Players can make new clans')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
+        <Toggle label={t('Players can make new gangs')} on={value.clansOpen} onChange={(clansOpen) => now({ clansOpen })} />
       </>
     )}
     rest={({ value, change, fits }) => (

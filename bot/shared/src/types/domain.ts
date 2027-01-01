@@ -143,6 +143,16 @@ export interface PlayersConfig {
   linkedRoleId?: string;
   /** Uses the Roblox name as the name in this server. */
   syncNames: boolean;
+  /** The name of a Player in a Clan: `{tag}`, `{name}` and `{id}` are filled in. */
+  nameFormat?: string;
+  /** The name of a Player without a Clan. */
+  nameFormatNoTag?: string;
+  /** Given to everyone who joins the server. */
+  memberRoleId?: string;
+  /** Also to those who were here before. */
+  memberRoleExisting?: boolean;
+  /** Only once the server rules are accepted, where Discord asks for that. */
+  memberRoleAfterRules?: boolean;
 }
 
 export interface RanksConfig {
@@ -166,4 +176,63 @@ export interface SecurityConfig {
   /** Pinged with every alert. */
   alertRoles: string[];
   honeypot: { enabled: boolean; channelId: string | null };
+}
+
+export const DM_KINDS = ['queue1v1', 'queue2v2', 'queue3v3', 'players', 'session', 'event'] as const;
+export type DmKind = (typeof DM_KINDS)[number];
+
+/** The status message. An empty text means the bot's own words. */
+export interface StatusConfig {
+  channelId?: string;
+  title: string;
+  text: string;
+  color: string;
+  thumbnailUrl: string;
+  imageUrl: string;
+  showServer: boolean;
+  showPlayers: boolean;
+  showMatches: boolean;
+  showSearching: boolean;
+  showSession: boolean;
+  joinLabel: string;
+  notifyLabel: string;
+  voteLabel: string;
+  /** Which notifications a member can ask for. */
+  dmKinds: DmKind[];
+  /** For `players`: how many in the game server. */
+  playersAt: number;
+  /** At most one DM of a kind in this time. */
+  dmCooldownMinutes: number;
+  dmText: string;
+  votesNeeded: number;
+  voteMinutes: number;
+  /** May open votes and end sessions, besides Administrators. */
+  staffRoles: string[];
+  announceChannelId?: string;
+  pingRoleId?: string;
+  voteText: string;
+  startText: string;
+  endText: string;
+}
+
+export const SUGGESTION_STATUSES = ['approved', 'planned', 'denied', 'done'] as const;
+export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
+
+export interface SuggestionsConfig {
+  channelId?: string;
+  title: string;
+  text: string;
+  buttonLabel: string;
+  color: string;
+  upEmoji: string;
+  downEmoji: string;
+  /** Who may suggest. Empty means everyone. */
+  allowedRoles: string[];
+  /** May decide, besides Administrators. */
+  staffRoles: string[];
+  cooldownMinutes: number;
+  threads: boolean;
+  tellAuthor: boolean;
+  /** The name of each status. Empty means the bot's own word. */
+  statusNames: Partial<Record<SuggestionStatus, string>>;
 }

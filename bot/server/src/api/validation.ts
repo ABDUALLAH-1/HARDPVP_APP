@@ -154,8 +154,10 @@ type OptionalFieldKind = 'snowflake' | 'text';
  */
 export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFieldKind>> = {
   security: { logChannelId: 'snowflake' },
-  players: { linkedRoleId: 'snowflake' },
+  players: { linkedRoleId: 'snowflake', memberRoleId: 'snowflake' },
   ranks: { channelId: 'snowflake' },
+  status: { channelId: 'snowflake', announceChannelId: 'snowflake', pingRoleId: 'snowflake' },
+  suggestions: { channelId: 'snowflake' },
 };
 
 /**

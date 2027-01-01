@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import type { MatchPurpose } from '../engine/match.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -16,6 +17,7 @@ import type { Clans } from './clans.ts';
 import type { People } from './people.ts';
 
 export interface ClanWarsDeps {
+  log: Desk['post'];
   now: () => number;
   store: Store;
   people: People;
@@ -107,19 +109,19 @@ export class ClanWars {
       const { clans, now } = this.#d;
       const own = clans.led(playerId);
       const other = clans.must(input.clanId);
-      if (own._id === other._id) throw new UserError('war_self', 'You cannot challenge your own clan.');
+      if (own._id === other._id) throw new UserError('war_self', 'You cannot challenge your own gang.');
       if (input.startsAt <= now()) throw new UserError('war_past', 'Choose a time that is still to come.');
       if (input.startsAt > now() + CLAN_WAR_AHEAD_DAYS * DAY) {
-        throw new UserError('war_far', `A clan war can be at most ${CLAN_WAR_AHEAD_DAYS} days away.`);
+        throw new UserError('war_far', `A gang war can be at most ${CLAN_WAR_AHEAD_DAYS} days away.`);
       }
       const size = teamSize(input.mode);
       for (const clan of [own, other]) {
         if (clan.members.length < size) throw new UserError('war_small', `${clan.name} does not have ${size} players.`);
         const open = this.#open(clan._id);
-        if (open.length >= rules.clanWarsOpen) throw new UserError('war_many', `${clan.name} already has ${open.length} clan wars open.`);
+        if (open.length >= rules.clanWarsOpen) throw new UserError('war_many', `${clan.name} already has ${open.length} gang wars open.`);
       }
       if (this.#open(own._id).some((w) => w.clans.some((c) => c.id === other._id))) {
-        throw new UserError('war_open', `You already have a clan war with ${other.name}.`, 409);
+        throw new UserError('war_open', `You already have a gang war with ${other.name}.`, 409);
       }
       const named = ({ _id: id, name, tag }: Readonly<ClanDoc>) => ({ id, name, tag });
       const war: ClanWarDoc = {
@@ -140,7 +142,7 @@ export class ClanWars {
       await this.#d.store.clanWars.insertOne(war);
       this.#wars.set(war._id, war);
       this.#changed(war);
-      this.#d.notify([other.leaderId], `${own.name} wants a clan war`, 'Answer on the Clans page.');
+      this.#d.notify([other.leaderId], `${own.name} wants a gang war`, 'Answer on the Gangs page.');
     });
   }
 
@@ -150,7 +152,7 @@ export class ClanWars {
       if (this.#side(war, playerId) !== 1 || war.state !== 'asked') throw this.#closed();
       if (this.#d.now() >= war.startsAt) throw this.#closed();
       await this.#save(war, { state: 'agreed' });
-      this.#d.notify(this.#members(war), `Clan war: ${war.clans[0].tag} against ${war.clans[1].tag}`, 'Both leaders agreed. The date is on the Clans page.');
+      this.#d.notify(this.#members(war), `Gang war: ${war.clans[0].tag} against ${war.clans[1].tag}`, 'Both leaders agreed. The date is on the Gangs page.');
     });
   }
 
@@ -161,15 +163,15 @@ export class ClanWars {
       const side = this.#side(war, playerId);
       if (war.endedAt !== null) throw this.#closed();
       if (war.state === 'agreed' && this.#d.now() >= war.startsAt) {
-        throw new UserError('war_started', 'The clan war has already started.');
+        throw new UserError('war_started', 'The gang war has already started.');
       }
       const asked = war.state === 'asked';
       await this.#save(war, { state: 'off', endedAt: this.#d.now() });
       const other = this.#d.clans.get(war.clans[otherTeam(side)].id);
       if (!other) return;
       const { name } = war.clans[side];
-      if (!asked) this.#d.notify(other.members.slice(), `${name} called off the clan war`);
-      else if (side === 1) this.#d.notify([other.leaderId], `${name} does not want a clan war`);
+      if (!asked) this.#d.notify(other.members.slice(), `${name} called off the gang war`);
+      else if (side === 1) this.#d.notify([other.leaderId], `${name} does not want a gang war`);
     });
   }
 
@@ -179,12 +181,12 @@ export class ClanWars {
       const war = this.#must(warId);
       const side = this.#side(war, playerId);
       if (war.state !== 'agreed') throw this.#closed();
-      if (this.#d.now() < war.startsAt) throw new UserError('war_early', 'The clan war has not started yet.');
+      if (this.#d.now() < war.startsAt) throw new UserError('war_early', 'The gang war has not started yet.');
       if (war.playing) throw new UserError('playing', 'That match is already being played.');
       const members = this.#d.clans.must(war.clans[side].id).members;
       const ids = [...new Set(playerIds)];
       if (ids.length !== teamSize(war.mode)) throw new UserError('team_size', `Choose ${teamSize(war.mode)} players.`);
-      if (!ids.every((id) => members.includes(id))) throw new UserError('clan_member', 'They are not in your clan.');
+      if (!ids.every((id) => members.includes(id))) throw new UserError('clan_member', 'They are not in your gang.');
       this.#d.check(ids, playerId);
       const lineups: ClanWarDoc['lineups'] = [...war.lineups];
       lineups[side] = ids;
@@ -203,7 +205,7 @@ export class ClanWars {
       if (both) this.#start(war._id, war.mode, lineups);
       else {
         const { leaderId } = this.#d.clans.must(war.clans[other].id);
-        this.#d.notify([leaderId], `${war.clans[side].name} is ready`, 'Choose your players on the Clans page.');
+        this.#d.notify([leaderId], `${war.clans[side].name} is ready`, 'Choose your players on the Gangs page.');
       }
     });
   }
@@ -223,7 +225,7 @@ export class ClanWars {
         if (!war || war.endedAt !== null) return;
         await this.#save(war, { playing: null, lineups: [[], []] });
         const names = declined.flatMap((playerId) => this.#card(playerId)?.name ?? []);
-        this.#d.notify(this.#leaders(war), 'The clan war match did not start', whyDropped(names));
+        this.#d.notify(this.#leaders(war), 'The gang war match did not start', whyDropped(names));
       }),
     });
   }
@@ -237,8 +239,12 @@ export class ClanWars {
       const score: [number, number] = [...war.score];
       score[winner] += 1;
       const next = await this.#save(war, { score, playing: null, lineups: [[], []] });
-      if (score[winner] * 2 > war.matches) await this.#end(next, winner);
-      else this.#d.notify(this.#leaders(war), `Clan war ${score[0]}:${score[1]}`, 'Choose your players for the next match.');
+      if (score[winner] * 2 > war.matches) {
+        await this.#end(next, winner);
+        const names = war.clans.map((clan) => clan.name);
+        this.#d.log('clan', 'clanWar', { winners: names[winner]!, losers: names[winner === 0 ? 1 : 0]!, score: `${score[winner]}:${score[winner === 0 ? 1 : 0]}` });
+      }
+      else this.#d.notify(this.#leaders(war), `Gang war ${score[0]}:${score[1]}`, 'Choose your players for the next match.');
     });
   }
   /** A Match that ended without a winner is played again. */
@@ -265,7 +271,7 @@ export class ClanWars {
     await this.#save(war, { state: 'done', winner, points, endedAt: now(), lineups: [[], []], playing: null });
     if (winner !== null && points > 0) await clans.addPoints(war.clans[winner].id, points);
     const [a, b] = war.clans;
-    const title = winner === null ? 'The clan war has no winner' : `${war.clans[winner].name} won the clan war`;
+    const title = winner === null ? 'The gang war has no winner' : `${war.clans[winner].name} won the gang war`;
     this.#d.notify(this.#members(war), title, `${a.tag} against ${b.tag}, ${war.score[0]}:${war.score[1]}`);
   }
 
@@ -298,7 +304,7 @@ export class ClanWars {
       await this.#end(war, a !== b ? (a ? 0 : 1) : ahead);
     } else if (now >= war.startsAt && !war.announced) {
       await this.#save(war, { announced: true });
-      this.#d.notify(this.#members(war), `Clan war: ${war.clans[0].tag} against ${war.clans[1].tag}`, 'It starts now. Join the server and keep the app open.');
+      this.#d.notify(this.#members(war), `Gang war: ${war.clans[0].tag} against ${war.clans[1].tag}`, 'It starts now. Join the server and keep the app open.');
     }
   }
 
@@ -313,7 +319,7 @@ export class ClanWars {
     return war;
   }
   #closed(): UserError {
-    return new UserError('war_gone', 'That clan war is no longer open.', 404);
+    return new UserError('war_gone', 'That gang war is no longer open.', 404);
   }
   /** The side this Player leads. */
   #side(war: ClanWarDoc, playerId: string): TeamIndex {

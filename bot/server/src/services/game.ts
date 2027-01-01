@@ -13,6 +13,7 @@ const Roster = z.object({
         discordId: z.string(),
         number: z.number(),
         robloxName: z.string(),
+        tag: z.string().nullable().default(null),
         ranks: z.object({ solo: rank, team: rank }),
         level,
       })
@@ -145,4 +146,31 @@ export async function askDesk(body: {
   }).catch(() => null);
   if (!res?.ok) return null;
   return Desk.safeParse(await res.json().catch(() => null)).data ?? null;
+}
+
+const ServerState = z.object({
+  state: z.enum(['unconfigured', 'connecting', 'online', 'empty', 'unreachable']),
+  name: z.string(),
+  code: z.string(),
+  players: z.number(),
+  maxPlayers: z.number(),
+  waiting: z.number(),
+  joinUrl: z.string().nullable(),
+  liveMatches: z.number(),
+  searching: z.array(z.object({ mode: z.string(), players: z.number() })),
+  queueOpen: z.boolean(),
+  events: z.array(z.object({ id: z.string(), title: z.string(), startsAt: z.number() })),
+});
+export type ServerState = z.infer<typeof ServerState>;
+
+/** How the game server stands, or null while the backend does not answer. */
+export async function gameStatus(): Promise<ServerState | null> {
+  const { gameUrl, gameKey } = loadEnv();
+  if (!gameUrl || !gameKey) return null;
+  const res = await fetch(`${gameUrl}/bot/status`, {
+    headers: { authorization: `Bearer ${gameKey}` },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return ServerState.safeParse(await res.json().catch(() => null)).data ?? null;
 }

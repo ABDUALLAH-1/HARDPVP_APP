@@ -49,7 +49,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | | Owner | Who uses it |
 |---|---|---|
 | Accounts, and which Discord and Roblox accounts belong together | Backend | App, bot |
-| Bars, Ranks, Matches, Clans, Events, Game Bans, Warnings, Reports, Staff Access | Backend | App, dashboard, bot |
+| Bars, Ranks, Matches, Gangs, Events, Game Bans, Warnings, Reports, Staff Access | Backend | App, dashboard, bot |
 | Everything sent to ER:LC | Backend, through one command queue | Nobody else |
 | The roles it gave, saved messages, Custom Commands and settings of the Discord server | Bot | Dashboard |
 | Logo, colors, typeface, the art of the Ranks | `packages/brand` | App, website, dashboard |
@@ -64,7 +64,7 @@ Everything has one owner. Any other part asks the owner instead of keeping its o
 | `/banner/...` | Backend: Profile Banners that Players uploaded ([ADR 0019](adr/0019-uploaded-banners-are-files-of-the-backend.md)) |
 | `/auth/discord/callback`, `/auth/roblox/callback` | Backend: signing in to the app |
 | `/erlc/webhook` | Backend: ER:LC's Event Webhook, refused without ER:LC's signature |
-| `/bot/players`, `/bot/staff`, `/bot/roles`, `/bot/desk` | Backend: only for RockHard Bot, with a key made new at each start |
+| `/bot/players`, `/bot/staff`, `/bot/roles`, `/bot/desk`, `/bot/status` | Backend: only for RockHard Bot, with a key made new at each start |
 | `/dashboard`, `/docs`, `/api/...`, `/assets/...` | Bot, through the backend |
 
 The website leads to the Discord server and the dashboard. The app leads to the website and the Discord server, and to the dashboard for staff. The dashboard leads back to the website.

@@ -1,6 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import {
   BOT_BRAND,
+  DM_KINDS,
   PLUGINS_REGISTRY,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
@@ -9,6 +10,8 @@ import {
   type PluginId,
   type RanksConfig,
   type SecurityConfig,
+  type StatusConfig,
+  type SuggestionsConfig,
 } from '@rockhard/shared';
 
 export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
@@ -30,6 +33,8 @@ export interface GuildConfigDoc {
   security: SecurityConfig;
   players: PlayersConfig;
   ranks: RanksConfig;
+  status: StatusConfig;
+  suggestions: SuggestionsConfig;
   updatedAt: Date;
 }
 
@@ -68,8 +73,62 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         honeypot: { enabled: false, channelId: null },
       }),
     },
-    players: { type: Schema.Types.Mixed, default: () => ({ syncNames: true }) },
+    players: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        syncNames: true,
+        nameFormat: '[{tag}] {name} #{id}',
+        nameFormatNoTag: '{name} #{id}',
+        memberRoleExisting: false,
+        memberRoleAfterRules: true,
+      }),
+    },
     ranks: { type: Schema.Types.Mixed, default: () => ({ roles: {} }) },
+    status: {
+      type: Schema.Types.Mixed,
+      default: (): StatusConfig => ({
+        title: '',
+        text: '',
+        color: BOT_BRAND.COLOR_PRIMARY_HEX,
+        thumbnailUrl: '',
+        imageUrl: '',
+        showServer: true,
+        showPlayers: true,
+        showMatches: true,
+        showSearching: true,
+        showSession: true,
+        joinLabel: '',
+        notifyLabel: '',
+        voteLabel: '',
+        dmKinds: [...DM_KINDS],
+        playersAt: 10,
+        dmCooldownMinutes: 30,
+        dmText: '',
+        votesNeeded: 6,
+        voteMinutes: 60,
+        staffRoles: [],
+        voteText: '',
+        startText: '',
+        endText: '',
+      }),
+    },
+    suggestions: {
+      type: Schema.Types.Mixed,
+      default: (): SuggestionsConfig => ({
+        title: '',
+        text: '',
+        buttonLabel: '',
+        color: BOT_BRAND.COLOR_PRIMARY_HEX,
+        upEmoji: '👍',
+        downEmoji: '👎',
+        allowedRoles: [],
+        staffRoles: [],
+        cooldownMinutes: 10,
+        threads: true,
+        tellAuthor: true,
+        statusNames: {},
+      }),
+    },
   },
   { timestamps: true, collection: 'guild_configs' }
 );

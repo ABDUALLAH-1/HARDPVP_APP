@@ -16,6 +16,7 @@ import { recordUsageLog } from '../../services/usageLogService.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeEventCommand } from './events.js';
 import { executePlayerCommand } from './players.js';
+import { executeSessionCommand } from './session.js';
 import {
   isMemberAdmin,
   isMemberMod,
@@ -102,6 +103,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeInfoCommand(ctx)) return true;
   if (await executeEventCommand(ctx)) return true;
   if (await executePlayerCommand(ctx)) return true;
+  if (await executeSessionCommand(ctx)) return true;
   return false;
 }
 

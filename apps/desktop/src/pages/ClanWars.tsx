@@ -22,7 +22,7 @@ export function ClanWars({ wars, clan, take }: { wars: ClanWarView[]; clan: Clan
   if (wars.length === 0) return null;
   return (
     <div>
-      <h2>{t('Clan wars')}</h2>
+      <h2>{t('Gang wars')}</h2>
       <div className="list">
         {wars.map((war) => (
           <War key={war.id} war={war} clan={clan} take={take} />
@@ -45,15 +45,15 @@ function War({ war, clan, take }: { war: ClanWarView; clan: ClanView; take: Take
   const send = (step: 'warAccept' | 'warOff', done: string) => take(step, { warId: war.id }, done);
 
   const text = {
-    asked: war.yourSide === 1 ? t('They want a clan war. Your leader decides.') : t('Waiting for their leader to answer.'),
+    asked: war.yourSide === 1 ? t('They want a gang war. Your leader decides.') : t('Waiting for their leader to answer.'),
     agreed: !started
       ? t('Starts {date}.', { date: dateText(war.startsAt) })
       : war.matchId
         ? t('A match of this war is being played.')
         : own.ready && other.ready
-          ? t('Both clans are ready. The match starts as soon as a map is free.')
+          ? t('Both gangs are ready. The match starts as soon as a map is free.')
           : own.ready
-            ? t('Your clan is ready. Waiting for the other one.')
+            ? t('Your gang is ready. Waiting for the other one.')
             : other.ready
               ? t('They are ready. Your leader has to choose who plays.')
               : t('Both leaders choose who plays the next match.'),
@@ -63,8 +63,8 @@ function War({ war, clan, take }: { war: ClanWarView; clan: ClanView; take: Take
         : war.winner !== war.yourSide
           ? t('They won this war.')
           : war.points > 0
-            ? count(war.points, 'Your clan won this war and got {n} point.', 'Your clan won this war and got {n} points.')
-            : t('Your clan won this war. It gave no points.'),
+            ? count(war.points, 'Your gang won this war and got {n} point.', 'Your gang won this war and got {n} points.')
+            : t('Your gang won this war. It gave no points.'),
     off: t('This war did not happen.'),
   }[war.state];
 
@@ -80,14 +80,14 @@ function War({ war, clan, take }: { war: ClanWarView; clan: ClanView; take: Take
           {facts(war.mode, count(war.matches, '{n} match', '{n} matches'), war.state === 'asked' && dateText(war.startsAt), running && t('until {date}', { date: dateText(war.endsAt) }))}
         </p>
         <p>{text}</p>
-        {own.lineup.length > 0 && <p className="soft">{t('Your clan sends {names}', { names: listText(own.lineup.map((p) => p.name)) })}</p>}
+        {own.lineup.length > 0 && <p className="soft">{t('Your gang sends {names}', { names: listText(own.lineup.map((p) => p.name)) })}</p>}
         {other.lineup.length > 0 && <p className="soft">{t('They send {names}', { names: listText(other.lineup.map((p) => p.name)) })}</p>}
         {war.youLead && (
           <div className="row wrap" style={{ gap: '.5rem', marginTop: '.5rem' }}>
             {war.state === 'asked' && war.yourSide === 1 && (
               <>
-                <Quiet onClick={() => void send('warAccept', t('The clan war is on'))}>{t('Accept')}</Quiet>
-                <Quiet bare onClick={() => void send('warOff', t('Clan war declined'))}>
+                <Quiet onClick={() => void send('warAccept', t('The gang war is on'))}>{t('Accept')}</Quiet>
+                <Quiet bare onClick={() => void send('warOff', t('Gang war declined'))}>
                   {t('Decline')}
                 </Quiet>
               </>
@@ -113,8 +113,8 @@ function War({ war, clan, take }: { war: ClanWarView; clan: ClanView; take: Take
       )}
       {choosing && <Lineup war={war} clan={clan} take={take} onClose={() => setChoosing(false)} />}
       {leaving && (
-        <Ask title={t('Call off this clan war?')} button={t('Call off')} danger onSend={() => send('warOff', t('Clan war called off'))} onClose={() => setLeaving(false)}>
-          <p className="soft">{t('Everybody in both clans is told.')}</p>
+        <Ask title={t('Call off this gang war?')} button={t('Call off')} danger onSend={() => send('warOff', t('Gang war called off'))} onClose={() => setLeaving(false)}>
+          <p className="soft">{t('Everybody in both gangs is told.')}</p>
         </Ask>
       )}
     </div>
@@ -162,15 +162,15 @@ export function AskForWar({ clan, take, onClose }: { clan: ClanCard; take: Take;
   const startsAt = new Date(at).getTime();
   return (
     <Ask
-      title={t('Clan war against {name}', { name: clan.name })}
+      title={t('Gang war against {name}', { name: clan.name })}
       button={t('Send challenge')}
       ready={Number.isFinite(startsAt)}
       onSend={() => take('war', { clanId: clan.id, mode, matches: Number(matches) as 3 | 5, startsAt }, t('Challenge sent to {name}', { name: clan.name }))}
       onClose={onClose}
     >
       <p className="soft">
-        {count(rules.clanWarWin, 'The clan that wins more matches gets {n} clan point. No rank changes.', 'The clan that wins more matches gets {n} clan points. No rank changes.')}{' '}
-        {count(rules.clanWarAgainDays, 'The same two clans can fight for points again after {n} day.', 'The same two clans can fight for points again after {n} days.')}
+        {count(rules.clanWarWin, 'The gang that wins more matches gets {n} gang point. No rank changes.', 'The gang that wins more matches gets {n} gang points. No rank changes.')}{' '}
+        {count(rules.clanWarAgainDays, 'The same two gangs can fight for points again after {n} day.', 'The same two gangs can fight for points again after {n} days.')}
       </p>
       <div className="fields">
         <Choice label={t('Mode')} value={mode} onChange={setMode} options={MODES.map((value) => ({ value, label: value }))} />

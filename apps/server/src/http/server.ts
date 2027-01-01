@@ -412,7 +412,7 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
   clanStep('POST /v1/clan/invite', async (doc, body) => {
     const { playerId } = body();
     const { name } = await backend.clans.invite(doc._id, playerId);
-    backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the clan ${name}` });
+    backend.updates.notify(playerId, { tone: 'info', title: `${backend.people.card(doc).name} invited you to the gang ${name}` });
   });
   clanStep('POST /v1/clan/accept', (doc, body) => backend.clans.accept(doc._id, body().clanId));
   clanStep('POST /v1/clan/decline', (doc, body) => backend.clans.decline(doc._id, body().clanId));
@@ -476,6 +476,12 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
       onlyBot(request);
       const { since } = z.object({ since: z.string().max(64).optional() }).parse(request.query);
       return backend.roster.read(since ?? null);
+    });
+    // For the status message in Discord. The code of the Game Server is on its join link already.
+    app.get('/bot/status', async (request) => {
+      onlyBot(request);
+      const events = (await backend.events.list(false)).map(({ id, title, startsAt }) => ({ id, title, startsAt }));
+      return { ...backend.status(), code: backend.joinCode, events };
     });
     // Staff Access comes from the Discord roles, which only the bot sees.
     app.post('/bot/roles', { bodyLimit: 2 * 1024 * 1024 }, async (request) => {

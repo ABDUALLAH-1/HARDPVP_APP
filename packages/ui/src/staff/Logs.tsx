@@ -108,7 +108,7 @@ const ACTIONS: Record<string, string> = {
   deleteNote: mark('Deleted a note about'),
   closeReport: mark('Closed a report about'),
   closeAppeal: mark('Answered the appeal of'),
-  deleteClan: mark('Deleted the clan'),
+  deleteClan: mark('Deleted the gang'),
   announce: mark('Announced'),
   command: mark('Ran'),
   settings: mark('Changed rules'),

@@ -50,6 +50,7 @@ export const reminderSchema = z.object({
 export const POST_KINDS = [
   'call', 'kill', 'command', 'join', 'zone', 'punishment', 'report',
   'shift', 'afk', 'leave', 'infraction', 'promotion', 'feedback',
+  'match', 'search', 'account', 'clan', 'event', 'store', 'staff',
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 
@@ -118,6 +119,8 @@ export const DESK_TEXTS = [
   'call', 'kill', 'command', 'join', 'left', 'zoneKill', 'zoneAction', 'warn', 'kick', 'ban', 'unban', 'teamBan', 'bolo', 'boloFound', 'undone', 'report',
   'shiftStart', 'shiftBreak', 'shiftBack', 'shiftEnd', 'afk', 'afkStill', 'afkBack', 'leaveAsk', 'leaveApproved', 'leaveDenied', 'leaveEnded',
   'infraction', 'infractionVoid', 'promotion', 'recommend', 'feedback', 'rollback',
+  'matchStart', 'matchEnd', 'matchDraw', 'search', 'newPlayer', 'signedIn', 'linked',
+  'clanNew', 'clanJoin', 'clanLeave', 'clanKick', 'clanGone', 'clanWar', 'eventJoin', 'bought', 'stars', 'staffDid',
 ] as const;
 export type DeskText = (typeof DESK_TEXTS)[number];
 

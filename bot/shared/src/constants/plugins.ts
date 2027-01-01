@@ -1,4 +1,5 @@
-export type PluginId = 'settings' | 'custom-commands' | 'message-builder' | 'players' | 'ranks' | 'security';
+export type PluginId =
+  'settings' | 'custom-commands' | 'message-builder' | 'players' | 'ranks' | 'security' | 'status' | 'suggestions';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
 
@@ -76,6 +77,30 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     descriptionKey: 'plugins.ranks.desc',
     defaultDescription: 'Give every Player the role of their Level in the game, and announce who reached a new one.',
     category: 'integrations',
+    hasCreateEditDelete: false,
+    defaultEnabled: true,
+  },
+  {
+    id: 'status',
+    slug: 'status',
+    pageKey: 'status',
+    nameKey: 'plugins.status.name',
+    defaultName: 'Server Status',
+    descriptionKey: 'plugins.status.desc',
+    defaultDescription: 'One live message about the game server, with session votes and notifications by DM.',
+    category: 'integrations',
+    hasCreateEditDelete: false,
+    defaultEnabled: true,
+  },
+  {
+    id: 'suggestions',
+    slug: 'suggestions',
+    pageKey: 'suggestions',
+    nameKey: 'plugins.suggestions.name',
+    defaultName: 'Suggestions',
+    descriptionKey: 'plugins.suggestions.desc',
+    defaultDescription: 'Members suggest, everybody votes, and staff say what comes of it.',
+    category: 'automation',
     hasCreateEditDelete: false,
     defaultEnabled: true,
   },

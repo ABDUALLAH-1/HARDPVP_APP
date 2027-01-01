@@ -142,7 +142,7 @@ describe('Players and Ranks', () => {
     await sync();
     expect(asked[0]).toEqual({ url: 'http://127.0.0.1:20049/bot/players?since=', key: 'Bearer secret' });
     expect(rolesOf(alpha)).toEqual([LINKED, PLATINUM]);
-    expect(alpha.displayName).toBe('Alpha');
+    expect(alpha.displayName).toBe('[HARD] Alpha #7');
     // No role is set for HARDINET here.
     expect(rolesOf(bravo)).toEqual([LINKED]);
     expect(rolesOf(stranger)).toEqual([LINKED]);
@@ -202,7 +202,7 @@ describe('Players and Ranks', () => {
     const bravo = server.join(BRAVO, 'y');
     await welcome(bravo);
     expect(rolesOf(bravo)).toEqual([LINKED]);
-    expect(bravo.displayName).toBe('Bravo');
+    expect(bravo.displayName).toBe('Bravo #8');
   });
 
   it('leaves a plugin that is off the way it is', async () => {
@@ -247,6 +247,52 @@ describe('Players and Ranks', () => {
     await sync();
     await sync();
     expect(done()).toBe(45);
+  });
+});
+
+describe('the member role', () => {
+  const MEMBER = '300000000000000005';
+  beforeEach(() => {
+    server.addRole(MEMBER);
+    db.cfg.players.memberRoleId = MEMBER;
+  });
+  const joined = (id: string, ago: number) => {
+    const member = server.join(id, 'x');
+    member.joinedTimestamp = now - ago;
+    const add = member.roles.add;
+    member.roles.add = async (ids: string | string[]) => add([ids].flat());
+    return member;
+  };
+
+  it('goes to who just joined, and to everyone else only when owners say so', async () => {
+    const fresh = joined(STRANGER, 60_000);
+    const old = joined('200000000000000010', 48 * 60 * 60_000);
+    await sync();
+    expect(rolesOf(fresh)).toEqual([MEMBER]);
+    expect(rolesOf(old)).toEqual([]);
+    db.cfg.players.memberRoleExisting = true;
+    await sync();
+    expect(rolesOf(old)).toEqual([MEMBER]);
+  });
+
+  it('waits until the rules are accepted, unless owners turn that off', async () => {
+    const waiting = joined(STRANGER, 0);
+    waiting.pending = true;
+    await sync();
+    expect(rolesOf(waiting)).toEqual([]);
+    db.cfg.players.memberRoleAfterRules = false;
+    await sync();
+    expect(rolesOf(waiting)).toEqual([MEMBER]);
+  });
+});
+
+describe('the name of a Player', () => {
+  it('follows the pattern and shortens only the Roblox name', async () => {
+    const { playerName } = await import('../services/playerSync.js');
+    const player = { ...roster.players[0], robloxName: 'ABCDEFGHIJKLMNOPQRST', number: 12345, tag: 'ABCDE' };
+    expect(playerName(db.cfg, player)).toBe('[ABCDE] ABCDEFGHIJKLMNOPQ #12345');
+    db.cfg.players.nameFormatNoTag = '{name}';
+    expect(playerName(db.cfg, { ...player, tag: null })).toBe('ABCDEFGHIJKLMNOPQRST');
   });
 });
 

@@ -8,6 +8,8 @@ import {
   RanksConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
+  StatusConfigSchema,
+  SuggestionsConfigSchema,
   type DashboardPageKey,
   type RbacAction,
 } from '@rockhard/shared';
@@ -35,6 +37,8 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   players: 'players',
   ranks: 'ranks',
   security: 'security',
+  status: 'status',
+  suggestions: 'suggestions',
 };
 
 /** Sections whose values are checked in full, not only by type. */
@@ -42,6 +46,8 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   players: PlayersConfigSchema,
   ranks: RanksConfigSchema,
   security: SecurityConfigSchema,
+  status: StatusConfigSchema,
+  suggestions: SuggestionsConfigSchema,
 };
 
 /** RBAC for /config/:section uses the plugin's own page key, not "overview". */
@@ -132,7 +138,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     async (req) => {
       const { section } = req.params as { section: string };
       const cfg = req.guildConfig as unknown as Record<string, unknown>;
-      return { section, data: cfg[section] };
+      // A section saved before a setting existed lacks it, so the defaults fill it in.
+      return { section, data: { ...(defaultSections()[section] as object), ...(cfg[section] as object) } };
     }
   );
 

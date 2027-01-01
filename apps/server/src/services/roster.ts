@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { LADDERS, LEVELS, type Ladder, type Level, type Rank } from '@hardpvp/shared';
 import type { Store } from '../db/store.ts';
+import type { Clans } from './clans.ts';
 import type { People } from './people.ts';
 
 type RosterRank = Pick<Rank, 'level' | 'tier' | 'label' | 'placementsLeft'>;
@@ -11,6 +12,8 @@ export interface RosterPlayer {
   number: number;
   robloxId: string;
   robloxName: string;
+  /** The tag of their Clan. */
+  tag: string | null;
   ranks: Record<Ladder, RosterRank>;
   /** The higher of the two ranks. null while neither ladder has placed the player. */
   level: Level | null;
@@ -28,16 +31,18 @@ export interface RosterPage {
 export class Roster {
   readonly #store: Store;
   readonly #people: People;
-  #revision = -1;
+  readonly #clans: Pick<Clans, 'of' | 'revision'>;
+  #revision = '';
   #page = { version: '', players: [] as RosterPlayer[] };
 
-  constructor(store: Store, people: People) {
+  constructor(store: Store, people: People, clans: Pick<Clans, 'of' | 'revision'>) {
     this.#store = store;
     this.#people = people;
+    this.#clans = clans;
   }
 
   async read(since: string | null): Promise<RosterPage> {
-    const { revision } = this.#people;
+    const revision = `${this.#people.revision}:${this.#clans.revision}`;
     if (revision !== this.#revision) {
       const players = await this.#build();
       const version = createHash('sha256').update(JSON.stringify(players)).digest('base64url').slice(0, 22);
@@ -62,6 +67,7 @@ export class Roster {
         number: doc.number,
         robloxId: doc.roblox!.id,
         robloxName: doc.roblox!.username,
+        tag: this.#clans.of(doc._id)?.tag ?? null,
         ranks,
         level: LEVELS[best] ?? null,
       };

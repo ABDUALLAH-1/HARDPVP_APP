@@ -16,7 +16,7 @@ const arena = (id: string, x: number, y: number): Arena => ({
   imageUrl: '',
   modes: ['1v1', '2v2', '3v3'],
   enabled: true,
-  boundary: null, apart: false, radius: 150,
+  boundary: null, apart: false, switchEvery: 0, radius: 150,
   spawns: [
     [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x - 0.01, y: y + i * 0.002 })),
     [0, 1, 2].map((i) => ({ kind: 'map' as const, x: x + 0.01, y: y + i * 0.002 })),
@@ -474,6 +474,29 @@ it('gives every player their own place in an arena with that switch', async () =
   expect(g.world.commands).toHaveLength(5);
   const places = ['1', '2', '3', '4'].map((id) => g.world.players.get(id)!).map(({ x, z }) => `${Math.round(x)} ${Math.round(z)}`);
   expect(new Set(places).size).toBe(4);
+});
+
+it('switches the start positions of the teams after as many rounds as the arena says', async () => {
+  const g = game(2, {}, { roundsToWin: 5 }, { switchEvery: 2 });
+  g.join(['1']);
+  g.join(['2']);
+  const [match] = await g.begin();
+  /** Which Team's Spawn Slot the Player stands on. */
+  const side = (id: string) => {
+    const { x } = g.world.players.get(id)!;
+    const xs = match!.arena!.spawns.map((spots) => toPoint(spots[0]!, g.settings.mapSize).x);
+    return Math.abs(x - xs[0]!) < Math.abs(x - xs[1]!) ? 0 : 1;
+  };
+  const sides: number[][] = [];
+  for (const round of [1, 2, 3, 4, 5]) {
+    await g.live(match!);
+    sides.push([side('1'), side('2')]);
+    await g.run(4_000);
+    g.world.kill('1', '2');
+    await g.wait(() => match!.rounds.length === round);
+  }
+  expect(sides).toEqual([[0, 1], [0, 1], [1, 0], [1, 0], [0, 1]]);
+  expect(match!.rounds.map((r) => !!r.switched)).toEqual([false, false, true, true, false]);
 });
 
 describe('Practice', () => {

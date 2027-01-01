@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { rules, type Me } from '@hardpvp/shared';
 import { z } from 'zod';
@@ -65,6 +66,9 @@ export class Auth {
   readonly #attempts = new Map<string, Attempt>();
   /** When each player's pictures were last asked for, so a service that is down is not asked on every visit. */
   readonly #asked = new Map<string, number>();
+
+  /** Where RockHard Bot is told what happens to accounts. */
+  log: Desk['post'] = () => undefined;
 
   constructor(config: Config, store: Store, people: People, now: () => number, fetcher: typeof fetch = fetch) {
     this.#config = config;
@@ -257,10 +261,14 @@ export class Auth {
     const now = this.#now();
     for (let tries = 1; ; tries++) {
       const existing = await this.#store.players.findOne({ 'discord.id': discord.id });
-      if (existing) return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
+      if (existing) {
+        this.log('account', 'signedIn', { who: discord.name });
+        return this.#people.update(existing._id, { $set: { discord, lastSeenAt: now } });
+      }
       const doc = newPlayer(randomUUID(), await this.#store.newNumber(), discord, now);
       try {
         await this.#people.add(doc);
+        this.log('account', 'newPlayer', { who: discord.name });
         return doc;
       } catch (error) {
         // Somebody else drew the same ID in the same moment, or this account signed in twice at once.
@@ -305,7 +313,9 @@ export class Auth {
     const now = this.#now();
     this.#asked.delete(playerId);
     try {
-      return await this.#people.update(playerId, { $set: { roblox: { ...identity, bodyUrl: '', linkedAt: now, avatarAt: now } } });
+      const doc = await this.#people.update(playerId, { $set: { roblox: { ...identity, bodyUrl: '', linkedAt: now, avatarAt: now } } });
+      this.log('account', 'linked', { who: this.#people.card(doc).name, roblox: identity.username });
+      return doc;
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
         throw new UserError('roblox_taken', 'That Roblox account is already linked to another HARDPVP player.', 409);
