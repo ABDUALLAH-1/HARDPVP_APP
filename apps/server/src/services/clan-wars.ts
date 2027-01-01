@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import type { MatchPurpose } from '../engine/match.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -16,6 +17,7 @@ import type { Clans } from './clans.ts';
 import type { People } from './people.ts';
 
 export interface ClanWarsDeps {
+  log: Desk['post'];
   now: () => number;
   store: Store;
   people: People;
@@ -237,7 +239,11 @@ export class ClanWars {
       const score: [number, number] = [...war.score];
       score[winner] += 1;
       const next = await this.#save(war, { score, playing: null, lineups: [[], []] });
-      if (score[winner] * 2 > war.matches) await this.#end(next, winner);
+      if (score[winner] * 2 > war.matches) {
+        await this.#end(next, winner);
+        const names = war.clans.map((clan) => clan.name);
+        this.#d.log('clan', 'clanWar', { winners: names[winner]!, losers: names[winner === 0 ? 1 : 0]!, score: `${score[winner]}:${score[winner === 0 ? 1 : 0]}` });
+      }
       else this.#d.notify(this.#leaders(war), `Clan war ${score[0]}:${score[1]}`, 'Choose your players for the next match.');
     });
   }

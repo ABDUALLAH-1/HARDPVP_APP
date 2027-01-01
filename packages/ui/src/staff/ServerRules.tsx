@@ -74,6 +74,13 @@ const POST: Record<PostKind, string> = {
   infraction: mark('Infractions'),
   promotion: mark('Staff Promotions'),
   feedback: mark('Staff Feedback'),
+  match: mark('Matches'),
+  search: mark('Players searching'),
+  account: mark('Accounts and sign-ins'),
+  clan: mark('Clans'),
+  event: mark('Events'),
+  store: mark('Store and Hard Stars'),
+  staff: mark('Everything staff do'),
 };
 const GIVEN: Record<GivenRole, string> = {
   inServer: mark('In the game server'),

@@ -2,7 +2,7 @@ import type { Links } from '@hardpvp/shared';
 import { documentOf, escape, footer, wordmark } from './pages.ts';
 
 /** Changes with every change of what the texts mean, never on its own. */
-const UPDATED = '30 December 2026';
+const UPDATED = '1 January 2027';
 
 /** Where people reach whoever runs HARDPVP. The email is optional, because the host may not have one set. */
 export interface Contact {
@@ -219,7 +219,7 @@ export const privacyPage = (contact: Contact): string =>
             ['Messages in the server', 'The bot reads new messages in channels it can see, to answer commands and to run the trap channel. It does not store them.'],
             ['Commands you use', 'Your Discord user ID and name, the command, and the start of what you wrote after it (at most 120 characters in all). Used by staff to find mistakes and misuse.'],
             ['Members and roles', 'Used live to give the right roles and to check who may do what. HARDPVP is told who has a role that opens staff pages, and keeps that only while it runs.'],
-            ['Linked players', 'If you use the app with the same Discord account, the bot gets your player number, Roblox name and ranks. It can give you roles, change your name in the server to your Roblox name, announce a new level, and show your ranks when someone asks. It keeps which roles it gave you and your highest level.'],
+            ['Linked players', 'If you use the app with the same Discord account, the bot gets your player number, Roblox name and ranks. It can give you roles, change your name in the server to your Roblox name with your clan tag and ID, announce a new level, and show your ranks when someone asks. It keeps which roles it gave you and your highest level.'],
             ['The trap channel', 'A channel that catches hacked accounts. If it is on and you write in it, the bot deletes your messages of the last day, removes you from the server and shows staff your name and the start of the message. You can join again.'],
             ['What staff save', 'Messages, custom commands and settings made on the dashboard.'],
           ],
@@ -250,7 +250,7 @@ export const privacyPage = (contact: Contact): string =>
         id: 'who-sees',
         title: 'Who can see your data',
         body: `<h3>Other players and members</h3><p>Signed-in players can see your Roblox name and avatar, Discord display name and picture, player number, profile text, the look of your profile, clan, badges, ranks, statistics, match history, the events you signed up for, your running match with its score, whether you are online or in a match, and whether you are banned. Your ranks can also be shown in our Discord server. A banner picture you upload can also be opened by anybody who has its address, without signing in. You can see your own warnings. The person you report is not told who reported them.</p>
-<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log. RockHard Bot can also write what happens in the game server, such as kills, calls for staff, commands and punishments, in channels of our Discord server that the owner chooses. Staff see the work times and days away of the whole staff team.</p>
+<h3>Staff</h3><p>Staff see what they need for their role. That can include your position in the game server, your Discord user ID and username, your warnings and bans, staff notes, reports by and about you, your appeals, and the game server log. RockHard Bot can also write what happens in the game server, such as kills, calls for staff, commands and punishments, and what happens in the app, such as sign-ins, account linking, searches, match results, clans, event sign-ups, Store purchases and staff actions, in channels of our Discord server that the owner chooses. Staff see the work times and days away of the whole staff team.</p>
 <h3>Companies that help us run HARDPVP</h3>${table(
           ['Company', 'What it does'],
           [

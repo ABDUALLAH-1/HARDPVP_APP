@@ -1,3 +1,4 @@
+import type { Desk } from './desk.ts';
 import { randomUUID } from 'node:crypto';
 import {
   clanPrice,
@@ -16,6 +17,7 @@ import type { People } from './people.ts';
 import type { StarBook } from './stars.ts';
 
 export interface ClansDeps {
+  log: Desk['post'];
   now: () => number;
   store: Store;
   people: People;
@@ -150,6 +152,7 @@ export class Clans {
     });
     this.#keep(doc);
     this.#d.onChange([playerId]);
+    await this.#log('clanNew', playerId, doc);
     return this.view(doc._id, playerId);
   }
 
@@ -175,6 +178,7 @@ export class Clans {
     if (this.#of.has(playerId)) throw new UserError('in_clan', 'You are already in a clan.');
     if (clan.members.length >= rules.clanSize) throw new UserError('clan_full', `A clan holds ${rules.clanSize} players.`);
     await this.#save(clan, { members: [...clan.members, playerId], invited: clan.invited.filter((i) => i !== playerId) }, [playerId]);
+    await this.#log('clanJoin', playerId, clan);
   }
   decline(playerId: string, clanId: string): Promise<void> {
     return this.#next(() => this.#decline(playerId, clanId));
@@ -191,7 +195,10 @@ export class Clans {
     const clan = this.led(playerId);
     if (targetId === playerId) throw new UserError('clan_self', 'Leave the clan instead.');
     const without = (list: string[]) => list.filter((i) => i !== targetId);
+    const member = clan.members.includes(targetId);
     await this.#save(clan, { members: without(clan.members), invited: without(clan.invited) }, [targetId]);
+    // Taking back an invite is not worth a line.
+    if (member) await this.#log('clanKick', targetId, clan);
   }
   lead(playerId: string, targetId: string): Promise<void> {
     return this.#next(() => this.#lead(playerId, targetId));
@@ -211,6 +218,7 @@ export class Clans {
     const members = clan.members.filter((i) => i !== playerId);
     if (!members[0]) return void (await this.#remove(clan._id));
     await this.#save(clan, { members, leaderId: clan.leaderId === playerId ? members[0] : clan.leaderId }, [playerId]);
+    await this.#log('clanLeave', playerId, clan);
   }
   remove(id: string): Promise<string> {
     return this.#next(() => this.#remove(id));
@@ -220,7 +228,13 @@ export class Clans {
     await this.#d.store.clans.deleteOne({ _id: id });
     this.#forget(id);
     this.#d.onChange([...clan.members, ...clan.invited]);
+    this.#d.log('clan', 'clanGone', { clan: clan.name });
     return clan.name;
+  }
+
+  async #log(text: 'clanNew' | 'clanJoin' | 'clanLeave' | 'clanKick', playerId: string, clan: ClanDoc): Promise<void> {
+    const doc = await this.#d.people.must(playerId);
+    this.#d.log('clan', text, { who: this.#d.people.card(doc).name, clan: clan.name });
   }
 
   // ------------------------------------------------------------ points

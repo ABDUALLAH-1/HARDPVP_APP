@@ -196,7 +196,10 @@ export class Backend {
     this.county = new County(config.MAP_FOLDER, options.fetch ?? fetch);
     this.auth = new Auth(config, this.store, this.people, now, options.fetch);
     this.friends = new Friends(this.store, this.people, now);
-    this.stars = new StarBook({ now, store: this.store, people: this.people });
+    // The Desk is made further down, and is there by the time anything is logged.
+    const log: Desk['post'] = (kind, text, data) => this.desk.post(kind, text, data);
+    this.auth.log = log;
+    this.stars = new StarBook({ now, store: this.store, people: this.people, log });
     this.cosmetics = new Cosmetics({ now, store: this.store, people: this.people, stars: this.stars, folder: config.BANNER_FOLDER });
     this.pictures = new Pictures({
       now,
@@ -244,7 +247,10 @@ export class Backend {
         return { playerId, robloxId: doc.roblox.id, robloxName: doc.roblox.username, card: this.people.card(doc), team };
       },
       onQueueChange: (ids) => ids.forEach((id) => this.updates.queue(id)),
-      onMatchChange: (match) => this.#dirtyMatches.add(match),
+      onMatchChange: (match) => {
+        this.#dirtyMatches.add(match);
+        this.#logStart(match);
+      },
       onMatchGone: (match) => this.#matchGone(match),
       onFinish: (match, winner, reason) => this.#finished(match, winner, reason),
       onDeclined: (ids) => {
@@ -284,6 +290,7 @@ export class Backend {
       },
     });
     this.clans = new Clans({
+      log,
       now,
       store: this.store,
       people: this.people,
@@ -295,6 +302,7 @@ export class Backend {
     });
     this.roster = new Roster(this.store, this.people, this.clans);
     this.clanWars = new ClanWars({
+      log,
       now,
       store: this.store,
       people: this.people,
@@ -317,6 +325,7 @@ export class Backend {
       notify: (id, title) => this.updates.notify(id, { tone: 'good', title }),
     });
     this.events = new Events({
+      log,
       now,
       store: this.store,
       people: this.people,
@@ -388,6 +397,7 @@ export class Backend {
       present: (doc) => this.sockets.hasOverlay(doc._id) && this.inGame(doc),
     });
     this.search = new Search({
+      log,
       now,
       queue: this.director.queue,
       people: this.people,
@@ -1226,6 +1236,15 @@ export class Backend {
     }
   }
 
+  /** Said once, when the first Round goes live. */
+  readonly #started = new WeakSet<Match>();
+  #logStart(match: Match): void {
+    if (match.phase !== 'live' || match.rounds.length > 0 || !match.arena || this.#started.has(match)) return;
+    this.#started.add(match);
+    const team = (side: 0 | 1) => match.fighters.filter((f) => f.team === side).map((f) => f.card.name).join(', ');
+    this.desk.post('match', 'matchStart', { map: match.arena.name, mode: match.mode, first: team(0), second: team(1) });
+  }
+
   #finished(match: Match, winner: 0 | 1 | null, reason: 'score' | 'forfeit' | 'admin' | 'void'): void {
     match.result = this.results.settle(match, winner, reason);
     const { purpose } = match;
@@ -1235,7 +1254,17 @@ export class Backend {
       this.results.save(match, match.result).then(async (doc) => {
         match.fighters.forEach((f) => this.updates.me(f.playerId));
         await this.liveMatches.drop(match.id);
-        if (doc) await Promise.all([this.clans.matchSaved(doc), this.watch.match(doc)]);
+        if (!doc) return;
+        const team = (side: 0 | 1) => doc.players.filter((p) => p.team === side).map((p) => p.name).join(', ');
+        const won = doc.winner;
+        this.desk.post('match', won === null ? 'matchDraw' : 'matchEnd', {
+          map: doc.arenaName,
+          mode: doc.mode,
+          score: `${doc.score[won ?? 0]}:${doc.score[won === 1 ? 0 : 1]}`,
+          winners: team(won ?? 0),
+          losers: team(won === 1 ? 0 : 1),
+        });
+        await Promise.all([this.clans.matchSaved(doc), this.watch.match(doc)]);
       }),
     );
   }
