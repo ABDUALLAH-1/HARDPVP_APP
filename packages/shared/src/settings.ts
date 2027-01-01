@@ -305,11 +305,17 @@ export const arenaInputSchema = z.object({
   boundary: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).min(3).max(40).nullable().default(null),
   /** Every Player gets the Spawn Slot of their place in the Team. It takes one more command, so more waiting, for each of them. */
   apart: z.boolean().default(false),
+  /** The Teams trade their Spawn Slots after every so many Rounds, so neither keeps the better side. 0 never trades. */
+  switchEvery: z.number().int().min(0).max(15).default(1),
 });
 export type ArenaInput = z.infer<typeof arenaInputSchema>;
 export interface Arena extends ArenaInput {
   id: string;
 }
+
+/** Whether the Teams start from each other's Spawn Slots in this Round. A replayed Round keeps its number, and so its sides. */
+export const sidesSwitched = ({ switchEvery }: Pick<Arena, 'switchEvery'>, round: number): boolean =>
+  switchEvery > 0 && Math.floor((round - 1) / switchEvery) % 2 === 1;
 
 export const IMPORTANCE = ['low', 'normal', 'high', 'featured'] as const;
 export type Importance = (typeof IMPORTANCE)[number];

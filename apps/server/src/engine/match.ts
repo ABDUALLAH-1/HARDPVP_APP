@@ -6,6 +6,7 @@ import {
   distance,
   otherTeam,
   rules,
+  sidesSwitched,
   toPoint,
   type Arena,
   type ArenaCard,
@@ -634,6 +635,7 @@ export class Match {
       number: this.round,
       winner,
       durationMs: now - (this.liveSince ?? now),
+      ...(this.#switched && { switched: true }),
       kills: this.#kills,
     });
     this.score[winner] += 1;
@@ -752,10 +754,14 @@ export class Match {
     this.#schedule(this.#deps.now());
   }
 
+  get #switched(): boolean {
+    return !!this.arena && sidesSwitched(this.arena, this.round);
+  }
+
   #teleport(fighters: Fighter[], label: string): void {
     if (fighters.length === 0 || !this.arena) return;
     const travellers = fighters.map((f) => {
-      const spots = this.arena!.spawns[f.team];
+      const spots = this.arena!.spawns[this.#switched ? otherTeam(f.team) : f.team];
       return { name: f.robloxName, to: spots[f.slot] ?? spots[0]! };
     });
     const [command] = teleportPlan(travellers, true);

@@ -202,6 +202,8 @@ export interface RoundView {
   number: number;
   winner: TeamIndex | null;
   durationMs: number;
+  /** The Teams started from each other's Spawn Slots. */
+  switched?: boolean;
   kills: { killerId: string; victimId: string }[];
 }
 

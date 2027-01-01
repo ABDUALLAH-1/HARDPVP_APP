@@ -599,14 +599,14 @@ export class Store {
     await this.state.updateOne({ _id: 'newStars' }, { $set: { at: now } }, { upsert: true });
   }
 
-  /** The Rounds each side of an Arena won in Matches that were played out. */
+  /** The Rounds each side of an Arena won, whichever Team stood there, in Matches that were played out. */
   async arenaSides(): Promise<Record<string, [number, number]>> {
     const rows = await this.matches
       .aggregate<{ _id: { arena: string; side: TeamIndex }; rounds: number }>([
         { $match: { arenaId: { $ne: null }, winner: { $ne: null } } },
         { $unwind: '$rounds' },
         { $match: { 'rounds.winner': { $in: [0, 1] } } },
-        { $group: { _id: { arena: '$arenaId', side: '$rounds.winner' }, rounds: { $sum: 1 } } },
+        { $group: { _id: { arena: '$arenaId', side: { $cond: ['$rounds.switched', { $subtract: [1, '$rounds.winner'] }, '$rounds.winner'] } }, rounds: { $sum: 1 } } },
       ])
       .toArray();
     const sides: Record<string, [number, number]> = {};

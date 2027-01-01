@@ -71,7 +71,7 @@ A named, prepared fighting area with a picture and Spawn Slots for both Teams. P
 _Avoid_: Map (ER:LC itself has one map), layout, zone
 
 **Spawn Slot**:
-The exact position in an Arena where one Player of one Team starts each Round.
+The exact position in an Arena where one Player of a Team starts a Round. The Teams trade them between Rounds, if the Arena says so.
 _Avoid_: Spawn, coordinates
 
 **Boundary**:
