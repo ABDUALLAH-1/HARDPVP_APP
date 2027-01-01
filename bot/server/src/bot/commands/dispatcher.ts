@@ -14,6 +14,7 @@ import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
+import { executeBroadcastCommand } from './broadcast.js';
 import { executeEventCommand } from './events.js';
 import { executePlayerCommand } from './players.js';
 import { executeSessionCommand } from './session.js';
@@ -104,6 +105,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeEventCommand(ctx)) return true;
   if (await executePlayerCommand(ctx)) return true;
   if (await executeSessionCommand(ctx)) return true;
+  if (await executeBroadcastCommand(ctx)) return true;
   return false;
 }
 

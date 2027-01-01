@@ -3,6 +3,7 @@ import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import {
+  BroadcastConfigSchema,
   CustomCommandSchema,
   PlayersConfigSchema,
   RanksConfigSchema,
@@ -39,6 +40,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   security: 'security',
   status: 'status',
   suggestions: 'suggestions',
+  broadcast: 'broadcast',
 };
 
 /** Sections whose values are checked in full, not only by type. */
@@ -48,6 +50,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   security: SecurityConfigSchema,
   status: StatusConfigSchema,
   suggestions: SuggestionsConfigSchema,
+  broadcast: BroadcastConfigSchema,
 };
 
 /** RBAC for /config/:section uses the plugin's own page key, not "overview". */

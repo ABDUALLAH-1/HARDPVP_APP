@@ -1,7 +1,9 @@
 import {
   EmbedBuilder,
   PermissionsBitField,
+  type ActionRowBuilder,
   type BaseMessageOptions,
+  type ButtonBuilder,
   type ChatInputCommandInteraction,
   type Guild,
   type GuildMember,
@@ -17,6 +19,7 @@ export interface CommandReplyPayload {
   content?: string;
   embed?: EmbedBuilder;
   poll?: PollData;
+  components?: ActionRowBuilder<ButtonBuilder>[];
   ephemeral?: boolean;
 }
 
@@ -56,11 +59,12 @@ export function buildBotEmbed(
 export function toReplyBody(
   payload: CommandReplyPayload | string,
   cfg: Pick<GuildConfigDoc, 'core'>
-): Pick<BaseMessageOptions, 'content' | 'embeds' | 'allowedMentions'> & { poll?: PollData } {
+): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'allowedMentions'> & { poll?: PollData } {
   const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
   const allowedMentions = { parse: [] };
   if (p.embed) return { embeds: [p.embed], allowedMentions };
   if (p.poll) return { poll: p.poll };
+  if (p.components) return { content: p.content, components: p.components, allowedMentions };
   const text = p.content || tr(cfg, 'Done.');
   if (!cfg.core.respondWithEmbeds) return { content: text, allowedMentions };
   const embed = new EmbedBuilder()
