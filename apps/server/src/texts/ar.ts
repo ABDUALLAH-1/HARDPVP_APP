@@ -77,6 +77,7 @@ export const ar: Readonly<Record<string, string>> = {
   'That video link does not work here. Use YouTube, Medal, Streamable or Discord.': 'رابط الفيديو هذا غير مقبول هنا. استخدم YouTube أو Medal أو Streamable أو Discord.',
 
   // Searching for a Match
+  'The server is closed right now.': 'السيرفر مغلق حاليًا.',
   'Matchmaking is closed right now.': 'البحث عن مباريات مغلق حاليًا.',
   'Searching for a ranked match: {modes}.': 'جارٍ البحث عن مباراة Ranked: {modes}.',
   'Searching for an unranked match: {modes}.': 'جارٍ البحث عن مباراة Unranked: {modes}.',

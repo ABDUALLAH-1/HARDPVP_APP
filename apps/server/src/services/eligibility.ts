@@ -49,6 +49,7 @@ export class Eligibility {
     const who = (doc && people.card(doc).name) || 'Someone';
     // Someone whose app is closed is not in memory, which is not the same as not having linked.
     if (doc) this.account(doc, askerId);
+    if (!settings().serverOpen) throw new UserError('server_closed', 'The server is closed right now.');
     if (busy(playerId)) throw new UserError('in_match', you ? 'You are still in a match.' : `${who} is still in a match.`);
     if (!doc || !present(doc)) throw new UserError('not_in_server', you ? 'You are not in the HARDPVP server.' : `${who} is not in the HARDPVP server.`);
     if (fightRules.due(doc)) {

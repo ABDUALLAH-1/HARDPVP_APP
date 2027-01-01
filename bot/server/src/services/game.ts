@@ -159,6 +159,8 @@ const ServerState = z.object({
   liveMatches: z.number(),
   searching: z.array(z.object({ mode: z.string(), players: z.number() })),
   queueOpen: z.boolean(),
+  // Missing from an older backend.
+  serverOpen: z.boolean().default(true),
   events: z.array(z.object({ id: z.string(), title: z.string(), startsAt: z.number() })),
 });
 export type ServerState = z.infer<typeof ServerState>;

@@ -173,6 +173,8 @@ export const BOT_ARABIC = {
   'A new Event': 'Event جديد',
   'The server is open all day. Press **Quick Join** and come in.':
     'السيرفر مفتوح طوال اليوم. اضغط **دخول سريع** وانضم.',
+  'The server is closed right now. Nobody can join until it opens again.':
+    'السيرفر مغلق حاليًا. لا يمكن لأحد الدخول حتى يُفتح من جديد.',
   'The game server cannot be reached right now.': 'يتعذر الوصول إلى سيرفر اللعبة حاليًا.',
   Session: 'الجلسة',
   Running: 'قائمة',

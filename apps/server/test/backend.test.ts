@@ -404,6 +404,23 @@ describe.skipIf(!uri)('the whole backend', () => {
     await owner.do('settings', { requireApp: false, requireAppSeconds: 120 });
   });
 
+  it('keeps everybody but staff out while the server is closed', async () => {
+    const owner = people.get('HardOwner')!;
+    const b = people.get('Bravo')!;
+    world.join('82', 'LateGuy');
+    await owner.do('settings', { serverOpen: false });
+    await owner.until(() => !world.players.has('82') && !world.players.has('102'), 40_000);
+    expect(world.commands.some((c) => c.command.startsWith(':kick LateGuy'))).toBe(true);
+    // The mod of the test before.
+    expect(world.players.has('81')).toBe(true);
+    expect(await b.ask({ t: 'queue.join', modes: ['1v1'], ranked: true })).toMatchObject({ code: 'server_closed' });
+    await owner.do('settings', { serverOpen: true });
+    await owner.until(() => !world.players.has('101'), 40_000);
+    world.join('101', 'Alpha');
+    world.join('102', 'Bravo');
+    await Promise.all([people.get('Alpha')!, b].map(inServer));
+  });
+
   it('bans a player from searching and from the server', async () => {
     const owner = people.get('HardOwner')!;
     const b = people.get('Bravo')!;

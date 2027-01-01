@@ -1,5 +1,6 @@
 import type { AdminCommandRow, AdminPlayerRow, MatchView } from '@hardpvp/shared';
 import { useState } from 'react';
+import { Ask } from '../ask.tsx';
 import { Avatar, Quiet, StaffRoleName, ago } from '../bits.tsx';
 import { TextBox } from '../controls.tsx';
 import { facts, listText, mark, t } from '../texts.ts';
@@ -55,6 +56,7 @@ export function Live() {
           </div>
         ))}
       </dl>
+      <Doors />
       <p className={api.healthy ? 'soft num' : 'alarm num'}>
         {!api.healthy && `${t('ER:LC does not answer.')} ${api.lastError ?? ''}`}
         {api.healthy && api.remaining === null && t('ER:LC answers, asked every {seconds} s.', { seconds })}
@@ -159,6 +161,75 @@ export function Live() {
       {asking?.kind === 'link' && <LinkByHand robloxId={asking.player.robloxId} name={asking.player.robloxName} onClose={() => setAsking(null)} />}
       {asking?.kind === 'kick' && <Reason kind="kick" id={asking.player.robloxId} name={asking.player.robloxName} onClose={() => setAsking(null)} />}
     </div>
+  );
+}
+
+/** What is open for Players now, each with one button. Only who can change the settings gets the buttons. */
+function Doors() {
+  const { data, can, act } = useStaff();
+  const { queueOpen, rankedOpen, privateOpen, challengesOpen, serverOpen } = data.settings;
+  const [closing, setClosing] = useState(false);
+  const doors = [
+    {
+      name: t('The server'),
+      open: serverOpen,
+      openText: t('Open the server'),
+      closeText: t('Close the server'),
+      change: () => (serverOpen ? setClosing(true) : void act('settings', { serverOpen: true }, t('The server is open'))),
+    },
+    {
+      name: t('Ranked and matches'),
+      open: queueOpen,
+      openText: t('Open matches'),
+      closeText: t('Close matches'),
+      // Opening means both kinds, also when Ranked was switched off on its own.
+      change: () =>
+        void act('settings', queueOpen ? { queueOpen: false } : { queueOpen: true, rankedOpen: true }, queueOpen ? t('Matches are closed') : t('Matches are open')),
+    },
+    {
+      name: t('Custom games'),
+      open: privateOpen || challengesOpen,
+      openText: t('Open custom games'),
+      closeText: t('Close custom games'),
+      change: () => {
+        const open = !(privateOpen || challengesOpen);
+        void act('settings', { privateOpen: open, challengesOpen: open }, open ? t('Custom games are open') : t('Custom games are closed'));
+      },
+    },
+  ];
+  return (
+    <section>
+      <h2>{t('Open and closed')}</h2>
+      <div className="list">
+        {doors.map((door) => (
+          <div className="row between" key={door.name} style={{ padding: '.5rem 0' }}>
+            <span className="grow">
+              <strong>{door.name}</strong>
+              <span className={door.open ? 'soft' : 'alarm'} style={{ display: 'block' }}>
+                {door.open ? t('Open now') : t('Closed now')}
+                {door.open && door.name === t('Ranked and matches') && !rankedOpen && ` ${t('Ranked is switched off in the settings.')}`}
+              </span>
+            </span>
+            {can('settings') && (
+              <Quiet danger={door.open} onClick={door.change}>
+                {door.open ? door.closeText : door.openText}
+              </Quiet>
+            )}
+          </div>
+        ))}
+      </div>
+      {closing && (
+        <Ask
+          title={t('Close the server?')}
+          button={t('Close the server')}
+          danger
+          onSend={() => act('settings', { serverOpen: false }, t('The server is closed'))}
+          onClose={() => setClosing(false)}
+        >
+          <p>{t('Everybody who is not staff is kicked, and again whenever they join. Players in a match finish it first.')}</p>
+        </Ask>
+      )}
+    </section>
   );
 }
 
