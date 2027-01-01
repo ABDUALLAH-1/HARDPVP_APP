@@ -64,6 +64,7 @@ Test a release before it reaches your members:
 - When the bot is removed from the server, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
 - For each Player in the server, which roles the bot gave them and their best Level. Kept when they leave, so their return is not announced as a
   new Level.
+- The Members who signed up for broadcasts by DM, and what was sent.
 
 ## Who may use what
 

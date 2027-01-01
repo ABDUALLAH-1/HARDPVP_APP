@@ -60,6 +60,15 @@ export const StatusConfigSchema = z.strictObject({
   endText: words,
 });
 
+export const BroadcastConfigSchema = z.strictObject({
+  staffRoles: roles,
+  title: z.string().trim().max(200),
+  text: words,
+  buttonLabel: label,
+  color,
+  footer: z.string().trim().max(200),
+});
+
 export const SuggestionsConfigSchema = z.strictObject({
   channelId: optionalSnowflake,
   title: z.string().trim().max(200),

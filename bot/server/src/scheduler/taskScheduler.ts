@@ -2,6 +2,7 @@ import type { Client } from 'discord.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
 import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
+import { sendBroadcasts } from '../services/broadcast.js';
 import { carryOut } from '../services/desk.js';
 import { updateStatus } from '../services/serverStatus.js';
 import { keepPanels } from '../services/suggestions.js';
@@ -40,6 +41,10 @@ export class TaskScheduler {
       ['staff', () => void tellRoles(client).catch((err) => console.error('[RockHard Bot] Roles failed:', err))],
       ['desk', () => void carryOut(client).catch((err) => console.error('[RockHard Bot] The desk failed:', err))],
       ['status', () => void updateStatus(client).catch((err) => console.error('[RockHard Bot] Status failed:', err))],
+      [
+        'broadcasts',
+        () => void sendBroadcasts(client).catch((err) => console.error('[RockHard Bot] Broadcasts failed:', err)),
+      ],
       [
         'suggestions',
         () => void keepPanels(client).catch((err) => console.error('[RockHard Bot] Suggestions failed:', err)),

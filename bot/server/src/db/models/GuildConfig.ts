@@ -3,6 +3,7 @@ import {
   BOT_BRAND,
   DM_KINDS,
   PLUGINS_REGISTRY,
+  type BroadcastConfig,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
@@ -35,6 +36,7 @@ export interface GuildConfigDoc {
   ranks: RanksConfig;
   status: StatusConfig;
   suggestions: SuggestionsConfig;
+  broadcast: BroadcastConfig;
   updatedAt: Date;
 }
 
@@ -129,6 +131,17 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         statusNames: {},
       }),
     },
+    broadcast: {
+      type: Schema.Types.Mixed,
+      default: (): BroadcastConfig => ({
+        staffRoles: [],
+        title: '',
+        text: '',
+        buttonLabel: '',
+        color: BOT_BRAND.COLOR_PRIMARY_HEX,
+        footer: '',
+      }),
+    },
   },
   { timestamps: true, collection: 'guild_configs' }
 );
@@ -151,5 +164,7 @@ export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
   for (const [key, value] of Object.entries(defaultSections())) {
     if (complete[key] === undefined || complete[key] === null) complete[key] = structuredClone(value);
   }
+  // A Plugin added later starts as a new server has it, not as turned off.
+  complete.enabledPlugins = { ...buildDefaultEnabledPlugins(), ...doc.enabledPlugins };
   return complete as unknown as GuildConfigDoc;
 }

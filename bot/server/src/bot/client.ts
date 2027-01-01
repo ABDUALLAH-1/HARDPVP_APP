@@ -5,15 +5,33 @@ import {
   Routes,
   SlashCommandBuilder,
   ApplicationCommandType,
+  ApplicationFlags,
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
 import { BUILT_IN_COMMANDS } from '@rockhard/shared';
 import { SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
 
-export function createDiscordClient(): Client {
+/**
+ * Whether "Presence Intent" is on in the Developer Portal. Discord refuses the sign-in of a bot that asks for
+ * it while it is off, so it is asked for only then.
+ */
+export async function hasPresenceIntent(token: string): Promise<boolean> {
+  try {
+    const app = (await new REST({ version: '10' }).setToken(token).get(Routes.currentApplication())) as {
+      flags?: number;
+    };
+    return Boolean((app.flags ?? 0) & (ApplicationFlags.GatewayPresence | ApplicationFlags.GatewayPresenceLimited));
+  } catch (err) {
+    console.warn('[RockHard Bot] Could not ask about the Presence Intent:', err);
+    return false;
+  }
+}
+
+export function createDiscordClient({ presence = false } = {}): Client {
   return new Client({
     intents: [
+      ...(presence ? [GatewayIntentBits.GuildPresences] : []),
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMembers,
       GatewayIntentBits.GuildExpressions,

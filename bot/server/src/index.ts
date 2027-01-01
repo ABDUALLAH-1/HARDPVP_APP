@@ -1,6 +1,6 @@
 import { Events } from 'discord.js';
 import { createApiServer } from './api/server.js';
-import { createDiscordClient, syncApplicationCommands } from './bot/client.js';
+import { createDiscordClient, hasPresenceIntent, syncApplicationCommands } from './bot/client.js';
 import { leaveStrangers } from './bot/homeServer.js';
 import { wireBotEvents } from './bot/wireEvents.js';
 import { describeEnvProblems, loadEnv } from './config/env.js';
@@ -37,7 +37,8 @@ async function bootstrap() {
     console.warn('[RockHard Bot] MONGODB_URI not configured; running without persistent database');
   }
 
-  const client = createDiscordClient();
+  const presence = env.discordToken ? await hasPresenceIntent(env.discordToken) : false;
+  const client = createDiscordClient({ presence });
   client.on(Events.Error, (err) => console.error('[RockHard Bot] Discord client error:', err));
   client.on(Events.ShardError, (err, shardId) => console.error(`[RockHard Bot] Shard ${shardId} error:`, err));
   client.on(Events.Warn, (msg) => console.warn('[RockHard Bot] Discord warning:', msg));

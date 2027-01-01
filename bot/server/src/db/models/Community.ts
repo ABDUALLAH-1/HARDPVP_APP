@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import type { DmKind, SuggestionStatus } from '@rockhard/shared';
+import type { BroadcastAudience, DmKind, SuggestionStatus } from '@rockhard/shared';
 
 /** What the status message and the session of one server are at. */
 export interface StatusStateDoc {
@@ -88,10 +88,54 @@ const panel = new Schema<PanelDoc>(
   { versionKey: false, collection: 'suggestion_panels' }
 );
 
+/** A member who asked for broadcasts. Nobody else is sent one. */
+export interface BroadcastMemberDoc {
+  guildId: string;
+  userId: string;
+}
+const broadcastMember = new Schema<BroadcastMemberDoc>(
+  { guildId: { type: String, required: true }, userId: { type: String, required: true } },
+  { versionKey: false, collection: 'broadcast_members' }
+);
+broadcastMember.index({ guildId: 1, userId: 1 }, { unique: true });
+
+export interface BroadcastDoc {
+  guildId: string;
+  authorId: string;
+  audience: BroadcastAudience;
+  text: string;
+  status: 'draft' | 'sending' | 'done' | 'stopped';
+  /** Who is still to get it. */
+  pending: string[];
+  total: number;
+  sent: number;
+  failed: number;
+  createdAt: Date;
+}
+const broadcast = new Schema<BroadcastDoc>(
+  {
+    guildId: { type: String, required: true },
+    authorId: { type: String, required: true },
+    audience: { type: String, required: true },
+    text: { type: String, required: true },
+    status: { type: String, default: 'draft' },
+    pending: { type: [String], default: [] },
+    total: { type: Number, default: 0 },
+    sent: { type: Number, default: 0 },
+    failed: { type: Number, default: 0 },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { versionKey: false, collection: 'broadcasts' }
+);
+// The database refuses a second one that is sending, also when two staff press Send at once.
+broadcast.index({ guildId: 1 }, { unique: true, partialFilterExpression: { status: 'sending' } });
+
 const model = <T>(name: string, schema: Schema<T>): mongoose.Model<T> =>
   (mongoose.models[name] as mongoose.Model<T>) || mongoose.model<T>(name, schema);
 
 export const StatusStateModel = model('StatusState', statusState);
 export const SubscriptionModel = model('Subscription', subscription);
 export const SuggestionModel = model('Suggestion', suggestion);
+export const BroadcastMemberModel = model('BroadcastMember', broadcastMember);
+export const BroadcastModel = model('Broadcast', broadcast);
 export const PanelModel = model('SuggestionPanel', panel);

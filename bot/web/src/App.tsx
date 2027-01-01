@@ -16,6 +16,9 @@ const CustomCommandsPage = lazy(() =>
 );
 const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((m) => ({ default: m.SecurityPage })));
 const PlayersPage = lazy(() => import('./pages/plugins/PlayersPage.js').then((m) => ({ default: m.PlayersPage })));
+const BroadcastPage = lazy(() =>
+  import('./pages/plugins/BroadcastPage.js').then((m) => ({ default: m.BroadcastPage }))
+);
 const StatusPage = lazy(() => import('./pages/plugins/StatusPage.js').then((m) => ({ default: m.StatusPage })));
 const SuggestionsPage = lazy(() =>
   import('./pages/plugins/SuggestionsPage.js').then((m) => ({ default: m.SuggestionsPage }))
@@ -53,6 +56,7 @@ export function App() {
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/players" element={<PlayersPage />} />
           <Route path="/dashboard/:guildId/ranks" element={<RanksPage />} />
+          <Route path="/dashboard/:guildId/broadcast" element={<BroadcastPage />} />
           <Route path="/dashboard/:guildId/status" element={<StatusPage />} />
           <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
           <Route path="/dashboard/:guildId/security" element={<SecurityPage />} />

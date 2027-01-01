@@ -39,6 +39,17 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['session vote', 'session end'],
   },
   {
+    name: 'broadcast',
+    category: 'utility',
+    description: 'Send a DM to the members who signed up, or post the sign-up message.',
+    defaultAliases: ['bc'],
+    defaultPermission: 'everyone',
+    canDisable: true,
+    pluginId: 'broadcast',
+    usages: ['broadcast [signup]'],
+    examples: ['broadcast', 'broadcast signup'],
+  },
+  {
     name: 'help',
     category: 'information',
     description: 'View RockHard Bot command categories, command help, or custom commands.',

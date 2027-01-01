@@ -215,6 +215,22 @@ export interface StatusConfig {
   endText: string;
 }
 
+export const BROADCAST_AUDIENCES = ['all', 'online', 'offline'] as const;
+export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
+
+/** DMs that staff send to the members who signed up. An empty text means the bot's own words. */
+export interface BroadcastConfig {
+  /** May send, besides Administrators. */
+  staffRoles: string[];
+  /** The sign-up message. */
+  title: string;
+  text: string;
+  buttonLabel: string;
+  color: string;
+  /** The small line under every DM. */
+  footer: string;
+}
+
 export const SUGGESTION_STATUSES = ['approved', 'planned', 'denied', 'done'] as const;
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
 

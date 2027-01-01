@@ -1,5 +1,13 @@
 export type PluginId =
-  'settings' | 'custom-commands' | 'message-builder' | 'players' | 'ranks' | 'security' | 'status' | 'suggestions';
+  | 'settings'
+  | 'custom-commands'
+  | 'message-builder'
+  | 'players'
+  | 'ranks'
+  | 'security'
+  | 'status'
+  | 'suggestions'
+  | 'broadcast';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
 
@@ -100,6 +108,18 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultName: 'Suggestions',
     descriptionKey: 'plugins.suggestions.desc',
     defaultDescription: 'Members suggest, everybody votes, and staff say what comes of it.',
+    category: 'automation',
+    hasCreateEditDelete: false,
+    defaultEnabled: true,
+  },
+  {
+    id: 'broadcast',
+    slug: 'broadcast',
+    pageKey: 'broadcast',
+    nameKey: 'plugins.broadcast.name',
+    defaultName: 'Broadcast',
+    descriptionKey: 'plugins.broadcast.desc',
+    defaultDescription: 'Staff send a DM to all, online or offline members among those who signed up.',
     category: 'automation',
     hasCreateEditDelete: false,
     defaultEnabled: true,

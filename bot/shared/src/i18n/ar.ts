@@ -42,4 +42,9 @@ export const SHARED_ARABIC = {
   'Members suggest, everybody votes, and staff say what comes of it.':
     'يقترح الأعضاء، ويصوّت الجميع، ويقرر الستاف ما يحدث.',
   'Open a session vote, or start or end a session.': 'فتح تصويت على جلسة، أو بدء جلسة أو إنهاؤها.',
+  Broadcast: 'الإذاعة',
+  'Send a DM to the members who signed up, or post the sign-up message.':
+    'إرسال رسالة خاصة للمشتركين، أو نشر رسالة الاشتراك.',
+  'Staff send a DM to all, online or offline members among those who signed up.':
+    'يرسل الستاف رسالة خاصة إلى كل المشتركين أو المتصلين منهم أو غير المتصلين.',
 } as const satisfies Record<string, string>;

@@ -68,6 +68,17 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     ],
     toArgs: only('action'),
   },
+  broadcast: {
+    options: [
+      {
+        name: 'action',
+        description: 'Leave empty to write a broadcast',
+        type: 'string',
+        choices: [{ name: 'Post the sign-up message here', value: 'signup' }],
+      },
+    ],
+    toArgs: only('action'),
+  },
   help: { options: [text('command', 'A command, a category, or "custom"')], toArgs: only('command') },
   plugins: {
     options: [

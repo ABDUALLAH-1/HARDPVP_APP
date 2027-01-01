@@ -531,4 +531,9 @@ export const UI_ARABIC = {
   'Emoji for yes': 'إيموجي الموافقة',
   'Emoji for no': 'إيموجي الرفض',
   'Staff run it with {command}.': 'يديرها الستاف بالأمر {command}.',
+  'Staff write one with {command}. Members sign up under the message that {signup} posts.':
+    'يكتبها الستاف بالأمر {command}، ويشترك الأعضاء من الرسالة التي ينشرها {signup}.',
+  'Who may send, besides Administrators': 'من يحق له الإرسال، غير الـ Administrators',
+  'Sign-up button': 'زر الاشتراك',
+  'Line under every DM': 'السطر أسفل كل رسالة خاصة',
 } as const satisfies Record<string, string>;

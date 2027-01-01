@@ -14,6 +14,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   dashboard: ['لوحة-التحكم', 'لوحة', 'داشبورد'],
   poll: ['تصويت', 'استطلاع'],
   session: ['جلسة'],
+  broadcast: ['إذاعة', 'برودكاست'],
   profile: ['بروفايل', 'رانك'],
 };
 
