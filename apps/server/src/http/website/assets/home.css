@@ -649,24 +649,44 @@ h1 {
   align-self: end;
   height: min(62vh, 600px);
 }
-.squad img {
+.squad figure {
   position: absolute;
-  bottom: -9%;
+  bottom: 0;
+  margin: 0;
+}
+.squad img {
+  display: block;
+  height: 100%;
   filter: drop-shadow(0 18px 26px rgb(0 10 40/0.5));
 }
+.squad figcaption {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 20px;
+  white-space: nowrap;
+  color: #000;
+  background: #fff;
+  font-weight: 750;
+  font-stretch: 112%;
+  font-size: 15px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
 .squad .p1 {
-  height: 96%;
+  height: 94%;
   left: 50%;
   translate: -50% 0;
   z-index: 1;
 }
 .squad .p2 {
-  height: 72%;
-  left: -1%;
+  height: 74%;
+  left: -4%;
 }
 .squad .p3 {
-  height: 77%;
-  right: -11%;
+  height: 74%;
+  right: -6%;
 }
 h2 {
   margin: 0;
@@ -886,6 +906,16 @@ footer {
   }
 }
 @media (max-width: 560px) {
+  .squad figcaption {
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+  .squad .p2 {
+    left: 0;
+  }
+  .squad .p3 {
+    right: 0;
+  }
   .club dl {
     grid-template-columns: 1fr;
   }
