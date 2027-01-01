@@ -116,6 +116,7 @@ export interface GameServerStatus {
   /** Who searches in which Mode. Somebody who searches in two counts in both. */
   searching: { mode: Mode; ranked: boolean; players: number }[];
   queueOpen: boolean;
+  serverOpen: boolean;
   updatedAt: number;
 }
 

@@ -87,7 +87,9 @@ export function Play() {
             ? queue.holding
               ? t('Opponents are ready. Waiting for a free map.')
               : t('You can close this and keep playing while we search.')
-            : server && !server.queueOpen
+            : server?.serverOpen === false
+              ? t('The server is closed right now.')
+              : server && !server.queueOpen
               ? t('Matchmaking is closed right now.')
               : missing > 0 && leader
                 ? count(missing, 'We find you a teammate, or you invite a friend.', 'We find you {n} teammates, or you invite friends.')
@@ -102,7 +104,7 @@ export function Play() {
         ) : (
           <Action
             size="big"
-            disabled={!leader || server?.queueOpen === false}
+            disabled={!leader || server?.queueOpen === false || server?.serverOpen === false}
             onClick={() => void attempt(live.ask({ t: 'queue.join', modes: ready, ranked: choice.ranked }))}
           >
             {leader ? t('Search') : t('Waiting for the leader')}

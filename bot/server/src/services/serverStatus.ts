@@ -57,7 +57,12 @@ const saveState = (guildId: string, set: Partial<StatusStateDoc>) =>
 export function statusMessage(cfg: GuildConfigDoc, game: ServerState | null, state: StatusStateDoc) {
   const status = settingsOf(cfg);
   const reachable = game && (game.state === 'online' || game.state === 'empty');
-  const lines = [own(cfg, status.text, 'The server is open all day. Press **Quick Join** and come in.')];
+  const closed = game?.serverOpen === false;
+  const lines = [
+    closed
+      ? tr(cfg, 'The server is closed right now. Nobody can join until it opens again.')
+      : own(cfg, status.text, 'The server is open all day. Press **Quick Join** and come in.'),
+  ];
   const add = (label: BotText, value: string | number) => lines.push(`**${tr(cfg, label)}:** ${value}`);
   if (!reachable) lines.push(tr(cfg, 'The game server cannot be reached right now.'));
   else {
@@ -100,7 +105,7 @@ export function statusMessage(cfg: GuildConfigDoc, game: ServerState | null, sta
   if (status.imageUrl) embed.setImage(status.imageUrl);
 
   const buttons: ButtonBuilder[] = [];
-  if (game?.joinUrl)
+  if (game?.joinUrl && !closed)
     buttons.push(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)

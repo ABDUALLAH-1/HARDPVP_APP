@@ -239,7 +239,7 @@ function LinkWithCode({ back }: { back?: () => void }) {
           ? t('Join our server with the Roblox account you want to link, then we send it a code inside the game.')
           : t('One step left. Join our server with the Roblox account you want to link, then we send it a code inside the game.')}
       </p>
-      <Quiet disabled={!server?.joinUrl} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
+      <Quiet disabled={!server?.joinUrl || server.serverOpen === false} onClick={() => void attempt(platform.openUrl(server!.joinUrl!))}>
         {t('Join server')}
       </Quiet>
       <div className="row" style={{ alignItems: 'end' }}>

@@ -111,6 +111,7 @@ export const ar: Texts = {
   'Your party is too big': 'عدد الـ Party أكبر من المسموح',
   'Opponents are ready. Waiting for a free map.': 'الخصوم جاهزون. بانتظار خريطة متاحة.',
   'You can close this and keep playing while we search.': 'يمكنك إغلاق هذه الشاشة ومتابعة اللعب أثناء البحث.',
+  'The server is closed right now.': 'السيرفر مغلق حاليًا.',
   'Matchmaking is closed right now.': 'البحث عن المباريات مغلق الآن.',
   'Best of 5. Pick more than one mode to find a match sooner.': 'الأفضل من 5 جولات. اختر أكثر من نمط لتجد مباراة أسرع.',
   'Best of 5. Counts for your statistics, never for your rank.': 'الأفضل من 5 جولات. تُحتسب في إحصائياتك، ولا تغيّر الـ Rank أبدًا.',

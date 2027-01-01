@@ -20,6 +20,7 @@ const online: GameServerStatus = {
   liveMatches: 5,
   searching: [], queued: 1,
   queueOpen: true,
+  serverOpen: true,
   updatedAt: 0,
 };
 const taken = (html: string) => html.match(/<i class="in">/g)?.length ?? 0;

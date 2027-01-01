@@ -6,7 +6,8 @@ const PLACES = 40;
 
 const count = (n: number, one: string, many: string): string => `<li><b>${n}</b>${n === 1 ? one : many}</li>`;
 
-function words({ players, waiting, liveMatches, queueOpen }: GameServerStatus, places: number, discord: boolean): [title: string, text: string] {
+function words({ players, waiting, liveMatches, queueOpen, serverOpen }: GameServerStatus, places: number, discord: boolean): [title: string, text: string] {
+  if (!serverOpen) return ['The server is closed', `Nobody can join right now. ${discord ? 'Watch Discord for when it opens.' : 'Come back later.'}`];
   if (!queueOpen) return [players ? 'The server is live' : 'The server is open', 'The queue is closed right now, so no new matches start.'];
   if (!players) return ['The server is open', `Nobody is in it right now. ${discord ? 'Ask for an opponent on Discord.' : 'Join and search, and be the first.'}`];
   if (players >= places)
@@ -27,5 +28,5 @@ export function statusBand(status: GameServerStatus, links: Links): string {
   const seats = Array.from({ length: places }, (_, i) => `<i${i < players ? ' class="in"' : ''}></i>`).join('');
   return `<div class="server${players ? '' : ' quiet'}"><div><h2>${title}</h2><p>${text}</p></div>
 <div class="room"><div class="seats" aria-hidden="true">${seats}</div><p class="count"><b>${players}</b> of ${places} places taken</p></div>
-${players ? `<ul>${count(liveMatches, 'match running', 'matches running')}${count(queued, 'player searching', 'players searching')}</ul>` : join(links, 'Find an opponent')}</div>`;
+${!status.serverOpen ? '' : players ? `<ul>${count(liveMatches, 'match running', 'matches running')}${count(queued, 'player searching', 'players searching')}</ul>` : join(links, 'Find an opponent')}</div>`;
 }
