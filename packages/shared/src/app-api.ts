@@ -32,7 +32,7 @@ const clan = reply<ClansPage>();
 const events = reply<EventsPage>();
 
 export const appApi = {
-  'GET /v1/info': { reply: reply<{ status: GameServerStatus; providers: { discord: boolean; roblox: boolean } }>() },
+  'GET /v1/info': { reply: reply<{ status: GameServerStatus; providers: { discord: boolean; roblox: boolean; review: boolean } }>() },
 
   'POST /v1/auth/discord': { body: beginSignIn, reply: reply<{ attemptId: string; url: string }>() },
   'POST /v1/auth/roblox': { body: beginSignIn, reply: reply<{ attemptId: string; url: string }>() },
@@ -46,6 +46,8 @@ export const appApi = {
     reply: reply<{ username: string; chat: string | null; delivered: boolean }>(),
   },
   'POST /v1/auth/code/finish': { body: z.object({ code: z.string().max(80) }), reply: reply<{ me: Me }>() },
+  /** For the people who check the app for the Microsoft Store. See docs/STORE.md. */
+  'POST /v1/auth/review': { body: z.object({ code: z.string().max(128) }), reply: reply<{ token: string; me: Me }>() },
   'POST /v1/auth/out': { reply: reply<Done>() },
 
   'GET /v1/me': { reply: reply<{ me: Me }>() },

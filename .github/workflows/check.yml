@@ -101,6 +101,34 @@ jobs:
             *.log
             *.err
 
+  # The package for the Microsoft Store (docs/STORE.md): built, installed and started, and kept to be uploaded to Partner Center.
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: npm ci
+      - name: Build the app for the Store
+        run: npm run tauri -w @hardpvp/desktop -- build --no-bundle --features store
+      - name: Make the package
+        shell: powershell
+        run: ./tools/pack-msix.ps1 -Out store-package
+      - name: Install it and start it
+        shell: powershell
+        run: ./tools/check-msix.ps1 -Package (Resolve-Path store-package/*.msix) -Out store-check
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store
+          path: |
+            store-package/*.msix
+            store-check/*.png
+            store-check/*.xml
+
   # A new version number in tauri.conf.json on the default branch publishes the installer and the backend, and then the bot.
   # A merge without one publishes nothing.
   release:

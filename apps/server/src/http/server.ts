@@ -236,6 +236,13 @@ export async function createServer(backend: Backend): Promise<FastifyInstance> {
     backend.linked(linked);
     return { me: backend.people.me(linked) };
   });
+  on('POST /v1/auth/review', async (request, { body }) => {
+    if (!signInLimit.allow(addressOf(request.headers, request.ip))) throw new UserError('slow_down', 'Too many tries. Wait a minute.', 429);
+    const result = await backend.auth.reviewSignIn(body().code);
+    const doc = backend.people.cached(result.me.id);
+    if (doc) backend.linked(doc);
+    return result;
+  });
   on('POST /v1/auth/out', async (request) => {
     await backend.auth.signOut(tokenOf(request));
     return { ok: true };

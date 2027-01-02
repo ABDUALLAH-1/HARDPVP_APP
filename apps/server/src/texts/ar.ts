@@ -96,6 +96,7 @@ export const ar: Readonly<Record<string, string>> = {
     'هذا اللاعب يستخدم جهازًا استخدمه لاعب لديه Ban. قد يكون حسابًا ثانيًا، أو شخصًا من البيت نفسه.',
   'You are still in a match.': 'ما زلت في مباراة.',
   '{name} is still in a match.': 'ما زال {name} في مباراة.',
+  'That code is not right.': 'هذا الرمز غير صحيح.',
   'You are not in the HARDPVP server.': 'أنت لست في سيرفر HARDPVP.',
   '{name} is not in the HARDPVP server.': '{name} ليس في سيرفر HARDPVP.',
   'Only the party leader can start a search.': 'قائد الـ Party فقط يمكنه بدء البحث.',

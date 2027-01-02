@@ -117,9 +117,11 @@ export function Settings() {
               </Quiet>
             </Line>
             {links && (
-              <div className="row">
+              <div className="row wrap">
                 <Quiet onClick={() => go('rules')}>{t('Fight rules')}</Quiet>
                 <Quiet onClick={() => void attempt(platform.openUrl(links.website))}>{t('Website')}</Quiet>
+                <Quiet onClick={() => void attempt(platform.openUrl(new URL('/terms', links.website).href))}>{t('Terms')}</Quiet>
+                <Quiet onClick={() => void attempt(platform.openUrl(new URL('/privacy', links.website).href))}>{t('Privacy policy')}</Quiet>
                 {links.discord && <Quiet onClick={() => void attempt(platform.openUrl(links.discord!))}>{t('Discord server')}</Quiet>}
               </div>
             )}
