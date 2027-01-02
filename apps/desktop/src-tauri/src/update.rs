@@ -1,4 +1,5 @@
 //! Updates come from the project's GitHub releases. The installer has to match the checksum GitHub lists.
+//! The copy from the Microsoft Store never looks: the Store updates it.
 
 use crate::Result;
 use semver::Version;
@@ -70,6 +71,10 @@ fn look(current: &Version) -> Result<Option<Installer>> {
 
 #[tauri::command(async)]
 pub fn update_find(app: AppHandle) -> Result<Option<Update>> {
+    // The Store updates its own apps and forbids anything else to.
+    if cfg!(feature = "store") {
+        return Ok(None);
+    }
     Ok(look(&app.package_info().version)?.map(|i| Update {
         version: i.version.to_string(),
     }))
@@ -77,6 +82,9 @@ pub fn update_find(app: AppHandle) -> Result<Option<Update>> {
 
 #[tauri::command(async)]
 pub fn update_install(app: AppHandle) -> Result<()> {
+    if cfg!(feature = "store") {
+        return Err("The Microsoft Store updates this app.".into());
+    }
     let installer = look(&app.package_info().version)?.ok_or("There is no newer version.")?;
     let mut answer = agent(Duration::from_secs(600))
         .get(&installer.url)

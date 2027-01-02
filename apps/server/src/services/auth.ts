@@ -78,11 +78,12 @@ export class Auth {
     this.#fetch = fetcher;
   }
 
-  get providers(): Record<Provider, boolean> {
+  get providers(): Record<Provider | 'review', boolean> {
     const c = this.#config;
     return {
       discord: !!(c.DISCORD_CLIENT_ID && c.DISCORD_CLIENT_SECRET),
       roblox: !!(c.ROBLOX_CLIENT_ID && c.ROBLOX_CLIENT_SECRET),
+      review: !!c.REVIEW_CODE,
     };
   }
 
@@ -374,6 +375,18 @@ export class Auth {
       .object({ data: z.array(z.object({ imageUrl: z.string().nullish() })) })
       .safeParse(await this.#json(url).catch(() => null));
     return parsed.success ? (parsed.data.data[0]?.imageUrl ?? '') : '';
+  }
+
+  // ------------------------------------------------------------ the Store's reviewers
+
+  /** One account that is linked to no real Discord or Roblox account, so it can never be in the game server. */
+  async reviewSignIn(code: string): Promise<{ token: string; me: Me }> {
+    const wanted = this.#config.REVIEW_CODE;
+    if (!wanted || !same(hash(code), hash(wanted))) throw new UserError('review_wrong', 'That code is not right.', 403);
+    let doc = await this.#signIn({ id: 'store-review', username: 'store.reviewer', name: 'Store Reviewer', avatarUrl: '', checkedAt: this.#now() });
+    // No Roblox account has the ID 0.
+    if (!doc.roblox) doc = await this.link(doc._id, { id: '0', username: 'StoreReviewer', displayName: 'Store Reviewer' }, false);
+    return { token: await this.#newSession(doc._id), me: this.#people.me(doc) };
   }
 
   // ------------------------------------------------------------ test players

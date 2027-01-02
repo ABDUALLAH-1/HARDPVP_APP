@@ -1,8 +1,8 @@
 import type { AppReply } from '@hardpvp/shared';
 import type { Me } from '@hardpvp/shared';
 import { Action, Quiet, Rich, TextBox, mark, t, useLoad } from '@hardpvp/ui';
-import { useRef, useState } from 'react';
-import { api, insist } from '../net/api.ts';
+import { useEffect, useRef, useState } from 'react';
+import { API_URL, api, insist } from '../net/api.ts';
 import { platform } from '../platform.ts';
 import { attempt, session, useApp, setMe } from '../state.ts';
 
@@ -92,7 +92,55 @@ export function SignIn() {
           {t('Sign in with Discord')}
         </Action>
       )}
+      <div className="row" style={{ gap: '1.6rem' }}>
+        <button type="button" className="link" onClick={() => void attempt(platform.openUrl(new URL('/terms', API_URL).href))}>
+          {t('Terms')}
+        </button>
+        <button type="button" className="link" onClick={() => void attempt(platform.openUrl(new URL('/privacy', API_URL).href))}>
+          {t('Privacy policy')}
+        </button>
+        <Reviewer />
+      </div>
     </div>
+  );
+}
+
+/** For the people who check the app for the Microsoft Store: only in that copy, and only while the backend has a code for them. */
+function Reviewer() {
+  const [offered, setOffered] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    void platform
+      .fromStore()
+      .then(async (store) => store && setOffered((await api.get('/v1/info')).providers.review))
+      .catch(() => {});
+  }, []);
+  if (!offered) return null;
+  if (!open) {
+    return (
+      <button type="button" className="link" onClick={() => setOpen(true)}>
+        {t('Reviewer sign-in')}
+      </button>
+    );
+  }
+  const signIn = async () => {
+    const { token, me } = await api.post('/v1/auth/review', { body: { code: code.trim() } });
+    await session.start(token, me);
+  };
+  return (
+    <form
+      className="row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void attempt(signIn());
+      }}
+    >
+      <TextBox name={t('Reviewer code')} placeholder={t('Reviewer code')} value={code} maxLength={128} autoFocus onChange={setCode} />
+      <Action type="submit" size="small" disabled={!code.trim()}>
+        {t('Sign in')}
+      </Action>
+    </form>
   );
 }
 

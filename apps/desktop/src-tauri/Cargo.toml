@@ -1,6 +1,6 @@
 [package]
 name = "hardpvp"
-version = "0.1.0"
+version = "0.1.1"
 description = "HARDPVP launcher and overlay"
 edition = "2024"
 rust-version = "1.88"
@@ -16,6 +16,8 @@ path = "src/main.rs"
 [features]
 # Only for the automated check of the Windows build. Never enabled in a release.
 check = []
+# The package for the Microsoft Store, which installs and updates it. See docs/STORE.md.
+store = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

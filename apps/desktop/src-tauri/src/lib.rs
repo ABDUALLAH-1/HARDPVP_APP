@@ -22,6 +22,11 @@ fn app_version(app: AppHandle) -> String {
 }
 
 #[tauri::command]
+fn from_store() -> bool {
+    cfg!(feature = "store")
+}
+
+#[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
 }
@@ -40,6 +45,7 @@ pub fn run() {
         .manage(clicks::Clicks::default())
         .invoke_handler(tauri::generate_handler![
             app_version,
+            from_store,
             quit,
             session::session_load,
             session::session_save,

@@ -26,6 +26,7 @@ Everything runs on **one Awtad server**, in **one MongoDB cluster**, with **one 
 | You want to | Read |
 |---|---|
 | Set everything up, or update an older setup (Arabic) | [docs/SETUP.md](docs/SETUP.md) |
+| Publish the app on the Microsoft Store (Arabic) | [docs/STORE.md](docs/STORE.md) |
 | See how the parts are linked, and where a change belongs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Know the rules, and what ER:LC forces on them | [docs/RULES.md](docs/RULES.md) |
 | Know what was agreed about the Discord bot, and what comes next | [docs/BOT.md](docs/BOT.md) |

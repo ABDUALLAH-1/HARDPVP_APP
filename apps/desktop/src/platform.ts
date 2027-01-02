@@ -71,6 +71,8 @@ export interface Platform {
   setFullScreen(on: boolean): Promise<void>;
   close(): void;
   version(): Promise<string>;
+  /** Installed from the Microsoft Store. */
+  fromStore(): Promise<boolean>;
   findUpdate(): Promise<Update>;
   installUpdate(): Promise<void>;
 }
@@ -115,6 +117,7 @@ function tauriPlatform(): Platform {
     setFullScreen: (on) => window.setFullscreen(on),
     close: () => void invoke('quit'),
     version: () => invoke('app_version'),
+    fromStore: () => invoke('from_store'),
     findUpdate: () => invoke('update_find'),
     installUpdate: () => invoke('update_install'),
   };
@@ -173,6 +176,8 @@ function browserPlatform(): Platform {
     setFullScreen: async (on) => void (await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen())),
     close: () => {},
     version: async () => 'browser',
+    // So that the reviewer's sign-in can be built and tried in a browser.
+    fromStore: async () => query.has('store'),
     findUpdate: async () => null,
     installUpdate: async () => {},
   };

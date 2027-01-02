@@ -52,6 +52,11 @@ const schema = z.object({
   BOT_PORT: z.coerce.number().int().optional(),
   /** What RockHard Bot shows to read the players. Without it, that address does not exist. */
   BOT_KEY: optional,
+  /**
+   * Signs in the one demo account that the Microsoft Store's reviewers use, without Discord or Roblox.
+   * Shorter than 24 characters counts as not set, so that a code nobody could guess is the only kind there is.
+   */
+  REVIEW_CODE: optional.transform((value) => (value && value.length >= 24 ? value : undefined)),
   /** Lets test players sign in without Discord. Never set this on the real server. */
   DEV_LOGIN: flag,
 });
