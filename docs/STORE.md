@@ -20,7 +20,7 @@
 
 1. **الحساب:** ابدأ من <https://storedeveloper.microsoft.com> بالذات، عشان التسجيل منه مجاني. اختار Individual، وهيطلب بطاقة أو باسبور وسيلفي. البلد مابتتغيرش بعد كده. حساب Individual معمول للي مش بيوزّع التطبيق كشغل تجاري. لو بيع Hard Stars بقى شغل ليه سجل، الحساب المناسب Company.
 2. **الاسم:** من Apps and Games اعمل New product من نوع MSIX واحجز اسم `HARDPVP`.
-3. **الهوية:** من Product management ثم Product identity انسخ التلات قيم دي وحطهم في [identity.json](../apps/desktop/src-tauri/store/identity.json): `Package/Identity/Name` و`Package/Identity/Publisher` و`Package/Properties/PublisherDisplayName`. من غيرهم Partner Center بيرفض الملف.
+3. **الهوية:** متحطة في [identity.json](../apps/desktop/src-tauri/store/identity.json) من صفحة Product identity في Partner Center (Store ID `9N7JVPR87DJB`).
 4. **السيرفر:** انشر إصدار فيه دخول المراجعين، وحط في `.env` على Awtad سطر `REVIEW_CODE=` وبعده رمز عشوائي 24 حرف أو أكتر، واعمل restart. ماتكتبش الرمز في GitHub.
 5. **`CONTACT_EMAIL`:** اتأكد إنه متحط، وبيظهر في صفحة الخصوصية.
 6. **الملف:** نزّل artifact اسمه `microsoft-store` من آخر تشغيل في GitHub Actions، وارفع الـ `.msix`.
